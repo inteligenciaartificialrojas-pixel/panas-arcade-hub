@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Mando Familiar 4J</title>
+<style>
+  :root {
+    --accent: #3b82f6;
+    --accent-glow: rgba(59, 130, 246, 0.55);
+  }
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    touch-action: none;
+  }
+  html, body {
+    width: 100vw;
+    height: 100dvh;
+    overflow: hidden;
+    background: #060911;
+    color: #f8fafc;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+  #app {
+    width: 100vw;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    background: radial-gradient(circle at 50% 15%, #172036, #060911 80%);
+    border-top: 3px solid var(--accent);
+    overflow: hidden;
+  }
+  /* Auto-landscape even if the phone has Portrait rotation lock enabled */
+  @media (orientation: portrait) {
+    #app {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100dvh;
+      height: 100vw;
+      transform: rotate(90deg) translateY(-100%);
+      transform-origin: top left;
+    }
+  }
+
+  .topbar {
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 12px;
+    background: rgba(4, 7, 15, 0.86);
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+    gap: 8px;
+    flex-shrink: 0;
+    z-index: 30;
+  }
+  .slots { display: flex; gap: 5px; }
+  .slot-btn {
+    padding: 5px 11px;
+    border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.18);
+    background: rgba(255,255,255,0.06);
+    color: #cbd5e1;
+    font-size: 12px;
+    font-weight: 800;
+  }
+  .slot-btn[data-slot="1"].active { background: #2563eb; border-color: #93c5fd; color: #fff; box-shadow: 0 0 12px rgba(59,130,246,0.7); }
+  .slot-btn[data-slot="2"].active { background: #dc2626; border-color: #fca5a5; color: #fff; box-shadow: 0 0 12px rgba(239,68,68,0.7); }
+  .slot-btn[data-slot="3"].active { background: #16a34a; border-color: #86efac; color: #fff; box-shadow: 0 0 12px rgba(34,197,94,0.7); }
+  .slot-btn[data-slot="4"].active { background: #ca8a04; border-color: #fde047; color: #fff; box-shadow: 0 0 12px rgba(234,179,8,0.7); }
+
+  .layouts { display: flex; gap: 6px; align-items: center; }
+  .lay-btn {
+    padding: 5px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.18);
+    background: rgba(255,255,255,0.07);
+    color: #cbd5e1;
+    font-size: 12px;
+    font-weight: 800;
+  }
+  .lay-btn.active {
+    background: var(--accent);
+    border-color: #fff;
+    color: #fff;
+    box-shadow: 0 0 12px var(--accent-glow);
+  }
+
+  .right-tools { display: flex; align-items: center; gap: 6px; }
+  .sys-btn {
+    padding: 5px 10px;
+    border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.2);
+    background: rgba(30, 41, 59, 0.9);
+    color: #f1f5f9;
+    font-size: 11px;
+    font-weight: 800;
+  }
+  .sys-btn.pressed { background: var(--accent); transform: scale(0.93); }
+  .conn-dot { font-size: 12px; font-weight: 900; color: #4ade80; }
+  .conn-dot.offline { color: #f87171; }
+
+  /* ==================== MAIN CONTROLLER DECK ==================== */
+  .deck {
+    flex: 1;
+    display: flex;
+    width: 100%;
+    height: calc(100% - 44px);
+    position: relative;
+  }
+
+  /* LEFT HALF: Movement (D-Pad OR Floating Stick) */
+  .left-half {
+    width: 45%;
+    height: 100%;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-right: 1px dashed rgba(255,255,255,0.09);
+  }
+
+  /* Mode 1: High-Precision Multi-Touch D-Pad */
+  .dpad-box {
+    position: relative;
+    width: 216px;
+    height: 216px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,255,255,0.06), rgba(255,255,255,0.015));
+    border: 2px solid rgba(255,255,255,0.12);
+    flex-shrink: 0;
+  }
+  .dbtn {
+    position: absolute;
+    width: 72px;
+    height: 72px;
+    border-radius: 18px;
+    background: rgba(30, 41, 59, 0.94);
+    border: 2px solid rgba(255,255,255,0.22);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 26px;
+    font-weight: 900;
+    color: #f8fafc;
+    box-shadow: 0 6px 16px rgba(0,0,0,0.5);
+  }
+  .dbtn small { font-size: 8.5px; color: #94a3b8; margin-top: -2px; }
+  .dbtn.pressed {
+    background: var(--accent);
+    border-color: #fff;
+    color: #fff;
+    transform: scale(0.93);
+    box-shadow: 0 0 20px var(--accent-glow);
+  }
+  .dbtn.pressed small { color: #fff; }
+  .d-up    { top: 4px; left: 72px; }
+  .d-down  { bottom: 4px; left: 72px; }
+  .d-left  { left: 4px; top: 72px; }
+  .d-right { right: 4px; top: 72px; }
+
+  /* Mode 2: Floating Origin 360° Joystick */
+  .stick-surface {
+    position: absolute;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+  }
+  .stick-ring {
+    width: 156px;
+    height: 156px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,255,255,0.09), rgba(255,255,255,0.02));
+    border: 2px solid rgba(255,255,255,0.22);
+    position: absolute;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    transition: opacity 0.15s;
+  }
+  .stick-knob {
+    width: 66px;
+    height: 66px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #fff, var(--accent));
+    border: 2px solid #fff;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.6), 0 0 16px var(--accent-glow);
+    pointer-events: none;
+  }
+  .stick-caption {
+    position: absolute;
+    bottom: 12px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #94a3b8;
+    pointer-events: none;
+  }
+
+  /* RIGHT HALF: 360° Aim Surface + Ergonomic Action Cluster */
+  .right-half {
+    width: 55%;
+    height: 100%;
+    position: relative;
+    background: radial-gradient(circle at 55% 55%, rgba(255,255,255,0.04), transparent 72%);
+  }
+  .aim-banner {
+    position: absolute;
+    top: 8px;
+    left: 14px;
+    font-size: 11px;
+    font-weight: 700;
+    color: rgba(203, 213, 225, 0.65);
+    pointer-events: none;
+  }
+
+  .act-circle {
+    position: absolute;
+    border-radius: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    color: #fff;
+    border: 2px solid rgba(255,255,255,0.32);
+    box-shadow: 0 6px 18px rgba(0,0,0,0.55);
+  }
+  .act-circle span { font-size: 9px; font-weight: 800; letter-spacing: 0.4px; margin-top: 1px; }
+  .act-circle.pressed {
+    transform: scale(0.91);
+    filter: brightness(1.3);
+    box-shadow: 0 0 22px currentColor;
+  }
+
+  /* Primary Fire (Giant button + supports drag-to-aim while firing!) */
+  .btn-fire {
+    width: 102px;
+    height: 102px;
+    right: 22px;
+    bottom: 18px;
+    background: radial-gradient(circle at 35% 30%, #fb7185, #e11d48 72%);
+    border-color: #fda4af;
+    font-size: 28px;
+    color: #ffe4e6;
+  }
+  /* Jump (Green A) */
+  .btn-jump {
+    width: 72px;
+    height: 72px;
+    right: 136px;
+    bottom: 16px;
+    background: radial-gradient(circle at 35% 30%, #4ade80, #16a34a 75%);
+    border-color: #bbf7d0;
+    font-size: 21px;
+    color: #dcfce7;
+  }
+  /* Weapon / Secondary (Purple Y) */
+  .btn-weapon {
+    width: 64px;
+    height: 64px;
+    right: 136px;
+    top: 32px;
+    background: radial-gradient(circle at 35% 30%, #c084fc, #7c3aed 75%);
+    border-color: #ddd6fe;
+    font-size: 19px;
+    color: #f3e8ff;
+  }
+  /* Zoom / Reload (Blue X) */
+  .btn-zoom {
+    width: 64px;
+    height: 64px;
+    right: 26px;
+    top: 32px;
+    background: radial-gradient(circle at 35% 30%, #60a5fa, #2563eb 75%);
+    border-color: #bfdbfe;
+    font-size: 19px;
+    color: #dbeafe;
+  }
+
+  /* Dedicated Turn L / Turn R paddles on left side of right-half (great for OpenArena & Cyber Arena!) */
+  .turn-pair {
+    position: absolute;
+    left: 14px;
+    bottom: 22px;
+    display: flex;
+    gap: 8px;
+  }
+  .turn-btn {
+    width: 58px;
+    height: 64px;
+    border-radius: 14px;
+    background: rgba(30, 41, 59, 0.88);
+    border: 2px solid rgba(255,255,255,0.22);
+    color: #e2e8f0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    font-weight: 900;
+    box-shadow: 0 5px 14px rgba(0,0,0,0.45);
+  }
+  .turn-btn span { font-size: 8.5px; color: #94a3b8; margin-top: 2px; }
+  .turn-btn.pressed {
+    background: var(--accent);
+    border-color: #fff;
+    color: #fff;
+    transform: scale(0.92);
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="topbar">
+    <div class="slots">
+      <button class="slot-btn active" data-slot="1">🔵 J1</button>
+      <button class="slot-btn" data-slot="2">🔴 J2</button>
+      <button class="slot-btn" data-slot="3">🟢 J3</button>
+      <button class="slot-btn" data-slot="4">🟡 J4</button>
+    </div>
+
+    <div class="layouts">
+      <button class="lay-btn active" data-layout="dpad">🕹️ Cruceta (Fácil)</button>
+      <button class="lay-btn" data-layout="stick">🎯 Joystick 360°</button>
+    </div>
+
+    <div class="right-tools">
+      <button class="sys-btn" data-act="start">START</button>
+      <button class="sys-btn" data-act="select">PAUSA</button>
+      <button class="sys-btn" id="fs-btn">⛶</button>
+      <span class="conn-dot" id="conn-dot">●</span>
+    </div>
+  </div>
+
+  <div class="deck">
+    <!-- LEFT HALF: Movement -->
+    <div class="left-half" id="left-half">
+      <div class="dpad-box" id="dpad-box">
+        <div class="dbtn d-up" data-dir="up">▲<small>AVANZAR</small></div>
+        <div class="dbtn d-left" data-dir="left">◀<small>IZQ</small></div>
+        <div class="dbtn d-right" data-dir="right">▶<small>DER</small></div>
+        <div class="dbtn d-down" data-dir="down">▼<small>ATRÁS</small></div>
+      </div>
+
+      <div class="stick-surface" id="stick-surface">
+        <div class="stick-ring" id="stick-ring">
+          <div class="stick-knob" id="stick-knob"></div>
+        </div>
+        <div class="stick-caption">Toca en cualquier punto y desliza para moverte</div>
+      </div>
+    </div>
+
+    <!-- RIGHT HALF: Aim + Actions -->
+    <div class="right-half" id="right-half">
+      <div class="aim-banner">🎯 Desliza el pulgar aquí (o sobre 🔥) para apuntar 360°</div>
+
+      <div class="turn-pair">
+        <div class="turn-btn" data-turn="left">↺<span>GIRAR IZQ</span></div>
+        <div class="turn-btn" data-turn="right">↻<span>GIRAR DER</span></div>
+      </div>
+
+      <div class="act-circle btn-weapon" data-act="weapon">🔀<span>ARMA / B</span></div>
+      <div class="act-circle btn-zoom" data-act="zoom">🔭<span>MIRA / X</span></div>
+      <div class="act-circle btn-jump" data-act="jump">🦘<span>SALTAR</span></div>
+      <div class="act-circle btn-fire" id="btn-fire" data-act="fire">🔥<span>DISPARAR</span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const CLIENT_ID = localStorage.getItem("mando_cid") || ("pad_" + Math.random().toString(36).slice(2, 10));
+localStorage.setItem("mando_cid", CLIENT_ID);
+
+const SLOT_COLORS = {
+  1: ["#3b82f6", "rgba(59,130,246,0.55)"],
+  2: ["#ef4444", "rgba(239,68,68,0.55)"],
+  3: ["#22c55e", "rgba(34,197,94,0.55)"],
+  4: ["#eab308", "rgba(234,179,8,0.55)"]
+};
+
+let mySlot = parseInt(localStorage.getItem("mando_slot") || "0", 10) || 0;
+let ws = null;
+const connDot = document.getElementById("conn-dot");
+
+function applySlotUI(slot) {
+  mySlot = slot;
+  localStorage.setItem("mando_slot", String(slot));
+  const [col, glow] = SLOT_COLORS[slot] || SLOT_COLORS[1];
+  document.documentElement.style.setProperty("--accent", col);
+  document.documentElement.style.setProperty("--accent-glow", glow);
+  document.querySelectorAll(".slot-btn").forEach(b => {
+    b.classList.toggle("active", parseInt(b.dataset.slot, 10) === slot);
+  });
+}
+if (mySlot >= 1 && mySlot <= 4) applySlotUI(mySlot);
+
+function connectWS() {
+  if (ws && (ws.readyState === 0 || ws.readyState === 1)) return;
+  const proto = location.protocol === "https:" ? "wss:" : "ws:";
+  ws = new WebSocket(`${proto}//${location.host}/ws?role=pad&cid=${encodeURIComponent(CLIENT_ID)}&slot=${mySlot}`);
+  ws.onopen = () => connDot.classList.remove("offline");
+  ws.onmessage = (ev) => {
+    try {
+      const msg = JSON.parse(ev.data);
+      if ((msg.t === "welcome" || msg.t === "pong") && msg.slot) {
+        applySlotUI(msg.slot);
+      }
+    } catch (e) {}
+  };
+  ws.onclose = () => {
+    connDot.classList.add("offline");
+    setTimeout(connectWS, 1000);
+  };
+}
+connectWS();
+setInterval(() => {
+  if (ws && ws.readyState === 1) ws.send('{"t":"ping"}');
+}, 12000);
+
+function sendWS(pkt, allowHttpFallback = false) {
+  if (ws && ws.readyState === 1) {
+    ws.send(JSON.stringify(pkt));
+  } else if (allowHttpFallback) {
+    fetch("/api/key", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...pkt, client: CLIENT_ID, slot: mySlot || 1 }),
+      keepalive: true
+    }).catch(() => {});
+  }
+}
+
+// Throttled 45Hz stick state sender
+let curLX = 0, curLY = 0, curRX = 0;
+let lastSentLX = 0, lastSentLY = 0, lastSentRX = 0;
+let lastStickSendTs = 0;
+
+function flushStick(force = false) {
+  const now = performance.now();
+  const changed = Math.abs(curLX - lastSentLX) > 0.02 || Math.abs(curLY - lastSentLY) > 0.02 || Math.abs(curRX - lastSentRX) > 0.02;
+  const isZero = (curLX === 0 && curLY === 0 && curRX === 0) && (lastSentLX !== 0 || lastSentLY !== 0 || lastSentRX !== 0);
+  if (force || isZero || (changed && now - lastStickSendTs >= 22)) {
+    lastSentLX = curLX;
+    lastSentLY = curLY;
+    lastSentRX = curRX;
+    lastStickSendTs = now;
+    sendWS({ t: "stick", lx: curLX, ly: curLY, rx: curRX, ry: 0 }, isZero);
+  }
+}
+
+// ==================== TOPBAR CONTROLS ====================
+document.querySelectorAll(".slot-btn").forEach(btn => {
+  btn.addEventListener("touchstart", e => e.stopPropagation(), { passive: true });
+  btn.addEventListener("click", () => {
+    releaseAll();
+    const s = parseInt(btn.dataset.slot, 10);
+    applySlotUI(s);
+    sendWS({ t: "slot", slot: s }, true);
+  });
+});
+
+document.querySelectorAll(".lay-btn").forEach(btn => {
+  btn.addEventListener("touchstart", e => e.stopPropagation(), { passive: true });
+  btn.addEventListener("click", () => {
+    releaseAll();
+    const lay = btn.dataset.layout;
+    document.querySelectorAll(".lay-btn").forEach(b => b.classList.toggle("active", b === btn));
+    document.getElementById("dpad-box").style.display = lay === "dpad" ? "block" : "none";
+    document.getElementById("stick-surface").style.display = lay === "stick" ? "flex" : "none";
+  });
+});
+
+document.getElementById("fs-btn").addEventListener("touchstart", e => e.stopPropagation(), { passive: true });
+document.getElementById("fs-btn").addEventListener("click", () => {
+  if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+  else document.exitFullscreen?.();
+});
+
+// ==================== MODE 1: MULTI-TOUCH D-PAD ====================
+const dpadBox = document.getElementById("dpad-box");
+const activeDirs = new Set();
+
+function syncDpadTouches(e) {
+  e.preventDefault();
+  const nextDirs = new Set();
+  for (let i = 0; i < e.touches.length; i++) {
+    const t = e.touches[i];
+    const el = document.elementFromPoint(t.clientX, t.clientY)?.closest("[data-dir]");
+    if (el) nextDirs.add(el.dataset.dir);
+  }
+  ["up", "down", "left", "right"].forEach(d => {
+    const el = dpadBox.querySelector(`[data-dir="${d}"]`);
+    if (nextDirs.has(d) && !activeDirs.has(d)) {
+      activeDirs.add(d);
+      el?.classList.add("pressed");
+      if (navigator.vibrate) navigator.vibrate(12);
+    } else if (!nextDirs.has(d) && activeDirs.has(d)) {
+      activeDirs.delete(d);
+      el?.classList.remove("pressed");
+    }
+  });
+  curLY = (activeDirs.has("down") ? 1 : 0) - (activeDirs.has("up") ? 1 : 0);
+  curLX = (activeDirs.has("right") ? 1 : 0) - (activeDirs.has("left") ? 1 : 0);
+  flushStick(true);
+}
+
+dpadBox.addEventListener("touchstart", syncDpadTouches, { passive: false });
+dpadBox.addEventListener("touchmove", syncDpadTouches, { passive: false });
+dpadBox.addEventListener("touchend", syncDpadTouches, { passive: false });
+dpadBox.addEventListener("touchcancel", () => { activeDirs.clear(); curLX = 0; curLY = 0; flushStick(true); }, { passive: false });
+
+// ==================== MODE 2: FLOATING ORIGIN 360° STICK ====================
+const stickSurface = document.getElementById("stick-surface");
+const stickRing = document.getElementById("stick-ring");
+const stickKnob = document.getElementById("stick-knob");
+let stickTouchId = null;
+let originX = 0, originY = 0;
+
+// Map screen delta cleanly even when CSS @media (orientation: portrait) rotates #app 90deg
+function getLocalDelta(dxScreen, dyScreen) {
+  if (window.matchMedia("(orientation: portrait)").matches) {
+    return { dx: dyScreen, dy: -dxScreen };
+  }
+  return { dx: dxScreen, dy: dyScreen };
+}
+
+stickSurface.addEventListener("touchstart", e => {
+  e.preventDefault();
+  if (stickTouchId !== null) return;
+  const t = e.changedTouches[0];
+  stickTouchId = t.identifier;
+  originX = t.clientX;
+  originY = t.clientY;
+  stickKnob.style.transform = "translate(0px, 0px)";
+  if (navigator.vibrate) navigator.vibrate(10);
+}, { passive: false });
+
+stickSurface.addEventListener("touchmove", e => {
+  for (let i = 0; i < e.changedTouches.length; i++) {
+    const t = e.changedTouches[i];
+    if (t.identifier === stickTouchId) {
+      e.preventDefault();
+      let { dx, dy } = getLocalDelta(t.clientX - originX, t.clientY - originY);
+      const maxR = 54;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxR) {
+        dx = (dx / dist) * maxR;
+        dy = (dy / dist) * maxR;
+      }
+      stickKnob.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
+      const normX = dx / maxR;
+      const normY = dy / maxR;
+      curLX = Math.abs(normX) < 0.16 ? 0 : +normX.toFixed(2);
+      curLY = Math.abs(normY) < 0.16 ? 0 : +normY.toFixed(2);
+      flushStick(false);
+    }
+  }
+}, { passive: false });
+
+function endStickTouch(e) {
+  for (let i = 0; i < e.changedTouches.length; i++) {
+    if (e.changedTouches[i].identifier === stickTouchId) {
+      stickTouchId = null;
+      stickKnob.style.transform = "translate(0px, 0px)";
+      curLX = 0;
+      curLY = 0;
+      flushStick(true);
+    }
+  }
+}
+stickSurface.addEventListener("touchend", endStickTouch, { passive: false });
+stickSurface.addEventListener("touchcancel", endStickTouch, { passive: false });
+
+// ==================== RIGHT HALF: AIM + TURN + ACTIONS ====================
+const rightHalf = document.getElementById("right-half");
+const activeActs = new Set();
+const touchPrevPos = new Map();
+
+function setActState(act, down, el) {
+  if (!act) return;
+  if (down && !activeActs.has(act)) {
+    activeActs.add(act);
+    el?.classList.add("pressed");
+    if (navigator.vibrate) navigator.vibrate(14);
+    sendWS({ t: "act", act, down: true }, true);
+  } else if (!down && activeActs.has(act)) {
+    activeActs.delete(act);
+    el?.classList.remove("pressed");
+    sendWS({ t: "act", act, down: false }, true);
+  }
+}
+
+// Dedicated Turn Left / Turn Right paddles
+document.querySelectorAll("[data-turn]").forEach(btn => {
+  const dir = btn.dataset.turn;
+  const setTurn = (down) => {
+    btn.classList.toggle("pressed", down);
+    curRX = down ? (dir === "left" ? -1 : 1) : 0;
+    flushStick(true);
+  };
+  btn.addEventListener("touchstart", e => { e.preventDefault(); e.stopPropagation(); setTurn(true); }, { passive: false });
+  btn.addEventListener("touchend", e => { e.preventDefault(); e.stopPropagation(); setTurn(false); }, { passive: false });
+  btn.addEventListener("touchcancel", () => setTurn(false));
+});
+
+// Unified Right-Half Touch Handler: buttons trigger immediately AND dragging any finger on right half aims!
+rightHalf.addEventListener("touchstart", e => {
+  if (e.target.closest("[data-turn]")) return;
+  e.preventDefault();
+  for (let i = 0; i < e.changedTouches.length; i++) {
+    const t = e.changedTouches[i];
+    touchPrevPos.set(t.identifier, { x: t.clientX, y: t.clientY });
+    const actEl = t.target.closest("[data-act]");
+    if (actEl) setActState(actEl.dataset.act, true, actEl);
+  }
+}, { passive: false });
+
+rightHalf.addEventListener("touchmove", e => {
+  if (e.target.closest("[data-turn]")) return;
+  e.preventDefault();
+  for (let i = 0; i < e.changedTouches.length; i++) {
+    const t = e.changedTouches[i];
+    const prev = touchPrevPos.get(t.identifier);
+    if (prev) {
+      const { dx, dy } = getLocalDelta(t.clientX - prev.x, t.clientY - prev.y);
+      prev.x = t.clientX;
+      prev.y = t.clientY;
+      if (Math.abs(dx) > 0.4 || Math.abs(dy) > 0.4) {
+        sendWS({ t: "aim", dx: +(dx * 2.6).toFixed(1), dy: +(dy * 2.6).toFixed(1) }, false);
+      }
+    }
+  }
+}, { passive: false });
+
+function syncRightEnd(e) {
+  for (let i = 0; i < e.changedTouches.length; i++) {
+    touchPrevPos.delete(e.changedTouches[i].identifier);
+  }
+  const stillTouchedActs = new Set();
+  for (let i = 0; i < e.touches.length; i++) {
+    const t = e.touches[i];
+    const el = document.elementFromPoint(t.clientX, t.clientY)?.closest("[data-act]");
+    if (el) stillTouchedActs.add(el.dataset.act);
+  }
+  Array.from(activeActs).forEach(act => {
+    if (!stillTouchedActs.has(act)) {
+      const el = document.querySelector(`[data-act="${act}"]`);
+      setActState(act, false, el);
+    }
+  });
+}
+rightHalf.addEventListener("touchend", syncRightEnd, { passive: false });
+rightHalf.addEventListener("touchcancel", syncRightEnd, { passive: false });
+
+// Topbar START / PAUSA buttons
+document.querySelectorAll(".topbar [data-act]").forEach(btn => {
+  const act = btn.dataset.act;
+  btn.addEventListener("touchstart", e => { e.preventDefault(); e.stopPropagation(); setActState(act, true, btn); }, { passive: false });
+  btn.addEventListener("touchend", e => { e.preventDefault(); e.stopPropagation(); setActState(act, false, btn); }, { passive: false });
+});
+
+function releaseAll() {
+  activeDirs.clear();
+  stickTouchId = null;
+  curLX = 0; curLY = 0; curRX = 0;
+  flushStick(true);
+  Array.from(activeActs).forEach(act => {
+    sendWS({ t: "act", act, down: false }, true);
+  });
+  activeActs.clear();
+  touchPrevPos.clear();
+  document.querySelectorAll(".pressed").forEach(el => el.classList.remove("pressed"));
+}
+
+window.addEventListener("blur", releaseAll);
+window.addEventListener("pagehide", releaseAll);
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState !== "visible") releaseAll();
+  else connectWS();
+});
+</script>
+</body>
+</html>

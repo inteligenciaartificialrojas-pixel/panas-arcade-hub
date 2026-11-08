@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Centro Multimedia (inicio)
+Comment=Prepara el servidor del hub y abre la interfaz al iniciar sesión
+Exec=/home/a3n/.local/share/centro-multimedia/session-start.sh
+Icon=/home/a3n/.local/share/icons/hicolor/scalable/apps/centro-multimedia.svg
+Terminal=false
+Hidden=false
+X-GNOME-Autostart-enabled=true

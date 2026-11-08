@@ -1,0 +1,17 @@
+[Unit]
+Description=Centro Multimedia Local Hub Server
+After=default.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /home/a3n/.local/share/centro-multimedia/server.py
+# Pantalla X11 de la sesión del escritorio (session-start.sh las vuelve a importar al iniciar sesión)
+Environment=DISPLAY=:0
+Environment=XAUTHORITY=%h/.Xauthority
+# Al reiniciar el servicio solo se detiene server.py: los juegos y apps abiertos desde el hub siguen vivos
+KillMode=process
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=default.target

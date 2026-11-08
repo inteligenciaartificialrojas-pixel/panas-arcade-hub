@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cyber Arena 4J — Shooter Pantalla Dividida</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  body {
+    background: #05070d;
+    color: #f8fafc;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    overflow: hidden;
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  .hud-top {
+    height: 44px;
+    background: rgba(8, 12, 24, 0.94);
+    border-bottom: 1px solid rgba(255,255,255,0.12);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 14px;
+    gap: 10px;
+    z-index: 20;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 900;
+    font-size: 14px;
+    letter-spacing: 0.5px;
+  }
+  .mode-pills { display: flex; gap: 6px; }
+  .mpill {
+    padding: 5px 11px;
+    border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.16);
+    background: rgba(255,255,255,0.06);
+    color: #cbd5e1;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .mpill.active {
+    background: linear-gradient(135deg, #2563eb, #7c3aed);
+    border-color: #93c5fd;
+    color: #fff;
+  }
+  .right-controls { display: flex; align-items: center; gap: 8px; }
+  .pad-badges { display: flex; gap: 5px; font-size: 11px; font-weight: 800; }
+  .pbadge {
+    padding: 3px 8px;
+    border-radius: 999px;
+    opacity: 0.35;
+    border: 1px solid rgba(255,255,255,0.2);
+  }
+  .pbadge.online { opacity: 1; box-shadow: 0 0 10px currentColor; }
+  .act-btn {
+    padding: 5px 11px;
+    border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.22);
+    background: rgba(255,255,255,0.09);
+    color: #fff;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .act-btn.qr { background: #2563eb; border-color: #60a5fa; }
+  #arena-wrap {
+    flex: 1;
+    position: relative;
+    width: 100%;
+    height: calc(100vh - 44px);
+  }
+  canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .killfeed {
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    pointer-events: none;
+    z-index: 10;
+  }
+  .kf-item {
+    background: rgba(5, 8, 18, 0.85);
+    border: 1px solid rgba(255,255,255,0.18);
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+  }
+  .win-banner {
+    position: absolute;
+    inset: 0;
+    background: rgba(4, 7, 16, 0.84);
+    backdrop-filter: blur(8px);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 25;
+    gap: 12px;
+  }
+  .win-banner.show { display: flex; }
+  .win-banner h1 { font-size: 36px; font-weight: 900; }
+  .win-banner p { font-size: 15px; color: #cbd5e1; }
+
+  .qr-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(3, 6, 14, 0.86);
+    backdrop-filter: blur(10px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 50;
+  }
+  .qr-overlay.open { display: flex; }
+  .qr-card {
+    background: #0f172a;
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 22px;
+    padding: 24px 28px;
+    display: flex;
+    gap: 22px;
+    align-items: center;
+    max-width: 580px;
+  }
+  .qr-svg-box { width: 185px; height: 185px; background: #fff; padding: 10px; border-radius: 14px; flex-shrink: 0; }
+  .qr-svg-box svg { width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+  <div class="hud-top">
+    <div class="brand">
+      <span>🎯 CYBER ARENA 4J</span>
+      <div class="mode-pills">
+        <button class="mpill active" data-gmode="ffa">🏆 Todos vs Todos</button>
+        <button class="mpill" data-gmode="tdm">🤝 Equipos 2 vs 2</button>
+        <button class="mpill" data-gmode="coop">🤖 Familia vs Bots</button>
+      </div>
+    </div>
+    <div class="right-controls">
+      <div class="pad-badges">
+        <span class="pbadge" id="pb-1" style="color:#60a5fa">🔵 J1</span>
+        <span class="pbadge" id="pb-2" style="color:#f87171">🔴 J2</span>
+        <span class="pbadge" id="pb-3" style="color:#4ade80">🟢 J3</span>
+        <span class="pbadge" id="pb-4" style="color:#facc15">🟡 J4</span>
+      </div>
+      <button class="act-btn" id="bots-btn">🤖 Bots Vacíos: NO</button>
+      <button class="act-btn qr" id="qr-btn">📱 QR Mandos</button>
+      <button class="act-btn" id="reset-btn">🔄 Reiniciar</button>
+      <button class="act-btn" onclick="window.close()">✖ Salir</button>
+    </div>
+  </div>
+
+  <div id="arena-wrap">
+    <canvas id="screen"></canvas>
+    <div class="killfeed" id="killfeed"></div>
+    <div class="win-banner" id="win-banner">
+      <h1 id="win-title">🏆 ¡VICTORIA!</h1>
+      <p>Presiona <b>START</b> en cualquier celular o haz clic abajo para otra ronda</p>
+      <button class="act-btn qr" style="padding:10px 22px;font-size:14px" id="play-again">🔥 Nueva Partida</button>
+    </div>
+  </div>
+
+  <div class="qr-overlay" id="qr-overlay">
+    <div class="qr-card">
+      <div class="qr-svg-box" id="qr-box">...</div>
+      <div>
+        <h2 style="margin-bottom:8px">📱 Conecta hasta 4 Celulares</h2>
+        <p style="font-size:13px;color:#cbd5e1;line-height:1.45;margin-bottom:10px">
+          Escanea con cada celular: funciona tanto en modo <b>🕹️ Cruceta (Fácil)</b> como en <b>🎯 Joystick 360°</b>.<br>
+          • <b>🔵 J1</b> arriba-izq · <b>🔴 J2</b> arriba-der<br>
+          • <b>🟢 J3</b> abajo-izq · <b>🟡 J4</b> abajo-der
+        </p>
+        <div id="qr-url" style="font-family:monospace;color:#93c5fd;font-weight:700;margin-bottom:12px"></div>
+        <button class="act-btn" id="close-qr">Cerrar y Jugar</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+// ==================== SYNTHESIZED WEBAUDIO SFX ====================
+let audioCtx = null;
+function ensureAudio() {
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) audioCtx = new AC();
+  }
+  if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+}
+window.addEventListener("pointerdown", ensureAudio, { once: true });
+
+function playSfx(type) {
+  try {
+    ensureAudio();
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    if (type === "rifle") {
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(240, now);
+      osc.frequency.exponentialRampToValueAtTime(55, now + 0.08);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.linearRampToValueAtTime(0.001, now + 0.08);
+      osc.start(now); osc.stop(now + 0.085);
+    } else if (type === "shotgun") {
+      osc.type = "square";
+      osc.frequency.setValueAtTime(150, now);
+      osc.frequency.exponentialRampToValueAtTime(32, now + 0.16);
+      gain.gain.setValueAtTime(0.13, now);
+      gain.gain.linearRampToValueAtTime(0.001, now + 0.16);
+      osc.start(now); osc.stop(now + 0.17);
+    } else if (type === "rail") {
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(880, now);
+      osc.frequency.exponentialRampToValueAtTime(140, now + 0.22);
+      gain.gain.setValueAtTime(0.12, now);
+      gain.gain.linearRampToValueAtTime(0.001, now + 0.22);
+      osc.start(now); osc.stop(now + 0.23);
+    } else if (type === "boom") {
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(110, now);
+      osc.frequency.exponentialRampToValueAtTime(24, now + 0.32);
+      gain.gain.setValueAtTime(0.16, now);
+      gain.gain.linearRampToValueAtTime(0.001, now + 0.32);
+      osc.start(now); osc.stop(now + 0.33);
+    } else if (type === "hit") {
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(1250, now);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.linearRampToValueAtTime(0.001, now + 0.05);
+      osc.start(now); osc.stop(now + 0.055);
+    }
+  } catch (e) {}
+}
+
+// ==================== ARENA MAP & WEAPONS ====================
+const MAP_W = 16, MAP_H = 16;
+const MAP = [
+  1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
+  1,0,0,0,0,0,0,1,1,0,0,0,0,0,0,1,
+  1,0,2,0,0,0,0,0,0,0,0,0,0,3,0,1,
+  1,0,0,0,0,3,0,0,0,0,2,0,0,0,0,1,
+  1,0,0,0,0,3,0,0,0,0,2,0,0,0,0,1,
+  1,0,0,2,0,0,0,0,0,0,0,0,3,0,0,1,
+  1,0,0,0,0,0,0,4,4,0,0,0,0,0,0,1,
+  1,1,0,0,0,0,4,4,4,4,0,0,0,0,1,1,
+  1,1,0,0,0,0,4,4,4,4,0,0,0,0,1,1,
+  1,0,0,0,0,0,0,4,4,0,0,0,0,0,0,1,
+  1,0,0,3,0,0,0,0,0,0,0,0,2,0,0,1,
+  1,0,0,0,0,2,0,0,0,0,3,0,0,0,0,1,
+  1,0,0,0,0,2,0,0,0,0,3,0,0,0,0,1,
+  1,0,3,0,0,0,0,0,0,0,0,0,0,2,0,1,
+  1,0,0,0,0,0,0,1,1,0,0,0,0,0,0,1,
+  1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
+];
+
+function isWall(x, y) {
+  const gx = Math.floor(x), gy = Math.floor(y);
+  if (gx < 0 || gy < 0 || gx >= MAP_W || gy >= MAP_H) return 1;
+  return MAP[gy * MAP_W + gx];
+}
+
+const WEAPONS = [
+  { id: 0, name: "Rifle Plasma", icon: "🔫", cd: 0.13, dmg: 18, pellets: 1, spread: 0.02, mag: 30, color: "#38bdf8", sfx: "rifle" },
+  { id: 1, name: "Escopeta", icon: "💥", cd: 0.56, dmg: 14, pellets: 7, spread: 0.13, mag: 8, color: "#fb923c", sfx: "shotgun" },
+  { id: 2, name: "Railgun Francotirador", icon: "⚡", cd: 0.82, dmg: 80, pellets: 1, spread: 0.002, mag: 6, color: "#c084fc", sfx: "rail" },
+  { id: 3, name: "Lanzacohetes", icon: "🚀", cd: 0.88, dmg: 85, pellets: 1, spread: 0.01, mag: 5, color: "#f43f5e", sfx: "boom", rocket: true }
+];
+
+const PICKUPS = [
+  { x: 4.5, y: 4.5, type: "health", timer: 0 },
+  { x: 11.5, y: 11.5, type: "health", timer: 0 },
+  { x: 11.5, y: 4.5, type: "weapon", wid: 1, timer: 0 },
+  { x: 4.5, y: 11.5, type: "weapon", wid: 2, timer: 0 },
+  { x: 8.0, y: 2.5, type: "weapon", wid: 3, timer: 0 },
+  { x: 8.0, y: 13.5, type: "shield", timer: 0 },
+];
+
+const SPAWNS = [
+  { x: 2.2, y: 2.2, ang: 0.78 },
+  { x: 13.8, y: 2.2, ang: 2.35 },
+  { x: 2.2, y: 13.8, ang: -0.78 },
+  { x: 13.8, y: 13.8, ang: -2.35 },
+  { x: 2.2, y: 8.0, ang: 0.0 },
+  { x: 13.8, y: 8.0, ang: 3.14 },
+];
+
+const PLAYER_COLORS = ["#3b82f6", "#ef4444", "#22c55e", "#eab308", "#a855f7", "#ec4899"];
+const PLAYER_NAMES = ["J1 Azul", "J2 Rojo", "J3 Verde", "J4 Amarillo", "CyberBot Alfa", "CyberBot Beta"];
+
+let gameMode = "ffa"; // "ffa" | "tdm" | "coop"
+let botsEnabled = false; // Default false so human viewports wait cleanly for their phone without spinning!
+let matchOver = false;
+let projectiles = [];
+
+function clearInputObj() {
+  return {
+    lx: 0, ly: 0, rx: 0, ry: 0,
+    fire: false, zoom: false,
+    dpad: { up: false, down: false, left: false, right: false }
+  };
+}
+
+function makeEntity(idx, isBot = false) {
+  const sp = SPAWNS[idx % SPAWNS.length];
+  return {
+    idx,
+    slot: idx + 1,
+    name: PLAYER_NAMES[idx] || `Bot ${idx}`,
+    color: PLAYER_COLORS[idx % PLAYER_COLORS.length],
+    human: false,
+    isExtraBot: isBot,
+    x: sp.x,
+    y: sp.y,
+    z: 0,
+    vz: 0,
+    ang: sp.ang,
+    pitch: 0,
+    hp: 100,
+    shield: 25,
+    deadTimer: 0,
+    kills: 0,
+    deaths: 0,
+    weap: 0,
+    ammo: 30,
+    reloadTimer: 0,
+    fireCd: 0,
+    recoil: 0,
+    hitMarker: 0,
+    hurtFlash: 0,
+    input: clearInputObj(),
+    botState: { lx: 0, ly: 0, fire: false, timer: 0, strafe: 1 },
+  };
+}
+
+let players = [makeEntity(0), makeEntity(1), makeEntity(2), makeEntity(3)];
+let extraBots = [];
+
+function sameTeam(a, b) {
+  if (a === b) return true;
+  if (gameMode === "ffa") return false;
+  if (gameMode === "tdm") return (a.idx % 2) === (b.idx % 2);
+  if (gameMode === "coop") return (!a.isExtraBot && !b.isExtraBot) || (a.isExtraBot && b.isExtraBot);
+  return false;
+}
+
+function respawnEntity(p) {
+  const sp = SPAWNS[Math.floor(Math.random() * SPAWNS.length)];
+  p.x = sp.x;
+  p.y = sp.y;
+  p.z = 0;
+  p.vz = 0;
+  p.ang = sp.ang;
+  p.pitch = 0;
+  p.hp = 100;
+  p.shield = 25;
+  p.weap = 0;
+  p.ammo = WEAPONS[0].mag;
+  p.reloadTimer = 0;
+  p.deadTimer = 0;
+}
+
+function resetMatch() {
+  matchOver = false;
+  document.getElementById("win-banner").classList.remove("show");
+  projectiles = [];
+  players.forEach((p, i) => {
+    p.kills = 0;
+    p.deaths = 0;
+    const sp = SPAWNS[i];
+    p.x = sp.x; p.y = sp.y; p.ang = sp.ang; p.pitch = 0;
+    p.hp = 100; p.shield = 25; p.weap = 0; p.ammo = 30; p.deadTimer = 0;
+    p.input = clearInputObj();
+  });
+  extraBots = gameMode === "coop" ? [makeEntity(4, true), makeEntity(5, true)] : [];
+}
+
+function addKillFeed(killer, victim, wIcon) {
+  const kf = document.getElementById("killfeed");
+  const el = document.createElement("div");
+  el.className = "kf-item";
+  el.innerHTML = `<span style="color:${killer.color}">${killer.name}</span> ${wIcon} <span style="color:${victim.color}">${victim.name}</span>`;
+  kf.appendChild(el);
+  setTimeout(() => el.remove(), 3500);
+}
+
+// ==================== WEBSOCKET GAME RECEIVER ====================
+let gameWS = null;
+
+function setSlotOnline(slot, online) {
+  if (slot >= 1 && slot <= 4) {
+    const p = players[slot - 1];
+    if (!online || !p.human) {
+      p.input = clearInputObj();
+    }
+    p.human = online;
+    document.getElementById(`pb-${slot}`)?.classList.toggle("online", online);
+  }
+}
+
+function sendFocusState() {
+  if (gameWS && gameWS.readyState === 1) {
+    const focused = document.visibilityState === "visible" && document.hasFocus();
+    gameWS.send(JSON.stringify({ t: "focus", focused }));
+  }
+}
+window.addEventListener("focus", sendFocusState);
+window.addEventListener("blur", sendFocusState);
+document.addEventListener("visibilitychange", sendFocusState);
+
+function connectGameWS() {
+  const proto = location.protocol === "https:" ? "wss:" : "ws:";
+  gameWS = new WebSocket(`${proto}//${location.host}/ws?role=game`);
+  gameWS.onopen = () => sendFocusState();
+  gameWS.onmessage = (ev) => {
+    ensureAudio();
+    const m = JSON.parse(ev.data);
+    if (m.t === "hello" && Array.isArray(m.slots)) {
+      m.slots.forEach(s => setSlotOnline(s, true));
+      return;
+    }
+    if (m.t === "join") {
+      setSlotOnline(m.slot, true);
+      return;
+    }
+    if (m.t === "leave") {
+      setSlotOnline(m.slot, false);
+      return;
+    }
+    const p = players[(m.slot || 1) - 1];
+    if (!p) return;
+    setSlotOnline(p.slot, true);
+
+    if (m.t === "stick") {
+      p.input.lx = m.lx || 0;
+      p.input.ly = m.ly || 0;
+      p.input.rx = m.rx || 0;
+      p.input.ry = m.ry || 0;
+    } else if (m.t === "aim") {
+      const sensScale = p.input.zoom ? 0.0032 : 0.0058;
+      p.ang += (m.dx || 0) * sensScale;
+      p.pitch = Math.max(-0.38, Math.min(0.38, p.pitch - (m.dy || 0) * 0.0032));
+    } else if (m.t === "act" || m.t === "btn") {
+      const act = m.act || m.btn;
+      const d = !!m.down;
+      if (act === "fire" || act === "b") p.input.fire = d;
+      else if (act === "zoom") p.input.zoom = d;
+      else if (act === "up") p.input.dpad.up = d;
+      else if (act === "down") p.input.dpad.down = d;
+      else if (act === "left") p.input.dpad.left = d;
+      else if (act === "right") p.input.dpad.right = d;
+      else if ((act === "jump" || act === "a") && d && p.z <= 0.01 && p.deadTimer <= 0) {
+        p.vz = 4.3;
+      } else if ((act === "reload" || act === "x") && d && p.reloadTimer <= 0) {
+        p.reloadTimer = 0.9;
+      } else if ((act === "weapon" || act === "y") && d) {
+        p.weap = (p.weap + 1) % WEAPONS.length;
+        p.ammo = WEAPONS[p.weap].mag;
+        p.reloadTimer = 0;
+      } else if (act === "start" && d && matchOver) {
+        resetMatch();
+      }
+    }
+  };
+  gameWS.onclose = () => setTimeout(connectGameWS, 1200);
+}
+connectGameWS();
+setInterval(() => {
+  if (gameWS && gameWS.readyState === 1) gameWS.send('{"t":"ping"}');
+}, 15000);
+
+// ==================== COMBAT & PHYSICS UPDATE ====================
+function allEntities() {
+  return extraBots.length ? players.concat(extraBots) : players;
+}
+
+function lineOfSight(x1, y1, x2, y2) {
+  const dx = x2 - x1, dy = y2 - y1;
+  const dist = Math.hypot(dx, dy);
+  const steps = Math.ceil(dist * 5);
+  for (let i = 1; i < steps; i++) {
+    const t = i / steps;
+    if (isWall(x1 + dx * t, y1 + dy * t)) return false;
+  }
+  return true;
+}
+
+function damageEntity(attacker, target, dmg, weapObj) {
+  if (target.deadTimer > 0 || sameTeam(attacker, target)) return;
+  let rem = dmg;
+  if (target.shield > 0) {
+    const s = Math.min(target.shield, rem);
+    target.shield -= s;
+    rem -= s;
+  }
+  target.hp -= rem;
+  target.hurtFlash = 1.0;
+  attacker.hitMarker = 1.0;
+  if (attacker.human) playSfx("hit");
+
+  if (target.hp <= 0) {
+    target.hp = 0;
+    target.deadTimer = 2.4;
+    target.deaths++;
+    attacker.kills++;
+    addKillFeed(attacker, target, weapObj.icon);
+    checkWinCondition();
+  }
+}
+
+function checkWinCondition() {
+  if (matchOver) return;
+  if (gameMode === "ffa") {
+    const winner = players.find(p => p.kills >= 15);
+    if (winner) finishMatch(`🏆 ¡${winner.name} Gana la Partida! (${winner.kills} Bajas)`, winner.color);
+  } else if (gameMode === "tdm") {
+    const tA = players[0].kills + players[2].kills;
+    const tB = players[1].kills + players[3].kills;
+    if (tA >= 20) finishMatch("🏆 ¡Equipo Azul + Verde Gana! (20 Bajas)", "#38bdf8");
+    else if (tB >= 20) finishMatch("🏆 ¡Equipo Rojo + Amarillo Gana! (20 Bajas)", "#f87171");
+  } else if (gameMode === "coop") {
+    const famKills = players.reduce((s, p) => s + p.kills, 0);
+    if (famKills >= 25) finishMatch("🏆 ¡La Familia Derrotó a los CyberBots! (25 Bajas)", "#4ade80");
+  }
+}
+
+function finishMatch(title, col) {
+  matchOver = true;
+  const h1 = document.getElementById("win-title");
+  h1.textContent = title;
+  h1.style.color = col;
+  document.getElementById("win-banner").classList.add("show");
+}
+
+function findClosestVisibleEnemy(p, maxConeRad) {
+  let best = null, bestDiff = maxConeRad;
+  for (const e of allEntities()) {
+    if (e === p || e.deadTimer > 0 || sameTeam(p, e)) continue;
+    const angTo = Math.atan2(e.y - p.y, e.x - p.x);
+    const diff = Math.atan2(Math.sin(angTo - p.ang), Math.cos(angTo - p.ang));
+    if (Math.abs(diff) < bestDiff && lineOfSight(p.x, p.y, e.x, e.y)) {
+      bestDiff = Math.abs(diff);
+      best = { target: e, diff };
+    }
+  }
+  return best;
+}
+
+function fireWeapon(p) {
+  const w = WEAPONS[p.weap];
+  if (p.ammo <= 0) {
+    p.reloadTimer = 0.9;
+    return;
+  }
+  p.ammo--;
+  p.fireCd = w.cd;
+  p.recoil = 1.0;
+  playSfx(w.sfx);
+
+  // Generous mobile aim-assist cone (~14 degrees)
+  let aimAng = p.ang;
+  const lock = findClosestVisibleEnemy(p, 0.25);
+  if (lock) {
+    aimAng = p.ang + lock.diff * 0.72;
+  }
+
+  if (w.rocket) {
+    projectiles.push({
+      owner: p,
+      x: p.x + Math.cos(aimAng) * 0.45,
+      y: p.y + Math.sin(aimAng) * 0.45,
+      vx: Math.cos(aimAng) * 9.5,
+      vy: Math.sin(aimAng) * 9.5,
+      weap: w,
+      life: 2.5
+    });
+    return;
+  }
+
+  for (let pel = 0; pel < w.pellets; pel++) {
+    const rayAng = aimAng + (Math.random() - 0.5) * w.spread;
+    const cos = Math.cos(rayAng), sin = Math.sin(rayAng);
+    let hitDist = 24;
+    for (let d = 0.2; d < 24; d += 0.12) {
+      if (isWall(p.x + cos * d, p.y + sin * d)) { hitDist = d; break; }
+    }
+    let hitTarget = null;
+    for (const e of allEntities()) {
+      if (e === p || e.deadTimer > 0 || sameTeam(p, e)) continue;
+      const vx = e.x - p.x, vy = e.y - p.y;
+      const proj = vx * cos + vy * sin;
+      if (proj > 0.1 && proj < hitDist) {
+        const perp = Math.abs(-vx * sin + vy * cos);
+        if (perp < 0.50) {
+          hitDist = proj;
+          hitTarget = e;
+        }
+      }
+    }
+    if (hitTarget) damageEntity(p, hitTarget, w.dmg, w);
+  }
+}
+
+function updateBotAI(p, dt) {
+  let best = null, bestD = 999;
+  for (const e of allEntities()) {
+    if (e === p || e.deadTimer > 0 || sameTeam(p, e)) continue;
+    const d = Math.hypot(e.x - p.x, e.y - p.y);
+    if (d < bestD) { bestD = d; best = e; }
+  }
+  p.botState.timer -= dt;
+  if (p.botState.timer <= 0) {
+    p.botState.timer = 0.7 + Math.random() * 0.8;
+    p.botState.strafe = Math.random() < 0.5 ? -1 : 1;
+  }
+  if (!best) {
+    p.botState.lx = 0; p.botState.ly = 0; p.botState.fire = false;
+    return;
+  }
+  const targetAng = Math.atan2(best.y - p.y, best.x - p.x);
+  const diff = Math.atan2(Math.sin(targetAng - p.ang), Math.cos(targetAng - p.ang));
+  p.ang += Math.max(-2.4 * dt, Math.min(2.4 * dt, diff));
+  const canSee = lineOfSight(p.x, p.y, best.x, best.y);
+  p.botState.ly = bestD > 4.2 ? -0.65 : (bestD < 2.2 ? 0.5 : 0);
+  p.botState.lx = canSee ? 0.55 * p.botState.strafe : 0.75 * p.botState.strafe;
+  p.botState.fire = canSee && Math.abs(diff) < 0.25 && bestD < 13;
+}
+
+function tryMove(p, nx, ny) {
+  const r = 0.30;
+  if (!isWall(nx - r, p.y - r) && !isWall(nx + r, p.y - r) && !isWall(nx - r, p.y + r) && !isWall(nx + r, p.y + r)) {
+    p.x = nx;
+  }
+  if (!isWall(p.x - r, ny - r) && !isWall(p.x + r, ny - r) && !isWall(p.x - r, ny + r) && !isWall(p.x + r, ny + r)) {
+    p.y = ny;
+  }
+}
+
+function stepSimulation(dt) {
+  if (matchOver) return;
+
+  const ents = allEntities();
+  for (const p of ents) {
+    if (p.deadTimer > 0) {
+      p.deadTimer -= dt;
+      if (p.deadTimer <= 0) respawnEntity(p);
+      continue;
+    }
+
+    const useBot = p.isExtraBot || (!p.human && botsEnabled);
+    let moveLX = 0, moveLY = 0, moveRX = 0, wantFire = false;
+
+    if (useBot) {
+      updateBotAI(p, dt);
+      moveLX = p.botState.lx;
+      moveLY = p.botState.ly;
+      wantFire = p.botState.fire;
+    } else if (p.human) {
+      const dpadLY = (p.input.dpad.down ? 1 : 0) - (p.input.dpad.up ? 1 : 0);
+      const dpadLX = (p.input.dpad.right ? 1 : 0) - (p.input.dpad.left ? 1 : 0);
+      moveLY = Math.abs(p.input.ly) > 0.05 ? p.input.ly : dpadLY;
+      moveLX = Math.abs(p.input.lx) > 0.05 ? p.input.lx : dpadLX;
+      moveRX = p.input.rx || 0;
+      wantFire = p.input.fire;
+
+      // Dedicated Turn L / Turn R buttons + hybrid D-Pad steering so even 1-thumb left-hand steering turns corners!
+      if (Math.abs(moveRX) > 0.05) {
+        p.ang += moveRX * 2.65 * dt;
+      } else if (Math.abs(moveLX) > 0.15) {
+        p.ang += moveLX * 1.45 * dt;
+      }
+
+      // Gentle rotational target lock when firing
+      if (wantFire) {
+        const lock = findClosestVisibleEnemy(p, 0.35);
+        if (lock) p.ang += lock.diff * 4.5 * dt;
+      }
+    }
+
+    const fwd = -moveLY;
+    const str = moveLX * 0.55;
+    const spd = 4.1;
+    const vx = (Math.cos(p.ang) * fwd - Math.sin(p.ang) * str) * spd * dt;
+    const vy = (Math.sin(p.ang) * fwd + Math.cos(p.ang) * str) * spd * dt;
+    tryMove(p, p.x + vx, p.y + vy);
+
+    if (p.z > 0 || p.vz !== 0) {
+      p.z += p.vz * dt;
+      p.vz -= 11.5 * dt;
+      if (p.z <= 0) { p.z = 0; p.vz = 0; }
+    }
+
+    if (p.reloadTimer > 0) {
+      p.reloadTimer -= dt;
+      if (p.reloadTimer <= 0) p.ammo = WEAPONS[p.weap].mag;
+    }
+    if (p.fireCd > 0) p.fireCd -= dt;
+    if (p.recoil > 0) p.recoil = Math.max(0, p.recoil - dt * 6);
+    if (p.hitMarker > 0) p.hitMarker = Math.max(0, p.hitMarker - dt * 4);
+    if (p.hurtFlash > 0) p.hurtFlash = Math.max(0, p.hurtFlash - dt * 3);
+
+    if (wantFire && p.fireCd <= 0 && p.reloadTimer <= 0) {
+      fireWeapon(p);
+    }
+
+    for (const pk of PICKUPS) {
+      if (pk.timer > 0) continue;
+      if (Math.hypot(pk.x - p.x, pk.y - p.y) < 0.65) {
+        if (pk.type === "health" && p.hp < 100) {
+          p.hp = Math.min(100, p.hp + 50);
+          pk.timer = 8;
+        } else if (pk.type === "shield" && p.shield < 75) {
+          p.shield = Math.min(75, p.shield + 50);
+          pk.timer = 10;
+        } else if (pk.type === "weapon") {
+          p.weap = pk.wid;
+          p.ammo = WEAPONS[pk.wid].mag;
+          p.reloadTimer = 0;
+          pk.timer = 7;
+        }
+      }
+    }
+  }
+
+  for (const pk of PICKUPS) {
+    if (pk.timer > 0) pk.timer -= dt;
+  }
+
+  for (let i = projectiles.length - 1; i >= 0; i--) {
+    const r = projectiles[i];
+    r.x += r.vx * dt;
+    r.y += r.vy * dt;
+    r.life -= dt;
+    let explode = r.life <= 0 || isWall(r.x, r.y);
+    if (!explode) {
+      for (const e of ents) {
+        if (e !== r.owner && e.deadTimer <= 0 && !sameTeam(r.owner, e) && Math.hypot(e.x - r.x, e.y - r.y) < 0.5) {
+          explode = true;
+          break;
+        }
+      }
+    }
+    if (explode) {
+      playSfx("boom");
+      for (const e of ents) {
+        if (e.deadTimer > 0 || sameTeam(r.owner, e)) continue;
+        const d = Math.hypot(e.x - r.x, e.y - r.y);
+        if (d < 2.4) {
+          const splash = Math.round(r.weap.dmg * (1 - d / 2.6));
+          if (splash > 5) damageEntity(r.owner, e, splash, r.weap);
+        }
+      }
+      projectiles.splice(i, 1);
+    }
+  }
+}
+
+// ==================== 4-PLAYER SPLIT-SCREEN 3D RENDERER ====================
+const canvas = document.getElementById("screen");
+const ctx = canvas.getContext("2d", { alpha: false });
+
+const WALL_PALETTE = {
+  1: ["#1e3a8a", "#172554", "#38bdf8"],
+  2: ["#881337", "#4c0519", "#fb7185"],
+  3: ["#065f46", "#022c22", "#34d399"],
+  4: ["#78350f", "#451a03", "#fbbf24"],
+};
+
+function renderViewport(p, vx, vy, vw, vh) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(vx, vy, vw, vh);
+  ctx.clip();
+
+  const fov = p.input.zoom ? 0.56 : 1.04;
+  const horizon = vy + vh * 0.5 + p.pitch * vh * 0.65 + p.z * 18;
+
+  const skyGrad = ctx.createLinearGradient(0, vy, 0, horizon);
+  skyGrad.addColorStop(0, "#050816");
+  skyGrad.addColorStop(1, "#16213e");
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(vx, vy, vw, Math.max(0, horizon - vy));
+
+  const flrGrad = ctx.createLinearGradient(0, horizon, 0, vy + vh);
+  flrGrad.addColorStop(0, "#0b1120");
+  flrGrad.addColorStop(1, "#1e293b");
+  ctx.fillStyle = flrGrad;
+  ctx.fillRect(vx, horizon, vw, vy + vh - horizon);
+
+  const colW = 3;
+  const numRays = Math.ceil(vw / colW);
+  const zBuf = new Float32Array(numRays);
+
+  for (let i = 0; i < numRays; i++) {
+    const camX = (2 * i / numRays) - 1;
+    const rayAng = p.ang + Math.atan(camX * Math.tan(fov * 0.5));
+    const rCos = Math.cos(rayAng), rSin = Math.sin(rayAng);
+
+    let mapX = Math.floor(p.x), mapY = Math.floor(p.y);
+    const dDistX = Math.abs(1 / (rCos || 1e-6));
+    const dDistY = Math.abs(1 / (rSin || 1e-6));
+    let stepX, sideDistX, stepY, sideDistY;
+    if (rCos < 0) { stepX = -1; sideDistX = (p.x - mapX) * dDistX; }
+    else { stepX = 1; sideDistX = (mapX + 1.0 - p.x) * dDistX; }
+    if (rSin < 0) { stepY = -1; sideDistY = (p.y - mapY) * dDistY; }
+    else { stepY = 1; sideDistY = (mapY + 1.0 - p.y) * dDistY; }
+
+    let hit = 0, side = 0, steps = 0;
+    while (!hit && steps++ < 28) {
+      if (sideDistX < sideDistY) { sideDistX += dDistX; mapX += stepX; side = 0; }
+      else { sideDistY += dDistY; mapY += stepY; side = 1; }
+      if (mapX < 0 || mapY < 0 || mapX >= MAP_W || mapY >= MAP_H) { hit = 1; break; }
+      hit = MAP[mapY * MAP_W + mapX];
+    }
+
+    const perpDist = Math.max(0.12, (side === 0 ? (sideDistX - dDistX) : (sideDistY - dDistY)) * Math.cos(rayAng - p.ang));
+    zBuf[i] = perpDist;
+
+    const lineH = (vh * 0.88) / perpDist;
+    const topY = horizon - lineH * 0.5;
+    const pal = WALL_PALETTE[hit] || WALL_PALETTE[1];
+    ctx.fillStyle = side === 1 ? pal[1] : pal[0];
+    const sx = vx + i * colW;
+    ctx.fillRect(sx, topY, colW, lineH);
+
+    ctx.fillStyle = pal[2];
+    ctx.fillRect(sx, topY, colW, 2);
+    ctx.fillRect(sx, topY + lineH - 2, colW, 2);
+  }
+
+  const sprites = [];
+  for (const e of allEntities()) {
+    if (e === p || e.deadTimer > 0) continue;
+    sprites.push({ kind: "player", obj: e, dist: Math.hypot(e.x - p.x, e.y - p.y) });
+  }
+  for (const pk of PICKUPS) {
+    if (pk.timer <= 0) sprites.push({ kind: "pickup", obj: pk, dist: Math.hypot(pk.x - p.x, pk.y - p.y) });
+  }
+  for (const rk of projectiles) {
+    sprites.push({ kind: "rocket", obj: rk, dist: Math.hypot(rk.x - p.x, rk.y - p.y) });
+  }
+  sprites.sort((a, b) => b.dist - a.dist);
+
+  const tanHalf = Math.tan(fov * 0.5);
+  for (const sp of sprites) {
+    const o = sp.obj;
+    const dx = o.x - p.x, dy = o.y - p.y;
+    const relAng = Math.atan2(dy, dx) - p.ang;
+    const normAng = Math.atan2(Math.sin(relAng), Math.cos(relAng));
+    if (Math.abs(normAng) > fov * 0.72) continue;
+    const perp = sp.dist * Math.cos(normAng);
+    if (perp <= 0.2) continue;
+
+    const screenX = vx + (0.5 + 0.5 * (Math.tan(normAng) / tanHalf)) * vw;
+    const rayIdx = Math.floor((screenX - vx) / colW);
+    if (rayIdx < 0 || rayIdx >= numRays || zBuf[rayIdx] < perp - 0.15) continue;
+
+    const sprH = (vh * 0.78) / perp;
+    const baseY = horizon + sprH * 0.5 - (o.z || 0) * (vh * 0.25 / perp);
+
+    if (sp.kind === "player") {
+      const w = sprH * 0.46;
+      ctx.fillStyle = o.color;
+      ctx.fillRect(screenX - w * 0.5, baseY - sprH * 0.78, w, sprH * 0.52);
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(screenX - w * 0.42, baseY - sprH * 0.26, w * 0.34, sprH * 0.26);
+      ctx.fillRect(screenX + w * 0.08, baseY - sprH * 0.26, w * 0.34, sprH * 0.26);
+      ctx.fillStyle = o.color;
+      ctx.beginPath();
+      ctx.arc(screenX, baseY - sprH * 0.88, w * 0.32, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#e0f2fe";
+      ctx.fillRect(screenX - w * 0.22, baseY - sprH * 0.92, w * 0.44, sprH * 0.08);
+      const bw = Math.max(28, w);
+      ctx.fillStyle = "rgba(0,0,0,0.65)";
+      ctx.fillRect(screenX - bw * 0.5, baseY - sprH * 1.12, bw, 5);
+      ctx.fillStyle = sameTeam(p, o) ? "#4ade80" : "#f43f5e";
+      ctx.fillRect(screenX - bw * 0.5, baseY - sprH * 1.12, bw * (o.hp / 100), 5);
+    } else if (sp.kind === "pickup") {
+      const r = Math.max(6, sprH * 0.18);
+      ctx.fillStyle = o.type === "health" ? "#22c55e" : (o.type === "shield" ? "#38bdf8" : "#f59e0b");
+      ctx.beginPath();
+      ctx.arc(screenX, baseY - r * 1.4, r, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (sp.kind === "rocket") {
+      const r = Math.max(5, sprH * 0.16);
+      ctx.fillStyle = "#fb7185";
+      ctx.beginPath();
+      ctx.arc(screenX, horizon, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // First-person Weapon Viewmodel
+  const wObj = WEAPONS[p.weap];
+  const isMoving = Math.abs(p.input.lx) + Math.abs(p.input.ly) + (p.input.dpad.up || p.input.dpad.down ? 1 : 0);
+  const bob = isMoving * Math.sin(performance.now() * 0.012) * 5;
+  const rec = p.recoil * 16;
+  const gx = vx + vw * 0.66 + bob;
+  const gy = vy + vh - 52 + rec;
+  ctx.fillStyle = "#1e293b";
+  ctx.fillRect(gx, gy, 74, 60);
+  ctx.fillStyle = wObj.color;
+  ctx.fillRect(gx + 8, gy - 12, 22, 20);
+  if (p.recoil > 0.6) {
+    ctx.fillStyle = "#fef08a";
+    ctx.beginPath();
+    ctx.arc(gx + 19, gy - 18, 14, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Crosshair & Hitmarker
+  const cx = vx + vw * 0.5, cy = vy + vh * 0.5;
+  ctx.strokeStyle = p.input.zoom ? "#38bdf8" : "rgba(255,255,255,0.85)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(cx - 10, cy); ctx.lineTo(cx - 4, cy);
+  ctx.moveTo(cx + 4, cy); ctx.lineTo(cx + 10, cy);
+  ctx.moveTo(cx, cy - 10); ctx.lineTo(cx, cy - 4);
+  ctx.moveTo(cx, cy + 4); ctx.lineTo(cx, cy + 10);
+  ctx.stroke();
+
+  if (p.hitMarker > 0) {
+    ctx.strokeStyle = `rgba(250, 204, 21, ${p.hitMarker})`;
+    ctx.beginPath();
+    ctx.moveTo(cx - 9, cy - 9); ctx.lineTo(cx - 3, cy - 3);
+    ctx.moveTo(cx + 9, cy - 9); ctx.lineTo(cx + 3, cy - 3);
+    ctx.moveTo(cx - 9, cy + 9); ctx.lineTo(cx - 3, cy + 3);
+    ctx.moveTo(cx + 9, cy + 9); ctx.lineTo(cx + 3, cy + 3);
+    ctx.stroke();
+  }
+
+  if (p.hurtFlash > 0) {
+    ctx.fillStyle = `rgba(239, 68, 68, ${p.hurtFlash * 0.35})`;
+    ctx.fillRect(vx, vy, vw, vh);
+  }
+
+  if (p.deadTimer > 0) {
+    ctx.fillStyle = "rgba(7, 10, 20, 0.72)";
+    ctx.fillRect(vx, vy, vw, vh);
+    ctx.fillStyle = "#f87171";
+    ctx.font = "bold 18px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(`💥 Reapareciendo en ${p.deadTimer.toFixed(1)}s`, cx, cy);
+  } else if (!p.human && !botsEnabled) {
+    ctx.fillStyle = "rgba(7, 10, 20, 0.48)";
+    ctx.fillRect(vx, vy + vh * 0.36, vw, 44);
+    ctx.fillStyle = "#e2e8f0";
+    ctx.font = "bold 13px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(`📱 Escanea el QR para activar ${p.name}`, cx, cy + 4);
+  }
+
+  // Viewport HUD Bar
+  ctx.fillStyle = "rgba(6, 10, 22, 0.78)";
+  ctx.fillRect(vx + 8, vy + 8, 185, 26);
+  ctx.fillStyle = p.color;
+  ctx.font = "bold 12px sans-serif";
+  ctx.textAlign = "left";
+  const roleTag = p.human ? "📱 Conectado" : (botsEnabled ? "🤖 Bot" : "⏳ Esperando");
+  ctx.fillText(`${p.name} (${roleTag}) · 🏆 ${p.kills}`, vx + 14, vy + 25);
+
+  // Bottom Health/Shield + Ammo
+  ctx.fillStyle = "rgba(6, 10, 22, 0.78)";
+  ctx.fillRect(vx + 8, vy + vh - 34, 156, 26);
+  ctx.fillStyle = "#4ade80";
+  ctx.fillText(`❤️ ${p.hp}`, vx + 14, vy + vh - 16);
+  ctx.fillStyle = "#38bdf8";
+  ctx.fillText(`🛡️ ${p.shield}`, vx + 78, vy + vh - 16);
+
+  ctx.fillStyle = "rgba(6, 10, 22, 0.78)";
+  ctx.fillRect(vx + vw - 168, vy + vh - 34, 160, 26);
+  ctx.fillStyle = "#f8fafc";
+  const ammoTxt = p.reloadTimer > 0 ? "RECARGANDO..." : `${wObj.icon} ${wObj.name.split(" ")[0]} ${p.ammo}`;
+  ctx.fillText(ammoTxt, vx + vw - 160, vy + vh - 16);
+
+  ctx.strokeStyle = p.color;
+  ctx.lineWidth = 3;
+  ctx.strokeRect(vx + 1.5, vy + 1.5, vw - 3, vh - 3);
+  ctx.restore();
+}
+
+function resize() {
+  const wrap = document.getElementById("arena-wrap");
+  canvas.width = wrap.clientWidth;
+  canvas.height = wrap.clientHeight;
+}
+window.addEventListener("resize", resize);
+resize();
+
+let lastT = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastT) / 1000);
+  lastT = now;
+  stepSimulation(dt);
+
+  const W = canvas.width, H = canvas.height;
+  const hw = Math.floor(W / 2), hh = Math.floor(H / 2);
+  renderViewport(players[0], 0, 0, hw, hh);
+  renderViewport(players[1], hw, 0, W - hw, hh);
+  renderViewport(players[2], 0, hh, hw, H - hh);
+  renderViewport(players[3], hw, hh, W - hw, H - hh);
+
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+// ==================== UI CONTROLS ====================
+document.querySelectorAll(".mpill").forEach(btn => {
+  btn.addEventListener("click", () => {
+    gameMode = btn.dataset.gmode;
+    document.querySelectorAll(".mpill").forEach(b => b.classList.toggle("active", b === btn));
+    if (gameMode === "coop") {
+      botsEnabled = false;
+      document.getElementById("bots-btn").textContent = "🤖 Bots Vacíos: NO";
+    }
+    resetMatch();
+  });
+});
+
+document.getElementById("bots-btn").addEventListener("click", (e) => {
+  botsEnabled = !botsEnabled;
+  e.target.textContent = botsEnabled ? "🤖 Bots Vacíos: SÍ" : "🤖 Bots Vacíos: NO";
+});
+
+document.getElementById("reset-btn").addEventListener("click", resetMatch);
+document.getElementById("play-again").addEventListener("click", resetMatch);
+
+document.getElementById("qr-btn").addEventListener("click", async () => {
+  document.getElementById("qr-overlay").classList.add("open");
+  try {
+    const r = await fetch("/api/qr");
+    const d = await r.json();
+    document.getElementById("qr-url").textContent = d.url;
+    if (d.svg) document.getElementById("qr-box").innerHTML = d.svg;
+  } catch (e) {}
+});
+document.getElementById("close-qr").addEventListener("click", () => {
+  document.getElementById("qr-overlay").classList.remove("open");
+});
+</script>
+</body>
+</html>
