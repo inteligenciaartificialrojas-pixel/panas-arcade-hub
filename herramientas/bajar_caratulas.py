@@ -3,7 +3,7 @@ como carátula 16:9 en assets/covers/<id>.jpg (640x360), para que el hub funcion
 
 Uso:  python herramientas/bajar_caratulas.py            (solo las que faltan)
       python herramientas/bajar_caratulas.py --todas    (vuelve a bajarlas todas)
-Las apps nativas, los catálogos, Spotify, HaxBall y Rocketcrab llevan carátulas propias (capturas o diseño en el hub).
+Las apps nativas, los catálogos, Spotify, HaxBall y Lichess llevan carátulas propias (capturas o diseño en el hub).
 """
 import html
 import io
@@ -20,13 +20,13 @@ UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chr
 
 PAGES = {
     "gunmayhem2": "https://www.crazygames.com/game/gun-mayhem-2",
+    "gunmayhem1": "https://www.crazygames.com/game/gun-mayhem",
     "minibattles": "https://poki.com/es/g/minibattles",
     "tanktrouble": "https://tanktrouble.com",
     "fireboy": "https://www.crazygames.com/game/fireboy-and-watergirl-the-forest-temple",
     "basketrandom": "https://www.crazygames.com/game/basket-random",
     "gamingcouch": "https://gamingcouch.com",
     "padconsole": "https://padconsole.com",
-    "airconsole": "https://www.airconsole.com",
     "garticphone": "https://garticphone.com/es",
     "skribbl": "https://skribbl.io",
     "colonist": "https://colonist.io",

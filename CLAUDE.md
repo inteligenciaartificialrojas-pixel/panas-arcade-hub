@@ -15,6 +15,8 @@ Este documento resume **todo lo configurado, instalado y programado** en el proy
   - `index.html`: Interfaz principal estilo Smart TV / Consola (6 pestañas, estado de batería/RAM/mandos conectados, generador QR).
   - `mando.html`: Control inalámbrico web para hasta 4 celulares simultáneos (`🔵 J1`, `🔴 J2`, `🟢 J3`, `🟡 J4`) con Cruceta multi-touch, Joystick 360° de origen flotante, botones de giro `↺/↻`, touchpad de mira 360° y auto-rotación horizontal CSS.
   - `shooter4p.html`: **Cyber Arena 4J** — Shooter 3D en primera persona a pantalla dividida (2×2) para 4 jugadores locales en HTML5 Canvas + WebAudio (funciona 100% offline).
+  - Juegos propios de la Fase 4 (`bingo.html`, `preguntas.html`, `esquiva.html`, `lanza.html`, `karaoke.html`, `bombas.html`, `carreras.html`, `fiesta.html`) y su protocolo `docs/protocolo-juegos.md` (ver sección 8).
+  - `pruebas/` (ejecutor `pruebas/correr.py`), `herramientas/` (carátulas, respaldo del Mac), `assets/` (carátulas, fuente, íconos del mando, video para mantener encendido el celular).
   - `setup_entertainment.sh`: Script que configuró el tema oscuro `ZorinBlue-Dark`, el Dock inferior de XFCE (`docklike-3.rc`), iconos SVG personalizados y las carpetas del Escritorio.
   - `authorize_mac.ps1`: Script histórico que autorizó la llave SSH. El `sudo` sin contraseña que creaba (`/etc/sudoers.d/99-antigravity-setup`) **ya no existe**: hoy `sudo` en el Mac pide la contraseña de `a3n`, así que todo cambio en `/etc` lo tiene que confirmar el usuario (por ejemplo con `ssh -t ... "sudo ..."` en una terminal interactiva).
   - `sistema/`: Copia maestra de la configuración de arranque tipo consola (ver sección 1.1):
@@ -162,7 +164,7 @@ Selección ⭐ del plan: D1 + E1-E7, E14, E16, F1-F4.
 - Sin `backdrop-filter`. Tipografía **Outfit** local (`assets/fonts/outfit-latin-wght.woff2`, licencia OFL en `assets/fonts/OFL.txt`); el texto usa Inter (instalada en el Mac). Tamaños en `rem` con `html { font-size: clamp(13px, 1.32vw, 24px) }` (18 px a 1366 px).
 - Navegación: flechas/cruceta (el celular en modo hub), 🔥/Enter abre, ARMA/Tab = siguiente sección, teclas 1-6 = secciones, Esc vuelve a Inicio, M = silenciar los sonidos del menú (WebAudio, sin archivos).
 - **QR siempre visible** abajo a la derecha con el PIN (`/api/qr`).
-- **Sala de jugadores** (`ITEMS[].lobby` = máximo de jugadores) para los juegos locales con el mando del hub: abre `/api/lobby` (open/close), muestra los asientos J1-J4 (🐬🦊🐸🐥), cualquier botón del celular = «¡Listo!», START = empezar ya, PAUSA = cancelar; cuando todos los conectados están listos hay cuenta regresiva 3-2-1 y se lanza el juego.
+- **Sala de jugadores** (`ITEMS[].lobby` = máximo de jugadores) para los juegos locales con el mando del hub: abre `/api/lobby` (open/close), muestra los asientos de los 4 animales (🐻 Oso, 🐿️ Ardilla, 🐭 Ratón, 🫏 Burro), cualquier botón del celular = «¡Listo!», START = empezar ya, PAUSA = cancelar; cuando todos los conectados están listos hay cuenta regresiva 3-2-1 y se lanza el juego.
 - Carátulas en `assets/covers/<id>.jpg` (640×360). Las de la web se bajan con `python herramientas/bajar_caratulas.py` (og:image); las de Cyber Arena, OpenArena y BombSquad son capturas reales del Mac. Las apps sin imagen (HaxBall, Spotify, Rocketcrab, catálogo CrazyGames, herramientas) usan una carátula de diseño (degradado + emoji) generada por el propio hub.
 
 ### Servidor (`server.py`)
@@ -208,6 +210,69 @@ Selección ⭐: C1 (mandos virtuales), C2 (SuperTuxKart), G2 (menú de Cyber Are
 - `classify_window` solo usa el título en ventanas del navegador (una terminal titulada «…SuperTuxKart…» no es el juego).
 
 ### Cyber Arena 4J nuevo (G2 + G3, hecho por la sesión «Cyber Arena 4J»)
-- Pantalla de título manejada desde los celulares: jugadores conectados (🐬🦊🐸🐥), modo (Todos contra todos / 2 contra 2 / Familia contra bots) y bots en puestos libres con la cruceta; 🔥 o START empieza (cuenta 3-2-1). Menú de pausa (PAUSA): Continuar / Reiniciar / Cambiar modo. Pantalla final con marcador (bajas, muertes, MVP), START = revancha.
+- Pantalla de título manejada desde los celulares: jugadores conectados (🐻🐿️🐭🫏), modo (Todos contra todos / 2 contra 2 / Familia contra bots) y bots en puestos libres con la cruceta; 🔥 o START empieza (cuenta 3-2-1). Menú de pausa (PAUSA): Continuar / Reiniciar / Cambiar modo. Pantalla final con marcador (bajas, muertes, MVP), START = revancha.
 - Render: cada vista se dibuja en un búfer `Uint32Array` de ~340×190 y se escala sin suavizado; texturas procedurales 64×64, niebla, rejilla neón, cielo, sprites de jugador con oclusión por zbuffer, partículas reutilizadas, rayo del railgun. Contador de fps con la tecla F del Mac. Medido: 60 fps estables con 4 vistas en el Mac.
 - Los puestos sin jugador muestran un minimapa y «J3 libre · escanea el QR del hub».
+
+---
+
+## 8. Fase 4 (2026-11-08) — estabilidad, juegos para mayores y extras
+
+Selección del usuario: todo lo que quedaba del menú **menos Familia (I1-I5) y Viajes (K1-K2)**. Prioridad declarada: **estabilidad, confianza y poder jugar siempre**; además, juegos para adultos mayores (fáciles de entender, poca exigencia motriz: tocar, deslizar, inclinar el celular, karaoke, bingo, preguntas). Pendientes de decisión: H1 (TV en vivo en el hub: toca el IPTV, que el usuario pidió no tocar) y H5 (Spotify Connect: requiere Premium).
+
+### Estabilidad (A, J, F6-F8)
+- **Guardián** (`class Guardian` en `server.py`, revisa cada 10 s): el hub manda un latido con `/api/status?hub=1`. Si la ventana del hub no existe la reabre (`launch_hub`), si está en pantalla pero sin latido 40 s la recarga (F5) y a los 150 s reinicia Brave. En reposo reinicia Brave si su memoria real (PSS) pasa de 800 MB o si Brave se actualizó. Eventos en `/api/health`.
+- **Batería**: aviso en el hub (franja) y en los celulares (`{"t":"notice"}`) al 20 % y al 10 %; xfce apaga el Mac al 6 % (`critical-power-action 4`).
+- Las apps se abren con `spawn_detached` (`systemd-run --user --scope`): no quedan como procesos del servicio.
+- El margen de lanzamiento (`LAUNCH_GRACE`) termina en cuanto la ventana del juego sale al frente: al cerrar un juego, los celulares vuelven al menú al instante.
+- **El hub se recarga solo al desplegar** (`rev` en `/api/status` = fecha de `index.html`); los cambios de `index.html` no necesitan tocar el Mac.
+- Mando: aviso «Reconectando…», latido cada 4 s (conexión muerta a los 10 s), retraso en ms, pantalla del celular siempre encendida (Wake Lock con HTTPS o video invisible `assets/nosleep.*`), avisos `notice`.
+- Mantenimiento (`sistema/fase4-mantenimiento.sh`, 🔑): Stremio flatpak duplicado quitado; ModemManager, cups-browsed y kerneloops desactivados; `mbpfan` 55/62/80 °C (respaldo `/etc/mbpfan.conf.bak-fase4`); actualizaciones automáticas también para Brave (`/etc/apt/apt.conf.d/52centro-multimedia-brave`); ufw abre 19443/tcp desde redes privadas. 31 accesos del Escritorio marcados como confiables. `bajar-video` usa `~/.local/bin/yt-dlp` con Node como motor JS (`~/.config/yt-dlp/config`).
+- Brave: listas extra «Newsletter popup blocker» y «Annoying distractions blocker» (`sistema/brave-listas.py`, con Brave cerrado; respaldo `Local State.bak-*`). El bloqueo de anuncios sigue en **Estándar** a propósito: el modo agresivo rompe juegos web que detectan bloqueadores y su clave interna (`cosmeticFilteringV2`) no está documentada; un valor mal escrito tumba Brave al arrancar.
+
+### Juegos propios y canal juego ↔ celular
+- Especificación: `docs/protocolo-juegos.md`. El juego se conecta a `ws://…/ws?role=game&app=<id>` (solo local) y le pone al celular una interfaz: `message`, `quiz`, `bingo`, `tilt` (inclinar), `swipe` (deslizar para lanzar), `buttons` (hasta 6) o `pad` (cruceta/joystick + hasta 3 botones). El celular responde `{t:"custom",data}`; `stick` y `act` también llegan al juego. Perfil `custom` (el servidor no envía teclas). START/PAUSA visibles en el celular.
+- **HTTPS en el puerto 19443** (certificado autofirmado en `~/.config/centro-multimedia/tls/`, se rehace si cambia la IP): necesario para leer la inclinación del celular. El mando ofrece «Activar movimiento» y pasa a https conservando su jugador.
+- Ids permitidos: `CUSTOM_GAMES` en `server.py` (bingo, preguntas, esquiva, lanza, karaoke, bombas, carreras, fiesta). Cada juego tiene su lógica pura entre `// <logica>` y `// </logica>` y sus pruebas en `pruebas/<id>.test.mjs`.
+- **🌻 Para jugar sin prisa** (fila del hub, con sala de jugadores y «Cómo se juega»):
+  - `bingo.html` — Bingo familiar: el cartón está en el celular, voz que canta las balotas, «Ayuda» marca sola y avisa (activada por defecto), ritmo tranquilo de 12 s, pausa, BINGO falso sin castigo.
+  - `preguntas.html` — Concurso de preguntas en español.
+  - `esquiva.html` — ¡Esquiva!: paseo en globo inclinando el celular (o cruceta); recoge estrellas y frutas, esquiva nubes; nadie queda eliminado. Modos Paseo y Aventura.
+  - `lanza.html` — Lanza y gana: deslizar el dedo para lanzar.
+  - `karaoke.html` — 202 canciones en 8 géneros que abren la búsqueda «karaoke …» en YouTube (`/api/open_url`). El Karaoke queda detrás: **🏠 desde la canción vuelve a la lista** (`RETURN_TO`, `home_to` en el celular) y un segundo 🏠 al menú.
+  - Ajedrez (Lichess, perfil `media`: touchpad = ratón).
+- En «🎮 Los 4 en la misma pantalla» (para niños y familia, sin internet, con sala de jugadores):
+  - `fiesta.html` — Fiesta 4J: 8 minijuegos originales (tambor, búho dormilón, lluvia de frutas, globos, campanitas, contar animales, carrera de patitas, pintar el piso); se sortean 5 por fiesta (~4 min). Puntos por participar, nadie queda eliminado. `?mini=globos,tambor` y `?semilla=N` para probar.
+  - `carreras.html` — Carreras 4J: vista desde arriba, 4 pistas (parque, playa, nieve, ciudad de noche), 3 vueltas, modo Fácil (el carrito va hacia donde apunta la cruceta) o Clásico, 🚀 turbo con cargas, ayuda al último, bots opcionales al 80 %.
+  - `bombas.html` — Arena de Bombas: laberinto 15×11, mecha 2,5 s, explosión en cruz, poderes (bomba, alcance, patines, escudo), 3 ❤️ por ronda, mareo en vez de muerte, fantasmita sin corazones, al mejor de 3, bots fáciles.
+  - Los tres usan `ui:"pad"` en el celular. Cuando el juego cambia la interfaz, el mando suelta lo que estaba apretado (`customUiKey` en `mando.html`; antes un dedo encima dejaba el botón pegado).
+- `?demo=3` en cualquiera de los juegos nuevos simula jugadores para verlos sin celulares.
+- Otros cambios del catálogo: se agregó **Gun Mayhem** (el 1; Oso dispara con `[` y bomba con `]`, el resto igual que el 2), se quitaron AirConsole y Rocketcrab.
+
+### Hub (E8-E18, J4, B16)
+- Filas nuevas: «⏯️ Seguir jugando» (últimos 6, `localStorage hub_recent`) y «🌻 Para jugar sin prisa»; marca «Nuevo» 30 días (`isNew`).
+- Cabecera: Wi-Fi (nmcli) y temperatura; reloj corto.
+- **Enlaces caídos (B16)**: el servidor revisa cada semana los juegos web (`enlaces.json`); las tarjetas caídas llevan «⚠️ No disponible».
+- **Estado del Mac (J4)**: Viajes → 🩺 Estado del Mac (`/api/health`): temperatura, ventilador, Wi-Fi, memoria de Brave, salud de batería, disco, mandos virtuales, HTTPS, servicios con fallas, enlaces, eventos del guardián; OK = revisar enlaces ya.
+- Arranque animado con sonido (solo al abrir Brave, no en recargas); **modo atracción** a los 4 min sin uso (carrusel de juegos + reloj grande + QR); música ambiente generada con WebAudio (tarjeta 🎶 Música del menú; se calla con un juego al frente o tras 10 min sin uso); **temas de temporada** (Navidad, Halloween, Amor y amistad, Día de la madre, fiestas patrias, cumpleaños en `BIRTHDAYS` de `index.html`; probar con `?tema=navidad`); «Cómo se juega» con dibujo del celular en la sala (`ITEMS[].how`). Con el hub detrás de un juego se pausan sus animaciones.
+
+### Mando (E13, F6-F10)
+- Barra: tiempo de juego («SuperTuxKart · 12 min», `since` del servidor), ⚙️ ajustes de cada celular (tamaño de botones, modo zurdo, sensibilidad de la mira, vibración), instalable como app (`assets/mando-manifest.json`, `assets/icons/mando-*.png`).
+- ⬇️ **Bajar video** (menú y ⌨️ del control remoto): el celular manda el enlace, el Mac lo baja con `bajar-video` a `~/Vídeos/Viajes` (720p, una descarga a la vez) y avisa «✅ Video listo».
+
+### Cine y TV (H2-H4)
+- **Videos descargados** = galería en el hub (`/api/videos`, miniaturas con ffmpeg en `~/.cache/centro-multimedia/miniaturas`, `/api/play_video`): se ven en **mpv** a pantalla completa; en el celular ATRÁS (Esc) cierra el video y OK pausa (`~/.config/centro-multimedia/mpv-input.conf`).
+
+### Pruebas, respaldo y despliegue (J5, J6)
+- `python pruebas/correr.py` → pruebas del servidor (`pruebas/servidor_unit.py`, mapas/ventanas/jugadores) + juegos (`node --test pruebas/*.test.mjs`). Con `--mac` corre además `pruebas/mac/e2e_*.py` contra el Mac (abre su túnel SSH y lee el PIN del Mac; **abre y cierra juegos en la pantalla**).
+- `python herramientas/respaldo_mac.py` → respaldo de la configuración del Mac (sin secretos) en `Documentos\Centro-Multimedia-Respaldos` (se guardan 10). El script remoto es `sistema/respaldo.sh`.
+- `deploy.ps1` ya incluye los juegos propios en su lista por defecto.
+
+### Cyber Arena 4J (G5, G7 y ajustes, hechos por la sesión «Cyber Arena 4J»)
+- Mapas: Arena, Templo de neón, Fábrica, Laberinto de cristal, Jardín flotante y «Al azar» (se eligen en la pantalla de inicio), cada uno con su aspecto y su música.
+- Armas equilibradas (escopeta de cerca, railgun de lejos, rifle intermedio), sonido propio por arma, recoger objetos, fanfarria; música baja que se apaga en pausa. Vibración del celular al recibir daño, caer, eliminar y ganar.
+- Cámara suave (el giro del dedo se reparte en varios cuadros, 40 % menos sensible) y **apuntado automático** activado de serie (gira hacia el rival visible más cercano, marcado con esquinas amarillas; izquierda/derecha giran). Bots que rodean paredes.
+- Dibuja menos cuadros cuando nadie juega (inicio, pausa, marcador, arena vacía): el Mac estaba a 75-77 °C y bajaba su velocidad. 60 fps con 4 vistas y bots.
+
+### Juegos nativos (C3, C4, C6)
+- `sistema/fase4-juegos-nativos.sh` (🔑) instala Hedgewars, Armagetron Advanced y Frozen Bubble (repositorio universe de Ubuntu).

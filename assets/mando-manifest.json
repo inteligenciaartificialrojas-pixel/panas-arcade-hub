@@ -1,0 +1,16 @@
+{
+  "name": "Mando · Centro Multimedia",
+  "short_name": "Mando",
+  "description": "Control para jugar en el Centro Multimedia del MacBook Air",
+  "lang": "es",
+  "start_url": "/mando",
+  "scope": "/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#05070d",
+  "theme_color": "#05070d",
+  "icons": [
+    { "src": "/assets/icons/mando-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/assets/icons/mando-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

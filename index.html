@@ -88,7 +88,7 @@
     font-family: "Outfit", sans-serif;
     font-size: 1.02rem; font-weight: 600;
     color: var(--muted);
-    padding: 0.45rem 0.95rem;
+    padding: 0.45rem 0.78rem;
     border-radius: 999px;
     cursor: pointer;
     transition: color 0.2s, background 0.2s;
@@ -96,7 +96,7 @@
   }
   .tab:hover { color: var(--text); }
   .tab.active { color: #06080f; background: var(--text); }
-  .status { display: flex; align-items: center; gap: 0.9rem; font-size: 0.92rem; color: var(--muted); white-space: nowrap; }
+  .status { display: flex; align-items: center; gap: 0.62rem; font-size: 0.92rem; color: var(--muted); white-space: nowrap; }
   .players { display: flex; gap: 0.35rem; }
   .pl {
     width: 2.05rem; height: 2.05rem; border-radius: 50%;
@@ -188,6 +188,7 @@
     box-shadow: 0 0 0 0.2rem #fff, 0 0 0 0.45rem color-mix(in srgb, var(--g1) 75%, transparent), 0 18px 40px rgba(0,0,0,0.6);
   }
   .row.current .tile.focus .name, .tile:hover .name { opacity: 1; }
+  .tile:has(.art) .name { display: none; }  /* la carátula de diseño ya lleva el título */
 
   /* Carátula diseñada (apps sin imagen) */
   .art {
@@ -254,7 +255,7 @@
   .overlay {
     position: fixed; inset: 0; z-index: 30;
     display: none; align-items: center; justify-content: center;
-    background: rgba(4, 6, 12, 0.9);
+    background: rgba(4, 6, 12, 0.95);
   }
   .overlay.open { display: flex; animation: fadeIn 0.3s ease both; }
   .lobby { width: min(74rem, 92vw); }
@@ -286,6 +287,131 @@
   .lobby-foot { margin-top: 1.6rem; display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: 1rem; }
   .countdown { font-family: "Outfit", sans-serif; font-size: 1.5rem; font-weight: 800; color: #fde047; }
   .k-chip { display: inline-block; padding: 0.15rem 0.55rem; border-radius: 0.45rem; background: rgba(255,255,255,0.14); color: #fff; font-weight: 700; font-size: 0.9rem; margin: 0 0.15rem; }
+
+  /* ---------- INDICADORES Y MARCAS EN LAS TARJETAS ---------- */
+  .pill { transition: color 0.3s; }
+  .pill.warn { color: #fbbf24; }
+  .pill.bad { color: #f87171; }
+  .tile.broken img, .tile.broken .art { filter: grayscale(0.8) brightness(0.6); }
+  .tile .badge {
+    position: absolute; top: 0.4rem; left: 0.4rem; z-index: 1;
+    font-size: 0.72rem; font-weight: 700;
+    padding: 0.12rem 0.5rem; border-radius: 999px;
+    background: rgba(180, 83, 9, 0.95); color: #fff;
+  }
+  .tile .badge.new { background: rgba(22, 163, 74, 0.95); }
+  .chip.warn { background: #b45309; border-color: #f59e0b; }
+
+  /* ---------- CÓMO SE JUEGA (dentro de la sala) ---------- */
+  .howto {
+    margin-top: 1.3rem;
+    display: flex; align-items: center; gap: 1.6rem;
+    padding: 1rem 1.3rem;
+    border-radius: 1.2rem;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+  }
+  .howto:empty { display: none; }
+  .phone {
+    position: relative; flex-shrink: 0;
+    width: 17rem; height: 8rem;
+    border-radius: 1.3rem;
+    border: 0.25rem solid #334155;
+    background: #0b1020;
+    display: flex; align-items: center; justify-content: space-around;
+    padding: 0 1.1rem;
+  }
+  .phone::before { content: ""; position: absolute; left: 0.3rem; top: 50%; width: 0.28rem; height: 1.6rem; border-radius: 0.2rem; background: #334155; transform: translateY(-50%); }
+  .ph-move { display: flex; flex-direction: column; align-items: center; gap: 0.15rem; font-size: 2.1rem; }
+  .ph-move.tilt { animation: tilt 2.4s ease-in-out infinite; }
+  @keyframes tilt { 0%, 100% { transform: rotate(-14deg); } 50% { transform: rotate(14deg); } }
+  .ph-move small, .ph-btn small { font-size: 0.66rem; font-weight: 700; color: var(--muted); letter-spacing: 0.04em; text-transform: uppercase; }
+  .ph-btns { display: grid; grid-template-columns: repeat(2, auto); gap: 0.3rem 0.6rem; }
+  .ph-btns.one { grid-template-columns: auto; }
+  .ph-btn { display: flex; flex-direction: column; align-items: center; gap: 0.1rem; }
+  .ph-btn i { font-style: normal; width: 2.4rem; height: 2.4rem; border-radius: 50%; display: grid; place-items: center; font-size: 1.15rem; background: color-mix(in srgb, var(--b) 40%, #111827); border: 2px solid var(--b); }
+  .ph-btns.one .ph-btn i { width: 4.4rem; height: 4.4rem; font-size: 2rem; }
+  .how-tip { font-size: 1.12rem; line-height: 1.45; color: #dbe2f3; }
+  .how-tip b { color: #fff; }
+  .how-h { display: block; font-family: "Outfit", sans-serif; font-weight: 800; font-size: 1.25rem; color: #fff; margin-bottom: 0.25rem; }
+
+  /* ---------- DIAGNÓSTICO ---------- */
+  .diag { width: min(78rem, 94vw); }
+  .diag-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.75rem; }
+  .dg { padding: 0.75rem 1rem; border-radius: 1rem; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-left: 0.32rem solid #22c55e; min-width: 0; }
+  .dg.warn { border-left-color: #f59e0b; }
+  .dg.bad { border-left-color: #ef4444; background: rgba(239,68,68,0.08); }
+  .dg.info { border-left-color: #64748b; }
+  .dg .l { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+  .dg .v { font-family: "Outfit", sans-serif; font-size: 1.35rem; font-weight: 800; margin-top: 0.1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dg .s { font-size: 0.76rem; color: var(--dim); margin-top: 0.1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .diag-events { margin-top: 1rem; height: 8.6rem; overflow: hidden; font-size: 0.84rem; color: var(--muted); line-height: 1.6; font-family: ui-monospace, "DejaVu Sans Mono", monospace; }
+  .diag-events b { color: var(--dim); font-weight: 400; margin-right: 0.6rem; }
+  .diag-sum { font-family: "Outfit", sans-serif; font-size: 1.4rem; font-weight: 800; }
+
+  /* ---------- ARRANQUE ---------- */
+  .boot {
+    position: fixed; inset: 0; z-index: 100;
+    background: var(--bg);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem;
+    transition: opacity 0.7s ease;
+  }
+  .boot.hide { opacity: 0; pointer-events: none; }
+  .boot-logo { position: relative; width: 8rem; height: 8rem; display: grid; place-items: center; margin-bottom: 0.6rem; }
+  .boot-dot { width: 3.2rem; height: 3.2rem; border-radius: 50%; background: linear-gradient(135deg, #3b82f6, #a855f7); box-shadow: 0 0 50px #3b82f6; animation: bootDot 0.9s cubic-bezier(.2,1.5,.4,1) both; }
+  .ring { position: absolute; inset: 0; border-radius: 50%; border: 0.18rem solid #60a5fa; opacity: 0; animation: ring 1.7s ease-out 0.3s both; }
+  .ring.r2 { border-color: #c084fc; animation-delay: 0.65s; }
+  .boot-name { font-size: 2.8rem; font-weight: 800; animation: bootIn 0.9s ease 0.45s both; }
+  .boot-sub { color: var(--muted); font-size: 1rem; letter-spacing: 0.32em; text-transform: uppercase; animation: bootIn 0.9s ease 0.7s both; }
+  .boot-players { display: flex; gap: 1rem; font-size: 2rem; margin-top: 0.6rem; }
+  .boot-players span { animation: bootPop 0.5s cubic-bezier(.2,1.6,.4,1) both; }
+  @keyframes bootDot { from { transform: scale(0); } to { transform: scale(1); } }
+  @keyframes ring { 0% { transform: scale(0.4); opacity: 0.9; } 100% { transform: scale(2.3); opacity: 0; } }
+  @keyframes bootIn { from { opacity: 0; transform: translateY(0.8rem); } to { opacity: 1; transform: none; } }
+  @keyframes bootPop { from { opacity: 0; transform: scale(0.2); } to { opacity: 1; transform: none; } }
+
+  /* ---------- MODO ATRACCIÓN (nadie usa el hub) ---------- */
+  .attract { position: fixed; inset: 0; z-index: 50; background: #000; opacity: 0; pointer-events: none; transition: opacity 0.9s ease; overflow: hidden; }
+  .attract.on { opacity: 1; pointer-events: auto; }
+  .att-art { position: absolute; inset: 0; background-size: cover; background-position: center; opacity: 0; transition: opacity 1.4s ease; }
+  .att-art.show { opacity: 1; animation: kenburns 11s linear both; }
+  @keyframes kenburns { from { transform: scale(1.04); } to { transform: scale(1.16) translate(-1.5%, -1%); } }
+  .att-emo { position: absolute; right: 11%; top: 50%; transform: translateY(-50%); font-size: 13rem; filter: drop-shadow(0 20px 40px rgba(0,0,0,0.45)); }
+  .att-shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0,0,0,0.86) 0%, rgba(0,0,0,0.4) 55%, rgba(0,0,0,0.08) 100%), linear-gradient(180deg, rgba(0,0,0,0.55) 0%, transparent 32%, transparent 58%, rgba(0,0,0,0.85) 100%); }
+  .att-top { position: absolute; left: var(--pad); top: 2rem; }
+  .att-clock { font-size: 6.2rem; font-weight: 800; line-height: 1; }
+  .att-date { font-size: 1.5rem; color: #dbe2f3; margin-top: 0.4rem; }
+  .att-game { position: absolute; left: var(--pad); bottom: 6.6rem; max-width: 40rem; }
+  .att-group { font-size: 0.9rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #cbd5e1; }
+  .att-title { font-size: 3.5rem; font-weight: 800; line-height: 1.05; margin: 0.35rem 0 0.6rem; text-shadow: 0 4px 30px rgba(0,0,0,0.6); }
+  .att-desc { font-size: 1.2rem; color: #e2e8f0; line-height: 1.4; }
+  .att-hint { position: absolute; left: var(--pad); bottom: 2.3rem; font-size: 1.15rem; color: #fde68a; font-weight: 700; animation: breathe 2.6s ease-in-out infinite; }
+  @keyframes breathe { 50% { opacity: 0.4; } }
+  .att-qr { position: absolute; right: 1.6rem; bottom: 1.6rem; width: 8.6rem; padding: 0.6rem; border-radius: 1rem; background: rgba(10,14,26,0.85); text-align: center; }
+  .att-qr .qr-mini { width: 7.4rem; height: 7.4rem; margin: 0 auto 0.4rem; }
+
+  /* ---------- TEMAS DE TEMPORADA ---------- */
+  .season { position: fixed; inset: 0; z-index: 3; pointer-events: none; overflow: hidden; }
+  .season span { position: absolute; top: -3rem; opacity: 0.5; animation: fall linear infinite; will-change: transform; }
+  @keyframes fall { to { transform: translate(var(--dx), 112vh) rotate(var(--rot)); } }
+  .brand .season-emo { margin-left: 0.2rem; }
+
+  /* ---------- VIDEOS DESCARGADOS (galería) ---------- */
+  .gal { width: min(80rem, 94vw); }
+  .gal-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.1rem; height: 25.5rem; align-content: start; padding: 0.4rem; }
+  .vid { border-radius: 0.9rem; overflow: hidden; background: #111827; transition: transform 0.2s, box-shadow 0.2s; cursor: pointer; }
+  .vid .th { position: relative; aspect-ratio: 16 / 9; display: grid; place-items: center; font-size: 2.4rem; background: linear-gradient(135deg, #0d9488, #2563eb); }
+  .vid .th img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .vid .dur { position: absolute; right: 0.4rem; bottom: 0.4rem; padding: 0.1rem 0.45rem; border-radius: 0.35rem; background: rgba(0,0,0,0.78); font-size: 0.8rem; font-weight: 700; }
+  .vid .t { height: 3.2rem; padding: 0.45rem 0.7rem 0; font-family: "Outfit", sans-serif; font-weight: 700; font-size: 0.98rem; line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .vid.focus { transform: scale(1.05); box-shadow: 0 0 0 0.2rem #fff, 0 0 0 0.45rem rgba(45, 212, 191, 0.7); }
+  .gal-empty { grid-column: 1 / -1; padding: 3.5rem 1rem; text-align: center; font-size: 1.25rem; line-height: 1.7; color: var(--muted); }
+  .gal-empty b { color: #fff; }
+  .gal-dl { font-family: "Outfit", sans-serif; font-weight: 700; font-size: 1.1rem; color: #5eead4; }
+
+  /* Hub detrás de un juego: se pausan las animaciones (la HD 6000 queda libre para el juego) */
+  body.asleep .aurora, body.asleep .season span, body.asleep .att-art, body.asleep .att-hint,
+  body.asleep .bat-banner, body.asleep .ph-move { animation-play-state: paused; }
 </style>
 </head>
 <body>
@@ -296,6 +422,7 @@
   <div class="bg-art" id="bg-b"></div>
   <div class="shade"></div>
 </div>
+<div class="season" id="season"></div>
 
 <header>
   <nav class="tabs" id="tabs">
@@ -303,8 +430,10 @@
   </nav>
   <div class="status">
     <div class="players" id="players"></div>
-    <span id="vol-pill">🔊 --</span>
-    <span id="bat-pill">🔋 --</span>
+    <span class="pill" id="wifi-pill" title="Señal del Wi-Fi" hidden>📶 --</span>
+    <span class="pill" id="temp-pill" title="Temperatura del Mac" hidden>🌡️ --</span>
+    <span class="pill" id="vol-pill">🔊 --</span>
+    <span class="pill" id="bat-pill">🔋 --</span>
     <span class="clock" id="clock">--:--</span>
   </div>
 </header>
@@ -342,11 +471,78 @@
         <div>Código: <span class="pin" id="pin-big">····</span></div>
       </div>
     </div>
+    <div class="howto" id="howto"></div>
     <div class="lobby-foot">
       <span id="lobby-keys"><span class="k-chip">START</span> o <span class="k-chip">Enter</span> para empezar ya · <span class="k-chip">PAUSA</span> o <span class="k-chip">Esc</span> para volver</span>
       <span id="lobby-count"></span>
     </div>
   </div>
+</div>
+
+<!-- Diagnóstico del Mac (Viajes → Estado del Mac) -->
+<div class="overlay" id="diag">
+  <div class="diag">
+    <div class="lobby-head">
+      <div>
+        <h2 class="display">🩺 Estado del Mac</h2>
+        <p>Se actualiza solo cada 3 segundos</p>
+      </div>
+      <div class="diag-sum" id="diag-sum"></div>
+    </div>
+    <div class="diag-grid" id="diag-grid"></div>
+    <div class="diag-events" id="diag-events"></div>
+    <div class="lobby-foot">
+      <span><span class="k-chip">OK</span> o <span class="k-chip">Enter</span> revisar los enlaces ahora · <span class="k-chip">ATRÁS</span> o <span class="k-chip">Esc</span> para volver</span>
+      <span id="diag-note"></span>
+    </div>
+  </div>
+</div>
+
+<!-- Videos descargados: miniaturas y reproducción en mpv -->
+<div class="overlay" id="gallery">
+  <div class="gal">
+    <div class="lobby-head">
+      <div>
+        <h2 class="display">✈️ Videos descargados</h2>
+        <p id="gal-sub">Para ver sin internet</p>
+      </div>
+      <div class="gal-dl" id="gal-dl"></div>
+    </div>
+    <div class="gal-grid" id="gal-grid"></div>
+    <div class="lobby-foot">
+      <span><span class="k-chip">OK</span> ver · <span class="k-chip">◀ ▶ ▲ ▼</span> elegir · <span class="k-chip">ATRÁS</span> volver · en el video, <span class="k-chip">ATRÁS</span> lo cierra</span>
+      <span id="gal-count"></span>
+    </div>
+  </div>
+</div>
+
+<!-- Modo atracción: carrusel y reloj cuando nadie usa el hub -->
+<div class="attract" id="attract">
+  <div class="att-art" id="att-a"></div>
+  <div class="att-art" id="att-b"></div>
+  <div class="att-shade"></div>
+  <div class="att-top">
+    <div class="att-clock display" id="att-clock">--:--</div>
+    <div class="att-date" id="att-date"></div>
+  </div>
+  <div class="att-game">
+    <div class="att-group" id="att-group"></div>
+    <div class="att-title display" id="att-title"></div>
+    <div class="att-desc" id="att-desc"></div>
+  </div>
+  <div class="att-hint">Toca cualquier botón del celular o una tecla para empezar</div>
+  <div class="att-qr">
+    <div class="qr-mini" id="att-qr"></div>
+    <div class="qr-txt"><b>Únete</b>código <span class="pin" id="att-pin">····</span></div>
+  </div>
+</div>
+
+<!-- Arranque -->
+<div class="boot" id="boot">
+  <div class="boot-logo"><span class="ring"></span><span class="ring r2"></span><span class="boot-dot"></span></div>
+  <div class="boot-name display">Centro Multimedia</div>
+  <div class="boot-sub">MacBook Air</div>
+  <div class="boot-players" id="boot-players"></div>
 </div>
 
 <script>
@@ -360,11 +556,13 @@ const PLAYERS = [
   { slot: 4, name: "Burro", emo: "🫏", c: "#eab308" },
 ];
 
-const COVERS = new Set(["airconsole","supertuxkart","basketrandom","bombsquad","colonist","cyberarena4p","deadshot","fireboy",
+const COVERS = new Set(["bombas","fiesta","carreras","bingo","esquiva","preguntas","lanza","karaoke","gunmayhem1","supertuxkart","basketrandom","bombsquad","colonist","cyberarena4p","deadshot","fireboy",
   "gamingcouch","garticphone","gunmayhem2","krunker","minibattles","openarena4p","padconsole","plutotv","poki",
   "shellshockers","skribbl","smashkarts","stremio","tanktrouble","tetrio","vix","ytcinema","ytmusic"]);
 
 const G = {
+  recent: "⏯️ Seguir jugando",
+  calm: "🌻 Para jugar sin prisa",
   local4: "🎮 Los 4 en la misma pantalla",
   local2: "👫 2 o 3 jugadores en la misma pantalla",
   phones: "📱 Cada uno juega en su celular",
@@ -376,26 +574,62 @@ const G = {
   tools: "✈️ Viajes y programación",
 };
 
-// lobby: número máximo de jugadores en la sala antes de abrir el juego (juegos locales con el mando del hub)
-const ITEMS = [
-  { id: "cyberarena4p", cat: "family", group: G.local4, icon: "🎯", title: "Cyber Arena 4J", chips: ["4 jugadores", "Sin internet", "Bots"], desc: "Shooter 3D a pantalla dividida: todos contra todos, 2 contra 2 o la familia contra bots.", grad: "linear-gradient(135deg,#2563eb,#ef4444)", lobby: 4 },
-  { id: "openarena4p", cat: "family", group: G.local4, icon: "⚡", title: "OpenArena 4J", chips: ["4 jugadores", "Sin internet"], desc: "El clásico estilo Quake III en pantalla dividida para 4.", grad: "linear-gradient(135deg,#ea580c,#dc2626)", lobby: 4 },
-  { id: "gunmayhem2", cat: "family", group: G.local4, icon: "💥", title: "Gun Mayhem 2", chips: ["4 jugadores", "Internet"], desc: "Disparos estilo Smash Bros: tumba a los demás de la plataforma.", grad: "linear-gradient(135deg,#f59e0b,#b91c1c)", lobby: 4 },
-  { id: "minibattles", cat: "family", group: G.local4, icon: "⚔️", title: "MiniBattles", chips: ["2-4 jugadores", "1 botón", "Internet"], desc: "Minijuegos rápidos de un solo botón: perfecto para los más pequeños.", grad: "linear-gradient(135deg,#eab308,#ef4444)", lobby: 4 },
-  { id: "supertuxkart", cat: "family", group: G.local4, icon: "🏎️", title: "SuperTuxKart", chips: ["2-4 jugadores", "Sin internet", "Pantalla dividida"], desc: "Carreras de karts con objetos y nitro. Cada celular es un mando: en el menú del juego, cada jugador pulsa ACELERAR para unirse.", grad: "linear-gradient(135deg,#0ea5e9,#f59e0b)", lobby: 4 },
-  { id: "bombsquad", cat: "family", group: G.local4, icon: "💣", title: "BombSquad", chips: ["2-4 jugadores", "Sin internet", "Hasta 8 con su app"], desc: "Batallas, capturas y deportes 3D. Cada celular es un mando: pulsa cualquier botón dentro del juego para unirte.", grad: "linear-gradient(135deg,#ef4444,#f59e0b)", lobby: 4 },
+// Botones del dibujo del celular en «Cómo se juega»: [emoji, texto, color]
+const B = {
+  fire: ["🔥", "Disparar", "#ef4444"], jump: ["⤒", "Saltar", "#22c55e"], weapon: ["🔀", "Arma", "#3b82f6"], aim: ["🔭", "Mira", "#a855f7"],
+  tap: ["👆", "¡Toca!", "#e11d48"],
+};
+const SHOOTER = [B.fire, B.jump, B.weapon, B.aim];
 
-  { id: "tanktrouble", cat: "family", group: G.local2, icon: "🛡️", title: "Tank Trouble", chips: ["Hasta 3 jugadores", "Internet"], desc: "Tanques en un laberinto con balas que rebotan. Ratón 🐭 apunta deslizando el dedo.", grad: "linear-gradient(135deg,#16a34a,#0f766e)", lobby: 3 },
-  { id: "fireboy", cat: "family", group: G.local2, icon: "🔥", title: "Fuego y Agua", chips: ["2 jugadores", "Cooperativo", "Internet"], desc: "Cooperativo clásico: Oso 🐻 es Agua y Ardilla 🐿️ es Fuego.", grad: "linear-gradient(135deg,#ea580c,#2563eb)", lobby: 2 },
-  { id: "basketrandom", cat: "family", group: G.local2, icon: "🏀", title: "Basket Random", chips: ["2 jugadores", "1 botón", "Internet"], desc: "Básquet loco de un solo botón: Oso 🐻 contra Ardilla 🐿️.", grad: "linear-gradient(135deg,#f97316,#7c3aed)", lobby: 2 },
+// lobby: número máximo de jugadores en la sala antes de abrir el juego (juegos locales con el mando del hub)
+// how: guía «Cómo se juega» de la sala (pad = stick | dpad | one | tilt | swipe | touch)
+// isNew: fecha en que se agregó (lleva la marca «Nuevo» 30 días)
+// action: no abre una app (diag = Estado del Mac, music = música del menú)
+const ITEMS = [
+  { id: "bingo", cat: "family", group: G.calm, icon: "🎱", title: "Bingo familiar", isNew: "2026-11-08", chips: ["2-4 jugadores", "Sin internet", "Fácil"], desc: "El bingo de siempre: los números salen en la pantalla y en voz alta, y cada uno marca su cartón en el celular.", grad: "linear-gradient(135deg,#f59e0b,#db2777)", lobby: 4,
+    how: { pad: "touch", tip: "<b>Tu cartón sale en el celular.</b> Toca los números que vayan saliendo; cuando completes una línea toca <b>¡BINGO!</b>" } },
+  { id: "preguntas", cat: "family", group: G.calm, icon: "❓", title: "Concurso de preguntas", isNew: "2026-11-08", chips: ["1-4 jugadores", "Sin internet", "261 preguntas"], desc: "Colombia, música de antes, refranes, cocina, naturaleza, cine y deportes. Cada uno responde en su celular y luego sale un dato curioso.", grad: "linear-gradient(135deg,#7c3aed,#2563eb)", lobby: 4,
+    how: { pad: "touch", tip: "<b>La pregunta sale en la pantalla.</b> Toca la respuesta en tu celular (25 segundos, sin afán). Gana quien acierte más." } },
+  { id: "esquiva", cat: "family", group: G.calm, icon: "🎈", title: "¡Esquiva!", isNew: "2026-11-08", chips: ["1-4 jugadores", "Sin internet", "Inclina el celular"], desc: "Paseo en globo al atardecer: inclina el celular para recoger estrellas y esquivar nubes gruñonas. Nadie queda eliminado.", grad: "linear-gradient(135deg,#06b6d4,#22c55e)", lobby: 4,
+    how: { pad: "tilt", tip: "<b>Inclina el celular</b> para mover tu globo (también sirve la cruceta). La primera vez toca «Activar movimiento» en el celular." } },
+  { id: "lanza", cat: "family", group: G.calm, icon: "🎳", title: "Lanza y gana", isNew: "2026-11-08", chips: ["1-4 jugadores", "Sin internet", "Por turnos"], desc: "Tejo con mechas que explotan, bolos y dardos: desliza el dedo en el celular como si lanzaras de verdad.", grad: "linear-gradient(135deg,#ef4444,#f59e0b)", lobby: 4,
+    how: { pad: "swipe", tip: "<b>Desliza el dedo hacia arriba</b> cuando sea tu turno: más rápido, más lejos; inclina el trazo para apuntar." } },
+  { id: "karaoke", cat: "family", group: G.calm, icon: "🎤", title: "Karaoke", isNew: "2026-11-08", chips: ["Para todos", "Internet"], desc: "Canciones de siempre con la letra en la pantalla: boleros, vallenatos, salsa, baladas y más.", grad: "linear-gradient(135deg,#db2777,#7c3aed)" },
+  { id: "lichess", cat: "family", group: G.calm, icon: "♟️", title: "Ajedrez", isNew: "2026-11-08", chips: ["1-2 jugadores", "Internet", "Sin anuncios"], desc: "Ajedrez contra la computadora o entre dos en la misma pantalla (Lichess, gratis). Mueve las fichas con el touchpad del celular.", grad: "linear-gradient(135deg,#64748b,#0f172a)" },
+
+  { id: "fiesta", cat: "family", group: G.local4, icon: "🎉", title: "Fiesta 4J", isNew: "2026-11-08", chips: ["1-4 jugadores", "Sin internet", "Todas las edades"], desc: "5 minijuegos al azar: tambor, búho dormilón, lluvia de frutas, globos, campanitas, contar animales, carrera de patitas y pintar el piso.", grad: "linear-gradient(135deg,#ec4899,#f59e0b)", lobby: 4,
+    how: { pad: "touch", tip: "Antes de cada minijuego sale una frase con dibujo y tu celular cambia solo: <b>toca, desliza o inclina</b> según el juego. Nadie queda eliminado." } },
+  { id: "carreras", cat: "family", group: G.local4, icon: "🏎️", title: "Carreras 4J", isNew: "2026-11-08", chips: ["1-4 jugadores", "Sin internet", "Bots opcionales"], desc: "Carreras vistas desde arriba en 4 pistas: parque, playa, nieve y ciudad de noche. El carrito va hacia donde apunta la cruceta.", grad: "linear-gradient(135deg,#22c55e,#0ea5e9)", lobby: 4,
+    how: { pad: "stick", btns: [["🚀", "Turbo", "#f59e0b"]], tip: "<b>Apunta la cruceta</b> hacia donde quieres ir y el carrito acelera solo. 3 vueltas; nadie queda eliminado. En el menú se elige la pista con ◀ ▶." } },
+  { id: "bombas", cat: "family", group: G.local4, icon: "💣", title: "Arena de Bombas", isNew: "2026-11-08", chips: ["1-4 jugadores", "Sin internet", "Bots opcionales"], desc: "Laberinto con bombas que explotan en cruz, cajas con poderes y 3 corazones por ronda. Sin sangre: el que recibe un golpe se marea.", grad: "linear-gradient(135deg,#a855f7,#f97316)", lobby: 4,
+    how: { pad: "dpad", btns: [["💣", "Bomba", "#ef4444"]], tip: "Muévete con la cruceta y pon <b>💣 BOMBA</b> para romper cajas; aléjate antes de que explote. Gana el último con corazones (al mejor de 3)." } },
+  { id: "cyberarena4p", cat: "family", group: G.local4, icon: "🎯", title: "Cyber Arena 4J", chips: ["4 jugadores", "Sin internet", "Bots"], desc: "Shooter 3D a pantalla dividida: todos contra todos, 2 contra 2 o la familia contra bots.", grad: "linear-gradient(135deg,#2563eb,#ef4444)", lobby: 4,
+    how: { pad: "stick", btns: SHOOTER, tip: "Desliza el dedo en la mitad derecha para apuntar. En la pantalla de título elijan el modo con la cruceta y toquen <b>START</b>." } },
+  { id: "openarena4p", cat: "family", group: G.local4, icon: "⚡", title: "OpenArena 4J", chips: ["4 jugadores", "Sin internet"], desc: "El clásico estilo Quake III en pantalla dividida para 4.", grad: "linear-gradient(135deg,#ea580c,#dc2626)", lobby: 4,
+    how: { pad: "stick", btns: SHOOTER, tip: "El joystick camina y se mueve de lado; gira con <b>↺ ↻</b> o deslizando el dedo en la mitad derecha." } },
+  { id: "gunmayhem2", cat: "family", group: G.local4, icon: "💥", title: "Gun Mayhem 2", chips: ["4 jugadores", "Internet"], desc: "Disparos estilo Smash Bros: tumba a los demás de la plataforma.", grad: "linear-gradient(135deg,#f59e0b,#b91c1c)", lobby: 4,
+    how: { pad: "dpad", btns: [B.fire, B.jump, ["🔀", "Especial", "#3b82f6"]], tip: "Tumba a los demás de la plataforma. Toca <b>SALTAR</b> dos veces para el doble salto." } },
+  { id: "gunmayhem1", cat: "family", group: G.local4, icon: "🔫", title: "Gun Mayhem", isNew: "2026-11-08", chips: ["4 jugadores", "Internet"], desc: "El primer Gun Mayhem: más sencillo que el 2, con los mismos controles en el celular.", grad: "linear-gradient(135deg,#64748b,#b91c1c)", lobby: 4,
+    how: { pad: "dpad", btns: [B.fire, B.jump, ["💣", "Bomba", "#3b82f6"]], tip: "Tumba a los demás de la plataforma. <b>ARMA</b> lanza una bomba." } },
+  { id: "minibattles", cat: "family", group: G.local4, icon: "⚔️", title: "MiniBattles", chips: ["2-4 jugadores", "1 botón", "Internet"], desc: "Minijuegos rápidos de un solo botón: perfecto para los más pequeños.", grad: "linear-gradient(135deg,#eab308,#ef4444)", lobby: 4,
+    how: { pad: "one", btns: [B.tap], tip: "Cada minijuego se juega con <b>un solo botón</b>: el juego explica qué hace en cada ronda." } },
+  { id: "supertuxkart", cat: "family", group: G.local4, icon: "🏎️", title: "SuperTuxKart", chips: ["2-4 jugadores", "Sin internet", "Pantalla dividida"], desc: "Carreras de karts con objetos y nitro. Cada celular es un mando: en el menú del juego, cada jugador pulsa ACELERAR para unirse.", grad: "linear-gradient(135deg,#0ea5e9,#f59e0b)", lobby: 4,
+    how: { pad: "stick", btns: [["⏫", "Acelerar", "#22c55e"], ["⏬", "Frenar", "#ef4444"], ["🎁", "Objeto", "#3b82f6"], ["🔥", "Nitro", "#f59e0b"]], tip: "Elijan «Multijugador en pantalla dividida» y cada jugador toca <b>ACELERAR</b> para unirse." } },
+  { id: "bombsquad", cat: "family", group: G.local4, icon: "💣", title: "BombSquad", chips: ["2-4 jugadores", "Sin internet", "Hasta 8 con su app"], desc: "Batallas, capturas y deportes 3D. Cada celular es un mando: pulsa cualquier botón dentro del juego para unirte.", grad: "linear-gradient(135deg,#ef4444,#f59e0b)", lobby: 4,
+    how: { pad: "stick", btns: [["👊", "Golpe", "#ef4444"], B.jump, ["💣", "Bomba", "#3b82f6"], ["✊", "Agarrar", "#a855f7"]], tip: "Dentro del juego toca <b>cualquier botón</b> para unirte a la partida." } },
+
+  { id: "tanktrouble", cat: "family", group: G.local2, icon: "🛡️", title: "Tank Trouble", chips: ["Hasta 3 jugadores", "Internet"], desc: "Tanques en un laberinto con balas que rebotan. Ratón 🐭 apunta deslizando el dedo.", grad: "linear-gradient(135deg,#16a34a,#0f766e)", lobby: 3,
+    how: { pad: "dpad", btns: [["💥", "Disparar", "#ef4444"]], tip: "Las balas rebotan en las paredes. <b>Ratón 🐭</b> mueve su tanque deslizando el dedo." } },
+  { id: "fireboy", cat: "family", group: G.local2, icon: "🔥", title: "Fuego y Agua", chips: ["2 jugadores", "Cooperativo", "Internet"], desc: "Cooperativo clásico: Oso 🐻 es Agua y Ardilla 🐿️ es Fuego.", grad: "linear-gradient(135deg,#ea580c,#2563eb)", lobby: 2,
+    how: { pad: "dpad", btns: [B.jump], tip: "Ayúdense para llegar juntos a las puertas: el Agua no puede tocar el fuego, ni el Fuego el agua." } },
+  { id: "basketrandom", cat: "family", group: G.local2, icon: "🏀", title: "Basket Random", chips: ["2 jugadores", "1 botón", "Internet"], desc: "Básquet loco de un solo botón: Oso 🐻 contra Ardilla 🐿️.", grad: "linear-gradient(135deg,#f97316,#7c3aed)", lobby: 2,
+    how: { pad: "one", btns: [B.tap], tip: "Un solo botón: salta y lanza. ¡Gana el punto quien enceste primero!" } },
 
   { id: "gamingcouch", cat: "family", group: G.phones, icon: "🛋️", title: "Gaming Couch", chips: ["Hasta 8", "Gratis (beta)"], desc: "Juegos de fiesta: cada quien escanea el QR que muestra el juego.", grad: "linear-gradient(135deg,#8b5cf6,#ec4899)" },
   { id: "padconsole", cat: "family", group: G.phones, icon: "📱", title: "PadConsole", chips: ["4 gratis", "12 con Premium"], desc: "Impostor, trivias y cooperativos. Gratis: 4 jugadores y 5 juegos por semana.", grad: "linear-gradient(135deg,#2563eb,#06b6d4)" },
-  { id: "airconsole", cat: "family", group: G.phones, icon: "🎮", title: "AirConsole", chips: ["2 gratis", "Con anuncios"], desc: "Gratis para 2 jugadores con anuncios; para más pide suscripción.", grad: "linear-gradient(135deg,#10b981,#059669)" },
   { id: "garticphone", cat: "family", group: G.phones, icon: "🎨", title: "Gartic Phone", chips: ["4+ jugadores", "Cada celular"], desc: "Teléfono roto con dibujos: cada uno dibuja y escribe en su celular.", grad: "linear-gradient(135deg,#ec4899,#8b5cf6)" },
   { id: "skribbl", cat: "family", group: G.phones, icon: "✏️", title: "Skribbl.io", chips: ["4+ jugadores", "Cada celular"], desc: "Salas privadas en español: uno dibuja y los demás adivinan.", grad: "linear-gradient(135deg,#06b6d4,#3b82f6)" },
   { id: "colonist", cat: "family", group: G.phones, icon: "🏝️", title: "Colonist.io", chips: ["4 jugadores", "Cada celular"], desc: "Juego de mesa estilo Catan, cada quien desde su celular.", grad: "linear-gradient(135deg,#d97706,#b45309)" },
-  { id: "rocketcrab", cat: "family", group: G.phones, icon: "🦀", title: "Rocketcrab", chips: ["4+ jugadores", "En inglés"], desc: "Juegos de deducción y palabras: se abren en cada celular.", grad: "linear-gradient(135deg,#f43f5e,#fb923c)" },
 
   { id: "krunker", cat: "games", group: G.fps, icon: "🎯", title: "Krunker.io", chips: ["1 jugador (Oso 🐻)", "Internet"], desc: "Shooter 3D rápido. Toca 🔥 una vez para entrar y desliza el pulgar para apuntar.", grad: "linear-gradient(135deg,#3b82f6,#1d4ed8)" },
   { id: "deadshot", cat: "games", group: G.fps, icon: "🔫", title: "Deadshot.io", chips: ["1 jugador (Oso 🐻)", "Internet"], desc: "Combate táctico. Desliza el pulgar para apuntar; ARMA cambia de arma.", grad: "linear-gradient(135deg,#ef4444,#7c3aed)" },
@@ -411,7 +645,7 @@ const ITEMS = [
   { id: "plutotv", cat: "tv", group: G.tv, icon: "📡", title: "Pluto TV", chips: ["Gratis", "Sin cuenta"], desc: "Canales en vivo y cine gratis, incluidos canales de Colombia.", grad: "linear-gradient(135deg,#eab308,#f97316)" },
   { id: "vix", cat: "tv", group: G.tv, icon: "🎞️", title: "ViX", chips: ["Parte gratis"], desc: "Películas, series y novelas en español: parte gratis, parte Premium.", grad: "linear-gradient(135deg,#ea580c,#db2777)" },
   { id: "iptvnator", cat: "tv", group: G.tv, icon: "📺", title: "IPTVnator", chips: ["TV en vivo"], desc: "Canales de TV en vivo (lista abierta: algunos pueden no funcionar).", grad: "linear-gradient(135deg,#2563eb,#06b6d4)" },
-  { id: "offline_videos", cat: "tv", group: G.tv, icon: "✈️", title: "Videos descargados", chips: ["Sin internet"], desc: "Tus videos guardados para ver sin internet.", grad: "linear-gradient(135deg,#0d9488,#2563eb)" },
+  { id: "offline_videos", cat: "tv", group: G.tv, icon: "✈️", title: "Videos descargados", chips: ["Sin internet"], desc: "Tus videos guardados para ver sin internet. Para bajar uno, toca ⬇️ Bajar video en el celular y pega el enlace.", grad: "linear-gradient(135deg,#0d9488,#2563eb)" },
 
   { id: "spotify", cat: "music", group: G.music, icon: "🎧", title: "Spotify", chips: ["Gratis con anuncios"], desc: "Tus playlists y podcasts. Pausa y volumen desde el celular.", grad: "linear-gradient(135deg,#16a34a,#065f46)" },
   { id: "ytmusic", cat: "music", group: G.music, icon: "🎵", title: "YouTube Music", chips: ["Menos anuncios"], desc: "Música continua con el bloqueador de Brave.", grad: "linear-gradient(135deg,#e11d48,#9333ea)" },
@@ -420,6 +654,8 @@ const ITEMS = [
   { id: "vscode", cat: "tools", group: G.tools, icon: "💻", title: "VS Code", chips: ["Programación"], desc: "Tu editor de código optimizado para 4 GB.", grad: "linear-gradient(135deg,#2563eb,#1d4ed8)" },
   { id: "terminal", cat: "tools", group: G.tools, icon: "🤖", title: "Terminal IA", chips: ["claude · agy · uv"], desc: "Usa claude, agy, uv o bajar-video.", grad: "linear-gradient(135deg,#334155,#0f172a)" },
   { id: "files", cat: "tools", group: G.tools, icon: "📁", title: "Mis carpetas", chips: ["Archivos"], desc: "Explora tus descargas, música y proyectos.", grad: "linear-gradient(135deg,#4f46e5,#0ea5e9)" },
+  { id: "diag", cat: "tools", group: G.tools, icon: "🩺", title: "Estado del Mac", action: "diag", chips: ["Diagnóstico"], desc: "Temperatura, Wi-Fi, batería, memoria, enlaces caídos y lo último que pasó en el Mac.", grad: "linear-gradient(135deg,#0f766e,#334155)" },
+  { id: "music", cat: "tools", group: G.tools, icon: "🎶", title: "Música del menú", action: "music", chips: ["Encendida"], desc: "Enciende o apaga la música suave del menú. Se calla sola al abrir un juego y cuando nadie usa el hub.", grad: "linear-gradient(135deg,#9333ea,#0ea5e9)" },
 ];
 
 const TABS = [
@@ -431,7 +667,7 @@ const TABS = [
   { cat: "tools", label: "Viajes" },
 ];
 // Orden de filas en Inicio
-const HOME_ORDER = [G.local4, G.local2, G.tv, G.music, G.phones, G.fps, G.arcade, G.catalog, G.tools];
+const HOME_ORDER = [G.recent, G.calm, G.local4, G.local2, G.tv, G.music, G.phones, G.fps, G.arcade, G.catalog, G.tools];
 
 // ====================================================================================
 // Sonidos (WebAudio, sin archivos)
@@ -462,7 +698,65 @@ const SFX = {
   join: () => { tone(660, 0, 0.08, 0.05); tone(990, 0.08, 0.14, 0.05); },
   ready: () => { tone(880, 0, 0.07, 0.05); tone(1320, 0.07, 0.18, 0.05); },
   tick: () => tone(1500, 0, 0.06, 0.05, "square"),
+  boot: () => { [392, 523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, i * 0.13, 0.7 + i * 0.2, 0.045)); },
 };
+
+// Música ambiente del menú (E9): acordes suaves y campanitas generados en vivo, sin archivos.
+// Suena solo con el hub al frente y si alguien lo usó en los últimos 10 minutos.
+const music = { on: true, timer: null, bus: null, step: 0 };
+try { music.on = localStorage.getItem("hub_music") !== "0"; } catch (e) {}
+const CHORDS = [[220, 261.63, 329.63], [174.61, 220, 261.63], [196, 246.94, 293.66], [164.81, 207.65, 246.94]];  // Am F G E
+const BELLS = [440, 523.25, 587.33, 659.25, 783.99, 880];
+function musicVoice(freq, t0, dur, vol, type) {
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.linearRampToValueAtTime(vol, t0 + (type === "sine" ? 0.02 : 1.3));
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g).connect(music.bus);
+  o.start(t0); o.stop(t0 + dur + 0.05);
+}
+function musicStep() {
+  if (!actx || !music.bus) return;
+  const t0 = actx.currentTime + 0.05;
+  CHORDS[music.step % CHORDS.length].forEach(f => musicVoice(f, t0, 5.2, 0.016, "triangle"));
+  if (Math.random() < 0.75) musicVoice(BELLS[Math.floor(Math.random() * BELLS.length)], t0 + 0.6 + Math.random() * 2.6, 2.2, 0.012, "sine");
+  music.step++;
+}
+function musicShouldPlay() {
+  return music.on && !muted && document.hasFocus() && !attractOn && Date.now() - lastInput < 10 * 60e3;
+}
+function musicTick() {
+  const want = musicShouldPlay();
+  if (want && !music.timer) {
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      if (actx.state === "suspended") actx.resume();
+      const lp = actx.createBiquadFilter();
+      lp.type = "lowpass"; lp.frequency.value = 1400;
+      music.bus = actx.createGain();
+      music.bus.gain.setValueAtTime(0.0001, actx.currentTime);
+      music.bus.gain.linearRampToValueAtTime(1, actx.currentTime + 2);
+      music.bus.connect(lp).connect(actx.destination);
+      musicStep();
+      music.timer = setInterval(musicStep, 4000);
+    } catch (e) {}
+  } else if (!want && music.timer) {
+    clearInterval(music.timer); music.timer = null;
+    const bus = music.bus; music.bus = null;
+    try { bus.gain.cancelScheduledValues(actx.currentTime); bus.gain.setValueAtTime(bus.gain.value, actx.currentTime); bus.gain.linearRampToValueAtTime(0.0001, actx.currentTime + 0.8); setTimeout(() => bus.disconnect(), 1500); } catch (e) {}
+  }
+}
+function toggleMusic() {
+  music.on = !music.on;
+  try { localStorage.setItem("hub_music", music.on ? "1" : "0"); } catch (e) {}
+  SFX.tab();
+  toast(music.on ? "🎶 Música del menú encendida" : "🔕 Música del menú apagada", false);
+  lastHeroId = null;
+  const it = focused();
+  if (it) renderHero(it);
+  musicTick();
+}
 
 // ====================================================================================
 // Estado y dibujo
@@ -480,9 +774,28 @@ function artHTML(item) {
   return `<div class="art" style="--grad:${item.grad}"><div class="emo">${item.icon}</div><div class="lbl">${item.title}</div></div>`;
 }
 
+// «Seguir jugando» (E11): lo último que se abrió desde el hub, guardado en este navegador
+function recentIds() {
+  try { return JSON.parse(localStorage.getItem("hub_recent") || "[]"); } catch (e) { return []; }
+}
+let recentDirty = false;
+function pushRecent(id) {
+  const r = [id, ...recentIds().filter(x => x !== id)].slice(0, 6);
+  try { localStorage.setItem("hub_recent", JSON.stringify(r)); } catch (e) {}
+  recentDirty = true;
+}
+
+function isNew(item) {
+  return item.isNew && Date.now() - Date.parse(item.isNew) < 30 * 86400e3;
+}
+
 function buildRows() {
   const items = state.cat === "all" ? ITEMS : ITEMS.filter(i => i.cat === state.cat);
   const groups = new Map();
+  if (state.cat === "all") {
+    const rec = recentIds().map(id => ITEMS.find(i => i.id === id)).filter(i => i && !i.action);
+    if (rec.length) groups.set(G.recent, rec);
+  }
   for (const it of items) {
     if (!groups.has(it.group)) groups.set(it.group, []);
     groups.get(it.group).push(it);
@@ -506,6 +819,28 @@ function renderTabs() {
   });
 }
 
+// Enlaces caídos (B16): el servidor revisa cada semana y avisa en /api/status
+let broken = new Set();
+function badgeHTML(it) {
+  if (broken.has(it.id)) return `<span class="badge">⚠️ No disponible</span>`;
+  if (isNew(it)) return `<span class="badge new">Nuevo</span>`;
+  return "";
+}
+function markBroken() {
+  document.querySelectorAll(".tile[data-id]").forEach(t => {
+    const it = ITEMS.find(i => i.id === t.dataset.id);
+    if (!it) return;
+    t.classList.toggle("broken", broken.has(it.id));
+    const old = t.querySelector(".badge");
+    if (old) old.remove();
+    const b = badgeHTML(it);
+    if (b) t.querySelector(".name").insertAdjacentHTML("beforebegin", b);
+  });
+  lastHeroId = null;
+  const it = focused();
+  if (it) renderHero(it);
+}
+
 function renderRows() {
   const wrap = $("rows");
   wrap.innerHTML = "";
@@ -516,8 +851,9 @@ function renderRows() {
     const strip = el.querySelector(".strip");
     row.items.forEach((it, c) => {
       const t = document.createElement("div");
-      t.className = "tile";
-      t.innerHTML = artHTML(it) + `<div class="name">${it.title}</div>`;
+      t.className = "tile" + (broken.has(it.id) ? " broken" : "");
+      t.dataset.id = it.id;
+      t.innerHTML = artHTML(it) + badgeHTML(it) + `<div class="name">${it.title}</div>`;
       t.onmouseenter = () => { if (state.row !== r || state.col[r] !== c) { state.row = r; state.col[r] = c; update(true); } };
       t.onclick = () => { state.row = r; state.col[r] = c; update(); activate(); };
       strip.appendChild(t);
@@ -558,8 +894,11 @@ function renderHero(item) {
   const [c1, c2] = accentOf(item);
   document.documentElement.style.setProperty("--g1", c1);
   document.documentElement.style.setProperty("--g2", c2);
-  const chips = item.chips.map((c, i) => `<span class="chip${i === 0 ? " accent" : ""}">${c}</span>`).join("");
-  const verb = item.lobby ? "Jugar" : (item.cat === "tv" || item.cat === "music") ? "Ver / escuchar" : item.cat === "tools" ? "Abrir" : "Jugar";
+  const chipList = item.id === "music" ? [music.on ? "Encendida" : "Apagada"] : item.chips;
+  let chips = chipList.map((c, i) => `<span class="chip${i === 0 ? " accent" : ""}">${c}</span>`).join("");
+  if (broken.has(item.id)) chips = `<span class="chip warn">⚠️ Puede no funcionar ahora</span>` + chips;
+  const verb = item.id === "music" ? (music.on ? "Apagar" : "Encender")
+    : item.lobby ? "Jugar" : (item.cat === "tv" || item.cat === "music") ? "Ver / escuchar" : item.cat === "tools" ? "Abrir" : "Jugar";
   $("hero-info").innerHTML = `
     <div class="fade-in">
       <div class="hero-group">${item.group}</div>
@@ -632,7 +971,8 @@ async function post(url, body) {
 
 async function launch(item) {
   SFX.open();
-  toast(`Abriendo ${item.title}…`);
+  toast(broken.has(item.id) ? `⚠️ ${item.title} puede no funcionar ahora. Abriendo…` : `Abriendo ${item.title}…`);
+  pushRecent(item.id);
   const r = await post("/api/launch", { id: item.id });
   if (r && r.focused) toast(`${item.title} ya estaba abierto`, false);
 }
@@ -640,11 +980,26 @@ async function launch(item) {
 function activate() {
   const item = focused();
   if (!item) return;
-  if (item.lobby) openLobby(item);
+  if (item.id === "offline_videos") openGallery();
+  else if (item.action === "diag") openDiag();
+  else if (item.action === "music") toggleMusic();
+  else if (item.lobby) openLobby(item);
   else launch(item);
 }
 
-const lobby = { open: false, item: null, countdown: null, seen: new Set(), ready: new Set() };
+// «Cómo se juega» (E17): dibujo del celular con los botones de ese juego + una frase
+const PAD_MOVE = { stick: ["🕹️", "Mover"], dpad: ["✚", "Mover"], tilt: ["📱", "Inclina"], swipe: ["👆", "Desliza"], touch: ["👆", "Toca"] };
+function howHTML(item) {
+  const h = item.how;
+  if (!h) return "";
+  const mv = PAD_MOVE[h.pad];
+  const btns = (h.btns || []).map(([e, l, c]) => `<div class="ph-btn" style="--b:${c}"><i>${e}</i><small>${l}</small></div>`).join("");
+  return `<div class="phone">${mv ? `<div class="ph-move${h.pad === "tilt" ? " tilt" : ""}">${mv[0]}<small>${mv[1]}</small></div>` : ""}`
+    + (btns ? `<div class="ph-btns${h.pad === "one" ? " one" : ""}">${btns}</div>` : "") + `</div>`
+    + `<div class="how-tip"><span class="how-h">Cómo se juega</span>${h.tip}</div>`;
+}
+
+const lobby = { open: false, item: null, countdown: null, seen: new Set(), ready: new Set(), openedAt: 0 };
 
 function renderSeats(online, ready) {
   const max = lobby.item ? lobby.item.lobby : 4;
@@ -658,12 +1013,13 @@ function renderSeats(online, ready) {
 
 async function openLobby(item) {
   SFX.open();
-  lobby.open = true; lobby.item = item; lobby.seen = new Set(); lobby.ready = new Set();
+  lobby.open = true; lobby.item = item; lobby.seen = new Set(); lobby.ready = new Set(); lobby.openedAt = Date.now();
   $("lobby-title").textContent = `Sala de jugadores · ${item.title}`;
   $("lobby-sub").textContent = item.lobby < 4
     ? `Este juego es para ${item.lobby === 2 ? "2" : "hasta " + item.lobby} jugadores. Toquen cualquier botón en su celular para decir «¡Listo!»`
     : "Conecten sus celulares y toquen cualquier botón para decir «¡Listo!»";
   $("countdown").textContent = "";
+  $("howto").innerHTML = howHTML(item);
   renderSeats([], []);
   $("lobby").classList.add("open");
   $("qr-corner").style.display = "none";
@@ -718,7 +1074,7 @@ function renderPlayers(slots, online) {
     `<div class="pl${online.includes(p.slot) ? " on" : ""}" id="pl-${p.slot}" style="--c:${p.c}" title="${p.name}">${p.emo}</div>`).join("");
 }
 
-let prevOnline = [];
+let prevOnline = [], hubRev = null;
 async function updateStatus() {
   try {
     const st = await (await fetch("/api/status?hub=1")).json();  // hub=1: latido para el guardián
@@ -728,6 +1084,7 @@ async function updateStatus() {
       const el = $(`pl-${s}`);
       if (el) { el.classList.add("pop"); setTimeout(() => el.classList.remove("pop"), 400); }
       if (!lobby.open) SFX.join();
+      noteInput();  // alguien se conectó: fuera el modo atracción
     });
     prevOnline = online;
     if (st.battery !== null && st.battery !== undefined) {
@@ -741,7 +1098,26 @@ async function updateStatus() {
         : `🔋 Batería baja (${st.battery} %): conecta el cargador`;
     }
     if (st.volume && st.volume.level !== null) $("vol-pill").textContent = `${st.volume.muted ? "🔇" : "🔊"} ${st.volume.level}%`;
+    // Wi-Fi y temperatura (E18)
+    const wp = $("wifi-pill"), tp = $("temp-pill");
+    wp.hidden = st.wifi === null || st.wifi === undefined;
+    if (!wp.hidden) {
+      wp.textContent = `📶 ${st.wifi}%`;
+      wp.className = "pill" + (st.wifi < 35 ? " bad" : st.wifi < 55 ? " warn" : "");
+    }
+    tp.hidden = st.temp === null || st.temp === undefined;
+    if (!tp.hidden) {
+      tp.textContent = `🌡️ ${st.temp}°`;
+      tp.className = "pill" + (st.temp >= 95 ? " bad" : st.temp >= 85 ? " warn" : "");
+    }
+    const nb = (st.broken || []).slice().sort().join(",");
+    if (nb !== [...broken].sort().join(",")) { broken = new Set(st.broken || []); markBroken(); }
     if (lobby.open) lobbyTick(st);
+    // Versión nueva desplegada: recargar cuando no haya nada abierto encima
+    if (st.rev) {
+      if (hubRev === null) hubRev = st.rev;
+      else if (st.rev !== hubRev && !lobby.open && !diagOpen && !gal.open) { location.reload(); return; }
+    }
   } catch (e) {}
   setTimeout(updateStatus, lobby.open ? 600 : 2500);
 }
@@ -749,24 +1125,311 @@ async function updateStatus() {
 async function loadQr() {
   try {
     const d = await (await fetch("/api/qr")).json();
-    if (d.svg) { $("qr-mini").innerHTML = d.svg; $("qr-big").innerHTML = d.svg; }
+    if (d.svg) { $("qr-mini").innerHTML = d.svg; $("qr-big").innerHTML = d.svg; $("att-qr").innerHTML = d.svg; }
     $("pin-mini").textContent = d.pin || "····";
     $("pin-big").textContent = d.pin || "····";
+    $("att-pin").textContent = d.pin || "····";
     $("qr-url").textContent = d.url.replace("http://", "");
   } catch (e) {}
 }
 
 function updateClock() {
-  $("clock").textContent = new Date().toLocaleTimeString("es-CO", { hour: "numeric", minute: "2-digit" });
+  const now = new Date();
+  const full = now.toLocaleTimeString("es-CO", { hour: "numeric", minute: "2-digit", hour12: true });
+  $("clock").textContent = full.replace(/\s*[ap]\.?\s*m\.?\s*$/i, "");  // la cabecera va justa de espacio
+  if (attractOn) {
+    $("att-clock").textContent = full;
+    const d = now.toLocaleDateString("es-CO", { weekday: "long", day: "numeric", month: "long" });
+    const s = currentSeason();
+    $("att-date").textContent = d.charAt(0).toUpperCase() + d.slice(1) + (s && s.greet ? ` · ${s.badge} ${s.greet}` : "");
+  }
+}
+
+// ====================================================================================
+// Diagnóstico del Mac (J4)
+// ====================================================================================
+let diagOpen = false, diagTimer = null;
+function openDiag() {
+  diagOpen = true;
+  SFX.open();
+  $("diag").classList.add("open");
+  $("qr-corner").style.display = "none";
+  $("diag-note").textContent = "";
+  $("diag-sum").textContent = "Cargando…";
+  loadDiag();
+  diagTimer = setInterval(loadDiag, 3000);
+}
+function closeDiag() {
+  diagOpen = false;
+  clearInterval(diagTimer);
+  $("diag").classList.remove("open");
+  $("qr-corner").style.display = "";
+  SFX.back();
+}
+function ago(ts) {
+  const s = Date.now() / 1000 - ts;
+  if (s < 3600) return `hace ${Math.max(1, Math.round(s / 60))} min`;
+  if (s < 86400) return `hace ${Math.round(s / 3600)} h`;
+  return `hace ${Math.round(s / 86400)} días`;
+}
+function titleOf(id) {
+  const it = ITEMS.find(i => i.id === id);
+  return it ? it.title : ({ hub: "Menú principal", media: "Cine o música", blocked: "App del Mac", browser: "Navegador", lobby: "Sala de jugadores" }[id] || id);
+}
+const escHTML = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+async function loadDiag() {
+  let h;
+  try { h = await (await fetch("/api/health")).json(); } catch (e) { $("diag-sum").textContent = "❌ El servidor no responde"; return; }
+  if (!diagOpen) return;
+  const lvl = (bad, warn) => bad ? "bad" : warn ? "warn" : "ok";
+  const cards = [
+    ["🌡️ Temperatura", h.temp_c != null ? `${h.temp_c} °C` : "—", h.fan_rpm ? `Ventilador a ${h.fan_rpm} rpm` : "", h.temp_c == null ? "info" : lvl(h.temp_c >= 95, h.temp_c >= 85)],
+    ["📶 Wi-Fi", h.wifi != null ? `${h.wifi} %` : "Sin Wi-Fi", `IP ${h.ip || "—"}`, lvl(h.wifi == null || h.wifi < 35, h.wifi < 55)],
+    ["🦁 Memoria de Brave", `${h.brave_mb} MB`, "En reposo se reinicia solo si pasa de 800 MB", lvl(false, h.brave_mb > 800)],
+    ["🔋 Salud de la batería", h.battery_health != null ? `${h.battery_health} %` : "—", "Capacidad frente a la original", h.battery_health == null ? "info" : lvl(h.battery_health < 50, h.battery_health < 70)],
+    ["💾 Disco libre", `${h.disk_free_gb} GB`, "Del SSD de 128 GB", lvl(h.disk_free_gb < 5, h.disk_free_gb < 12)],
+    ["🎮 Mandos virtuales", `${h.vpads} de 4`, "SuperTuxKart y BombSquad", lvl(h.vpads === 0, h.vpads < 4)],
+    ["🖥️ Pantalla", h.x11 ? "Conectada" : "Sin conexión", "Para que los celulares manden teclas", lvl(!h.x11, false)],
+    ["🔒 Modo seguro", h.https ? "Activo" : "No", "Para inclinar el celular (HTTPS)", lvl(false, !h.https)],
+    ["⚙️ Servicios con fallas", h.failed_units.length ? h.failed_units.length : "Ninguno", h.failed_units.slice(0, 3).join(", "), lvl(h.failed_units.length > 0, false)],
+    ["🔗 Juegos web caídos", h.links_broken.length || "Ninguno", h.links_broken.length ? h.links_broken.map(titleOf).join(", ") : h.links_checked ? `Revisados ${ago(h.links_checked)}` : "Aún no se han revisado", lvl(false, h.links_broken.length > 0)],
+    ["⏱️ Encendido", `${h.system_uptime_h} h`, `Servidor del hub: ${h.server_uptime_min} min`, "info"],
+    ["📺 En pantalla", titleOf(h.app), "Lo que ven los celulares", "info"],
+  ];
+  $("diag-grid").innerHTML = cards.map(([l, v, s, c]) =>
+    `<div class="dg ${c}"><div class="l">${l}</div><div class="v">${escHTML(v)}</div><div class="s">${escHTML(s || " ")}</div></div>`).join("");
+  const bad = cards.filter(c => c[3] === "bad").length, warn = cards.filter(c => c[3] === "warn").length;
+  $("diag-sum").textContent = bad ? `❌ ${bad} problema${bad > 1 ? "s" : ""}` : warn ? `⚠️ ${warn} aviso${warn > 1 ? "s" : ""}` : "✅ Todo en orden";
+  $("diag-events").innerHTML = (h.events || []).slice(-5).reverse().map(([t, m]) => `<div><b>${escHTML(t)}</b>${escHTML(m)}</div>`).join("")
+    || "<div>Sin novedades desde que arrancó el servidor.</div>";
+}
+async function diagCheckLinks() {
+  SFX.ready();
+  $("diag-note").textContent = "Revisando los juegos web… (tarda 1-2 minutos)";
+  await post("/api/check_links", {});
+}
+
+// ====================================================================================
+// Videos descargados (H2): galería con miniaturas; se ven en mpv a pantalla completa
+// ====================================================================================
+const gal = { open: false, list: [], idx: 0, timer: null, sig: "" };
+async function openGallery() {
+  gal.open = true; gal.idx = 0; gal.sig = "";
+  SFX.open();
+  $("gallery").classList.add("open");
+  $("qr-corner").style.display = "none";
+  $("gal-grid").innerHTML = `<div class="gal-empty">Cargando…</div>`;
+  await loadGallery();
+  gal.timer = setInterval(loadGallery, 4000);
+}
+function closeGallery(silent) {
+  gal.open = false;
+  clearInterval(gal.timer);
+  $("gallery").classList.remove("open");
+  $("qr-corner").style.display = "";
+  if (!silent) SFX.back();
+}
+function fmtDur(s) {
+  if (!s) return "";
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
+  return h ? `${h}:${String(m).padStart(2, "0")}:${String(x).padStart(2, "0")}` : `${m}:${String(x).padStart(2, "0")}`;
+}
+async function loadGallery() {
+  let d;
+  try { d = await (await fetch("/api/videos")).json(); } catch (e) { return; }
+  if (!gal.open || !d.videos) return;
+  const sig = d.videos.map(v => v.id + ":" + (v.dur || "")).join(",");
+  if (sig !== gal.sig) {
+    gal.sig = sig;
+    gal.list = d.videos;
+    gal.idx = Math.min(gal.idx, Math.max(0, gal.list.length - 1));
+    renderGallery();
+  }
+  const dl = d.download || {};
+  $("gal-dl").textContent = dl.active
+    ? `⬇️ Bajando${dl.title ? ": " + dl.title.slice(0, 38) : "…"}${dl.pct != null ? " · " + Math.round(dl.pct) + " %" : ""}` : "";
+  const n = gal.list.length;
+  $("gal-sub").textContent = n ? `${n} video${n > 1 ? "s" : ""} para ver sin internet` : "Para ver sin internet";
+  $("gal-count").textContent = n ? `${gal.idx + 1} de ${n}` : "";
+}
+function renderGallery() {
+  const g = $("gal-grid");
+  if (!gal.list.length) {
+    g.innerHTML = `<div class="gal-empty">Aún no hay videos guardados.<br>Para bajar uno toca <b>⬇️ Bajar video</b> en el celular y pega el enlace:<br>se guarda en 720p y el celular avisa cuando esté listo.</div>`;
+    return;
+  }
+  const COLS = 4, start = Math.max(0, Math.floor(gal.idx / COLS) - 1) * COLS;
+  g.innerHTML = gal.list.slice(start, start + 8).map((v, i) =>
+    `<div class="vid${start + i === gal.idx ? " focus" : ""}" data-i="${start + i}"><div class="th">🎬`
+    + `<img src="/api/video_thumb?id=${v.id}" alt="" decoding="async" onerror="this.remove()">`
+    + `${v.dur ? `<span class="dur">${fmtDur(v.dur)}</span>` : ""}</div><div class="t">${escHTML(v.title)}</div></div>`).join("");
+  g.querySelectorAll(".vid").forEach(el => el.onclick = () => { gal.idx = +el.dataset.i; playVideo(); });
+  $("gal-count").textContent = `${gal.idx + 1} de ${gal.list.length}`;
+}
+function galMove(d) {
+  const n = gal.list.length;
+  const ni = Math.min(n - 1, Math.max(0, gal.idx + d));
+  if (!n || ni === gal.idx) return;
+  gal.idx = ni;
+  SFX.move();
+  renderGallery();
+}
+async function playVideo() {
+  const v = gal.list[gal.idx];
+  if (!v) return;
+  SFX.open();
+  toast(`▶️ ${v.title.slice(0, 50)}`);
+  closeGallery(true);
+  pushRecent("offline_videos");
+  const r = await post("/api/play_video", { id: v.id });
+  if (!r || r.error) toast("😕 No se pudo abrir ese video", false);
+}
+
+// ====================================================================================
+// Modo atracción (E10): tras 4 min sin nadie, carrusel de juegos con reloj grande
+// ====================================================================================
+const ATTRACT_AFTER = 4 * 60e3;
+let lastInput = Date.now(), attractOn = false, attractTimer = null, attractIdx = 0, attractFlip = false;
+function noteInput() {
+  lastInput = Date.now();
+  if (attractOn) hideAttract();
+}
+function attractList() { return ITEMS.filter(i => !i.action && i.cat !== "tools"); }
+function attractNext() {
+  const list = attractList();
+  const it = list[attractIdx++ % list.length];
+  const show = attractFlip ? $("att-a") : $("att-b"), hide = attractFlip ? $("att-b") : $("att-a");
+  attractFlip = !attractFlip;
+  if (COVERS.has(it.id)) { show.style.backgroundImage = `url("assets/covers/${it.id}.jpg")`; show.innerHTML = ""; }
+  else { show.style.backgroundImage = it.grad; show.innerHTML = `<div class="att-emo">${it.icon}</div>`; }
+  show.classList.remove("show"); void show.offsetWidth; show.classList.add("show");
+  hide.classList.remove("show");
+  $("att-group").textContent = it.group.replace(/^\S+\s/, "");
+  $("att-title").textContent = it.title;
+  $("att-desc").textContent = it.desc;
+}
+function showAttract() {
+  attractOn = true;
+  attractIdx = Math.floor(Math.random() * attractList().length);
+  attractNext();
+  updateClock();
+  $("attract").classList.add("on");
+  attractTimer = setInterval(attractNext, 9000);
+  musicTick();
+}
+function hideAttract() {
+  attractOn = false;
+  clearInterval(attractTimer);
+  $("attract").classList.remove("on");
+}
+setInterval(() => {
+  if (!attractOn && !lobby.open && !diagOpen && !gal.open && document.hasFocus() && Date.now() - lastInput > ATTRACT_AFTER) showAttract();
+  musicTick();
+}, 2000);
+document.addEventListener("mousemove", () => { if (Date.now() - lastInput > 1000) noteInput(); });
+
+// Hub detrás de un juego: animaciones en pausa y música callada; al volver, «Seguir jugando» al día
+function onFocusChange() {
+  const focusedNow = document.hasFocus();
+  document.body.classList.toggle("asleep", !focusedNow);
+  if (focusedNow && recentDirty && state.cat === "all" && !lobby.open && !diagOpen && !gal.open) { recentDirty = false; setCat("all", true); }
+  musicTick();
+}
+window.addEventListener("focus", onFocusChange);
+window.addEventListener("blur", onFocusChange);
+
+// ====================================================================================
+// Temas de temporada (E15) — prueba: index.html?tema=navidad | halloween | amor | patria | cumple
+// ====================================================================================
+const BIRTHDAYS = [
+  // { name: "la abuela", month: 3, day: 14 },   ← agrega aquí los cumpleaños de la familia
+];
+function secondSunday(year, month) {
+  const d = new Date(year, month - 1, 1);
+  return 1 + ((7 - d.getDay()) % 7) + 7;
+}
+function currentSeason() {
+  const now = new Date(), m = now.getMonth() + 1, d = now.getDate();
+  const md = m * 100 + d;
+  const forced = new URLSearchParams(location.search).get("tema");
+  const bday = BIRTHDAYS.find(b => b.month === m && b.day === d);
+  const themes = {
+    cumple: { emo: ["🎈", "🎉", "🎂", "✨"], badge: "🎂", greet: `¡Feliz cumpleaños${bday ? ", " + bday.name : ""}!` },
+    navidad: { emo: ["❄️", "✨", "⭐", "❄️"], badge: "🎄", greet: "¡Felices fiestas!" },
+    halloween: { emo: ["🍂", "🎃", "🦇", "🍬"], badge: "🎃", greet: "" },
+    amor: { emo: ["💛", "💕", "✨"], badge: "💕", greet: "Amor y amistad" },
+    madres: { emo: ["🌸", "🌷", "💐"], badge: "💐", greet: "¡Feliz día, mamá!" },
+    patria: { emo: ["💛", "💙", "❤️"], badge: "🇨🇴", greet: "" },
+  };
+  if (forced && themes[forced]) return themes[forced];
+  if (bday) return themes.cumple;
+  const mom = secondSunday(now.getFullYear(), 5);
+  if (md >= 1201 || md <= 106) return themes.navidad;
+  if (md >= 1020 && md <= 1031) return themes.halloween;
+  if (md >= 912 && md <= 921) return themes.amor;
+  if (m === 5 && d >= mom - 6 && d <= mom) return themes.madres;
+  if ((md >= 718 && md <= 720) || md === 807) return themes.patria;
+  return null;
+}
+function applySeason() {
+  const s = currentSeason();
+  const box = $("season");
+  box.innerHTML = "";
+  document.querySelectorAll(".season-emo").forEach(e => e.remove());
+  if (!s) return;
+  let html = "";
+  for (let i = 0; i < 22; i++) {
+    const size = 0.9 + Math.random() * 1.3, dur = 11 + Math.random() * 12;
+    html += `<span style="left:${(Math.random() * 100).toFixed(1)}%;font-size:${size.toFixed(2)}rem;animation-duration:${dur.toFixed(1)}s;`
+      + `animation-delay:${(-Math.random() * dur).toFixed(1)}s;--dx:${(Math.random() * 16 - 8).toFixed(1)}vw;--rot:${Math.round(Math.random() * 360 - 180)}deg">`
+      + `${s.emo[i % s.emo.length]}</span>`;
+  }
+  box.innerHTML = html;
+  document.querySelector(".brand").insertAdjacentHTML("beforeend", `<span class="season-emo">${s.badge}</span>`);
+}
+
+// ====================================================================================
+// Arranque (E8): solo al abrir Brave, no en cada recarga del guardián
+// ====================================================================================
+function bootScreen() {
+  const b = $("boot");
+  let seen = false;
+  try { seen = sessionStorage.getItem("hub_booted") === "1"; sessionStorage.setItem("hub_booted", "1"); } catch (e) {}
+  if (seen) { b.remove(); return; }
+  $("boot-players").innerHTML = PLAYERS.map((p, i) => `<span style="animation-delay:${(1.0 + i * 0.15).toFixed(2)}s">${p.emo}</span>`).join("");
+  setTimeout(() => SFX.boot(), 250);
+  setTimeout(() => b.classList.add("hide"), 2700);
+  setTimeout(() => b.remove(), 3500);
 }
 
 // ====================================================================================
 // Teclado (y celulares en modo hub: flechas, Enter, Esc, Tab)
 // ====================================================================================
 document.addEventListener("keydown", e => {
+  // Un botón del celular apretado más de medio segundo repite el Enter del Mac: solo cuenta el primero
+  if (e.repeat && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); return; }
+  if (attractOn) { e.preventDefault(); noteInput(); SFX.tab(); return; }  // la primera tecla solo despierta el hub
+  noteInput();
+  if (gal.open) {
+    e.preventDefault();
+    if (e.key === "Escape" || e.key === "Backspace") closeGallery();
+    else if (e.key === "Enter" || e.key === " ") playVideo();
+    else if (e.key === "ArrowRight") galMove(1);
+    else if (e.key === "ArrowLeft") galMove(-1);
+    else if (e.key === "ArrowDown") galMove(4);
+    else if (e.key === "ArrowUp") galMove(-4);
+    return;
+  }
+  if (diagOpen) {
+    e.preventDefault();
+    if (e.key === "Escape" || e.key === "Backspace") closeDiag();
+    else if (e.key === "Enter" || e.key === " ") diagCheckLinks();
+    return;
+  }
   if (lobby.open) {
     if (e.key === "Escape") { e.preventDefault(); closeLobby(false); }
-    else if (e.key === "Enter") { e.preventDefault(); closeLobby(true); }
+    // «Empezar ya» con Enter, pero no en el primer segundo (el mismo toque que abrió la sala)
+    else if (e.key === "Enter") { e.preventDefault(); if (Date.now() - lobby.openedAt > 1000) closeLobby(true); }
     return;
   }
   switch (e.key) {
@@ -794,11 +1457,15 @@ document.addEventListener("keydown", e => {
 $("qr-corner").onclick = () => toast("Escanea el QR con la cámara del celular", false);
 window.addEventListener("resize", () => update(true));
 
+bootScreen();
 setCat("all", true);
+applySeason();
 loadQr();
 updateClock();
 updateStatus();
+onFocusChange();
 setInterval(updateClock, 10000);
+setInterval(applySeason, 3600e3);
 </script>
 </body>
 </html>

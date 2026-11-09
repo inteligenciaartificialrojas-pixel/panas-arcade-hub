@@ -4,7 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#05070d">
-<title>Mando Familiar 4J</title>
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mando">
+<link rel="manifest" href="/assets/mando-manifest.json">
+<link rel="icon" type="image/png" href="/assets/icons/mando-192.png">
+<link rel="apple-touch-icon" href="/assets/icons/mando-180.png">
+<title>Mando · Centro Multimedia</title>
 <style>
   @font-face {
     font-family: "Outfit";
@@ -157,6 +164,65 @@
   .one { width: min(78vh, 62vw); height: min(78vh, 62vw); max-width: 330px; max-height: 330px; font-size: 34px; }
   .one i { font-size: 64px; }
 
+  /* ---------- Juegos propios ---------- */
+  #custom-zone { padding: 10px 14px; overflow: hidden; }
+  .quiz-q { font-size: 17px; font-weight: 800; text-align: center; max-width: 92%; line-height: 1.25; }
+  .quiz-res { font-size: 18px; font-weight: 800; }
+  .quiz-res.ok { color: #4ade80; } .quiz-res.bad { color: #fca5a5; }
+  .quiz-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; flex: 1; max-height: 230px; }
+  .quiz-btn {
+    display: flex; align-items: center; gap: 10px; padding: 8px 14px;
+    border: none; border-radius: 16px; color: #fff; font-family: inherit; text-align: left;
+    background: var(--qc); box-shadow: 0 6px 0 color-mix(in srgb, var(--qc) 55%, black);
+    font-size: 17px; font-weight: 800; line-height: 1.15; touch-action: manipulation;
+  }
+  .quiz-btn b { font-size: 28px; }
+  .quiz-btn.locked { opacity: 0.45; }
+  .quiz-btn.chosen { opacity: 1; outline: 4px solid #fff; transform: translateY(4px); box-shadow: none; }
+
+  .bingo-wrap { display: flex; gap: 14px; align-items: stretch; width: 100%; height: 100%; }
+  .bingo-card { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; flex: 0 0 min(56%, 330px); align-content: stretch; }
+  .bh { text-align: center; font-weight: 900; font-size: 18px; color: var(--c2); }
+  .bc {
+    border: none; border-radius: 10px; font-family: inherit; font-size: 21px; font-weight: 800;
+    background: #f8fafc; color: #0f172a; min-height: 40px; touch-action: manipulation;
+  }
+  .bc.on { background: var(--c); color: #fff; box-shadow: inset 0 0 0 3px #fff; }
+  .bingo-side { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
+  .bingo-last { text-align: center; }
+  .bingo-last span { display: block; font-size: 13px; color: #94a3b8; font-weight: 700; }
+  .bingo-last b { display: block; font-size: 46px; font-weight: 900; line-height: 1.1; }
+  .bingo-call { width: 100%; max-width: 230px; height: 84px; border-radius: 22px; font-size: 28px; border: none; font-family: inherit; }
+
+  .tilt-wrap { display: flex; gap: 18px; align-items: center; justify-content: center; width: 100%; height: 100%; }
+  .tilt-area { position: relative; width: 170px; height: 170px; border-radius: 50%; border: 3px solid rgba(255,255,255,0.25); background: radial-gradient(circle, rgba(255,255,255,0.08), transparent 70%); display: grid; place-items: center; flex-shrink: 0; }
+  .tilt-area::after { content: ""; position: absolute; width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.4); }
+  .tilt-ball { width: 46px; height: 46px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, var(--c)); box-shadow: 0 0 18px var(--c); transition: transform 0.06s linear; }
+  .tilt-side { display: flex; flex-direction: column; align-items: center; gap: 10px; max-width: 360px; }
+  .tilt-fallback { position: relative; width: 240px; height: 240px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+
+  .swipe-area {
+    position: relative; width: 100%; height: 100%;
+    border-radius: 20px; border: 3px dashed color-mix(in srgb, var(--c) 70%, white 10%);
+    background: linear-gradient(0deg, color-mix(in srgb, var(--c) 18%, transparent), transparent 70%);
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 18px; gap: 6px;
+    transition: transform 0.2s;
+  }
+  .swipe-area.thrown { transform: translateY(-6px); }
+  .swipe-emoji { font-size: 64px; }
+  .swipe-hint { font-size: 18px; font-weight: 800; }
+  .swipe-wait { position: absolute; top: 14px; padding: 6px 14px; border-radius: 12px; background: rgba(0,0,0,0.5); font-weight: 800; }
+
+  .gbtns { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; width: 100%; }
+  .gbtn {
+    min-height: 92px; border: none; border-radius: 20px; color: #fff; font-family: inherit;
+    background: var(--gc); box-shadow: 0 7px 0 color-mix(in srgb, var(--gc) 50%, black);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    font-size: 19px; font-weight: 900; touch-action: manipulation;
+  }
+  .gbtn i { font-style: normal; font-size: 34px; }
+  .gbtn.hit { transform: translateY(5px); box-shadow: 0 2px 0 color-mix(in srgb, var(--gc) 50%, black); }
+
   /* Avisos */
   .overlay { position: absolute; inset: 0; z-index: 50; display: none; align-items: center; justify-content: center; background: rgba(3, 6, 14, 0.94); }
   .overlay.show { display: flex; }
@@ -175,6 +241,26 @@
   .slot.mine { background: var(--sc); }
   .toast { position: absolute; left: 50%; top: 56px; z-index: 40; transform: translate(-50%, -14px); opacity: 0; background: rgba(15, 23, 42, 0.96); border: 1px solid rgba(255,255,255,0.25); padding: 8px 16px; border-radius: 12px; font-size: 13px; font-weight: 700; transition: all 0.25s ease; pointer-events: none; white-space: nowrap; }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* ---------- Ajustes de cada celular (F10) ---------- */
+  .acts .key, .dpad { zoom: var(--kz, 1); }
+  #deck.lefty { flex-direction: row-reverse; }
+  #deck.lefty .acts { transform: scaleX(-1); }          /* botones al otro lado… */
+  #deck.lefty .acts .key > * { transform: scaleX(-1); } /* …sin que el texto quede al revés */
+  #deck.lefty .hint { left: auto; right: 12px; }
+  .gpad { display: flex; width: 100%; height: 100%; }
+  #custom-zone:has(.gpad) { padding: 0; }
+  #deck.lefty .gpad { flex-direction: row-reverse; }
+  .cfg { max-width: 560px; width: 94%; text-align: left; padding: 14px 18px; }
+  .cfg h2 { text-align: center; }
+  .cfg-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.08); }
+  .cfg-row:last-of-type { border-bottom: none; }
+  .cfg-row label { font-size: 14px; font-weight: 700; color: #e2e8f0; }
+  .cfg-row label small { display: block; font-size: 11.5px; font-weight: 600; color: #94a3b8; }
+  .seg { display: flex; gap: 4px; flex-shrink: 0; }
+  .seg button { min-width: 54px; padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.06); color: #e2e8f0; font: 700 13px inherit; font-family: inherit; touch-action: manipulation; }
+  .seg button.on { background: var(--c); border-color: var(--c); color: #fff; }
+  .cfg .install { font-size: 12px; color: #94a3b8; text-align: center; margin-top: 8px; line-height: 1.4; }
 </style>
 </head>
 <body>
@@ -189,6 +275,7 @@
       <div class="lvl" id="v-lvl">--%</div>
       <div class="tb" id="v-up">＋</div>
     </div>
+    <div class="tb" id="b-cfg">⚙️</div>
     <div class="tb" id="b-home">🏠</div>
     <div class="tb" id="b-fs">⛶</div>
     <span class="dot off" id="dot"></span><span class="rtt" id="rtt"></span>
@@ -240,12 +327,28 @@
     </div>
   </div>
 
+  <div class="overlay" id="ov-cfg">
+    <div class="card cfg">
+      <h2>⚙️ Ajustes de este celular</h2>
+      <div class="cfg-row"><label>Tamaño de los botones<small>Más grandes = más fáciles de atinar</small></label>
+        <div class="seg" data-cfg="size"><button data-v="1">Normal</button><button data-v="1.15">Grande</button><button data-v="1.3">Enorme</button></div></div>
+      <div class="cfg-row"><label>Modo zurdo<small>Botones a la izquierda y movimiento a la derecha</small></label>
+        <div class="seg" data-cfg="lefty"><button data-v="0">No</button><button data-v="1">Sí</button></div></div>
+      <div class="cfg-row"><label>Sensibilidad de la mira<small>Al deslizar para apuntar o mover el ratón</small></label>
+        <div class="seg" data-cfg="sens"><button data-v="0.6">Baja</button><button data-v="1">Normal</button><button data-v="1.5">Alta</button><button data-v="2.1">Máx.</button></div></div>
+      <div class="cfg-row"><label>Vibración<small>Al tocar botones y en los avisos</small></label>
+        <div class="seg" data-cfg="vib"><button data-v="1">Sí</button><button data-v="0">No</button></div></div>
+      <div class="install" id="cfg-install">📲 Para tenerlo como app: en el menú del navegador toca «Agregar a la pantalla principal».</div>
+      <div class="btns"><button class="btn" id="cfg-close">Listo</button></div>
+    </div>
+  </div>
+
   <div class="overlay" id="ov-kbd">
     <div class="card" style="max-width: 520px; width: 92%;">
-      <h2>⌨️ Escribir en el Mac</h2>
-      <p>Para buscar en YouTube usa <b>🔍 Buscar</b>. Para escribir en cualquier otro campo, <b>Escribir</b>.</p>
-      <input class="field" id="kbd-input" type="text" maxlength="120" autocomplete="off" enterkeyhint="search">
-      <div class="btns"><button class="btn" id="kbd-search">🔍 Buscar</button><button class="btn" id="kbd-type">Escribir</button><button class="btn ghost" id="kbd-close">Cerrar</button></div>
+      <h2 id="kbd-title">⌨️ Escribir en el Mac</h2>
+      <p id="kbd-help"></p>
+      <input class="field" id="kbd-input" type="text" maxlength="500" autocomplete="off" enterkeyhint="search">
+      <div class="btns"><button class="btn" id="kbd-search">🔍 Buscar</button><button class="btn" id="kbd-type">Escribir</button><button class="btn" id="kbd-dl">⬇️ Bajar video</button><button class="btn ghost" id="kbd-close">Cerrar</button></div>
     </div>
   </div>
 </div>
@@ -279,10 +382,12 @@ const PLAYERS = {
 })();
 const NAMES = {
   hub: "Menú principal", lobby: "Sala de jugadores", media: "Control remoto", browser: "Juego del navegador",
-  blocked: "App del Mac", cyberarena4p: "Cyber Arena 4J", openarena4p: "OpenArena 4J", gunmayhem2: "Gun Mayhem 2",
+  blocked: "App del Mac", cyberarena4p: "Cyber Arena 4J", openarena4p: "OpenArena 4J", gunmayhem2: "Gun Mayhem 2", gunmayhem1: "Gun Mayhem",
   minibattles: "MiniBattles", tanktrouble: "Tank Trouble", fireboy: "Fuego y Agua", basketrandom: "Basket Random",
-  bombsquad: "BombSquad", supertuxkart: "SuperTuxKart", krunker: "Krunker.io", deadshot: "Deadshot.io", shellshockers: "Shell Shockers",
-  smashkarts: "Smash Karts", haxball: "HaxBall", tetrio: "TETR.IO",
+  bombsquad: "BombSquad", supertuxkart: "SuperTuxKart", krunker: "Krunker.io",
+  bingo: "Bingo familiar", preguntas: "Concurso de preguntas", esquiva: "¡Esquiva!", lanza: "Lanza y gana",
+  bombas: "Arena de Bombas", carreras: "Carreras 4J", fiesta: "Fiesta 4J", karaoke: "Karaoke", deadshot: "Deadshot.io", shellshockers: "Shell Shockers",
+  smashkarts: "Smash Karts", haxball: "HaxBall", tetrio: "TETR.IO", lichess: "Ajedrez (Lichess)",
 };
 const $ = id => document.getElementById(id);
 const store = {
@@ -290,10 +395,26 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
 };
 
+// Ajustes de este celular (F10): se guardan en el propio celular
+const cfg = {
+  size: store.get("mando_size", "1"), lefty: store.get("mando_lefty", "0"),
+  sens: store.get("mando_sens", "1"), vib: store.get("mando_vib", "1"),
+};
+function applyCfg() {
+  document.documentElement.style.setProperty("--kz", cfg.size);
+  $("deck").classList.toggle("lefty", cfg.lefty === "1");
+  document.querySelectorAll("#ov-cfg .seg").forEach(seg =>
+    seg.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === cfg[seg.dataset.cfg])));
+}
+
+const qs = new URLSearchParams(location.search);
+// Al pasar al modo seguro (https) el celular conserva su identidad y su jugador
+if (/^pad_[a-z0-9]{4,12}$/.test(qs.get("cid") || "")) store.set("mando_cid", qs.get("cid"));
+if (/^[1-4]$/.test(qs.get("slot") || "")) store.set("mando_slot", qs.get("slot"));
 const CLIENT_ID = store.get("mando_cid", null) || ("pad_" + Math.random().toString(36).slice(2, 10));
 store.set("mando_cid", CLIENT_ID);
-const qs = new URLSearchParams(location.search);
-if (/^\d{4}$/.test(qs.get("pin") || "")) { store.set("mando_pin", qs.get("pin")); history.replaceState(null, "", location.pathname); }
+if (/^\d{4}$/.test(qs.get("pin") || "")) store.set("mando_pin", qs.get("pin"));
+if (location.search) history.replaceState(null, "", location.pathname);
 let PIN = store.get("mando_pin", "");
 let mySlot = parseInt(store.get("mando_slot", "0"), 10) || 0;
 let ws = null, blocked = false;
@@ -317,7 +438,7 @@ function toast(text) {
   t.textContent = text; t.classList.add("show");
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 2400);
 }
-function buzz(ms) { if (navigator.vibrate) navigator.vibrate(ms); }
+function buzz(ms) { if (cfg.vib === "1" && navigator.vibrate) navigator.vibrate(ms); }
 
 // ---------- Conexión estable: reconexión, aviso visible y retraso ----------
 let lastPong = 0, everConnected = false, reconnectTimer = null;
@@ -363,6 +484,7 @@ function connect() {
         setState(m); break;
       case "pong": if (m.slot && m.slot !== mySlot) applySlot(m.slot); setState(m); break;
       case "app": setState(m); break;
+      case "game": handleGame(m.data || {}); break;
       case "vol": $("v-lvl").textContent = m.level == null ? "--%" : (m.muted ? "🔇" : m.level + "%"); break;
       case "lobby": lobbyReady = m.ready || []; if (layoutKey === "lobby") renderLobbyState(); break;
       case "text": toast(m.ok ? "✅ Enviado al Mac" : "Abre YouTube, Stremio u otra app de video primero"); break;
@@ -415,7 +537,8 @@ $("v-down").onclick = () => { send({ t: "vol", dir: "down" }); buzz(10); };
 $("v-lvl").onclick = () => { send({ t: "vol", dir: "mute" }); buzz(10); };
 $("b-home").onclick = () => {
   if (st.app === "hub") { toast("Ya estás en el menú"); return; }
-  $("home-txt").textContent = st.app === "lobby" ? "Se cerrará la sala de jugadores."
+  $("home-txt").textContent = st.home_to === "karaoke" ? "Se cerrará YouTube y vuelves al Karaoke para elegir otra canción."
+    : st.app === "lobby" ? "Se cerrará la sala de jugadores."
     : st.app === "media" ? "Se cerrará la app de video o música que está abierta."
     : `Se cerrará ${NAMES[st.app] || "lo que está abierto"} en el Mac.`;
   $("ov-home").classList.add("show");
@@ -445,6 +568,23 @@ $("me").onclick = () => {
   $("ov-slot").classList.add("show");
 };
 $("slot-close").onclick = () => $("ov-slot").classList.remove("show");
+$("b-cfg").onclick = () => { applyCfg(); $("ov-cfg").classList.add("show"); };
+$("cfg-close").onclick = () => $("ov-cfg").classList.remove("show");
+document.querySelectorAll("#ov-cfg .seg").forEach(seg => seg.querySelectorAll("button").forEach(b => b.onclick = () => {
+  const k = seg.dataset.cfg;
+  cfg[k] = b.dataset.v;
+  store.set("mando_" + k, cfg[k]);
+  applyCfg();
+  buzz(15);
+}));
+// Instalar como app: Chrome solo lo ofrece en conexión segura; en http queda la instrucción manual
+let installEvt = null;
+window.addEventListener("beforeinstallprompt", e => {
+  e.preventDefault();
+  installEvt = e;
+  $("cfg-install").innerHTML = `<button class="btn" id="cfg-install-btn">📲 Instalar el mando como app</button>`;
+  $("cfg-install-btn").onclick = async () => { try { installEvt.prompt(); await installEvt.userChoice; } catch (err) {} };
+});
 document.querySelectorAll("[data-sys]").forEach(b => {
   b.addEventListener("touchstart", e => { e.preventDefault(); b.classList.add("pressed"); pressAct(b.dataset.sys, true); }, { passive: false });
   b.addEventListener("touchend", e => { e.preventDefault(); b.classList.remove("pressed"); pressAct(b.dataset.sys, false); }, { passive: false });
@@ -452,7 +592,27 @@ document.querySelectorAll("[data-sys]").forEach(b => {
   b.addEventListener("mouseup", () => pressAct(b.dataset.sys, false));
 });
 // Teclado para buscar/escribir (control remoto)
-function openKbd() { $("kbd-input").value = ""; $("ov-kbd").classList.add("show"); setTimeout(() => $("kbd-input").focus(), 50); }
+let kbdMode = "type";
+function openKbd(mode) {
+  kbdMode = mode === "dl" ? "dl" : "type";
+  const dl = kbdMode === "dl";
+  $("kbd-title").textContent = dl ? "⬇️ Bajar un video para ver sin internet" : "⌨️ Escribir en el Mac";
+  $("kbd-help").innerHTML = dl
+    ? "Pega el enlace del video (YouTube u otra página). Se guarda en el Mac en 720p y te aviso cuando esté listo; luego está en <b>Cine y TV → Videos descargados</b>."
+    : "Para buscar en YouTube usa <b>🔍 Buscar</b>. Para escribir en otro campo, <b>Escribir</b>. Para guardar un video, pega su enlace y toca <b>⬇️ Bajar video</b>.";
+  $("kbd-search").style.display = dl ? "none" : "";
+  $("kbd-type").style.display = dl ? "none" : "";
+  $("kbd-input").placeholder = dl ? "https://…" : "";
+  $("kbd-input").value = "";
+  $("ov-kbd").classList.add("show");
+  setTimeout(() => $("kbd-input").focus(), 50);
+}
+function sendDownload() {
+  const v = $("kbd-input").value.trim();
+  if (!/^https?:\/\/\S{4,}$/.test(v)) { toast("Pega un enlace que empiece por https://"); return; }
+  send({ t: "download", url: v });
+  $("ov-kbd").classList.remove("show"); $("kbd-input").blur();
+}
 function sendText(mode) {
   const v = $("kbd-input").value.trim();
   if (!v) return;
@@ -461,7 +621,8 @@ function sendText(mode) {
 }
 $("kbd-search").onclick = () => sendText("search");
 $("kbd-type").onclick = () => sendText("type");
-$("kbd-input").onkeydown = e => { if (e.key === "Enter") sendText("search"); };
+$("kbd-dl").onclick = sendDownload;
+$("kbd-input").onkeydown = e => { if (e.key === "Enter") { if (kbdMode === "dl") sendDownload(); else sendText("search"); } };
 $("kbd-close").onclick = () => $("ov-kbd").classList.remove("show");
 
 // ====================================================================================
@@ -494,11 +655,12 @@ function layoutFor(s) {
     case "hub": return "hub";
     case "media": return "media";
     case "minibattles": case "basketrandom": return "one";
-    case "gunmayhem2": return "platform";
+    case "gunmayhem2": case "gunmayhem1": return "platform";
     case "tanktrouble": return mySlot === 3 ? "tankmouse" : "tank";
     case "openarena4p": case "cyberarena4p": case "fps1p": return "shooter";
     case "gamepad_bs": return "bombsquad";
     case "gamepad_stk": return "kart";
+    case "custom": return "custom";
     default: return "arcade";
   }
 }
@@ -519,6 +681,7 @@ function build() {
   layoutKey = k;
   const deck = $("deck");
   const gameOnly = !["hub", "media", "lobby", "inactive"].includes(k);
+  if (k !== "custom") stopTilt();
   $("b-start").style.display = gameOnly ? "" : "none";
   $("b-pause").style.display = gameOnly ? "" : "none";
   let html = "";
@@ -529,7 +692,7 @@ function build() {
           ${key("fire", "k-fire", "🔥", "ABRIR", "width:112px;height:112px;right:28px;bottom:26px")}
           ${key("select", "k-zoom", "↩", "ATRÁS", "width:74px;height:74px;right:168px;bottom:30px")}
           ${key("weapon", "k-weapon", "⇥", "SECCIÓN", "width:74px;height:74px;right:48px;top:24px")}
-        </div><div class="hint">Muévete por el menú del Mac</div></div>`;
+        </div><div class="hint">Muévete por el menú del Mac</div><div class="swap" data-ui id="dl-open">⬇️ Bajar video</div></div>`;
       break;
     case "media":
       html = `<div class="zone left">${moveZone(true)}</div>
@@ -611,6 +774,9 @@ function build() {
           ${key("weapon", "k-weapon", "B", "BOTÓN B", "width:70px;height:70px;right:50px;top:20px")}
         </div></div>`;
       break;
+    case "custom":
+      html = `<div class="zone full" id="custom-zone"></div>`;
+      break;
     case "shooter":
     default:
       html = `<div class="zone left">${moveZone(false)}</div>
@@ -627,13 +793,32 @@ function build() {
   const swap = $("swap");
   if (swap) swap.onclick = () => { moveMode = moveMode === "dpad" ? "stick" : "dpad"; store.set("mando_move", moveMode); layoutKey = null; build(); };
   const kbd = $("kbd");
-  if (kbd) kbd.onclick = openKbd;
+  if (kbd) kbd.onclick = () => openKbd("type");
+  const dlOpen = $("dl-open");
+  if (dlOpen) dlOpen.onclick = () => openKbd("dl");
   if (k === "lobby") renderLobbyState();
+  if (k === "custom") renderCustom();
 }
 
+// «Jugando ahora» (E13): nombre de lo que está en pantalla y cuánto tiempo lleva abierto
+let playStart = Date.now();
+function showGameName() {
+  const name = NAMES[st.app] || "Juego";
+  const min = Math.floor((Date.now() - playStart) / 60000);
+  const timed = st.app && !["hub", "lobby"].includes(st.app) && min >= 1;
+  $("game").textContent = timed ? `${name} · ${min < 60 ? min + " min" : Math.floor(min / 60) + " h " + (min % 60) + " min"}` : name;
+}
+setInterval(() => { if (everConnected) showGameName(); }, 30000);
+
 function setState(m) {
-  st = { app: m.app ?? st.app, profile: m.profile ?? st.profile, active: m.active ?? st.active };
-  $("game").textContent = NAMES[st.app] || "Juego";
+  const prevApp = st.app;
+  st = { app: m.app ?? st.app, profile: m.profile ?? st.profile, active: m.active ?? st.active, home_to: m.home_to ?? st.home_to };
+  if (st.app !== prevApp) {
+    gameUI = null;  // otro juego: su interfaz llegará en su primer mensaje
+    if (typeof m.since === "number") playStart = Date.now() - m.since * 1000;
+    else playStart = Date.now();
+  }
+  showGameName();
   build();
 }
 
@@ -644,6 +829,236 @@ function renderLobbyState() {
   btn.classList.toggle("done", ready);
   btn.textContent = ready ? "✅ ¡Listo!" : "¡Estoy listo!";
   $("lobby-sub").textContent = ready ? "Esperando a los demás… (o toca «Empezar ya»)" : "Toca el botón cuando estés listo. La partida empieza cuando todos lo estén.";
+}
+
+// ====================================================================================
+// Juegos propios: el juego decide qué muestra el celular
+//   ui: "message" | "quiz" | "bingo" | "tilt" | "swipe" | "buttons"   (+ buzz, toast, patch)
+//   El celular responde con {t:"custom", data:{kind:"answer"|"mark"|"bingo"|"throw"|"button", ...}}
+// ====================================================================================
+let gameUI = null;
+function sendCustom(data) { send({ t: "custom", data }); }
+function esc(s) { return String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+function onTap(el, fn) {
+  el.addEventListener("touchstart", e => { e.preventDefault(); fn(); }, { passive: false });
+  el.addEventListener("click", fn);
+}
+
+function handleGame(d) {
+  if (d.buzz) buzz(d.buzz);
+  if (d.toast) toast(d.toast);
+  if (d.ui) gameUI = d;
+  else if (gameUI && d.patch && typeof d.patch === "object") {
+    Object.assign(gameUI, d.patch);
+    if ("marked" in d.patch) delete gameUI._mk;
+  }
+  else return;
+  if (layoutKey === "custom") renderCustom();
+}
+
+let customUiKey = "";
+function renderCustom() {
+  const z = $("custom-zone");
+  if (!z) return;
+  const me = PLAYERS[mySlot] || PLAYERS[1];
+  const d = gameUI;
+  // Otra interfaz: lo que estaba apretado se suelta (si el botón desaparece bajo el dedo, el navegador
+  // ya no avisa cuando se levanta y el botón quedaría pegado)
+  const uiKey = d ? d.ui : "";
+  if (uiKey !== customUiKey) { customUiKey = uiKey; releaseAll(); }
+  if (!d || d.ui !== "tilt") stopTilt();
+  if (!d) {
+    z.innerHTML = `<div class="big-av">${me.emo}</div><div class="msg">Esperando al juego…</div><div class="sub">Mira la pantalla del Mac</div>`;
+    return;
+  }
+  switch (d.ui) {
+    case "quiz": renderQuiz(z, d); break;
+    case "bingo": renderBingo(z, d); break;
+    case "tilt": renderTilt(z, d); break;
+    case "swipe": renderSwipe(z, d); break;
+    case "buttons": renderButtons(z, d); break;
+    case "pad": renderPadUI(z, d); break;
+    default:
+      z.innerHTML = `<div class="big-av">${esc(d.emoji || me.emo)}</div><div class="msg">${esc(d.text || "")}</div><div class="sub">${esc(d.sub || "")}</div>`;
+  }
+}
+
+const QUIZ_STYLE = [{ c: "#e11d48", s: "▲" }, { c: "#2563eb", s: "◆" }, { c: "#ca8a04", s: "●" }, { c: "#16a34a", s: "■" }];
+function renderQuiz(z, d) {
+  const opts = d.options || [];
+  const res = d.result === "correct" ? `<div class="quiz-res ok">✅ ¡Correcto!${d.points ? " +" + d.points : ""}</div>`
+    : d.result === "wrong" ? `<div class="quiz-res bad">❌ Esta vez no</div>` : "";
+  z.innerHTML = `${d.question ? `<div class="quiz-q">${esc(d.question)}</div>` : ""}${res}
+    <div class="quiz-grid">${opts.map((o, i) => `<button class="quiz-btn${d.locked ? " locked" : ""}${d.chosen === i ? " chosen" : ""}"
+      data-choice="${i}" style="--qc:${QUIZ_STYLE[i % 4].c}"><b>${QUIZ_STYLE[i % 4].s}</b><span>${esc(o)}</span></button>`).join("")}</div>
+    ${d.score != null ? `<div class="sub">Tus puntos: <b>${esc(d.score)}</b></div>` : ""}`;
+  z.querySelectorAll(".quiz-btn").forEach(b => onTap(b, () => {
+    if (!gameUI || gameUI.locked) return;
+    const i = +b.dataset.choice;
+    gameUI.locked = true; gameUI.chosen = i;
+    buzz(25);
+    sendCustom({ kind: "answer", choice: i });
+    renderCustom();
+  }));
+}
+
+function renderBingo(z, d) {
+  const card = d.card || [];
+  if (!d._mk) d._mk = new Set([...(d.marked || []), 12]);  // el centro es casilla libre
+  const mk = d._mk;
+  const sig = card.join(",");
+  const old = z.querySelector(".bingo-card");
+  if (old && old.dataset.sig === sig) {
+    old.querySelectorAll(".bc").forEach(b => b.classList.toggle("on", mk.has(+b.dataset.i)));
+    z.querySelector(".bingo-last").innerHTML = d.last ? `<span>Última balota</span><b>${esc(d.lastLabel || d.last)}</b>` : "<span>Esperando la primera balota…</span>";
+    return;
+  }
+  z.innerHTML = `<div class="bingo-wrap">
+      <div class="bingo-card" data-sig="${esc(sig)}">${"BINGO".split("").map(l => `<div class="bh">${l}</div>`).join("")}
+        ${card.map((n, i) => `<button class="bc${mk.has(i) ? " on" : ""}" data-i="${i}">${i === 12 ? "★" : esc(n)}</button>`).join("")}</div>
+      <div class="bingo-side">
+        <div class="bingo-last">${d.last ? `<span>Última balota</span><b>${esc(d.lastLabel || d.last)}</b>` : "<span>Esperando la primera balota…</span>"}</div>
+        <button class="key k-fire bingo-call" id="bingo-call">¡BINGO!</button>
+        <div class="sub">Toca los números que van saliendo</div>
+      </div></div>`;
+  z.querySelectorAll(".bc").forEach(b => onTap(b, () => {
+    const mk = gameUI && gameUI._mk;
+    const i = +b.dataset.i;
+    if (!mk || i === 12) return;
+    const on = !mk.has(i);
+    if (on) mk.add(i); else mk.delete(i);
+    b.classList.toggle("on", on);
+    buzz(15);
+    sendCustom({ kind: "mark", idx: i, on });
+  }));
+  onTap($("bingo-call"), () => { buzz([60, 40, 60]); sendCustom({ kind: "bingo" }); });
+}
+
+// ---------- Inclinar el celular (necesita conexión segura: https en el puerto 19443) ----------
+const tilt = { handler: null, base: null, flip: store.get("tilt_flip", "0") === "1" };
+function stopTilt() {
+  if (tilt.handler) window.removeEventListener("deviceorientation", tilt.handler);
+  tilt.handler = null; tilt.base = null;
+}
+function onOrient(e) {
+  if (e.beta == null || e.gamma == null) return;
+  let ang = screen.orientation && typeof screen.orientation.angle === "number" ? screen.orientation.angle : (window.orientation || 0);
+  if (portrait()) ang = 90;  // el mando se dibuja girado: el celular está de lado
+  let x, y;
+  switch ((ang + 360) % 360) {
+    case 90: x = e.beta; y = -e.gamma; break;
+    case 270: x = -e.beta; y = e.gamma; break;
+    case 180: x = -e.gamma; y = -e.beta; break;
+    default: x = e.gamma; y = e.beta;
+  }
+  if (!tilt.base) tilt.base = { x, y };
+  let dx = x - tilt.base.x, dy = y - tilt.base.y;
+  if (tilt.flip) dx = -dx;
+  const norm = v => { const t = Math.max(-1, Math.min(1, v / 22)); return Math.abs(t) < 0.1 ? 0 : +t.toFixed(2); };
+  curLX = norm(dx); curLY = norm(dy);
+  flushStick(false);
+  const ball = $("tilt-ball");
+  if (ball) ball.style.transform = `translate(${curLX * 58}px, ${curLY * 58}px)`;
+}
+function renderTilt(z, d) {
+  const secure = window.isSecureContext && typeof DeviceOrientationEvent !== "undefined";
+  if (!secure) {
+    z.innerHTML = `<div class="tilt-wrap"><div class="tilt-side">
+        <div class="msg">📲 ${esc(d.title || "Inclina el celular")}</div>
+        <div class="sub">Para jugar inclinando el celular hay que activar el modo seguro (solo la primera vez). Si aparece «La conexión no es privada», toca <b>Configuración avanzada</b> y luego <b>Continuar</b>.</div>
+        <button class="btn" id="go-secure">Activar movimiento</button>
+        ${d.button ? `<div class="key k-fire pill" data-act="fire">${esc(d.button)}</div>` : ""}
+      </div><div class="tilt-fallback">${moveZone(false)}<div class="sub">…o muévete con la cruceta</div></div></div>`;
+    onTap($("go-secure"), () => {
+      location.href = `https://${location.hostname}:19443/mando?pin=${encodeURIComponent(PIN)}&cid=${encodeURIComponent(CLIENT_ID)}&slot=${mySlot}`;
+    });
+    const sw = $("swap");
+    if (sw) sw.onclick = () => { moveMode = moveMode === "dpad" ? "stick" : "dpad"; store.set("mando_move", moveMode); renderCustom(); };
+    return;
+  }
+  z.innerHTML = `<div class="tilt-wrap">
+      <div class="tilt-area"><div class="tilt-ball" id="tilt-ball"></div></div>
+      <div class="tilt-side">
+        <div class="msg">${esc(d.title || "Inclina el celular")}</div>
+        <div class="sub">${esc(d.hint || "Inclínalo hacia los lados para moverte")}</div>
+        <div class="row-btns"><button class="btn" id="tilt-center">🎯 Centrar</button><button class="btn ghost" id="tilt-flip">↔ Invertir</button></div>
+        ${d.button ? `<div class="key k-fire pill" data-act="fire">${esc(d.button)}</div>` : ""}
+        <div id="tilt-perm"></div>
+      </div></div>`;
+  onTap($("tilt-center"), () => { tilt.base = null; buzz(20); toast("Centrado: así está derecho"); });
+  onTap($("tilt-flip"), () => { tilt.flip = !tilt.flip; store.set("tilt_flip", tilt.flip ? "1" : "0"); toast(tilt.flip ? "Dirección invertida" : "Dirección normal"); });
+  if (tilt.handler) return;
+  const listen = () => { tilt.handler = onOrient; window.addEventListener("deviceorientation", tilt.handler); };
+  if (typeof DeviceOrientationEvent.requestPermission === "function") {  // iPhone: hay que pedir permiso con un toque
+    $("tilt-perm").innerHTML = `<button class="btn" id="tilt-allow">Permitir movimiento</button>`;
+    onTap($("tilt-allow"), async () => {
+      try { if (await DeviceOrientationEvent.requestPermission() === "granted") { $("tilt-perm").innerHTML = ""; listen(); } }
+      catch (e) { toast("No se pudo activar el movimiento"); }
+    });
+  } else listen();
+}
+
+// ---------- Deslizar para lanzar (bolos, tejo, dardos…) ----------
+function renderSwipe(z, d) {
+  z.innerHTML = `<div class="swipe-area" id="swipe-area">
+      <div class="swipe-emoji">${esc(d.emoji || "🎳")}</div>
+      <div class="swipe-hint">${esc(d.hint || "Desliza el dedo hacia arriba para lanzar")}</div>
+      ${d.turn === false ? `<div class="swipe-wait">${esc(d.waitText || "Espera tu turno")}</div>` : ""}</div>`;
+  const a = $("swipe-area");
+  let s = null;
+  a.addEventListener("touchstart", e => {
+    e.preventDefault();
+    const t = e.changedTouches[0];
+    s = { x: t.clientX, y: t.clientY, t: performance.now() };
+  }, { passive: false });
+  a.addEventListener("touchend", e => {
+    e.preventDefault();
+    if (!s) return;
+    const t = e.changedTouches[0];
+    const { dx, dy } = local(t.clientX - s.x, t.clientY - s.y);
+    const dt = Math.max(16, performance.now() - s.t);
+    const H = a.clientHeight || 300;
+    s = null;
+    if (gameUI && gameUI.turn === false) { toast(gameUI.waitText || "Espera tu turno"); return; }
+    if (dy > -H * 0.12) { toast("Desliza hacia arriba ⬆️"); return; }
+    const speed = Math.min(3, Math.hypot(dx, dy) / dt);  // píxeles por milisegundo
+    buzz(30);
+    sendCustom({ kind: "throw", dx: +(dx / H).toFixed(3), dy: +(dy / H).toFixed(3), speed: +speed.toFixed(3) });
+    a.classList.add("thrown");
+    setTimeout(() => a.classList.remove("thrown"), 350);
+  }, { passive: false });
+}
+
+// ---------- Mando con cruceta/joystick y hasta 3 botones que define el juego (Bombas, Carreras…) ----------
+const PAD_KEY_CLASS = { fire: "k-fire", jump: "k-jump", weapon: "k-weapon", zoom: "k-zoom" };
+const PAD_KEY_POS = ["width:120px;height:120px;right:26px;bottom:24px", "width:88px;height:88px;right:164px;bottom:30px",
+  "width:78px;height:78px;right:52px;top:22px"];
+function renderPadUI(z, d) {
+  const btns = (d.buttons || []).slice(0, 3);
+  const sig = JSON.stringify([d.title || "", btns, moveMode]);
+  if (z.dataset.padSig === sig && z.querySelector(".gpad")) return;  // mismo mando: no se redibuja (no corta un toque)
+  if (z.dataset.padSig) releaseAll();  // otros botones: soltar lo apretado antes de cambiarlos
+  z.dataset.padSig = sig;
+  z.innerHTML = `<div class="gpad"><div class="zone left">${moveZone(false)}</div>
+    <div class="zone right"><div class="acts">${btns.map((b, i) => key(["fire", "jump", "weapon", "zoom"].includes(b.act) ? b.act : "fire",
+      PAD_KEY_CLASS[b.act] || "k-fire", esc(b.emoji || "🔥"), esc(b.label || ""), PAD_KEY_POS[i])).join("")}</div>
+    ${d.title ? `<div class="hint">${esc(d.title)}</div>` : ""}</div></div>`;
+  const sw = $("swap");
+  if (sw) sw.onclick = () => { moveMode = moveMode === "dpad" ? "stick" : "dpad"; store.set("mando_move", moveMode); renderCustom(); };
+}
+
+// ---------- Botones grandes que define el juego ----------
+function renderButtons(z, d) {
+  z.innerHTML = `${d.title ? `<div class="msg">${esc(d.title)}</div>` : ""}
+    <div class="gbtns">${(d.buttons || []).slice(0, 6).map(b => `<button class="gbtn" data-id="${esc(b.id)}"
+      style="--gc:${esc(b.color || "var(--c)")}">${b.emoji ? `<i>${esc(b.emoji)}</i>` : ""}<span>${esc(b.label || "")}</span></button>`).join("")}</div>
+    ${d.sub ? `<div class="sub">${esc(d.sub)}</div>` : ""}`;
+  z.querySelectorAll(".gbtn").forEach(b => onTap(b, () => {
+    buzz(20);
+    b.classList.add("hit");
+    setTimeout(() => b.classList.remove("hit"), 150);
+    sendCustom({ kind: "button", id: b.dataset.id });
+  }));
 }
 
 // ====================================================================================
@@ -760,7 +1175,7 @@ deck.addEventListener("touchmove", e => {
       en.px = t.clientX; en.py = t.clientY;
       if (Math.hypot(t.clientX - en.sx, t.clientY - en.sy) > 9) en.moved = true;
       if (Math.abs(dx) > 0.4 || Math.abs(dy) > 0.4) {
-        const k = en.kind === "touchpad" ? 2.2 : 2.6;
+        const k = (en.kind === "touchpad" ? 2.2 : 2.6) * parseFloat(cfg.sens || "1");
         send({ t: "aim", dx: +(dx * k).toFixed(1), dy: +(dy * k).toFixed(1) });
       }
     }
@@ -809,6 +1224,7 @@ document.addEventListener("visibilitychange", () => {
 });
 
 applySlot(mySlot || 1);
+applyCfg();
 setState({ app: "hub", profile: "hub", active: true });
 $("game").textContent = "Conectando…";
 connect();

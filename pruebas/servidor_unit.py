@@ -1,0 +1,214 @@
+"""Prueba local de server.py: mapas de teclas por juego/jugador, detección de ventanas y asignación de slots.
+Se ejecuta en Windows con un HOME temporal y X11 simulado (registra las teclas en vez de pulsarlas).
+Uso:  python pruebas/servidor_unit.py            (usa ../server.py)"""
+import importlib.util
+import os
+import sys
+import tempfile
+
+tmp = tempfile.mkdtemp()
+os.environ["USERPROFILE"] = tmp
+os.environ["HOME"] = tmp
+SERVER = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "server.py")
+spec = importlib.util.spec_from_file_location("server", SERVER)
+srv = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(srv)
+
+EVENTS = []
+srv.raw_x11_key = lambda k, d: EVENTS.append(("key", k, d))
+srv.raw_x11_mouse_btn = lambda b, d: EVENTS.append(("btn", b, d))
+srv.move_x11_mouse_rel = lambda dx, dy: EVENTS.append(("move", round(dx), round(dy)))
+srv.poke_idle = lambda: None
+srv.pulse_key = lambda k, duration=0.06: EVENTS.append(("pulse", k))
+
+fails = 0
+
+
+def check(name, cond):
+    global fails
+    print(("OK   " if cond else "FAIL ") + name)
+    if not cond:
+        fails += 1
+
+
+def set_active(app):
+    srv.ACTIVE.update(app=app, ts=srv.time.time())
+
+
+def press(cid, slot, act):
+    EVENTS.clear()
+    srv.handle_pad_packet(cid, slot, {"t": "act", "act": act, "down": True})
+    down = [e for e in EVENTS if e[2] is True or e[0] in ("pulse", "move")]
+    srv.handle_pad_packet(cid, slot, {"t": "act", "act": act, "down": False})
+    return down
+
+
+def stick(cid, slot, lx=0.0, ly=0.0):
+    EVENTS.clear()
+    srv.handle_pad_packet(cid, slot, {"t": "stick", "lx": lx, "ly": ly, "rx": 0, "ry": 0})
+    keys = [e[1] for e in EVENTS if e[0] == "key" and e[2]]
+    srv.handle_pad_packet(cid, slot, {"t": "stick", "lx": 0, "ly": 0, "rx": 0, "ry": 0})
+    return keys
+
+
+# --- Clientes simulados J1-J4
+for s in (1, 2, 3, 4):
+    slot, taken = srv.claim_slot(f"c{s}", s, ws_writer=object(), ip="192.168.0.50")
+    check(f"claim J{s}", slot == s and taken == 0)
+
+# --- F5: slot ocupado / lleno / cambio
+slot, taken = srv.claim_slot("c2", 1, ws_writer=object())
+check("J2 pide J1 ocupado -> sigue J2, taken=1", slot == 2 and taken == 1)
+slot, taken = srv.claim_slot("c5", 0, ws_writer=object())
+check("5º mando conectado -> lleno (0)", slot == 0)
+
+# --- Detección de ventanas
+cases = {
+    ("127.0.0.1 Brave-browser", "Centro Multimedia — MacBook Air"): "hub",
+    ("127.0.0.1__shooter4p.html Brave-browser", "Cyber Arena 4J"): "cyberarena4p",
+    ("www.crazygames.com__game_gun-mayhem-2 Brave-browser", "Gun Mayhem 2"): "gunmayhem2",
+    ("www.crazygames.com__t_2-player Brave-browser", "Gun Mayhem 2 🕹️ Play on CrazyGames"): "gunmayhem2",
+    ("www.youtube.com Brave-browser", "Krunker funny moments - YouTube"): "media",
+    ("poki.com__es_g_minibattles Brave-browser", "MiniBattles - Poki"): "minibattles",
+    ("spearmint_x86_64 Spearmint", "OpenArena"): "openarena4p",
+    ("xfce4-terminal Xfce4-terminal", "Terminal - a3n@MacBookAir"): "blocked",
+    ("www.crazygames.com__t_2-player Brave-browser", "Some Other Game"): "browser",
+    ("", "No se puede actualizar Brave"): None,
+}
+for (wm, title), want in cases.items():
+    got = srv.classify_window(wm, title)
+    check(f"ventana '{title[:34]}' -> {want}", got == want)
+
+# --- Gun Mayhem 2 (J3 numérico /789, J4 5123)
+set_active("gunmayhem2")
+check("GM2 J3 arriba = KP_Divide", stick("c3", 3, ly=-1) == ["KP_Divide"])
+check("GM2 J3 izquierda = KP_7", stick("c3", 3, lx=-1) == ["KP_7"])
+check("GM2 J4 derecha = KP_3", stick("c4", 4, lx=1) == ["KP_3"])
+check("GM2 J4 disparar = KP_0", press("c4", 4, "fire") == [("key", "KP_0", True)])
+check("GM2 J1 disparar = z", press("c1", 1, "fire") == [("key", "z", True)])
+
+# --- Tank Trouble (3 jugadores, J3 ratón)
+set_active("tanktrouble")
+check("TT J1 disparar = m", press("c1", 1, "fire") == [("key", "m", True)])
+check("TT J2 izquierda = s", stick("c2", 2, lx=-1) == ["s"])
+check("TT J3 disparar = clic", press("c3", 3, "fire") == [("btn", 1, True)])
+EVENTS.clear(); srv.handle_pad_packet("c3", 3, {"t": "aim", "dx": 5, "dy": -3})
+check("TT J3 apuntar = mover ratón", EVENTS == [("move", 5, -3)])
+check("TT J4 no controla nada", press("c4", 4, "fire") == [] and stick("c4", 4, lx=1) == [])
+
+# --- MiniBattles y Basket Random (1 botón)
+set_active("minibattles")
+check("MB J1 cualquier botón = c", press("c1", 1, "jump") == [("key", "c", True)])
+check("MB J4 disparar = p", press("c4", 4, "fire") == [("key", "p", True)])
+set_active("basketrandom")
+check("BR J1 = w", press("c1", 1, "fire") == [("key", "w", True)])
+check("BR J2 = Up", press("c2", 2, "fire") == [("key", "Up", True)])
+check("BR J3 no controla", press("c3", 3, "fire") == [])
+
+# --- Shooters online: solo J1, recargar R, agacharse Shift, arma = rueda
+set_active("krunker")
+check("FPS J1 recargar = r", press("c1", 1, "reload") == [("key", "r", True)])
+check("FPS J1 agacharse = Shift_L", press("c1", 1, "crouch") == [("key", "Shift_L", True)])
+check("FPS J1 disparar = clic izq", press("c1", 1, "fire") == [("btn", 1, True)])
+check("FPS J1 arma = rueda (botón 5)", press("c1", 1, "weapon") == [("btn", 5, True)])
+check("FPS J2 no controla", press("c2", 2, "fire") == [] and stick("c2", 2, lx=1) == [])
+
+# --- OpenArena: J2 desliza la mira -> pulso de giro (sin hilos)
+set_active("openarena4p")
+EVENTS.clear(); srv.handle_pad_packet("c2", 2, {"t": "aim", "dx": -4, "dy": 0})
+check("OA J2 mira izquierda = pulso 'u'", EVENTS == [("pulse", "u")])
+check("OA J1 izquierda = a (strafe en el cfg)", stick("c1", 1, lx=-1) == ["a"])
+
+# --- Hub, media y bloqueado
+set_active("hub")
+check("Hub J3 derecha = Right", stick("c3", 3, lx=1) == ["Right"])
+check("Hub disparar = Return", press("c2", 2, "fire") == [("key", "Return", True)])
+set_active("media")
+check("Media disparar = espacio (pausa)", press("c1", 1, "fire") == [("key", "space", True)])
+set_active("blocked")
+check("Terminal: ninguna tecla", press("c1", 1, "fire") == [] and press("c1", 1, "start") == [] and stick("c1", 1, lx=1) == [])
+
+# --- Margen tras lanzar: el hub sigue activo pero ya se abrió un juego
+srv.ACTIVE.update(app="hub", ts=srv.time.time())
+srv.LAUNCH.update(app="gunmayhem2", ts=srv.time.time())
+check("Recién lanzado GM2 -> perfil gunmayhem2", srv.get_effective_profile("c1") == "gunmayhem2")
+srv.LAUNCH.update(app=None, ts=0)
+
+# --- Slot inválido no rompe
+try:
+    srv.handle_pad_packet("c1", 5, {"t": "act", "act": "fire", "down": True})
+    check("slot 5 ignorado sin error", True)
+except Exception as e:  # noqa
+    check(f"slot 5 ignorado sin error ({e})", False)
+
+# --- Fase 2: sala de jugadores, jugadores activos, BombSquad, texto del control remoto
+srv.LOBBY.update(active=True, app="gunmayhem2", ready=set(), start=False, cancel=False, ts=srv.time.time())
+check("sala activa -> app 'lobby'", srv.current_app() == "lobby")
+check("en la sala no salen teclas", press("c2", 2, "jump") == [])
+check("botón en la sala = J2 listo", srv.LOBBY["ready"] == {2})
+press("c1", 1, "start")
+check("START en la sala = empezar", srv.LOBBY["start"] is True)
+srv.LOBBY.update(active=False, ready=set(), start=False)
+check("activo: fps1p J2 no", srv.slot_is_active("fps1p", 2) is False)
+check("activo: Tank Trouble J3 sí (ratón)", srv.slot_is_active("tanktrouble", 3) is True)
+check("activo: Tank Trouble J4 no", srv.slot_is_active("tanktrouble", 4) is False)
+check("activo: hub J4 sí", srv.slot_is_active("hub", 4) is True)
+check("ventana BombSquad -> bombsquad", srv.classify_window("bombsquad bombsquad", "BombSquad") == "bombsquad")
+check("BombSquad no recibe teclas (perfil blocked)", srv.profile_for_app("bombsquad") == "blocked")
+set_active("hub")
+check("escribir texto con el hub en pantalla -> rechazado", srv.type_text("hola") is False)
+set_active("media")
+check("escribir texto en YouTube/Stremio -> aceptado", srv.type_text("lofi", "search") is True)
+EVENTS.clear(); srv.handle_pad_packet("c1", 1, {"t": "aim", "dx": 6, "dy": 2})
+check("media: touchpad mueve el ratón", EVENTS == [("move", 6, 2)])
+EVENTS.clear(); srv.handle_pad_packet("c1", 1, {"t": "act", "act": "click", "down": True})
+check("media: toque = clic", EVENTS == [("btn", 1, True), ("btn", 1, False)])
+set_active("hub")
+EVENTS.clear(); srv.handle_pad_packet("c1", 1, {"t": "act", "act": "click", "down": True})
+check("hub: el toque no hace clic", EVENTS == [])
+
+# --- Fase 3: mandos virtuales (simulados)
+check("sin mandos virtuales, BombSquad queda bloqueado", srv.profile_for_app("bombsquad") == "blocked")
+srv.VPADS.update({1: object(), 2: object()})
+srv.gamepad_maps = lambda: {"gamepad_bs": {"jump": "A", "fire": "X"}, "gamepad_stk": {"jump": "A"}}
+srv.vpad_axes = lambda slot, lx, ly, rx=0, ry=0: EVENTS.append(("axes", slot, lx, ly, rx))
+srv.vpad_button = lambda slot, code, down: EVENTS.append(("pad", slot, code, down))
+srv.vpad_release = lambda slot: None
+check("con mandos virtuales, BombSquad -> gamepad_bs", srv.profile_for_app("bombsquad") == "gamepad_bs")
+check("SuperTuxKart -> gamepad_stk", srv.profile_for_app("supertuxkart") == "gamepad_stk")
+check("ventana SuperTuxKart reconocida", srv.classify_window("supertuxkart SuperTuxKart", "SuperTuxKart") == "supertuxkart")
+check("terminal titulada «SuperTuxKart» sigue siendo terminal", srv.classify_window("xfce4-terminal Xfce4-terminal", "Fase 3: SuperTuxKart y mandos") == "blocked")
+set_active("bombsquad")
+EVENTS.clear(); srv.handle_pad_packet("c2", 2, {"t": "stick", "lx": 0.5, "ly": -1, "rx": 0, "ry": 0})
+check("BombSquad: joystick J2 -> ejes del mando virtual J2 (sin teclas)", EVENTS == [("axes", 2, 0.5, -1.0, 0.0)])
+EVENTS.clear(); srv.handle_pad_packet("c1", 1, {"t": "act", "act": "fire", "down": True})
+check("BombSquad: 🔥 J1 -> botón X (golpe)", EVENTS == [("pad", 1, "X", True)])
+check("activo: gamepad J2 sí, J3 no (sin mando virtual)", srv.slot_is_active("gamepad_bs", 2) and not srv.slot_is_active("gamepad_bs", 3))
+
+# ---------- Fase 4 ----------
+check("ventana Gun Mayhem 1 -> gunmayhem1", srv.classify_window("www.crazygames.com__game_gun-mayhem Brave-browser", "Gun Mayhem") == "gunmayhem1")
+check("ventana Gun Mayhem 2 sigue siendo gunmayhem2", srv.classify_window("www.crazygames.com__game_gun-mayhem-2 Brave-browser", "Gun Mayhem 2") == "gunmayhem2")
+check("Gun Mayhem 1: Oso dispara con [ y bomba con ]", srv.get_binds_for_profile("gunmayhem1", 1)["fire"] == "bracketleft"
+      and srv.get_binds_for_profile("gunmayhem1", 1)["weapon"] == "bracketright")
+check("Gun Mayhem 1: Ardilla igual que en el 2", srv.get_binds_for_profile("gunmayhem1", 2) == srv.GUNMAYHEM_BINDS[2])
+check("Lichess -> control remoto (touchpad = ratón)", srv.classify_window("lichess.org Brave-browser", "lichess.org") == "lichess"
+      and srv.profile_for_app("lichess") == "media")
+check("AirConsole y Rocketcrab ya no están", "airconsole" not in srv.APPS and "rocketcrab" not in srv.APPS)
+check("juegos propios publicados", all(f"/{g}.html" in srv.PUBLIC_FILES for g in srv.CUSTOM_GAMES))
+check("ventanas de juegos propios", all(srv.classify_window(f"127.0.0.1__{g}.html Brave-browser", g) == g for g in srv.CUSTOM_GAMES))
+check("perfil custom: el jugador participa y no se envían teclas",
+      srv.slot_is_active("custom", 3) and srv.get_binds_for_profile("custom", 1) is None)
+check("descargas a medias no salen en la galería",
+      all(srv.PARTIAL_RE.search(n) for n in ("v.mp4.part", "v.f137.mp4", "v.temp.mp4", "v.mp4.ytdl"))
+      and not any(srv.PARTIAL_RE.search(n) for n in ("Me at the zoo.mp4", "Concierto 2024.mkv")))
+check("enlaces de descarga: https sí, texto o comillas no",
+      bool(srv.URL_RE.match("https://www.youtube.com/watch?v=jNQXAC9IVRw"))
+      and not srv.URL_RE.match("no es un enlace") and not srv.URL_RE.match("https://x.com/a'b"))
+check("start_download rechaza lo que no es enlace", "enlace" in srv.start_download("hola"))
+check("mpv: ATRÁS (Esc) cierra el video", any(a.startswith("--input-conf=") for a in srv.mpv_command(srv.Path("/tmp/v.mp4")))
+      and srv.MPV_INPUT.read_text().startswith("ESC quit"))
+check("versión del hub para recargarse solo", srv.file_rev("index.html") > 0 and srv.file_rev("no-existe.html") == 0)
+
+
+print(f"\n{'TODO OK' if not fails else str(fails) + ' FALLOS'}")
+sys.exit(1 if fails else 0)

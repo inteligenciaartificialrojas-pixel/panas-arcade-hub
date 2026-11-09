@@ -10,7 +10,8 @@
   Reiniciar el servicio no cierra los juegos abiertos (KillMode=process).
 #>
 param(
-    [string[]]$Files = @('server.py', 'index.html', 'mando.html', 'shooter4p.html', 'assets'),
+    [string[]]$Files = @('server.py', 'index.html', 'mando.html', 'shooter4p.html', 'bingo.html', 'preguntas.html', 'esquiva.html',
+                          'lanza.html', 'karaoke.html', 'bombas.html', 'carreras.html', 'fiesta.html', 'assets'),
     [switch]$Remoto,
     [switch]$SinReiniciar
 )

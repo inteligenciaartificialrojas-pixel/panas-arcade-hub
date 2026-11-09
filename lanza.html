@@ -1,0 +1,1769 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lanza y gana — Centro Multimedia</title>
+<style>
+  @font-face {
+    font-family: "Outfit";
+    src: url("/assets/fonts/outfit-latin-wght.woff2") format("woff2");
+    font-weight: 100 900;
+    font-display: swap;
+  }
+  :root {
+    --bg: #04060c;
+    --text: #f5f7ff;
+    --muted: #a3aec8;
+    --dim: #6b7694;
+    --card: rgba(12, 16, 30, 0.88);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; background: var(--bg); overflow: hidden; }
+  body { font-family: "Outfit", system-ui, sans-serif; color: var(--text); user-select: none; cursor: default; }
+  /* Escenario fijo de 1366×768 que se escala a la ventana */
+  #stage { position: absolute; left: 0; top: 0; width: 1366px; height: 768px; transform-origin: 0 0; overflow: hidden; background: #070b16; }
+  canvas { position: absolute; left: 0; top: 0; width: 1366px; height: 768px; display: block; }
+  #fx { pointer-events: none; z-index: 20; }
+
+  /* ---------- HUD ---------- */
+  .hud { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
+  #top { position: absolute; left: 22px; top: 14px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; font-size: 36px; font-weight: 900; text-shadow: 0 3px 14px rgba(0,0,0,0.7); }
+  #top .round { font-size: 30px; font-weight: 700; color: #e2e8f8; padding: 4px 18px; border-radius: 999px; background: rgba(0,0,0,0.5); }
+  #scores { position: absolute; right: 16px; top: 16px; width: 268px; display: flex; flex-direction: column; gap: 12px; }
+  .sc { position: relative; display: flex; align-items: center; gap: 10px; padding: 8px 14px 8px 8px; border-radius: 22px; background: var(--card); border: 3px solid rgba(255,255,255,0.08); transition: transform 0.35s, border-color 0.35s, box-shadow 0.35s, opacity 0.35s; }
+  .sc .av { width: 66px; height: 66px; border-radius: 50%; display: grid; place-items: center; font-size: 42px; background: color-mix(in srgb, var(--c) 34%, transparent); flex-shrink: 0; }
+  .sc .info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .sc .nm { font-size: 32px; font-weight: 800; line-height: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .sc .pts { font-size: 46px; font-weight: 900; line-height: 1; }
+  .sc.now { border-color: var(--c); box-shadow: 0 0 28px color-mix(in srgb, var(--c) 75%, transparent); transform: translateX(-12px) scale(1.05); }
+  .sc.off { opacity: 0.4; }
+  .sc .gain { position: absolute; right: 10px; top: -8px; font-size: 40px; font-weight: 900; color: #fde047; text-shadow: 0 2px 10px #000; animation: gain 1.6s ease-out both; }
+  @keyframes gain { 0% { opacity: 0; transform: translateY(20px) scale(0.6); } 20% { opacity: 1; transform: translateY(0) scale(1.15); } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(-34px); } }
+  #pill { position: absolute; left: 610px; top: 14px; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; padding: 6px 26px 6px 10px; border-radius: 999px; font-size: 40px; font-weight: 900; white-space: nowrap; background: var(--c, #334155); box-shadow: 0 8px 30px rgba(0,0,0,0.5), 0 0 0 4px rgba(255,255,255,0.18); opacity: 0; transition: opacity 0.35s; }
+  #pill.show { opacity: 1; }
+  #pill .pav { width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,0.25); font-size: 40px; }
+  #pill .shots { font-size: 34px; letter-spacing: 2px; }
+  #pill .shots i { font-style: normal; }
+  #pill .shots i.used { opacity: 0.25; filter: grayscale(1); }
+  #banner { position: absolute; left: 0; width: 1096px; top: 190px; display: flex; flex-direction: column; align-items: center; gap: 8px; opacity: 0; transform: scale(0.7); transition: opacity 0.35s, transform 0.45s cubic-bezier(.2,1.4,.4,1); }
+  #banner.show { opacity: 1; transform: scale(1); }
+  #banner .bav { width: 190px; height: 190px; border-radius: 50%; display: grid; place-items: center; font-size: 128px; background: color-mix(in srgb, var(--c) 40%, rgba(0,0,0,0.6)); border: 8px solid var(--c); box-shadow: 0 0 60px var(--c); }
+  #banner .btx { font-size: 100px; font-weight: 900; line-height: 1; text-shadow: 0 6px 24px rgba(0,0,0,0.85), 0 0 2px #000; }
+  #banner .bsub { font-size: 40px; font-weight: 700; color: #e2e8f8; text-shadow: 0 3px 12px #000; }
+  #popup { position: absolute; left: 0; width: 1096px; bottom: 24px; text-align: center; opacity: 0; transform: scale(0.5); transition: opacity 0.3s, transform 0.5s cubic-bezier(.2,1.5,.4,1); }
+  #popup.show { opacity: 1; transform: scale(1); }
+  #popup .ptx { display: inline-block; font-size: 80px; font-weight: 900; line-height: 1.05; padding: 8px 38px; border-radius: 30px; background: rgba(0,0,0,0.55); text-shadow: 0 5px 20px rgba(0,0,0,0.9); }
+  #popup .psub { display: table; margin: 8px auto 0; font-size: 36px; font-weight: 700; padding: 2px 18px; border-radius: 14px; background: rgba(0,0,0,0.5); text-shadow: 0 3px 12px #000; }
+  #popup .psub:empty { display: none; }
+  #hint { position: absolute; left: 0; width: 1096px; bottom: 22px; text-align: center; opacity: 0; transition: opacity 0.4s; }
+  #hint.show { opacity: 1; }
+  #hint span { display: inline-block; font-size: 32px; font-weight: 700; background: rgba(0,0,0,0.66); padding: 10px 28px; border-radius: 20px; max-width: 1060px; }
+  #replay { position: absolute; left: 548px; bottom: 26px; transform: translateX(-50%); font-size: 38px; font-weight: 900; color: #fde047; padding: 4px 20px; border-radius: 14px; background: rgba(0,0,0,0.6); border: 3px solid #fde047; display: none; animation: blink 1s steps(2) infinite; }
+  #replay.show { display: block; }
+  @keyframes blink { 50% { border-color: transparent; } }
+
+  /* ---------- Pantallas (menú, instrucciones, pausa, podio) ---------- */
+  .ov { position: absolute; inset: 0; z-index: 10; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 22px; background: radial-gradient(ellipse at 50% 0%, rgba(37,99,235,0.28), transparent 60%), rgba(4, 6, 12, 0.93); text-align: center; }
+  .ov.show { display: flex; animation: fadeIn 0.35s ease both; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  .title { font-size: 84px; font-weight: 900; line-height: 1; background: linear-gradient(90deg, #fde047, #fb923c, #f472b6); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .lead { font-size: 36px; font-weight: 700; color: #e2e8f8; }
+  .small { font-size: 28px; color: var(--muted); font-weight: 600; }
+  .k { display: inline-block; padding: 0 12px; border-radius: 10px; background: rgba(255,255,255,0.16); color: #fff; font-weight: 800; }
+  .cards { display: flex; gap: 30px; margin: 8px 0; }
+  .card { width: 330px; padding: 22px 18px 24px; border-radius: 28px; background: var(--grad); box-shadow: 0 18px 44px rgba(0,0,0,0.55), inset 0 0 0 3px rgba(255,255,255,0.18); cursor: pointer; transition: transform 0.25s; }
+  .card:hover, .card.focus { transform: translateY(-10px) scale(1.04); box-shadow: 0 0 0 6px #fff, 0 24px 50px rgba(0,0,0,0.6); }
+  .card .ce { font-size: 108px; line-height: 1.1; filter: drop-shadow(0 6px 14px rgba(0,0,0,0.4)); }
+  .card .cn { font-size: 52px; font-weight: 900; text-shadow: 0 3px 10px rgba(0,0,0,0.35); }
+  .card .cd { font-size: 28px; font-weight: 700; line-height: 1.2; margin-top: 6px; color: #fff; opacity: 0.95; }
+  .card .cnum { display: inline-block; margin-top: 12px; font-size: 26px; font-weight: 800; padding: 2px 14px; border-radius: 999px; background: rgba(0,0,0,0.3); }
+  .seats { display: flex; gap: 18px; justify-content: center; }
+  .seat { display: flex; align-items: center; gap: 10px; padding: 8px 20px 8px 8px; border-radius: 999px; border: 3px dashed rgba(255,255,255,0.2); font-size: 32px; font-weight: 800; opacity: 0.35; filter: grayscale(1); transition: all 0.3s; }
+  .seat b { width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; font-size: 38px; background: rgba(255,255,255,0.08); }
+  .seat.on { opacity: 1; filter: none; border-style: solid; border-color: var(--c); background: color-mix(in srgb, var(--c) 20%, transparent); }
+  .seat.on b { background: color-mix(in srgb, var(--c) 45%, transparent); }
+  .rules { display: flex; flex-direction: column; gap: 12px; text-align: left; font-size: 34px; font-weight: 700; padding: 22px 36px; border-radius: 28px; background: rgba(255,255,255,0.06); border: 2px solid rgba(255,255,255,0.12); max-width: 1120px; }
+  .rules b { color: #fde047; }
+  .big-emo { font-size: 120px; line-height: 1; }
+  .podium { display: flex; align-items: flex-end; gap: 22px; margin-top: 10px; }
+  .pod { width: 250px; display: flex; flex-direction: column; align-items: center; }
+  .pod .pav { font-size: 96px; line-height: 1.1; animation: hop 0.9s ease-in-out infinite alternate; }
+  .pod .pn { font-size: 36px; font-weight: 900; }
+  .pod .pp { font-size: 30px; font-weight: 700; color: #e2e8f8; }
+  .pod .blk { width: 100%; margin-top: 10px; border-radius: 18px 18px 0 0; background: linear-gradient(180deg, color-mix(in srgb, var(--c) 85%, white 10%), color-mix(in srgb, var(--c) 45%, black)); display: grid; place-items: start center; padding-top: 12px; font-size: 64px; font-weight: 900; color: rgba(255,255,255,0.92); text-shadow: 0 4px 12px rgba(0,0,0,0.4); box-shadow: 0 0 40px color-mix(in srgb, var(--c) 50%, transparent); }
+  @keyframes hop { from { transform: translateY(0); } to { transform: translateY(-16px); } }
+  .rest { font-size: 32px; font-weight: 700; color: #cbd5e1; min-height: 40px; }
+  .phone-hint { font-size: 34px; font-weight: 800; padding: 12px 30px; border-radius: 20px; background: rgba(255,255,255,0.1); }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="scene" width="1366" height="768"></canvas>
+
+  <div class="hud" id="hud">
+    <div id="top"><span id="g-name"></span><span class="round" id="g-round"></span></div>
+    <div id="replay">🎬 REPETICIÓN</div>
+    <div id="scores"></div>
+    <div id="pill"><span class="pav" id="pill-av"></span><span id="pill-tx"></span><span class="shots" id="pill-shots"></span></div>
+    <div id="banner"><div class="bav" id="ban-av"></div><div class="btx" id="ban-tx"></div><div class="bsub" id="ban-sub"></div></div>
+    <div id="popup"><div class="ptx" id="pop-tx"></div><div class="psub" id="pop-sub"></div></div>
+    <div id="hint"><span id="hint-tx"></span></div>
+  </div>
+
+  <!-- Menú: elegir juego -->
+  <div class="ov" id="ov-menu">
+    <div class="title">Lanza y gana</div>
+    <div class="lead">¿A qué jugamos? Elijan en el celular 📱</div>
+    <div class="cards" id="cards"></div>
+    <div class="seats" id="seats-menu"></div>
+    <div class="small" id="menu-foot">Para unirse, escaneen el QR del Centro Multimedia · Pueden jugar de 1 a 4</div>
+  </div>
+
+  <!-- Instrucciones antes de empezar -->
+  <div class="ov" id="ov-ready">
+    <div class="big-emo" id="rd-emo"></div>
+    <div class="title" id="rd-name"></div>
+    <div class="rules" id="rd-rules"></div>
+    <div class="seats" id="seats-ready"></div>
+    <div class="phone-hint">Toquen <span class="k">▶ ¡Empezar!</span> en el celular</div>
+  </div>
+
+  <!-- Pausa -->
+  <div class="ov" id="ov-pause">
+    <div class="big-emo">⏸️</div>
+    <div class="title">Pausa</div>
+    <div class="phone-hint">Toquen <span class="k">▶ Seguir</span> en el celular</div>
+    <div class="small">o <span class="k">🎲 Cambiar de juego</span></div>
+  </div>
+
+  <!-- Podio -->
+  <div class="ov" id="ov-podium">
+    <div class="title" id="pd-title"></div>
+    <div class="lead" id="pd-sub"></div>
+    <div class="podium" id="podium"></div>
+    <div class="rest" id="pd-rest"></div>
+    <div class="phone-hint">En el celular: <span class="k">🔁 Otra vez</span> o <span class="k">🎲 Cambiar de juego</span></div>
+  </div>
+
+  <canvas id="fx" width="1366" height="768"></canvas>
+</div>
+
+<script>
+"use strict";
+// ====================================================================================
+// Lógica pura: física, puntajes y turnos. No toca el DOM (las pruebas la ejecutan en un vm).
+// ====================================================================================
+// <logica>
+const JUGADORES = {
+  1: { slot: 1, name: "Oso", emo: "🐻", color: "#3b82f6" },
+  2: { slot: 2, name: "Ardilla", emo: "🐿️", color: "#ef4444" },
+  3: { slot: 3, name: "Ratón", emo: "🐭", color: "#22c55e" },
+  4: { slot: 4, name: "Burro", emo: "🫏", color: "#eab308" },
+};
+const JUEGOS = {
+  tejo: { id: "tejo", name: "Tejo", emoji: "🥏", throws: 3, rounds: 3, cosa: "tejo", cosas: "tejos" },
+  bolos: { id: "bolos", name: "Bolos", emoji: "🎳", throws: 2, rounds: 5, cosa: "bola", cosas: "bolas" },
+  dardos: { id: "dardos", name: "Dardos", emoji: "🎯", throws: 3, rounds: 4, cosa: "dardo", cosas: "dardos" },
+};
+const G = 9.81;
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const lerp = (a, b, t) => a + (b - a) * t;
+
+// Generador pseudoaleatorio con semilla (mulberry32): la misma semilla repite la misma jugada.
+function makeRng(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// ---------- Deslizamiento del celular → puntería y fuerza ----------
+// dx, dy normalizados por la altura del área (dy < 0 = hacia arriba); speed en px/ms (0…3).
+// aim: -1 (izquierda) … 1 (derecha), con zona muerta y curva suave: un deslizamiento algo torcido
+// sigue yendo casi derecho. power: 0…1 (sobre todo la rapidez; un poco el largo del trazo).
+function leerLanzamiento(dx, dy, speed) {
+  dx = Number(dx) || 0; dy = Number(dy) || 0; speed = Number(speed) || 0;
+  if (dy > -0.05) dy = -0.05;  // siempre hacia adelante
+  const ang = Math.atan2(dx, -dy);  // 0 = derecho hacia arriba
+  const t = clamp(ang / 0.9, -1, 1);  // ±52° o más = puntería máxima
+  const DZ = 0.15;
+  const m = Math.max(0, (Math.abs(t) - DZ) / (1 - DZ));
+  const aim = Math.sign(t) * Math.pow(m, 1.5);
+  const sN = clamp((speed - 0.15) / 1.6, 0, 1);
+  const lN = clamp((-dy - 0.12) / 0.7, 0, 1);
+  const power = clamp(0.8 * sN + 0.2 * lN, 0, 1);
+  return { aim, power };
+}
+// Ayuda de puntería: acerca un valor a su ideal (k = 0 sin ayuda, 1 = siempre perfecto).
+function ayudar(v, ideal, k) { return v + (ideal - v) * k; }
+
+// ---------- TEJO ----------
+// Cancha vista desde el lanzador: x lateral, z hacia adelante, y altura (metros, versión familiar).
+const TEJO = {
+  ZB: 7,          // centro de la caja de greda y del bocín
+  HALF: 1.3,      // media anchura de la caja de greda
+  RB: 0.22,       // radio del bocín (embocinar)
+  MECHA_POS: 0.28, MECHA_HIT: 0.14, MECHA_SIZE: 0.17,
+  R: 0.085,       // radio del tejo
+  Y0: 1.3,        // altura de la mano
+  ANG: 38 * Math.PI / 180,
+};
+TEJO.MECHAS = [0, 1, 2, 3].map(i => {
+  const a = i * Math.PI / 2;  // 0 = la mecha de adelante, 1 = derecha, 2 = atrás, 3 = izquierda
+  return { x: Math.sin(a) * TEJO.MECHA_POS, z: TEJO.ZB - Math.cos(a) * TEJO.MECHA_POS };
+});
+
+// Dónde cae el tejo según el lanzamiento (con ayuda generosa e «imán» cerca del bocín).
+function tejoDestino(aim, power) {
+  const a = ayudar(clamp(aim, -1, 1), 0, 0.35);
+  const p = ayudar(clamp(power, 0, 1), 0.5, 0.5);
+  let x = a * 1.6;
+  let z = lerp(4.2, 9.8, p);
+  const dz = z - TEJO.ZB, d = Math.hypot(x, dz);
+  if (d < 0.7 && d > 0) {
+    const f = 0.65 + 0.35 * d / 0.7;
+    x *= f; z = TEJO.ZB + dz * f;
+  }
+  return { x, z };
+}
+
+// Puntaje de un tejo que cae en (x, z).
+//   moñona (mecha + bocín) = 9 · embocinada = 6 · mecha = 3 · en la greda = 0 (puede ganar la mano)
+function tejoPuntaje(x, z) {
+  const dist = Math.hypot(x, z - TEJO.ZB);
+  const enCaja = Math.abs(x) <= TEJO.HALF && Math.abs(z - TEJO.ZB) <= TEJO.HALF;
+  if (!enCaja) {
+    const kind = z < TEJO.ZB - TEJO.HALF ? "corto" : z > TEJO.ZB + TEJO.HALF ? "largo" : "fuera";
+    return { points: 0, kind, mechas: [], dist, enCaja: false };
+  }
+  const mechas = [];
+  TEJO.MECHAS.forEach((m, i) => { if (Math.hypot(x - m.x, z - m.z) <= TEJO.MECHA_HIT) mechas.push(i); });
+  const emb = dist <= TEJO.RB;
+  if (emb && mechas.length) return { points: 9, kind: "monona", mechas, dist, enCaja: true };
+  if (emb) return { points: 6, kind: "embocinada", mechas, dist, enCaja: true };
+  if (mechas.length) return { points: 3, kind: "mecha", mechas, dist, enCaja: true };
+  return { points: 0, kind: "greda", mechas, dist, enCaja: true };
+}
+
+// La «mano»: el tejo de la ronda que quedó más cerca del bocín (dentro de la greda) gana 1 punto.
+// tejos: [{slot, x, z}] en orden de lanzamiento. Devuelve el índice o -1. Empate: el primero.
+function tejoMano(tejos) {
+  let best = -1, bd = Infinity;
+  tejos.forEach((t, i) => {
+    if (!t || Math.abs(t.x) > TEJO.HALF || Math.abs(t.z - TEJO.ZB) > TEJO.HALF) return;
+    const d = Math.hypot(t.x, t.z - TEJO.ZB);
+    if (d < bd - 1e-9) { bd = d; best = i; }
+  });
+  return best;
+}
+
+// Vuelo en arco (tiro parabólico con ángulo fijo) desde la mano hasta (x, 0, z).
+function tejoVuelo(x, z) {
+  const D = Math.max(0.5, Math.hypot(x, z));
+  const c = Math.cos(TEJO.ANG), s = Math.sin(TEJO.ANG), tn = Math.tan(TEJO.ANG);
+  const v = Math.sqrt(G * D * D / (2 * c * c * (TEJO.Y0 + D * tn)));
+  const T = D / (v * c);
+  return { x, z, D, v, T, vy: v * s };
+}
+function tejoPos(f, t) {
+  const tt = clamp(t, 0, f.T), k = tt / f.T;
+  return { x: f.x * k, z: f.z * k, y: Math.max(0, TEJO.Y0 + f.vy * tt - G * tt * tt / 2) };
+}
+
+// ---------- BOLOS ----------
+// Física 2D vista desde arriba: x lateral, z a lo largo de la pista (metros). Con barandas (sin canal).
+const BOLOS = { L: 14, HALF: 0.53, BALL_R: 0.109, PIN_R: 0.06, PIN_R_DOWN: 0.1, MB: 7, MP: 1.5, KNOCK: 0.35, DT: 1 / 240 };
+BOLOS.PIT = BOLOS.L + 1.15;
+BOLOS.SPOTS = (() => {
+  const sp = 0.305, row = 0.264, out = [];
+  for (let r = 0; r < 4; r++) for (let k = 0; k <= r; k++) out.push({ x: (k - r / 2) * sp, z: BOLOS.L + r * row });
+  return out;  // 0 = pino de adelante; 6…9 = fila de atrás
+})();
+
+function bolosNuevo(standing, aim, power, seed) {
+  const a = ayudar(clamp(aim, -1, 1), 0, 0.3);
+  const p = ayudar(clamp(power, 0, 1), 0.65, 0.35);
+  const speed = lerp(5.5, 9.5, p);
+  const ang = a * 0.06;
+  return {
+    ball: { x: 0, z: 0, vx: speed * Math.sin(ang), vz: speed * Math.cos(ang), spin: -a * 0.25, active: true, rot: 0 },
+    pins: BOLOS.SPOTS.map((s, i) => ({ i, x: s.x, z: s.z, vx: 0, vz: 0, state: standing[i] ? "up" : "gone", fall: 0, rot: 0, dir: 1, wob: 0, pit: false })),
+    t: 0, rng: makeRng(seed >>> 0), done: false, hits: 0, bumps: 0, quiet: 0, speed, aim: a,
+  };
+}
+
+function bolosChoque(a, ma, ra, b, mb, rb, e, rng) {
+  let nx = b.x - a.x, nz = b.z - a.z;
+  const d = Math.hypot(nx, nz), minD = ra + rb;
+  if (d >= minD || d === 0) return 0;
+  nx /= d; nz /= d;
+  if (rng) {  // pequeña variación: ninguna jugada es idéntica a otra
+    const j = (rng() - 0.5) * 0.14, c = Math.cos(j), s = Math.sin(j);
+    const tx = nx * c - nz * s; nz = nx * s + nz * c; nx = tx;
+  }
+  const pen = minD - d, tot = ma + mb;
+  a.x -= nx * pen * mb / tot; a.z -= nz * pen * mb / tot;
+  b.x += nx * pen * ma / tot; b.z += nz * pen * ma / tot;
+  const rv = (b.vx - a.vx) * nx + (b.vz - a.vz) * nz;
+  if (rv >= 0) return 0;
+  const j = -(1 + e) * rv / (1 / ma + 1 / mb);
+  a.vx -= j * nx / ma; a.vz -= j * nz / ma;
+  b.vx += j * nx / mb; b.vz += j * nz / mb;
+  return -rv;
+}
+
+function bolosTumbar(p, s) {
+  if (p.state !== "up") return;
+  const sp = Math.hypot(p.vx, p.vz);
+  if (sp > BOLOS.KNOCK) {
+    p.state = "down"; p.fall = 0;
+    p.dir = Math.abs(p.vx) > 0.05 ? Math.sign(p.vx) : (s.rng() < 0.5 ? -1 : 1);
+  } else {  // solo se tambalea y vuelve a su sitio
+    p.vx = 0; p.vz = 0; p.x = BOLOS.SPOTS[p.i].x; p.z = BOLOS.SPOTS[p.i].z; p.wob = 0.6;
+  }
+}
+
+function bolosPaso(s, dt) {
+  const B = BOLOS, b = s.ball;
+  if (b.active) {
+    if (b.z > 4.5) b.vx += b.spin * dt;  // efecto: la bola curva al final de la pista
+    b.x += b.vx * dt; b.z += b.vz * dt;
+    b.rot += Math.hypot(b.vx, b.vz) * dt / B.BALL_R;
+    const lim = B.HALF - B.BALL_R;
+    if (b.z < B.L + 0.2) {
+      if (b.x > lim) { b.x = lim; b.vx = -Math.abs(b.vx) * 0.5; s.bumps++; }
+      else if (b.x < -lim) { b.x = -lim; b.vx = Math.abs(b.vx) * 0.5; s.bumps++; }
+    }
+    if (b.z > B.PIT + 0.2) b.active = false;
+  }
+  let moving = false;
+  for (const p of s.pins) {
+    if (p.wob > 0) p.wob = Math.max(0, p.wob - dt);
+    if (p.state !== "down") continue;
+    p.fall = Math.min(1, p.fall + dt * 4);
+    const sp = Math.hypot(p.vx, p.vz);
+    if (sp > 0) {
+      const ns = Math.max(0, sp - 3.5 * dt);
+      p.vx *= ns / sp; p.vz *= ns / sp;
+      if (ns > 0.03) moving = true;
+    }
+    p.x += p.vx * dt; p.z += p.vz * dt;
+    p.rot += sp * dt * 9 * p.dir;
+    const wall = B.HALF + 0.22;
+    if (p.x > wall) { p.x = wall; p.vx = -Math.abs(p.vx) * 0.5; }
+    else if (p.x < -wall) { p.x = -wall; p.vx = Math.abs(p.vx) * 0.5; }
+    if (p.z < B.L - 0.6) { p.z = B.L - 0.6; p.vz = Math.abs(p.vz) * 0.3; }
+    if (p.z > B.PIT) { p.state = "gone"; p.pit = true; }
+  }
+  const radius = p => (p.state === "up" ? B.PIN_R : B.PIN_R_DOWN);
+  if (b.active) {
+    for (const p of s.pins) {
+      if (p.state === "gone") continue;
+      if (bolosChoque(b, B.MB, B.BALL_R, p, B.MP, radius(p), 0.6, s.rng) > 0) { s.hits++; bolosTumbar(p, s); }
+    }
+  }
+  for (let i = 0; i < s.pins.length; i++) {
+    const p = s.pins[i];
+    if (p.state === "gone") continue;
+    for (let k = i + 1; k < s.pins.length; k++) {
+      const q = s.pins[k];
+      if (q.state === "gone" || (p.state === "up" && q.state === "up")) continue;
+      if (bolosChoque(p, B.MP, radius(p), q, B.MP, radius(q), 0.6, s.rng) > 0) { bolosTumbar(p, s); bolosTumbar(q, s); }
+    }
+  }
+  s.t += dt;
+  s.quiet = (!b.active || b.z > B.PIT) && !moving ? s.quiet + dt : 0;
+  if (s.quiet > 0.6 || s.t > 9) s.done = true;
+}
+
+// Simula hasta el final (pruebas y repeticiones rápidas). Devuelve los pinos tumbados.
+function bolosSimular(s) {
+  while (!s.done) bolosPaso(s, BOLOS.DT);
+  return bolosTumbados(s);
+}
+function bolosTumbados(s) { return s.pins.filter(p => p.state !== "up" && (p.state === "down" || p.pit)).length; }
+function bolosEnPie(s) { return s.pins.map(p => p.state === "up"); }
+
+// Bonos de un turno de bolos: chuza (los 10 al primer tiro) = +10; los 10 en dos tiros = +5.
+function bolosBono(primero, segundo) {
+  if (primero >= 10) return { bono: 10, label: "¡CHUZA!" };
+  if (primero + (segundo || 0) >= 10) return { bono: 5, label: "¡Limpió la pista!" };
+  return { bono: 0, label: "" };
+}
+
+// ---------- DARDOS ----------
+// Diana de anillos: coordenadas en radios de la diana (0 = centro, 1 = borde; y > 0 = arriba).
+const DARDOS = {
+  RINGS: [
+    { r: 0.1, points: 50, color: "#dc2626", name: "¡DIANA!" },
+    { r: 0.24, points: 25, color: "#16a34a" },
+    { r: 0.42, points: 15, color: "#facc15" },
+    { r: 0.61, points: 10, color: "#2563eb" },
+    { r: 0.8, points: 5, color: "#f8fafc" },
+    { r: 1.0, points: 2, color: "#334155" },
+  ],
+  T: 0.95,  // segundos de vuelo
+};
+// El dardo va hacia donde apunta el deslizamiento; la rapidez decide la altura.
+function dardoDestino(aim, power) {
+  const a = ayudar(clamp(aim, -1, 1), 0, 0.35);
+  const p = ayudar(clamp(power, 0, 1), 0.5, 0.45);
+  return { x: a * 1.25 * 0.88, y: (p - 0.5) * 2.4 * 0.88 };
+}
+function dardoPuntaje(x, y) {
+  const r = Math.hypot(x, y);
+  for (let i = 0; i < DARDOS.RINGS.length; i++) if (r <= DARDOS.RINGS[i].r) return { points: DARDOS.RINGS[i].points, ring: i, r };
+  return { points: 0, ring: -1, r };
+}
+// Posición durante el vuelo: sale de abajo (cerca de quien mira) y entra en arco a la diana.
+// Devuelve x, y en radios de diana y la escala (3 = muy cerca, 1 = clavado).
+function dardoPos(d, t) {
+  const k = clamp(t / DARDOS.T, 0, 1);
+  const e = 1 - Math.pow(1 - k, 2);
+  return { x: lerp(d.x * 0.3, d.x, e), y: lerp(-1.9, d.y, e) + Math.sin(Math.PI * k) * 0.45, scale: lerp(3.2, 1, e), k };
+}
+
+// ---------- Consejos amables después de cada lanzamiento ----------
+function consejo(juego, info) {
+  if (juego === "tejo") {
+    if (info.kind === "corto") return "Le faltó fuerza: desliza un poquito más rápido";
+    if (info.kind === "largo") return "Se pasó: desliza un poquito más suave";
+    if (info.kind === "fuera") return info.x > 0 ? "Se fue a la derecha: desliza más derechito" : "Se fue a la izquierda: desliza más derechito";
+    if (info.kind === "greda") {
+      const dz = info.z - TEJO.ZB;
+      if (Math.abs(info.x) > Math.abs(dz) && Math.abs(info.x) > 0.35) return info.x > 0 ? "¡Cerca! Un poquito más a la izquierda" : "¡Cerca! Un poquito más a la derecha";
+      if (dz < -0.35) return "¡Cerca! Un poquito más fuerte";
+      if (dz > 0.35) return "¡Cerca! Un poquito más suave";
+      return "¡Casi, casi!";
+    }
+    return null;
+  }
+  if (juego === "dardos") {
+    if (info.points >= 25) return null;
+    if (Math.abs(info.y) >= Math.abs(info.x)) return info.y < 0 ? "Quedó bajito: desliza un poquito más rápido" : "Quedó alto: desliza un poquito más suave";
+    return info.x > 0 ? "Se fue a la derecha: desliza más derechito" : "Se fue a la izquierda: desliza más derechito";
+  }
+  if (juego === "bolos") {
+    if (info.knocked >= 8) return null;
+    if (Math.abs(info.aim) > 0.25) return "Desliza más derechito hacia arriba";
+    return "¡Bien! Prueba con un poquito más de fuerza";
+  }
+  return null;
+}
+
+// ---------- Partida y turnos ----------
+function activo(slot, conectados) { return !conectados || conectados.length === 0 || conectados.includes(slot); }
+
+function nuevaPartida(juego, slots, conectados) {
+  const order = [...new Set((slots || []).map(Number))].filter(s => s >= 1 && s <= 4).sort((a, b) => a - b);
+  if (!order.length) order.push(1);
+  const scores = {};
+  order.forEach(s => { scores[s] = 0; });
+  let idx = order.findIndex(s => activo(s, conectados));
+  if (idx < 0) idx = 0;
+  return { juego, order, scores, round: 1, idx, shot: 0, over: false };
+}
+function jugadorActual(m) { return m.order[m.idx]; }
+function sumarJugador(m, slot) {
+  if (slot < 1 || slot > 4 || m.order.includes(slot)) return false;
+  m.order.push(slot); m.scores[slot] = 0;
+  return true;
+}
+function darPuntos(m, slot, pts) { m.scores[slot] = (m.scores[slot] || 0) + pts; return m.scores[slot]; }
+
+// Pasa al siguiente jugador conectado. Avisa si terminó la ronda o la partida.
+function pasarTurno(m, conectados) {
+  m.shot = 0;
+  let i = m.idx, nuevaRonda = false;
+  for (let k = 0; k < m.order.length; k++) {
+    i++;
+    if (i >= m.order.length) { i = 0; nuevaRonda = true; }
+    if (activo(m.order[i], conectados)) break;
+  }
+  m.idx = i;
+  if (nuevaRonda) {
+    m.round++;
+    if (m.round > JUEGOS[m.juego].rounds) { m.over = true; m.round = JUEGOS[m.juego].rounds; return { tipo: "fin", finRonda: true }; }
+    return { tipo: "turno", finRonda: true };
+  }
+  return { tipo: "turno", finRonda: false };
+}
+// Después de cada lanzamiento: ¿lanza otra vez el mismo o pasa el turno? (finTurno = chuza en bolos)
+function terminarLanzamiento(m, finTurno, conectados) {
+  m.shot++;
+  if (!finTurno && m.shot < JUEGOS[m.juego].throws) return { tipo: "otro", finRonda: false };
+  return pasarTurno(m, conectados);
+}
+// Clasificación con empates (1, 1, 3…).
+function clasificacion(m) {
+  const arr = m.order.map(s => ({ slot: s, score: m.scores[s] || 0 }));
+  arr.sort((a, b) => b.score - a.score || a.slot - b.slot);
+  arr.forEach((e, i) => { e.place = i > 0 && e.score === arr[i - 1].score ? arr[i - 1].place : i + 1; });
+  return arr;
+}
+
+const LOGICA = {
+  JUGADORES, JUEGOS, TEJO, BOLOS, DARDOS, clamp, lerp, makeRng, leerLanzamiento, ayudar,
+  tejoDestino, tejoPuntaje, tejoMano, tejoVuelo, tejoPos,
+  bolosNuevo, bolosPaso, bolosSimular, bolosTumbados, bolosEnPie, bolosBono,
+  dardoDestino, dardoPuntaje, dardoPos, consejo,
+  activo, nuevaPartida, jugadorActual, sumarJugador, darPuntos, pasarTurno, terminarLanzamiento, clasificacion,
+};
+// </logica>
+
+// ====================================================================================
+// Utilidades, sonido y dibujo
+// ====================================================================================
+const $ = id => document.getElementById(id);
+const W = 1366, H = 768, SCX = 548;  // SCX: centro de la escena (a la izquierda del marcador)
+const cv = $("scene"), ctx = cv.getContext("2d");
+const fxc = $("fx"), fx = fxc.getContext("2d");
+
+// El escenario mide 1366×768 y se escala a la ventana
+function fit() {
+  const s = Math.min(innerWidth / W, innerHeight / H);
+  fit.s = s; fit.x = (innerWidth - W * s) / 2; fit.y = (innerHeight - H * s) / 2;
+  $("stage").style.transform = `translate(${fit.x}px, ${fit.y}px) scale(${s})`;
+}
+addEventListener("resize", fit);
+fit();
+
+// ¿El sistema dibuja este emoji en color? (🫏 es de 2022: si falta, se usa 🐴)
+function emojiOk(ch) {
+  try {
+    const c = document.createElement("canvas");
+    c.width = c.height = 24;
+    const g = c.getContext("2d");
+    g.font = "20px 'Noto Color Emoji', 'Apple Color Emoji', sans-serif";
+    g.textBaseline = "top";
+    g.fillText(ch, 0, 0);
+    const d = g.getImageData(0, 0, 24, 24).data;
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] > 0 && (Math.abs(d[i] - d[i + 1]) > 24 || Math.abs(d[i + 1] - d[i + 2]) > 24)) return true;
+    }
+    return false;
+  } catch (e) { return true; }
+}
+if (!emojiOk("🫏")) JUGADORES[4].emo = "🐴";
+const P = s => JUGADORES[s] || JUGADORES[1];
+const nombre = s => `${P(s).name} ${P(s).emo}`;
+
+// ---------- Sonido (WebAudio, todo sintetizado) ----------
+let AC = null, master = null, noiseBuf = null;
+function audio() {
+  try {
+    if (!AC) {
+      const C = window.AudioContext || window.webkitAudioContext;
+      if (!C) return null;
+      AC = new C();
+      master = AC.createGain(); master.gain.value = 0.85; master.connect(AC.destination);
+      noiseBuf = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate);
+      const d = noiseBuf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    if (AC.state === "suspended") AC.resume().catch(() => {});
+  } catch (e) { return null; }
+  return AC.state === "running" ? AC : null;
+}
+audio();  // Brave se abre con autoplay permitido; si no, el primer clic o tecla lo activa
+addEventListener("pointerdown", audio);
+addEventListener("keydown", audio);
+
+function tone(type, f0, f1, vol, dur, when = 0) {
+  const a = audio(); if (!a) return;
+  const t = a.currentTime + when;
+  const o = a.createOscillator(), g = a.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(f0, t);
+  if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(1, f1), t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(master);
+  o.start(t); o.stop(t + dur + 0.03);
+}
+function noise(dur, vol, type, freq, q = 1, when = 0, f1 = 0) {
+  const a = audio(); if (!a) return;
+  const t = a.currentTime + when;
+  const src = a.createBufferSource(); src.buffer = noiseBuf;
+  const f = a.createBiquadFilter(); f.type = type; f.Q.value = q;
+  f.frequency.setValueAtTime(freq, t);
+  if (f1) f.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  const g = a.createGain();
+  g.gain.setValueAtTime(vol, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  src.connect(f); f.connect(g); g.connect(master);
+  src.start(t, Math.random() * Math.max(0, 1.9 - dur)); src.stop(t + dur + 0.03);
+}
+const SFX = {
+  whoosh() { noise(0.55, 0.3, "bandpass", 450, 1.3, 0, 2400); },
+  thud() { tone("sine", 150, 45, 0.55, 0.32); noise(0.2, 0.35, "lowpass", 600); },
+  clink() { tone("triangle", 1860, 1860, 0.28, 0.7); tone("sine", 2790, 2790, 0.12, 0.55, 0.01); tone("triangle", 1240, 1240, 0.14, 0.45); },
+  boom() {
+    noise(1.3, 1.0, "lowpass", 1600, 0.7, 0, 110);
+    tone("sine", 95, 28, 0.9, 0.8);
+    noise(0.07, 0.6, "highpass", 2500);
+    for (let i = 0; i < 8; i++) noise(0.05, 0.3, "bandpass", 2500 + Math.random() * 3000, 2, 0.12 + Math.random() * 0.7);
+  },
+  pins(n) {
+    for (let i = 0; i < n; i++) {
+      const w = Math.random() * 0.4;
+      tone("square", 650 + Math.random() * 900, 280, 0.06, 0.09, w);
+      noise(0.14, 0.26, "bandpass", 1600 + Math.random() * 1800, 3, w);
+    }
+  },
+  bump() { tone("sine", 120, 80, 0.3, 0.15); },
+  thunk() { noise(0.08, 0.45, "lowpass", 1300); tone("sine", 240, 110, 0.4, 0.16); },
+  turn() { tone("triangle", 660, 660, 0.2, 0.28); tone("triangle", 990, 990, 0.2, 0.4, 0.17); },
+  good() { [523, 659, 784, 1047].forEach((f, i) => tone("triangle", f, f, 0.17, 0.32, i * 0.09)); },
+  great() {
+    [523, 659, 784, 1047, 1319].forEach((f, i) => tone("square", f, f, 0.07, 0.25, i * 0.08));
+    [1047, 1319, 1568].forEach(f => tone("triangle", f, f, 0.12, 0.9, 0.45));
+  },
+  meh() { tone("sine", 392, 330, 0.16, 0.4); },
+  click() { tone("sine", 880, 880, 0.14, 0.09); },
+  applause(sec = 4) {
+    for (let i = 0; i < sec * 45; i++) {
+      const w = Math.random() * sec;
+      noise(0.03 + Math.random() * 0.05, (0.1 + Math.random() * 0.2) * (1 - 0.6 * w / sec), "bandpass", 900 + Math.random() * 1700, 1.3, w);
+    }
+    [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone("triangle", f, f, 0.15, i === 5 ? 0.9 : 0.3, i * 0.15));
+  },
+};
+// Rodar de la bola: ruido grave continuo que sube con la velocidad
+const roll = { src: null, g: null };
+function rollStart() {
+  const a = audio(); if (!a || roll.src) return;
+  const src = a.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+  const f = a.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 260;
+  const g = a.createGain(); g.gain.value = 0.0001;
+  src.connect(f); f.connect(g); g.connect(master); src.start();
+  roll.src = src; roll.g = g;
+}
+function rollSet(v) { if (roll.g && AC) roll.g.gain.setTargetAtTime(Math.max(0.0001, v), AC.currentTime, 0.05); }
+function rollStop() {
+  if (!roll.src) return;
+  try { roll.g.gain.setTargetAtTime(0.0001, AC.currentTime, 0.08); roll.src.stop(AC.currentTime + 0.4); } catch (e) {}
+  roll.src = null; roll.g = null;
+}
+// Voz en español (solo si el sistema tiene una)
+function decir(txt) {
+  try {
+    if (!("speechSynthesis" in window)) return;
+    const vs = speechSynthesis.getVoices();
+    const v = vs.find(v => /^es[-_](CO|419|MX|US)/i.test(v.lang)) || vs.find(v => /^es/i.test(v.lang));
+    if (!v) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(txt.replace(/[^\p{L}\p{N}\s¡!¿?,.:-]/gu, ""));
+    u.voice = v; u.lang = v.lang; u.rate = 0.95; u.volume = 0.9;
+    speechSynthesis.speak(u);
+  } catch (e) {}
+}
+
+// ---------- Cámara en perspectiva ----------
+function camara(h, z, pitchDeg, f, cx, cy, x = 0) {
+  const p = pitchDeg * Math.PI / 180;
+  return { h, z, x, s: Math.sin(p), c: Math.cos(p), f, cx, cy };
+}
+// Proyecta un punto del mundo (x lateral, y altura, z adelante) a la pantalla. null si queda detrás.
+function proj(C, x, y, z) {
+  const Y = y - C.h, Z = z - C.z;
+  const zc = Z * C.c - Y * C.s;
+  if (zc < 0.25) return null;
+  const k = C.f / zc;
+  return { x: C.cx + (x - C.x) * k, y: C.cy - (Y * C.c + Z * C.s) * k, k };
+}
+function quad(g, C, pts, fill) {
+  g.beginPath();
+  let first = true;
+  for (const p of pts) {
+    const q = proj(C, p[0], p[1] || 0, p[2]);
+    if (!q) continue;
+    if (first) { g.moveTo(q.x, q.y); first = false; } else g.lineTo(q.x, q.y);
+  }
+  g.closePath();
+  if (!first && fill) { g.fillStyle = fill; g.fill(); }
+  return !first;
+}
+// Círculo acostado en el piso (se ve como óvalo)
+function groundCircle(g, C, x, z, r, y = 0, n = 28) {
+  g.beginPath();
+  let first = true;
+  for (let i = 0; i <= n; i++) {
+    const a = i / n * Math.PI * 2;
+    const q = proj(C, x + Math.cos(a) * r, y, z + Math.sin(a) * r);
+    if (!q) continue;
+    if (first) { g.moveTo(q.x, q.y); first = false; } else g.lineTo(q.x, q.y);
+  }
+  g.closePath();
+}
+function roundRect(g, x, y, w, h, r) {
+  g.beginPath();
+  g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
+}
+function offscreen(w, h, draw) {
+  const c = document.createElement("canvas");
+  c.width = w; c.height = h;
+  draw(c.getContext("2d"), w, h);
+  return c;
+}
+function hexA(hex, a) {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+}
+
+// ---------- Partículas (chispas, greda, humo) y confeti ----------
+const parts = [], confetti = [];
+function burst(x, y, n, o) {
+  for (let i = 0; i < n && parts.length < 420; i++) {
+    const a = (o.ang ?? -Math.PI / 2) + (Math.random() - 0.5) * (o.spread ?? Math.PI * 2);
+    const v = (o.speed ?? 300) * (0.35 + Math.random() * 0.65);
+    const life = (o.life ?? 0.8) * (0.6 + Math.random() * 0.6);
+    parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life, max: life, size: (o.size ?? 5) * (0.6 + Math.random() * 0.8),
+      color: Array.isArray(o.color) ? o.color[(Math.random() * o.color.length) | 0] : o.color, g: o.grav ?? 500, drag: o.drag ?? 1.5, smoke: !!o.smoke });
+  }
+}
+function updParts(list, dt) {
+  for (let i = list.length - 1; i >= 0; i--) {
+    const p = list[i];
+    p.life -= dt;
+    if (p.life <= 0) { list.splice(i, 1); continue; }
+    p.vx *= Math.max(0, 1 - p.drag * dt); p.vy *= Math.max(0, 1 - p.drag * dt);
+    p.vy += p.g * dt;
+    p.x += p.vx * dt; p.y += p.vy * dt;
+    if (p.rot != null) p.rot += p.vr * dt;
+  }
+}
+function drawParts(g) {
+  for (const p of parts) {
+    const a = p.life / p.max;
+    g.globalAlpha = p.smoke ? a * 0.45 : Math.min(1, a * 1.6);
+    g.fillStyle = p.color;
+    const s = p.smoke ? p.size * (2.4 - a * 1.4) : p.size;
+    g.beginPath(); g.arc(p.x, p.y, s, 0, Math.PI * 2); g.fill();
+  }
+  g.globalAlpha = 1;
+}
+function lanzarConfeti(n = 160) {
+  const cols = ["#fde047", "#f472b6", "#60a5fa", "#4ade80", "#fb923c", "#f8fafc", "#c084fc"];
+  for (let i = 0; i < n; i++) {
+    confetti.push({ x: Math.random() * W, y: -20 - Math.random() * 300, vx: (Math.random() - 0.5) * 120, vy: 80 + Math.random() * 140,
+      life: 6, max: 6, g: 30, drag: 0.2, color: cols[i % cols.length], w: 8 + Math.random() * 8, h: 5 + Math.random() * 5,
+      rot: Math.random() * 6, vr: (Math.random() - 0.5) * 10 });
+  }
+}
+const fxState = { flash: 0, flashColor: "#fff", dirty: false };
+function flash(color = "#fff", a = 0.8) { fxState.flash = a; fxState.flashColor = color; }
+function drawFx(dt) {
+  updParts(confetti, dt);
+  fxState.flash = Math.max(0, fxState.flash - dt * 1.8);
+  if (!confetti.length && fxState.flash <= 0) {
+    if (fxState.dirty) { fx.clearRect(0, 0, W, H); fxState.dirty = false; }
+    return;
+  }
+  fx.clearRect(0, 0, W, H);
+  fxState.dirty = true;
+  if (fxState.flash > 0) { fx.globalAlpha = fxState.flash; fx.fillStyle = fxState.flashColor; fx.fillRect(0, 0, W, H); fx.globalAlpha = 1; }
+  for (const c of confetti) {
+    fx.save(); fx.translate(c.x, c.y); fx.rotate(c.rot);
+    fx.globalAlpha = Math.min(1, c.life);
+    fx.fillStyle = c.color; fx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h * Math.abs(Math.cos(c.rot * 1.3)));
+    fx.restore();
+  }
+  fx.globalAlpha = 1;
+}
+
+// ====================================================================================
+// Ambiente común: pared de noche con bombillos y banderines (colores de Colombia)
+// ====================================================================================
+function pintarAmbiente(g, yPiso, colPared) {
+  const gr = g.createLinearGradient(0, 0, 0, yPiso);
+  gr.addColorStop(0, "#120b26"); gr.addColorStop(1, colPared);
+  g.fillStyle = gr; g.fillRect(0, 0, W, yPiso + 2);
+  // banderines
+  const cols = ["#facc15", "#2563eb", "#dc2626"];
+  g.strokeStyle = "rgba(255,255,255,0.35)"; g.lineWidth = 2;
+  for (let fila = 0; fila < 2; fila++) {
+    const y0 = 34 + fila * 70, sag = 26;
+    g.beginPath();
+    for (let x = -20; x <= W + 20; x += 20) g.lineTo(x, y0 + sag * Math.sin(Math.PI * ((x + 20) % 460) / 460));
+    g.stroke();
+    let i = fila;
+    for (let x = 10; x < W; x += 46, i++) {
+      const y = y0 + sag * Math.sin(Math.PI * ((x + 20) % 460) / 460);
+      g.fillStyle = cols[i % 3];
+      g.beginPath(); g.moveTo(x - 15, y); g.lineTo(x + 15, y); g.lineTo(x, y + 34); g.closePath(); g.fill();
+    }
+  }
+  // bombillos con brillo
+  for (let x = 30; x < W; x += 92) {
+    const y = 18 + 10 * Math.sin(x * 0.02);
+    const rg = g.createRadialGradient(x, y, 2, x, y, 30);
+    rg.addColorStop(0, "rgba(255,236,170,0.95)"); rg.addColorStop(0.25, "rgba(255,200,90,0.45)"); rg.addColorStop(1, "rgba(255,180,60,0)");
+    g.fillStyle = rg; g.beginPath(); g.arc(x, y, 30, 0, Math.PI * 2); g.fill();
+  }
+}
+
+// ====================================================================================
+// TEJO
+// ====================================================================================
+const CAM_TEJO = camara(3.4, -0.5, 22, 1500, SCX, 330);  // detrás de quien lanza: se ve todo el arco
+const CAM_TEJO_R = camara(1.6, 4.4, 24, 1250, SCX, 230);  // repetición: cerca del bocín
+
+function fondoTejo(C) {
+  const T = TEJO;
+  return offscreen(W, H, g => {
+    const yw = proj(C, 0, 0, 10.5).y;
+    pintarAmbiente(g, yw, "#3b2440");
+    const gr = g.createLinearGradient(0, yw, 0, H);
+    gr.addColorStop(0, "#4a2f1c"); gr.addColorStop(1, "#9a6a3f");
+    g.fillStyle = gr; g.fillRect(0, yw, W, H - yw);
+    quad(g, C, [[-2.1, 0, 0.6], [2.1, 0, 0.6], [2.1, 0, 10.5], [-2.1, 0, 10.5]], "rgba(190,140,90,0.35)");
+    // tablero del fondo (madera)
+    const zt = T.ZB + T.HALF + 0.2, xt = T.HALF + 0.4;
+    quad(g, C, [[-xt, 0, zt], [xt, 0, zt], [xt, 1.1, zt], [-xt, 1.1, zt]], "#8b5a2b");
+    g.strokeStyle = "rgba(0,0,0,0.3)"; g.lineWidth = 2;
+    for (const y of [0.28, 0.55, 0.82]) {
+      const a = proj(C, -xt, y, zt), b = proj(C, xt, y, zt);
+      g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke();
+    }
+    // marco y caja de greda
+    const m = T.HALF + 0.16;
+    quad(g, C, [[-m, 0, T.ZB - m], [m, 0, T.ZB - m], [m, 0, T.ZB + m], [-m, 0, T.ZB + m]], "#6b3f1d");
+    quad(g, C, [[-T.HALF, 0, T.ZB - T.HALF], [T.HALF, 0, T.ZB - T.HALF], [T.HALF, 0, T.ZB + T.HALF], [-T.HALF, 0, T.ZB + T.HALF]], "#80776c");
+    const rng = makeRng(7);
+    for (let i = 0; i < 160; i++) {
+      const x = (rng() * 2 - 1) * (T.HALF - 0.08), z = T.ZB + (rng() * 2 - 1) * (T.HALF - 0.08);
+      groundCircle(g, C, x, z, 0.03 + rng() * 0.07, 0, 10);
+      g.fillStyle = rng() < 0.5 ? "rgba(40,30,25,0.16)" : "rgba(255,245,230,0.10)"; g.fill();
+    }
+    // bocín: aro metálico
+    groundCircle(g, C, 0, T.ZB, T.RB + 0.035); g.fillStyle = "#c7ccd4"; g.fill();
+    groundCircle(g, C, 0, T.ZB, T.RB - 0.02); g.fillStyle = "#26262b"; g.fill();
+    groundCircle(g, C, 0, T.ZB, T.RB + 0.035); g.strokeStyle = "rgba(255,255,255,0.6)"; g.lineWidth = 2; g.stroke();
+  });
+}
+let BG_TEJO = null, BG_TEJO_R = null;
+
+function dibujarMecha(g, C, i, armed) {
+  const m = TEJO.MECHAS[i], a = i * Math.PI / 2, s = TEJO.MECHA_SIZE;
+  const ox = Math.sin(a), oz = -Math.cos(a), px = Math.cos(a), pz = Math.sin(a);
+  if (!armed) {
+    groundCircle(g, C, m.x, m.z, s * 0.6, 0.005, 12);
+    g.fillStyle = "rgba(20,15,10,0.75)"; g.fill();
+    return;
+  }
+  const pts = [[m.x + ox * s * 0.6, 0.01, m.z + oz * s * 0.6],
+    [m.x - ox * s * 0.4 + px * s * 0.55, 0.01, m.z - oz * s * 0.4 + pz * s * 0.55],
+    [m.x - ox * s * 0.4 - px * s * 0.55, 0.01, m.z - oz * s * 0.4 - pz * s * 0.55]];
+  quad(g, C, pts, "#fefce8");
+  g.strokeStyle = "#dc2626"; g.lineWidth = Math.max(2, C.f * 0.02 / 6); g.stroke();
+}
+
+function dibujarTejo(g, C, x, y, z, color, spin = 0, maxR = 80) {
+  const q = proj(C, x, y, z);
+  if (!q) return;
+  const r = Math.min(maxR, TEJO.R * q.k);
+  if (r < 1) return;
+  const flat = y < 0.02 ? 0.42 : 0.45 + 0.35 * Math.abs(Math.sin(spin));
+  g.save(); g.translate(q.x, q.y); g.scale(1, flat);
+  const rg = g.createRadialGradient(-r * 0.3, -r * 0.4, r * 0.1, 0, 0, r);
+  rg.addColorStop(0, "#d4d4d8"); rg.addColorStop(0.5, "#71717a"); rg.addColorStop(1, "#3f3f46");
+  g.fillStyle = rg; g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fill();
+  g.lineWidth = Math.max(3, r * 0.28); g.strokeStyle = color; g.stroke();
+  g.restore();
+}
+
+const Tejo = {
+  tejos: [], fly: null, mechas: [true, true, true, true], replaying: false, mano: -1, manoT: 0,
+  init() { this.tejos = []; this.fly = null; this.mechas = [true, true, true, true]; this.mano = -1; this.replaying = false; },
+  nuevaRonda() { this.tejos = []; this.mano = -1; },
+  lanzar(slot, aim, power) {
+    const d = tejoDestino(aim, power);
+    this.fly = { slot, d, f: tejoVuelo(d.x, d.z), sc: tejoPuntaje(d.x, d.z), t: 0, landed: false, after: 0, idx: -1 };
+    this.mechas = [true, true, true, true];
+    this.replaying = false;
+    SFX.whoosh();
+  },
+  repetir() {
+    const F = this.fly; if (!F) return;
+    F.t = 0; F.landed = false; F.after = 0;
+    this.mechas = [true, true, true, true];
+    this.replaying = true;
+    SFX.whoosh();
+  },
+  impacto(F) {
+    const C = this.replaying ? CAM_TEJO_R : CAM_TEJO;
+    let { x, z } = F.d;
+    if (F.sc.kind === "largo") z = Math.min(z, TEJO.ZB + TEJO.HALF + 0.12);  // rebota en el tablero
+    F.show = { x, z };
+    if (!this.replaying) { this.tejos.push({ slot: F.slot, x: F.d.x, z: F.d.z, sx: x, sz: z }); F.idx = this.tejos.length - 1; }
+    const q = proj(C, x, 0, z) || { x: SCX, y: 500, k: 100 };
+    const enCaja = F.sc.enCaja;
+    burst(q.x, q.y, enCaja ? 26 : 16, { color: enCaja ? ["#8a8178", "#6b635b", "#a39a90"] : ["#9a6a3f", "#7a4b2a"], speed: 260, spread: 2.2, size: 5, life: 0.7, grav: 700 });
+    SFX.thud();
+    const k = F.sc.kind;
+    if (k === "embocinada" || k === "monona") {
+      SFX.clink();
+      burst(q.x, q.y, 30, { color: ["#fde047", "#fff7ae", "#ffffff"], speed: 380, size: 4, life: 0.9, grav: 200 });
+    }
+    if (F.sc.mechas.length) {
+      F.sc.mechas.forEach(i => {
+        this.mechas[i] = false;
+        const m = TEJO.MECHAS[i], p = proj(C, m.x, 0, m.z) || q;
+        burst(p.x, p.y, 70, { color: ["#fde047", "#fb923c", "#f97316", "#ffffff", "#ef4444"], speed: 620, size: 6, life: 1.0, grav: 380, drag: 1.2 });
+        burst(p.x, p.y - 20, 26, { color: ["#9ca3af", "#6b7280", "#d1d5db"], speed: 120, size: 16, life: 1.8, grav: -60, drag: 0.8, smoke: true });
+      });
+      SFX.boom();
+      flash("#fff3c4", 0.85);
+      escena.shake = 0.55;
+    }
+  },
+  update(dt) {
+    const F = this.fly;
+    if (!F) return null;
+    F.t += dt * (this.replaying ? 0.4 : 0.85);
+    if (!F.landed && F.t >= F.f.T) { F.landed = true; this.impacto(F); }
+    if (!F.landed) return null;
+    F.after += dt;
+    if (F.after < (this.replaying ? 1.8 : 1.2)) return null;
+    if (this.replaying) { this.replaying = false; return { replayDone: true }; }
+    return this.resultado(F);
+  },
+  resultado(F) {
+    const sc = F.sc, k = sc.kind;
+    const R = { points: sc.points, kind: k, turnOver: false, replay: sc.points >= 3 };
+    if (k === "monona") Object.assign(R, { label: "🎆 ¡MOÑONA!", sub: "Mecha y bocín al tiempo", color: "#f472b6", big: true });
+    else if (k === "embocinada") Object.assign(R, { label: "⭕ ¡EMBOCINADA!", sub: "¡Adentro del bocín!", color: "#fde047", big: true });
+    else if (k === "mecha") Object.assign(R, { label: "💥 ¡MECHA!", sub: "¡Reventó la mecha!", color: "#fb923c" });
+    else if (k === "greda") Object.assign(R, { label: "En la greda", sub: "Puede ganar la mano", color: "#e2e8f8" });
+    else Object.assign(R, { label: "¡Uy, afuera!", sub: "", color: "#cbd5e1" });
+    R.hint = consejo("tejo", { kind: k, x: F.d.x, z: F.d.z });
+    return R;
+  },
+  // Fin de ronda: el tejo más cerca del bocín gana la mano
+  calcularMano() {
+    this.mano = tejoMano(this.tejos);
+    this.manoT = 0;
+    return this.mano >= 0 ? this.tejos[this.mano].slot : 0;
+  },
+  draw(g, dt) {
+    const C = this.replaying ? CAM_TEJO_R : CAM_TEJO;
+    if (!BG_TEJO) { BG_TEJO = fondoTejo(CAM_TEJO); BG_TEJO_R = fondoTejo(CAM_TEJO_R); }
+    g.drawImage(this.replaying ? BG_TEJO_R : BG_TEJO, 0, 0);
+    for (let i = 0; i < 4; i++) dibujarMecha(g, C, i, this.mechas[i]);
+    const F = this.fly;
+    const list = this.tejos.map((t, i) => ({ t, i })).filter(o => !(this.replaying && F && o.i === F.idx && !F.landed));
+    list.sort((a, b) => b.t.sz - a.t.sz);
+    for (const { t } of list) {
+      groundCircle(g, C, t.sx, t.sz, TEJO.R * 1.35, 0.002, 16); g.fillStyle = "rgba(30,20,15,0.35)"; g.fill();
+      dibujarTejo(g, C, t.sx, 0.01, t.sz, P(t.slot).color);
+    }
+    if (this.mano >= 0 && this.tejos[this.mano]) {
+      this.manoT += dt;
+      const t = this.tejos[this.mano];
+      const pul = 1 + 0.25 * Math.sin(this.manoT * 6);
+      groundCircle(g, C, t.sx, t.sz, TEJO.R * 2.4 * pul, 0.01, 24);
+      g.strokeStyle = "#fde047"; g.lineWidth = 5; g.stroke();
+    }
+    if (F && !F.landed) {
+      const p = tejoPos(F.f, F.t);
+      const sh = proj(C, p.x, 0, p.z);
+      if (sh) {
+        groundCircle(g, C, p.x, p.z, TEJO.R * (1.2 + p.y * 0.25), 0, 14);
+        g.fillStyle = `rgba(0,0,0,${0.35 / (1 + p.y * 0.6)})`; g.fill();
+      }
+      dibujarTejo(g, C, p.x, p.y, p.z, P(F.slot).color, F.t * 9);
+    }
+  },
+};
+
+// ====================================================================================
+// BOLOS
+// ====================================================================================
+const PIN_H = 0.38;
+const PIN_IMG = offscreen(64, 188, (g, w, h) => {
+  const prof = [[0, 0.1], [0.04, 0.16], [0.1, 0.17], [0.18, 0.14], [0.27, 0.085], [0.33, 0.08], [0.42, 0.11],
+    [0.55, 0.155], [0.68, 0.165], [0.8, 0.15], [0.92, 0.11], [1, 0.09]];
+  const cx = w / 2, sc = h * 0.98;
+  g.beginPath();
+  prof.forEach(([y, r], i) => { const X = cx + r * sc, Y = 2 + y * sc; if (i === 0) g.moveTo(cx, Y); g.lineTo(X, Y); });
+  for (let i = prof.length - 1; i >= 0; i--) g.lineTo(cx - prof[i][1] * sc, 2 + prof[i][0] * sc);
+  g.closePath();
+  const gr = g.createLinearGradient(0, 0, w, 0);
+  gr.addColorStop(0, "#cbd5e1"); gr.addColorStop(0.4, "#ffffff"); gr.addColorStop(1, "#94a3b8");
+  g.fillStyle = gr; g.fill();
+  g.save(); g.clip();
+  g.fillStyle = "#dc2626";
+  g.fillRect(0, 2 + 0.235 * sc, w, 0.035 * sc);
+  g.fillRect(0, 2 + 0.3 * sc, w, 0.035 * sc);
+  g.restore();
+});
+const BALL_IMG = {};
+function bolaImg(color) {
+  if (!BALL_IMG[color]) {
+    BALL_IMG[color] = offscreen(96, 96, g => {
+      const rg = g.createRadialGradient(34, 30, 6, 48, 48, 48);
+      rg.addColorStop(0, "#ffffff"); rg.addColorStop(0.18, color); rg.addColorStop(1, "#0b1020");
+      g.fillStyle = rg; g.beginPath(); g.arc(48, 48, 47, 0, Math.PI * 2); g.fill();
+      g.fillStyle = "rgba(0,0,0,0.75)";
+      [[40, 30], [56, 30], [48, 50]].forEach(([x, y]) => { g.beginPath(); g.arc(x, y, 6, 0, Math.PI * 2); g.fill(); });
+    });
+  }
+  return BALL_IMG[color];
+}
+function fondoBolos() {
+  const C = camara(1.25, 0, 8, 1150, SCX, 330);
+  const yh = C.cy - C.f * Math.tan(8 * Math.PI / 180);
+  return offscreen(W, H, g => {
+    pintarAmbiente(g, yh, "#1e1b4b");
+    const gr = g.createLinearGradient(0, yh, 0, H);
+    gr.addColorStop(0, "#0f172a"); gr.addColorStop(1, "#312e81");
+    g.fillStyle = gr; g.fillRect(0, yh, W, H - yh);
+  });
+}
+let BG_BOLOS = null;
+
+const Bolos = {
+  standing: Array(10).fill(true), sim: null, shot: null, phase: 0, first: 0, acc: 0, hold: 0,
+  replaying: false, camZ: -2.4, slot: 1, prevDown: 0, prevBumps: 0, hitT: -1,
+  init() { this.nuevoTurno(1); },
+  nuevaRonda() {},
+  nuevoTurno(slot) { this.slot = slot; this.standing = Array(10).fill(true); this.phase = 0; this.first = 0; this.sim = null; this.camZ = -2.4; },
+  preparar() { this.sim = null; this.camZ = -2.4; },  // la barredora deja solo los pinos en pie
+  lanzar(slot, aim, power) {
+    this.slot = slot;
+    this.shot = { standing: this.standing.slice(), aim, power, seed: (Math.random() * 2147483647) | 0 };
+    this.arrancar(false);
+  },
+  arrancar(replay) {
+    const s = this.shot;
+    this.sim = bolosNuevo(s.standing, s.aim, s.power, s.seed);
+    this.acc = 0; this.hold = 0; this.replaying = replay; this.camZ = -2.4; this.hitT = -1;
+    this.prevDown = 0; this.prevBumps = 0;
+    if (replay) {  // la repetición empieza cerca de los pinos
+      while (this.sim.ball.z < BOLOS.L - 2.2 && !this.sim.done) bolosPaso(this.sim, BOLOS.DT);
+      this.camZ = clamp(this.sim.ball.z - 2.6, -2.4, 10.8);
+    }
+    rollStart();
+  },
+  repetir() { if (this.shot) this.arrancar(true); },
+  update(dt) {
+    const s = this.sim;
+    if (!s) return null;
+    this.acc += dt * (this.replaying ? 0.4 : 0.8);
+    while (this.acc >= BOLOS.DT && !s.done) { bolosPaso(s, BOLOS.DT); this.acc -= BOLOS.DT; }
+    const down = s.pins.filter(p => p.state !== "up").length - this.shot.standing.filter(v => !v).length;
+    if (down > this.prevDown) { SFX.pins(Math.min(6, down - this.prevDown + 1)); this.prevDown = down; }
+    if (s.bumps > this.prevBumps) { SFX.bump(); this.prevBumps = s.bumps; }
+    const b = s.ball;
+    rollSet(b.active && b.z < BOLOS.L + 0.5 ? 0.3 * Math.hypot(b.vx, b.vz) / 9 : 0);
+    if (!b.active) rollStop();
+    const target = clamp(b.z - (this.replaying ? 2.6 : 3.4), -2.4, this.replaying ? 10.8 : 9.6);
+    this.camZ += (target - this.camZ) * Math.min(1, dt * 4);
+    if (this.replaying && this.hitT < 0 && s.hits > 0) this.hitT = s.t;
+    const corte = this.replaying && this.hitT >= 0 && s.t - this.hitT > 1.4;  // la repetición no espera a que todo pare
+    if (!s.done && !corte) return null;
+    rollStop();
+    this.hold += dt;
+    if (this.hold < (this.replaying ? 1.4 : 0.9)) return null;
+    if (this.replaying) { this.replaying = false; return { replayDone: true }; }
+    return this.resultado();
+  },
+  resultado() {
+    const s = this.sim;
+    const antes = this.shot.standing.filter(Boolean).length;
+    const ahora = bolosEnPie(s);
+    const knocked = antes - ahora.filter(Boolean).length;
+    const hint = consejo("bolos", { knocked: this.phase === 0 ? knocked : 10, aim: s.aim });
+    if (this.phase === 0) {
+      this.first = knocked;
+      if (knocked >= 10) {
+        const b = bolosBono(10, 0);
+        return { points: 10 + b.bono, label: "🎳 ¡CHUZA!", sub: "¡Los 10 de una! +10 de premio", color: "#fde047", replay: true, turnOver: true, big: true };
+      }
+      this.standing = ahora; this.phase = 1;
+      return { points: knocked, label: knocked ? `Tumbó ${knocked} ${knocked === 1 ? "pino" : "pinos"}` : "¡Ninguno!", sub: "Le queda otro tiro", color: knocked >= 7 ? "#4ade80" : "#e2e8f8", replay: false, turnOver: false, hint };
+    }
+    const b = bolosBono(this.first, knocked);
+    this.standing = ahora;
+    if (b.bono) return { points: knocked + b.bono, label: "✨ ¡Limpió la pista!", sub: `Tumbó los ${knocked} que quedaban · +5 de premio`, color: "#4ade80", replay: true, turnOver: true };
+    return { points: knocked, label: knocked ? `Tumbó ${knocked} más` : "Esta vez no", sub: `En total: ${this.first + knocked} pinos`, color: "#e2e8f8", replay: false, turnOver: true, hint };
+  },
+  cam() { return camara(1.25 + (this.camZ > 6 ? (this.camZ - 6) * 0.04 : 0), this.camZ, 8, 1150, SCX, 330); },
+  draw(g) {
+    if (!BG_BOLOS) BG_BOLOS = fondoBolos();
+    g.drawImage(BG_BOLOS, 0, 0);
+    const C = this.cam(), L = BOLOS.L, hw = BOLOS.HALF;
+    const z0 = this.camZ + 0.7, zEnd = L + 1.8;
+    for (const off of [-1.75, 1.75]) quad(g, C, [[off - hw, 0, z0], [off + hw, 0, z0], [off + hw, 0, zEnd], [off - hw, 0, zEnd]], "rgba(180,130,80,0.25)");
+    quad(g, C, [[-hw, 0, z0], [hw, 0, z0], [hw, 0, L - 0.3], [-hw, 0, L - 0.3]], "#d9a066");
+    quad(g, C, [[-hw - 0.22, 0, L - 0.3], [hw + 0.22, 0, L - 0.3], [hw + 0.22, 0, L + 1.15], [-hw - 0.22, 0, L + 1.15]], "#e8bd85");
+    quad(g, C, [[-hw - 0.22, 0, L + 1.15], [hw + 0.22, 0, L + 1.15], [hw + 0.22, 0, zEnd], [-hw - 0.22, 0, zEnd]], "#0b0f1a");
+    g.strokeStyle = "rgba(120,70,30,0.25)"; g.lineWidth = 1.5;
+    for (let i = 1; i < 7; i++) {
+      const x = -hw + i * (2 * hw / 7), a = proj(C, x, 0, z0), b = proj(C, x, 0, L - 0.3);
+      if (a && b) { g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); }
+    }
+    for (let i = -3; i <= 3; i++) {  // flechas de puntería
+      const x = i * 0.14, z = 4.6 + Math.abs(i) * 0.25;
+      if (z > z0) quad(g, C, [[x, 0, z + 0.22], [x + 0.04, 0, z], [x - 0.04, 0, z]], "#7c3f12");
+    }
+    for (const sgn of [-1, 1]) {  // barandas (sin canal)
+      const xi = sgn * hw, xo = sgn * (hw + 0.1);
+      quad(g, C, [[xi, 0, z0], [xi, 0.13, z0], [xi, 0.13, L + 0.2], [xi, 0, L + 0.2]], "#b91c1c");
+      quad(g, C, [[xi, 0.13, z0], [xo, 0.13, z0], [xo, 0.13, L + 0.2], [xi, 0.13, L + 0.2]], "#f87171");
+      quad(g, C, [[sgn * (hw + 0.22), 0, L - 0.3], [sgn * (hw + 0.22), 0.7, L - 0.3], [sgn * (hw + 0.22), 0.7, zEnd], [sgn * (hw + 0.22), 0, zEnd]], "#1f2937");
+    }
+    quad(g, C, [[-1.2, 0.55, zEnd], [1.2, 0.55, zEnd], [1.2, 1.5, zEnd], [-1.2, 1.5, zEnd]], P(this.slot).color);
+    quad(g, C, [[-1.2, 0.55, zEnd - 0.01], [1.2, 0.55, zEnd - 0.01], [1.2, 0.68, zEnd - 0.01], [-1.2, 0.68, zEnd - 0.01]], "rgba(0,0,0,0.35)");
+    // objetos ordenados de lejos a cerca
+    const objs = [];
+    if (this.sim) {
+      for (const p of this.sim.pins) if (p.state !== "gone") objs.push({ z: p.z, pin: p });
+      const b = this.sim.ball;
+      if (b.z < BOLOS.PIT + 0.15) objs.push({ z: b.z, ball: b });
+    } else {
+      this.standing.forEach((up, i) => { if (up) objs.push({ z: BOLOS.SPOTS[i].z, pin: { x: BOLOS.SPOTS[i].x, z: BOLOS.SPOTS[i].z, state: "up", wob: 0 } }); });
+      objs.push({ z: 0.3, ball: { x: 0, z: 0.3, rot: 0 } });
+    }
+    objs.sort((a, b) => b.z - a.z);
+    for (const o of objs) {
+      if (o.pin) this.drawPin(g, C, o.pin);
+      else this.drawBall(g, C, o.ball);
+    }
+    this.drawRack(g);
+  },
+  drawPin(g, C, p) {
+    const q = proj(C, p.x, 0, p.z);
+    if (!q) return;
+    const h = PIN_H * q.k, w = h * 64 / 188;
+    groundCircle(g, C, p.x, p.z, 0.07, 0, 10); g.fillStyle = "rgba(0,0,0,0.25)"; g.fill();
+    g.save(); g.translate(q.x, q.y);
+    let ang = 0;
+    if (p.state === "up" && p.wob > 0) ang = Math.sin(p.wob * 40) * 0.18 * p.wob;
+    if (p.state === "down") ang = p.dir * (p.fall * Math.PI / 2 + (p.fall >= 1 ? Math.sin(p.rot) * 0.5 : 0));
+    g.rotate(ang);
+    g.drawImage(PIN_IMG, -w / 2, -h, w, h);
+    g.restore();
+  },
+  drawBall(g, C, b) {
+    const q = proj(C, b.x, BOLOS.BALL_R, b.z);
+    if (!q) return;
+    const r = Math.min(150, BOLOS.BALL_R * q.k);
+    groundCircle(g, C, b.x, b.z, BOLOS.BALL_R * 1.1, 0, 14); g.fillStyle = "rgba(0,0,0,0.35)"; g.fill();
+    g.save(); g.translate(q.x, q.y); g.rotate(b.rot || 0);
+    g.drawImage(bolaImg(P(this.slot).color), -r, -r, 2 * r, 2 * r);
+    g.restore();
+  },
+  // Diagrama de pinos en pie (arriba a la izquierda), como en las pantallas de una bolera
+  drawRack(g) {
+    const x0 = 112, y0 = 318, sp = 44;
+    roundRect(g, x0 - 98, y0 - 152, 196, 182, 22); g.fillStyle = "rgba(10,14,26,0.82)"; g.fill();
+    const up = this.sim ? bolosEnPie(this.sim) : this.standing;
+    for (let i = 9; i >= 0; i--) {  // de atrás hacia adelante
+      const s = BOLOS.SPOTS[i], r = Math.round((s.z - BOLOS.L) / 0.264);
+      const x = x0 + (s.x / 0.305) * sp, y = y0 - r * sp * 0.9;
+      g.beginPath(); g.ellipse(x, y + 6, 13, 6, 0, 0, Math.PI * 2);
+      g.fillStyle = "rgba(255,255,255,0.14)"; g.fill();
+      if (up[i]) g.drawImage(PIN_IMG, x - 8, y - 34, 16, 46);
+    }
+  },
+};
+
+// ====================================================================================
+// DARDOS
+// ====================================================================================
+const DIANA = { x: SCX, y: 376, R: 262 };
+function fondoDardos() {
+  return offscreen(W, H, g => {
+    pintarAmbiente(g, H, "#4a2c17");
+    g.fillStyle = "rgba(0,0,0,0.18)";
+    for (let x = 0; x < W; x += 86) g.fillRect(x, 150, 3, H);  // tablas de madera
+    const { x, y, R } = DIANA;
+    const halo = g.createRadialGradient(x, y, R * 0.8, x, y, R * 1.6);
+    halo.addColorStop(0, "rgba(255,230,160,0.35)"); halo.addColorStop(1, "rgba(255,230,160,0)");
+    g.fillStyle = halo; g.beginPath(); g.arc(x, y, R * 1.6, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#111827"; g.beginPath(); g.arc(x, y, R * 1.1, 0, Math.PI * 2); g.fill();
+    for (let i = DARDOS.RINGS.length - 1; i >= 0; i--) {
+      const ring = DARDOS.RINGS[i];
+      g.fillStyle = ring.color; g.beginPath(); g.arc(x, y, ring.r * R, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = "#cbd5e1"; g.lineWidth = 3; g.stroke();
+    }
+    g.font = "900 34px Outfit, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+    DARDOS.RINGS.forEach((ring, i) => {
+      const inner = i === 0 ? 0 : DARDOS.RINGS[i - 1].r;
+      const rr = i === 0 ? 0 : (inner + ring.r) / 2 * R;
+      const dark = ["#facc15", "#f8fafc"].includes(ring.color);
+      g.fillStyle = dark ? "#1e293b" : "#ffffff";
+      if (i === 0) { g.fillText(String(ring.points), x, y + 2); return; }
+      for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) g.fillText(String(ring.points), x + dx * rr, y + dy * rr + 2);
+    });
+  });
+}
+let BG_DARDOS = null;
+
+function dibujarDardo(g, x, y, color, wob = 0) {
+  g.save(); g.translate(x, y); g.scale(1.4, 1.4); g.rotate(-0.5 + Math.sin(wob * 50) * 0.12 * wob);
+  g.fillStyle = "#e5e7eb"; g.fillRect(-2, 0, 4, 14);           // punta
+  g.fillStyle = "#475569"; g.fillRect(-5, 14, 10, 34);          // cuerpo
+  g.fillStyle = "#94a3b8"; for (let k = 0; k < 4; k++) g.fillRect(-5, 18 + k * 7, 10, 2);
+  g.fillStyle = "#1f2937"; g.fillRect(-2, 48, 4, 14);
+  g.fillStyle = color;                                          // aletas
+  g.beginPath(); g.moveTo(0, 54); g.lineTo(-16, 84); g.lineTo(0, 78); g.lineTo(16, 84); g.closePath(); g.fill();
+  g.strokeStyle = "rgba(0,0,0,0.5)"; g.lineWidth = 2; g.stroke();
+  g.restore();
+}
+
+const Dardos = {
+  darts: [], fly: null, replaying: false,
+  init() { this.darts = []; this.fly = null; this.replaying = false; },
+  nuevaRonda() {},
+  nuevoTurno() { this.darts = []; },
+  preparar() {},
+  lanzar(slot, aim, power) {
+    const d = dardoDestino(aim, power);
+    this.fly = { slot, d, sc: dardoPuntaje(d.x, d.y), t: 0, landed: false, after: 0, idx: -1 };
+    this.replaying = false;
+    SFX.whoosh();
+  },
+  repetir() {
+    const F = this.fly; if (!F) return;
+    F.t = 0; F.landed = false; F.after = 0; this.replaying = true;
+    SFX.whoosh();
+  },
+  update(dt) {
+    const F = this.fly;
+    if (!F) return null;
+    F.t += dt * (this.replaying ? 0.35 : 0.8);
+    if (!F.landed && F.t >= DARDOS.T) {
+      F.landed = true;
+      if (!this.replaying) { this.darts.push({ slot: F.slot, x: F.d.x, y: F.d.y, wob: 0.5 }); F.idx = this.darts.length - 1; }
+      else if (this.darts[F.idx]) this.darts[F.idx].wob = 0.5;
+      SFX.thunk();
+      const px = DIANA.x + F.d.x * DIANA.R, py = DIANA.y - F.d.y * DIANA.R;
+      if (F.sc.points >= 25) {
+        burst(px, py, 50, { color: ["#fde047", "#ffffff", "#f472b6"], speed: 420, size: 5, life: 1, grav: 150 });
+        if (F.sc.points === 50) { flash("#fff7d6", 0.5); escena.shake = 0.3; }
+      } else burst(px, py, 10, { color: ["#e5e7eb", "#94a3b8"], speed: 160, size: 3, life: 0.5 });
+    }
+    for (const d of this.darts) d.wob = Math.max(0, d.wob - dt);
+    if (!F.landed) return null;
+    F.after += dt;
+    if (F.after < (this.replaying ? 1.5 : 1.0)) return null;
+    if (this.replaying) { this.replaying = false; return { replayDone: true }; }
+    const p = F.sc.points;
+    const R = { points: p, replay: p >= 25, turnOver: false, hint: consejo("dardos", { points: p, x: F.d.x, y: F.d.y }) };
+    if (p === 50) Object.assign(R, { label: "🎯 ¡DIANA!", sub: "¡Justo en el centro!", color: "#fde047", big: true });
+    else if (p === 25) Object.assign(R, { label: "¡Muy bien!", sub: "Muy cerquita del centro", color: "#4ade80" });
+    else if (p >= 10) Object.assign(R, { label: "¡Bien!", sub: "", color: "#93c5fd" });
+    else if (p > 0) Object.assign(R, { label: "En la diana", sub: "", color: "#e2e8f8" });
+    else Object.assign(R, { label: "¡Uy, afuera!", sub: "", color: "#cbd5e1" });
+    return R;
+  },
+  draw(g) {
+    if (!BG_DARDOS) BG_DARDOS = fondoDardos();
+    const F = this.fly;
+    const zoom = this.replaying && F;
+    if (zoom) {
+      const k = 1.9, tx = DIANA.x + F.d.x * DIANA.R, ty = DIANA.y - F.d.y * DIANA.R;
+      g.save(); g.translate(SCX, 400); g.scale(k, k); g.translate(-tx, -ty);
+    }
+    g.drawImage(BG_DARDOS, 0, 0);
+    this.darts.forEach((d, i) => {
+      if (zoom && i === F.idx && !F.landed) return;
+      dibujarDardo(g, DIANA.x + d.x * DIANA.R, DIANA.y - d.y * DIANA.R, P(d.slot).color, d.wob);
+    });
+    if (F && !F.landed) {
+      const p = dardoPos(F.d, F.t);
+      const x = DIANA.x + p.x * DIANA.R, y = DIANA.y - p.y * DIANA.R;
+      g.save(); g.translate(x, y); g.scale(p.scale, p.scale);
+      g.fillStyle = P(F.slot).color;
+      for (let k = 0; k < 4; k++) { g.rotate(Math.PI / 2); g.beginPath(); g.moveTo(0, 0); g.lineTo(-7, 24); g.lineTo(7, 24); g.closePath(); g.fill(); }
+      g.fillStyle = "#475569"; g.beginPath(); g.arc(0, 0, 6, 0, Math.PI * 2); g.fill();
+      g.restore();
+    }
+    if (zoom) g.restore();
+  },
+};
+const ESCENAS = { tejo: Tejo, bolos: Bolos, dardos: Dardos };
+
+// ====================================================================================
+// Estado general
+//   fase: menu → listo → apuntar → vuelo → resultado → (repeticion) → … → podio
+// ====================================================================================
+const escena = { shake: 0 };
+const S = {
+  fase: "menu", juego: null, m: null, pausa: false, conectados: new Set(),
+  t: 0, res: null, bannerT: 0, espera: 0, siguiente: null, menuFocus: 0, consejo: null,
+};
+const conectadosArr = () => [...S.conectados].sort((a, b) => a - b);
+const enPartida = () => ["apuntar", "vuelo", "resultado", "repeticion", "finRonda"].includes(S.fase);
+const escenaActual = () => ESCENAS[S.juego] || Tejo;
+
+const RULES = {
+  tejo: [
+    "Lancen el tejo a la caja de greda: deslicen el dedo hacia arriba",
+    "💥 <b>Mecha</b> = 3 · ⭕ <b>Embocinada</b> = 6 · 🎆 <b>Moñona</b> (las dos) = 9",
+    "✋ El tejo más cerca del bocín en cada ronda gana <b>1</b> (la mano)",
+    "3 tejos por turno · 3 rondas",
+  ],
+  bolos: [
+    "Deslicen hacia arriba: más rápido = más fuerza",
+    "Si el dedo se tuerce, la bola se va un poquito para ese lado",
+    "🎳 <b>Chuza</b> (los 10 al primer tiro) = 20 · Los 10 en dos tiros = 15",
+    "2 tiros por turno · 5 turnos · Con barandas: ¡nunca se va al canal!",
+  ],
+  dardos: [
+    "El dardo va hacia donde deslicen el dedo",
+    "Deslizar rápido = sube · Deslizar suave = baja",
+    "🎯 Centro = <b>50</b> · luego 25, 15, 10, 5 y 2",
+    "3 dardos por turno · 4 rondas",
+  ],
+};
+const CARDS = [
+  { id: "tejo", desc: "El deporte nacional: ¡a reventar mechas!", grad: "linear-gradient(160deg,#f59e0b,#b45309)" },
+  { id: "bolos", desc: "Tumben los 10 pinos. ¡Con barandas!", grad: "linear-gradient(160deg,#8b5cf6,#4338ca)" },
+  { id: "dardos", desc: "Apunten al centro de la diana", grad: "linear-gradient(160deg,#ef4444,#9f1239)" },
+];
+
+// ---------- HUD (DOM) ----------
+function setTxt(el, txt) { if (el._t !== txt) { el._t = txt; el.textContent = txt; } }
+function show(el, on) { el.classList.toggle("show", !!on); }
+
+function construirMenu() {
+  $("cards").innerHTML = CARDS.map((c, i) => {
+    const J = JUEGOS[c.id];
+    return `<div class="card" data-id="${c.id}" style="--grad:${c.grad}"><div class="ce">${J.emoji}</div><div class="cn">${J.name}</div>
+      <div class="cd">${c.desc}</div><div class="cnum">${i + 1}</div></div>`;
+  }).join("");
+  document.querySelectorAll(".card").forEach(el => { el.onclick = () => elegir(el.dataset.id); });
+}
+function renderMenuFocus() {
+  document.querySelectorAll(".card").forEach((el, i) => el.classList.toggle("focus", i === S.menuFocus));
+}
+function renderSeats() {
+  const html = [1, 2, 3, 4].map(s => `<div class="seat${S.conectados.has(s) ? " on" : ""}" style="--c:${P(s).color}"><b>${P(s).emo}</b>${P(s).name}</div>`).join("");
+  $("seats-menu").innerHTML = html;
+  $("seats-ready").innerHTML = html;
+  setTxt($("menu-foot"), S.conectados.size ? "Para unirse, escaneen el QR del Centro Multimedia · Pueden jugar de 1 a 4"
+    : "Conecten los celulares con el QR del Centro Multimedia (o jueguen con el mouse del Mac)");
+}
+
+const scoreEls = {};
+function renderScores() {
+  const box = $("scores");
+  if (!S.m || S.fase === "podio") { if (box.dataset.sig) { box.innerHTML = ""; box.dataset.sig = ""; } return; }
+  const sig = S.m.order.join(",");
+  if (box.dataset.sig !== sig) {
+    box.innerHTML = "";
+    S.m.order.forEach(s => {
+      const el = document.createElement("div");
+      el.className = "sc"; el.style.setProperty("--c", P(s).color);
+      el.innerHTML = `<div class="av">${P(s).emo}</div><div class="info"><div class="nm">${P(s).name}</div><div class="pts">0</div></div>`;
+      box.appendChild(el); scoreEls[s] = el;
+    });
+    box.dataset.sig = sig;
+  }
+  const cur = jugadorActual(S.m);
+  S.m.order.forEach(s => {
+    const el = scoreEls[s];
+    setTxt(el.querySelector(".pts"), String(S.m.scores[s] || 0));
+    el.classList.toggle("now", s === cur && enPartida());
+    el.classList.toggle("off", S.conectados.size > 0 && !S.conectados.has(s));
+  });
+}
+function mostrarGanancia(slot, pts) {
+  const el = scoreEls[slot];
+  if (!el || pts <= 0) return;
+  const g = document.createElement("div");
+  g.className = "gain"; g.textContent = "+" + pts;
+  el.appendChild(g);
+  setTimeout(() => g.remove(), 1700);
+}
+function renderHud() {
+  const J = S.juego ? JUEGOS[S.juego] : null;
+  const jugando = !!(S.m && enPartida());
+  setTxt($("g-name"), jugando ? `${J.emoji} ${J.name}` : "");
+  setTxt($("g-round"), jugando ? `Ronda ${S.m.round} de ${J.rounds}` : "");
+  $("g-round").style.display = jugando ? "" : "none";
+  const pill = $("pill");
+  if (jugando && S.bannerT <= 0) {
+    const cur = jugadorActual(S.m);
+    pill.style.setProperty("--c", P(cur).color);
+    setTxt($("pill-av"), P(cur).emo);
+    setTxt($("pill-tx"), `Lanza ${P(cur).name}`);
+    const usados = S.m.shot + (S.fase === "apuntar" ? 0 : 1);
+    const html = Array.from({ length: J.throws }, (_, i) => `<i class="${i < usados ? "used" : ""}">${J.emoji}</i>`).join("");
+    if ($("pill-shots")._h !== html) { $("pill-shots")._h = html; $("pill-shots").innerHTML = html; }
+  }
+  show(pill, jugando && S.bannerT <= 0 && S.fase !== "finRonda");
+  show($("replay"), S.fase === "repeticion");
+  let hint = "";
+  if (jugando && S.fase === "apuntar" && S.bannerT <= 0) {
+    const cur = jugadorActual(S.m);
+    if (S.espera > 0) hint = `Esperando a ${nombre(cur)}… se desconectó (salta en ${Math.max(0, Math.ceil(20 - S.espera))} s)`;
+    else if (S.consejo) hint = `💡 ${S.consejo}`;
+    else hint = `${P(cur).name}: desliza el dedo hacia arriba en tu celular 📱`;
+  }
+  setTxt($("hint-tx"), hint);
+  show($("hint"), !!hint);
+  show($("ov-menu"), S.fase === "menu");
+  show($("ov-ready"), S.fase === "listo");
+  show($("ov-podium"), S.fase === "podio");
+  show($("ov-pause"), S.pausa);
+  renderScores();
+}
+function banner(slot, sub) {
+  $("banner").style.setProperty("--c", P(slot).color);
+  setTxt($("ban-av"), P(slot).emo);
+  setTxt($("ban-tx"), `¡Lanza ${P(slot).name}!`);
+  setTxt($("ban-sub"), sub || "");
+  show($("banner"), true);
+  S.bannerT = 2.0;
+}
+function popup(txt, sub, color) {
+  setTxt($("pop-tx"), txt);
+  setTxt($("pop-sub"), sub || "");
+  $("pop-tx").style.color = color || "#fff";
+  show($("popup"), true);
+}
+function ocultarPopup() { show($("popup"), false); }
+
+// ---------- Lo que muestra cada celular ----------
+const lastUI = {}, prevTurn = {};
+function uiPara(slot) {
+  const J = S.juego ? JUEGOS[S.juego] : null;
+  if (S.fase === "menu" || !J) {
+    return { ui: "buttons", title: "¿A qué jugamos?", sub: "Cualquiera puede elegir", buttons: [
+      { id: "g:tejo", label: "Tejo", emoji: "🥏", color: "#d97706" },
+      { id: "g:bolos", label: "Bolos", emoji: "🎳", color: "#7c3aed" },
+      { id: "g:dardos", label: "Dardos", emoji: "🎯", color: "#dc2626" }] };
+  }
+  if (S.fase === "listo") {
+    return { ui: "buttons", title: `${J.emoji} ${J.name}`, sub: "Cuando estén todos, toquen Empezar", buttons: [
+      { id: "start", label: "¡Empezar!", emoji: "▶️", color: "#16a34a" },
+      { id: "menu", label: "Cambiar de juego", emoji: "🎲", color: "#475569" }] };
+  }
+  if (S.fase === "podio") {
+    const top = clasificacion(S.m)[0];
+    return { ui: "buttons", title: "¡Se acabó!", sub: `Ganó ${nombre(top.slot)} con ${top.score} puntos`, buttons: [
+      { id: "again", label: "Otra vez", emoji: "🔁", color: "#16a34a" },
+      { id: "menu", label: "Cambiar de juego", emoji: "🎲", color: "#2563eb" }] };
+  }
+  if (S.pausa) {
+    return { ui: "buttons", title: "⏸ Pausa", buttons: [
+      { id: "resume", label: "Seguir", emoji: "▶️", color: "#16a34a" },
+      { id: "menu", label: "Cambiar de juego", emoji: "🎲", color: "#475569" }] };
+  }
+  const cur = jugadorActual(S.m);
+  const mio = slot === cur && S.fase === "apuntar";
+  const cosa = J.cosa === "bola" ? "la bola" : `el ${J.cosa}`;
+  return { ui: "swipe", emoji: J.emoji, turn: mio,
+    hint: mio ? `¡Te toca! Desliza hacia arriba para lanzar ${cosa}` : "Espera tu turno",
+    waitText: slot === cur ? "¡Lanzado! Mira la pantalla 👀" : `Turno de ${nombre(cur)}` };
+}
+function syncPads(force) {
+  for (const s of S.conectados) {
+    const d = uiPara(s), js = JSON.stringify(d);
+    if (!force && lastUI[s] === js) continue;
+    lastUI[s] = js;
+    const msg = Object.assign({}, d);
+    const turno = d.turn === true;
+    if (turno && !prevTurn[s]) msg.buzz = [90, 60, 90];
+    prevTurn[s] = turno;
+    send({ t: "to_pad", slot: s, data: msg });
+  }
+}
+
+// ====================================================================================
+// Flujo de la partida
+// ====================================================================================
+function elegir(id) {
+  if (!JUEGOS[id] || S.fase !== "menu") return;
+  S.juego = id; S.fase = "listo";
+  S.menuFocus = Math.max(0, CARDS.findIndex(c => c.id === id));
+  setTxt($("rd-emo"), JUEGOS[id].emoji);
+  setTxt($("rd-name"), JUEGOS[id].name);
+  $("rd-rules").innerHTML = RULES[id].map(r => `<div>${r}</div>`).join("");
+  SFX.click(); decir(JUEGOS[id].name);
+  renderSeats(); syncPads();
+}
+function aMenu() {
+  S.fase = "menu"; S.m = null; S.pausa = false; S.res = null; S.bannerT = 0; S.consejo = null; S.espera = 0;
+  rollStop(); ocultarPopup(); show($("banner"), false);
+  confetti.length = 0; parts.length = 0;
+  renderSeats(); renderMenuFocus(); syncPads();
+}
+function empezar() {
+  if (!S.juego) return;
+  const con = conectadosArr();
+  S.m = nuevaPartida(S.juego, con, con);
+  S.pausa = false; S.res = null; S.consejo = null; confetti.length = 0; parts.length = 0;
+  const sc = escenaActual();
+  sc.init(); sc.nuevaRonda();
+  ocultarPopup();
+  iniciarTurno(true);
+}
+function iniciarTurno(nuevoJugador) {
+  const cur = jugadorActual(S.m), J = JUEGOS[S.juego], sc = escenaActual();
+  if (nuevoJugador) {
+    if (sc.nuevoTurno) sc.nuevoTurno(cur);
+    S.consejo = null;
+    banner(cur, `Ronda ${S.m.round} de ${J.rounds} · ${J.throws} ${J.cosas}`);
+    SFX.turn(); decir(`Turno de ${P(cur).name}`);
+  }
+  if (sc.preparar) sc.preparar();
+  S.fase = "apuntar"; S.t = 0; S.espera = 0;
+  syncPads();
+}
+function lanzamiento(slot, d) {
+  if (S.fase !== "apuntar" || S.pausa || !S.m) return;
+  const cur = jugadorActual(S.m);
+  if (slot !== cur) return;
+  const { aim, power } = leerLanzamiento(d.dx, d.dy, d.speed);
+  show($("banner"), false); S.bannerT = 0;
+  escenaActual().lanzar(cur, aim, power);
+  S.fase = "vuelo"; S.t = 0;
+  syncPads();
+}
+function alResultado(r) {
+  const cur = jugadorActual(S.m);
+  S.res = r; S.fase = "resultado"; S.t = 0;
+  if (r.points > 0) { darPuntos(S.m, cur, r.points); mostrarGanancia(cur, r.points); }
+  const pts = r.points > 0 ? `+${r.points} ${r.points === 1 ? "punto" : "puntos"}` : "";
+  popup(r.label, [r.sub, pts].filter(Boolean).join(" · "), r.color);
+  if (r.big) { SFX.great(); decir(r.label); lanzarConfeti(70); }
+  else if (r.points >= 3 || r.replay) SFX.good();
+  else if (r.points === 0) SFX.meh();
+  S.consejo = r.hint || null;
+}
+function avanzar() {
+  ocultarPopup();
+  const r = S.res || {};
+  seguir(terminarLanzamiento(S.m, !!r.turnOver, conectadosArr()));
+}
+function seguir(ev) {
+  if (ev.tipo === "otro") { iniciarTurno(false); return; }
+  if (S.juego === "tejo" && ev.finRonda) {  // fin de ronda en el tejo: la mano
+    const slot = Tejo.calcularMano();
+    S.fase = "finRonda"; S.t = 0; S.siguiente = ev;
+    if (slot) {
+      darPuntos(S.m, slot, 1); mostrarGanancia(slot, 1);
+      popup(`✋ Mano para ${nombre(slot)}`, "El tejo más cerquita del bocín · +1 punto", P(slot).color);
+      SFX.good();
+    } else popup("Fin de la ronda", "Ningún tejo quedó en la greda", "#e2e8f8");
+    syncPads();
+    return;
+  }
+  continuar(ev);
+}
+function continuar(ev) {
+  ocultarPopup();
+  if (ev.tipo === "fin") { podio(); return; }
+  if (ev.finRonda) escenaActual().nuevaRonda();
+  iniciarTurno(true);
+}
+function podio() {
+  S.fase = "podio"; S.pausa = false; S.bannerT = 0;
+  rollStop(); show($("banner"), false); ocultarPopup();
+  const cl = clasificacion(S.m);
+  const top = cl[0], empate = cl.filter(e => e.place === 1).length > 1;
+  setTxt($("pd-title"), cl.length === 1 ? `¡Muy bien, ${P(top.slot).name}!` : empate ? "¡Empate en el primer lugar!" : `¡Ganó ${P(top.slot).name}!`);
+  setTxt($("pd-sub"), `${JUEGOS[S.juego].emoji} ${JUEGOS[S.juego].name} · ${top.score} puntos`);
+  const orden = [cl[1], cl[0], cl[2]].filter(Boolean);
+  const alto = { 1: 210, 2: 150, 3: 105 };
+  $("podium").innerHTML = orden.map(e => `<div class="pod" style="--c:${P(e.slot).color}"><div class="pav">${P(e.slot).emo}</div>
+    <div class="pn">${P(e.slot).name}</div><div class="pp">${e.score} puntos</div>
+    <div class="blk" style="height:${alto[e.place] || 80}px">${e.place}</div></div>`).join("");
+  setTxt($("pd-rest"), cl.slice(3).map(e => `${e.place}.º ${nombre(e.slot)} · ${e.score} puntos`).join("     "));
+  lanzarConfeti(220); SFX.applause(4.5);
+  decir(cl.length === 1 ? "¡Muy bien!" : empate ? "¡Empate!" : `¡Ganó ${P(top.slot).name}!`);
+  syncPads();
+}
+function pausar(on) {
+  if (!enPartida()) return;
+  S.pausa = on; SFX.click();
+  if (on) rollStop();
+  syncPads();
+}
+// START / Enter y PAUSA / Esc
+function accion(a) {
+  if (a === "start") {
+    if (S.pausa) pausar(false);
+    else if (S.fase === "menu") elegir(CARDS[S.menuFocus].id);
+    else if (S.fase === "listo" || S.fase === "podio") empezar();
+  } else if (a === "pause") {
+    if (enPartida()) pausar(!S.pausa);
+    else if (S.fase === "listo" || S.fase === "podio") aMenu();
+  }
+}
+function boton(id) {
+  if (id.startsWith("g:") && S.fase === "menu") elegir(id.slice(2));
+  else if (id === "start" && S.fase === "listo") empezar();
+  else if (id === "again" && S.fase === "podio") empezar();
+  else if (id === "resume" && S.pausa) pausar(false);
+  else if (id === "menu" && (S.fase === "listo" || S.fase === "podio" || S.pausa)) aMenu();
+}
+function entra(slot) {
+  if (!(slot >= 1 && slot <= 4)) return;
+  if (!S.conectados.has(slot)) SFX.click();
+  S.conectados.add(slot);
+  delete lastUI[slot]; prevTurn[slot] = false;
+  if (S.m && S.fase !== "podio") sumarJugador(S.m, slot);  // se puede entrar a mitad de partida
+  renderSeats(); syncPads();
+}
+function sale(slot) {
+  S.conectados.delete(slot);
+  delete lastUI[slot]; prevTurn[slot] = false;
+  renderSeats();
+}
+
+// ====================================================================================
+// WebSocket con el servidor (los celulares llegan por aquí)
+// ====================================================================================
+let ws = null;
+function send(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
+function recibir(m) {
+  if (!m || typeof m !== "object") return;
+  switch (m.t) {
+    case "hello":
+      S.conectados = new Set((m.slots || []).map(Number).filter(s => s >= 1 && s <= 4));
+      for (const k in lastUI) delete lastUI[k];
+      for (const k in prevTurn) prevTurn[k] = false;
+      if (S.m && S.fase !== "podio") S.conectados.forEach(s => sumarJugador(S.m, s));
+      renderSeats(); syncPads(true);
+      break;
+    case "join": entra(Number(m.slot)); break;
+    case "leave": sale(Number(m.slot)); break;
+    case "act":
+      if (!m.down) break;
+      if (m.act === "start") accion("start");
+      else if (m.act === "select") accion("pause");
+      break;
+    case "custom": {
+      const d = m.data || {};
+      if (d.kind === "button") boton(String(d.id || ""));
+      else if (d.kind === "throw") lanzamiento(Number(m.slot), d);
+      break;
+    }
+  }
+}
+function sendFocus() { send({ t: "focus", focused: document.visibilityState === "visible" && document.hasFocus() }); }
+function conectar() {
+  const proto = location.protocol === "https:" ? "wss:" : "ws:";
+  try { ws = new WebSocket(`${proto}//${location.host}/ws?role=game&app=lanza`); }
+  catch (e) { ws = null; setTimeout(conectar, 1000); return; }
+  ws.onopen = sendFocus;
+  ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; } recibir(m); };
+  ws.onclose = () => { ws = null; setTimeout(conectar, 1000); };
+  ws.onerror = () => { try { ws.close(); } catch (e) {} };
+}
+addEventListener("focus", sendFocus);
+addEventListener("blur", sendFocus);
+document.addEventListener("visibilitychange", sendFocus);
+setInterval(() => send({ t: "ping" }), 15000);
+
+// ====================================================================================
+// Teclado y mouse del Mac (para probar o jugar sin celular)
+// ====================================================================================
+addEventListener("keydown", e => {
+  if (e.repeat) return;
+  const k = e.key;
+  if (S.fase === "menu") {
+    if (k === "ArrowLeft") { S.menuFocus = (S.menuFocus + CARDS.length - 1) % CARDS.length; renderMenuFocus(); }
+    else if (k === "ArrowRight") { S.menuFocus = (S.menuFocus + 1) % CARDS.length; renderMenuFocus(); }
+    else if (k >= "1" && k <= "3") elegir(CARDS[Number(k) - 1].id);
+  }
+  if (k === "Enter" || k === " ") { e.preventDefault(); accion("start"); }
+  else if (k === "Escape" || k === "p" || k === "P") { e.preventDefault(); accion("pause"); }
+});
+let drag = null;
+const stagePt = e => ({ x: (e.clientX - fit.x) / fit.s, y: (e.clientY - fit.y) / fit.s });
+addEventListener("pointerdown", e => { if (S.fase === "apuntar" && !S.pausa) drag = { ...stagePt(e), t: performance.now() }; });
+addEventListener("pointerup", e => {
+  if (!drag || !S.m) { drag = null; return; }
+  const p = stagePt(e), dt = Math.max(16, performance.now() - drag.t);
+  const dx = p.x - drag.x, dy = p.y - drag.y;
+  drag = null;
+  if (dy > -40) return;  // como en el celular: hay que deslizar hacia arriba
+  lanzamiento(jugadorActual(S.m), { dx: dx / 300, dy: dy / 300, speed: Math.min(3, Math.hypot(dx, dy) / dt) });
+});
+
+// ====================================================================================
+// Bucle principal (60 fps)
+// ====================================================================================
+let last = performance.now(), syncT = 0;
+function tick(dt) {
+  if (S.bannerT > 0) { S.bannerT -= dt; if (S.bannerT <= 0) show($("banner"), false); }
+  syncT += dt;
+  if (syncT > 0.25) { syncT = 0; syncPads(); }
+  if (S.pausa) return;
+  S.t += dt;
+  const sc = escenaActual();
+  switch (S.fase) {
+    case "apuntar": {
+      const cur = jugadorActual(S.m);
+      if (S.conectados.size > 0 && !S.conectados.has(cur)) {  // se le cayó la conexión: se le espera 20 s
+        S.espera += dt;
+        if (S.espera > 20) { S.espera = 0; S.res = null; show($("banner"), false); S.bannerT = 0; seguir(pasarTurno(S.m, conectadosArr())); }
+      } else S.espera = 0;
+      break;
+    }
+    case "vuelo": {
+      const r = sc.update(dt);
+      if (r && !r.replayDone) alResultado(r);
+      break;
+    }
+    case "resultado":
+      if (S.t > (S.res.big ? 2.8 : 2.2)) {
+        if (S.res.replay) { ocultarPopup(); sc.repetir(); S.fase = "repeticion"; S.t = 0; }
+        else avanzar();
+      }
+      break;
+    case "repeticion": {
+      const r = sc.update(dt);
+      if (r && r.replayDone) avanzar();
+      break;
+    }
+    case "finRonda":
+      if (S.t > 3) continuar(S.siguiente);
+      break;
+  }
+}
+function draw(dt) {
+  const sc = S.fase === "menu" ? Tejo : escenaActual();
+  const vivo = !S.pausa;
+  ctx.save();
+  if (escena.shake > 0 && vivo) {
+    escena.shake = Math.max(0, escena.shake - dt);
+    const a = escena.shake * 22;
+    ctx.translate((Math.random() - 0.5) * a, (Math.random() - 0.5) * a);
+  }
+  sc.draw(ctx, vivo ? dt : 0);
+  if (vivo) updParts(parts, dt);
+  drawParts(ctx);
+  ctx.restore();
+}
+function frame(now) {
+  const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+  last = now;
+  try { tick(dt); renderHud(); draw(dt); drawFx(dt); } catch (e) { console.error(e); }
+  requestAnimationFrame(frame);
+}
+
+construirMenu();
+renderSeats();
+renderMenuFocus();
+if (location.host) conectar();
+requestAnimationFrame(frame);
+window.LANZA = { S, recibir, lanzamiento, LOGICA };  // para depurar desde la consola
+</script>
+</body>
+</html>

@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Karaoke — Centro Multimedia</title>
+<style>
+  @font-face {
+    font-family: "Outfit";
+    src: url("/assets/fonts/outfit-latin-wght.woff2") format("woff2");
+    font-weight: 100 900;
+    font-display: swap;
+  }
+  @property --g1 { syntax: "<color>"; inherits: true; initial-value: #be123c; }
+  @property --g2 { syntax: "<color>"; inherits: true; initial-value: #6d28d9; }
+
+  :root {
+    --bg: #06040f;
+    --text: #f7f5ff;
+    --muted: #bdb7da;
+    --dim: #827ca6;
+    --gold: #fde047;
+    --g1: #be123c;
+    --g2: #6d28d9;
+    --gap: 0.75rem;
+    --panel: rgba(18, 12, 38, 0.86);
+    --line: rgba(255, 255, 255, 0.12);
+    transition: --g1 0.6s ease, --g2 0.6s ease;
+  }
+  /* Igual que el hub: 1 rem ≈ 18 px a 1366 px de ancho */
+  html { font-size: clamp(13px, 1.32vw, 24px); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    overflow: hidden;
+    user-select: none;
+    cursor: default;
+  }
+  body.sin-raton, body.sin-raton * { cursor: none !important; }
+  .display { font-family: "Outfit", "Inter", system-ui, sans-serif; }
+
+  /* ---------- ESCENARIO: luces con CSS ligero (solo transform/opacity animados) ---------- */
+  .stage {
+    position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
+    background:
+      radial-gradient(ellipse 70% 55% at 50% 0%, color-mix(in srgb, var(--g2) 30%, transparent), transparent 70%),
+      linear-gradient(180deg, #130a28 0%, #0a0717 50%, #05040c 100%);
+  }
+  .beam {
+    position: absolute; top: -6vh;
+    width: 30vw; height: 125vh;
+    transform-origin: 50% 0;
+    clip-path: polygon(47% 0, 53% 0, 100% 100%, 0 100%);
+    opacity: 0.17;
+    will-change: transform;
+    animation: sweep 10s ease-in-out infinite alternate;
+  }
+  .beam.b1 { left: -6vw; background: linear-gradient(180deg, #f472b6, transparent 78%); animation-duration: 9s; }
+  .beam.b2 { left: 21vw; background: linear-gradient(180deg, #fde047, transparent 78%); animation-duration: 12s; animation-direction: alternate-reverse; }
+  .beam.b3 { left: 47vw; background: linear-gradient(180deg, #22d3ee, transparent 78%); animation-duration: 10.5s; }
+  .beam.b4 { right: -6vw; background: linear-gradient(180deg, #a78bfa, transparent 78%); animation-duration: 13.5s; animation-direction: alternate-reverse; }
+  @keyframes sweep { from { transform: rotate(-20deg); } to { transform: rotate(20deg); } }
+  .bulbs {
+    position: absolute; left: 0; right: 0; top: 0.2rem; height: 0.7rem;
+    background: radial-gradient(circle, #fde68a 0 0.17rem, rgba(253, 230, 138, 0.35) 0.21rem, transparent 0.3rem) 0 0 / 1.6rem 0.7rem repeat-x;
+    animation: twinkle 1.8s ease-in-out infinite;
+  }
+  .bulbs.alt { background-position: 0.8rem 0; animation-delay: -0.9s; }
+  @keyframes twinkle { 0%, 100% { opacity: 0.25; } 50% { opacity: 0.95; } }
+  .floor {
+    position: absolute; left: -10%; right: -10%; bottom: -32vh; height: 58vh;
+    border-radius: 50%;
+    background: radial-gradient(ellipse at 50% 30%, color-mix(in srgb, var(--g1) 45%, transparent), transparent 65%);
+    opacity: 0.55;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .beam, .bulbs, .eq i { animation: none; }
+  }
+
+  /* ---------- ESTRUCTURA ---------- */
+  .app {
+    position: relative; z-index: 2;
+    height: 100vh;
+    padding: 1.2rem 1.3rem 1.1rem;
+    display: flex; flex-direction: column; gap: 0.85rem;
+  }
+
+  /* Fila de géneros */
+  .generos { display: flex; gap: 0.45rem; flex-shrink: 0; }
+  .gen {
+    flex: 1 1 0; min-width: 0;
+    display: flex; align-items: center; justify-content: center; gap: 0.4rem;
+    height: 3.1rem;
+    border-radius: 999px;
+    font-family: "Outfit", sans-serif; font-weight: 700; font-size: 1.15rem;
+    color: var(--muted);
+    background: rgba(20, 15, 40, 0.75);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s, transform 0.2s, box-shadow 0.2s;
+  }
+  .gen .e { font-size: 1.3rem; }
+  .gen.on { color: #140b26; background: var(--text); }
+  .zona-generos .gen.on {
+    transform: scale(1.07);
+    box-shadow: 0 0 0 0.2rem color-mix(in srgb, var(--g1) 85%, white 10%), 0 0 1.6rem color-mix(in srgb, var(--g1) 65%, transparent);
+  }
+
+  .main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 18.5rem; gap: 1.2rem; }
+  .izq { display: flex; flex-direction: column; min-height: 0; }
+
+  /* Tarjetas de canción */
+  .card {
+    position: relative;
+    border-radius: 1rem;
+    padding: 0.6rem 0.95rem;
+    display: flex; flex-direction: column; justify-content: center; gap: 0.22rem;
+    background: rgba(22, 16, 44, 0.84);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+    overflow: hidden;
+    cursor: pointer;
+    transition: transform 0.18s cubic-bezier(.2,.8,.2,1), background 0.18s, box-shadow 0.18s;
+  }
+  .card .t {
+    font-family: "Outfit", sans-serif; font-weight: 700;
+    font-size: 1.6rem;            /* ≈ 29 px a 1366 px */
+    line-height: 1.12;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .card .a { font-size: 1.08rem; font-weight: 500; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card.azar {
+    background: linear-gradient(135deg, rgba(253, 224, 71, 0.24), rgba(244, 114, 182, 0.24)), rgba(22, 16, 44, 0.84);
+    border-color: rgba(253, 224, 71, 0.5);
+  }
+  .card.marca { box-shadow: 0 0 0 0.12rem rgba(255, 255, 255, 0.35), 0 6px 16px rgba(0, 0, 0, 0.35); }
+  .card.focus {
+    background: linear-gradient(135deg, var(--g1), var(--g2));
+    border-color: transparent;
+    transform: scale(1.035);
+    z-index: 2;
+    box-shadow: 0 0 0 0.18rem #fff, 0 0.8rem 2rem rgba(0, 0, 0, 0.55);
+  }
+  .card.focus .t { text-shadow: 0 2px 10px rgba(0, 0, 0, 0.35); }
+  .card.focus .a { color: rgba(255, 255, 255, 0.94); }
+
+  /* Cantadas hace poco */
+  .sec-title { font-family: "Outfit", sans-serif; font-weight: 700; font-size: 1.12rem; color: #ece8ff; margin-bottom: 0.4rem; display: flex; align-items: baseline; gap: 0.6rem; }
+  .sec-title small { font-family: "Inter", sans-serif; font-size: 0.85rem; font-weight: 600; color: var(--dim); }
+  .recientes { flex-shrink: 0; margin-bottom: 0.85rem; }
+  .rec-vp { overflow: hidden; padding: 0.35rem; margin: -0.35rem; }
+  .rec-strip { display: flex; gap: var(--gap); transition: transform 0.3s cubic-bezier(.2,.8,.2,1); }
+  .rec-strip .card { flex: 0 0 calc((100% - 2 * var(--gap)) / 3); height: 4.6rem; gap: 0.1rem; padding: 0.45rem 0.95rem; }
+  .rec-strip .card .t { -webkit-line-clamp: 1; }
+
+  /* Cuadrícula */
+  .grid-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: 0.5rem; flex-shrink: 0; }
+  .grid-head h1 { font-size: 1.55rem; font-weight: 800; white-space: nowrap; }
+  .grid-head .cnt { font-family: "Inter", sans-serif; font-size: 0.9rem; font-weight: 600; color: var(--dim); margin-left: 0.7rem; }
+  .grid-head .keys { font-size: 0.95rem; color: var(--muted); white-space: nowrap; }
+  .grid-head .keys b { color: var(--text); }
+  .grid-vp { flex: 1; min-height: 0; overflow: hidden; padding: 0.35rem; margin: -0.35rem; }
+  .grid-vp.mas {
+    -webkit-mask-image: linear-gradient(180deg, #000 84%, transparent 100%);
+            mask-image: linear-gradient(180deg, #000 84%, transparent 100%);
+  }
+  .grid {
+    position: relative;
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 6.5rem; gap: var(--gap);
+    transition: transform 0.32s cubic-bezier(.2,.8,.2,1);
+  }
+
+  /* Panel derecho */
+  .panel { min-height: 0; display: flex; flex-direction: column; gap: 0.8rem; }
+  .brand { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; }
+  .brand h2 { font-size: 1.9rem; font-weight: 800; display: flex; align-items: center; gap: 0.5rem; white-space: nowrap; }
+  .eq { display: inline-flex; align-items: flex-end; gap: 0.14rem; height: 1.2rem; }
+  .eq i { display: block; width: 0.26rem; height: 100%; border-radius: 0.1rem; background: linear-gradient(180deg, var(--gold), #f472b6); transform-origin: 50% 100%; animation: eq 0.9s ease-in-out infinite alternate; }
+  .eq i:nth-child(2) { animation-delay: -0.3s; animation-duration: 0.7s; }
+  .eq i:nth-child(3) { animation-delay: -0.6s; animation-duration: 1.1s; }
+  .eq i:nth-child(4) { animation-delay: -0.15s; animation-duration: 0.8s; }
+  @keyframes eq { from { transform: scaleY(0.25); } to { transform: scaleY(1); } }
+  .clock { font-family: "Outfit", sans-serif; font-weight: 600; font-size: 1.1rem; color: var(--muted); white-space: nowrap; }
+  .foco {
+    flex: 1; min-height: 0;
+    display: flex; flex-direction: column;
+    padding: 1rem 1.1rem;
+    border-radius: 1.2rem;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    box-shadow: inset 0 0.25rem 0 0 color-mix(in srgb, var(--g1) 80%, transparent);
+    overflow: hidden;
+  }
+  .foco > * { flex-shrink: 0; }
+  .foco .k { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.13em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.45rem; }
+  .foco .t { font-family: "Outfit", sans-serif; font-weight: 800; font-size: 1.95rem; line-height: 1.08; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .foco .a { font-size: 1.2rem; font-weight: 600; line-height: 1.3; color: #e6e0fc; margin-top: 0.45rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .cta {
+    margin-top: auto; align-self: flex-start;
+    display: inline-flex; align-items: center; gap: 0.55rem;
+    padding: 0.5rem 1.15rem 0.5rem 0.5rem;
+    border-radius: 999px;
+    background: var(--text); color: #140b26;
+    font-family: "Outfit", sans-serif; font-weight: 700; font-size: 1.1rem;
+  }
+  .cta .k2 { width: 1.9rem; height: 1.9rem; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(135deg, #fb7185, #e11d48); color: #fff; font-size: 1rem; }
+  .fade-in { animation: fadeIn 0.3s ease both; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  .ayuda { flex-shrink: 0; padding: 0.85rem 1rem; border-radius: 1.2rem; background: var(--panel); border: 1px solid var(--line); }
+  .ayuda h3 { font-family: "Outfit", sans-serif; font-size: 1.08rem; margin-bottom: 0.45rem; }
+  .ayuda ul { list-style: none; display: grid; gap: 0.2rem; font-size: 0.98rem; color: #ddd8f5; }
+  .ayuda b { color: #fff; font-weight: 700; }
+  .yt {
+    margin-top: 0.7rem;
+    padding: 0.65rem 0.8rem;
+    border-radius: 0.8rem;
+    background: rgba(220, 38, 38, 0.2);
+    border: 1px solid rgba(248, 113, 113, 0.5);
+    font-size: 1.05rem; font-weight: 600; line-height: 1.35;
+  }
+
+  /* ---------- CONFIRMACIÓN GRANDE ---------- */
+  .ov {
+    position: fixed; inset: 0; z-index: 30;
+    display: none; align-items: center; justify-content: center;
+    text-align: center;
+    background:
+      radial-gradient(ellipse 60% 55% at 50% 40%, color-mix(in srgb, var(--g2) 40%, transparent), transparent 70%),
+      rgba(5, 3, 12, 0.95);
+  }
+  .ov.open { display: flex; animation: fadeIn 0.25s ease both; }
+  .ov-box { width: min(66rem, 90vw); }
+  .ov-emo { font-size: 5rem; line-height: 1; margin-bottom: 0.7rem; display: inline-block; }
+  .ov-emo.gira { animation: wobble 0.45s ease-in-out infinite alternate; }
+  @keyframes wobble { from { transform: rotate(-14deg) scale(0.95); } to { transform: rotate(14deg) scale(1.08); } }
+  .ov-kicker { font-family: "Outfit", sans-serif; font-weight: 700; font-size: 1.3rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--gold); margin-bottom: 0.7rem; }
+  .ov-msg { font-family: "Outfit", sans-serif; font-weight: 800; font-size: 2.45rem; line-height: 1.18; }
+  .ov-msg .q { color: var(--gold); }
+  .ov-art { font-size: 1.5rem; color: var(--muted); margin-top: 0.5rem; min-height: 2rem; }
+  .ov-bar { width: 26rem; max-width: 80%; height: 0.55rem; margin: 1.4rem auto 0; border-radius: 999px; background: rgba(255, 255, 255, 0.14); overflow: hidden; }
+  .ov-bar i { display: block; height: 100%; background: linear-gradient(90deg, #fde047, #f472b6); transform-origin: 0 50%; transform: scaleX(0); }
+  .ov-sub { margin-top: 1.1rem; font-size: 1.2rem; color: var(--muted); }
+  .ov-sub b { color: var(--text); }
+  .ov-help {
+    display: inline-block; margin-top: 1.6rem;
+    padding: 0.8rem 1.3rem;
+    border-radius: 1rem;
+    background: rgba(220, 38, 38, 0.2);
+    border: 1px solid rgba(248, 113, 113, 0.5);
+    font-size: 1.25rem; font-weight: 600;
+  }
+
+  /* ---------- AVISOS ---------- */
+  .toast {
+    position: fixed; left: 50%; bottom: 2rem; z-index: 40;
+    transform: translate(-50%, 1.5rem); opacity: 0;
+    padding: 0.8rem 1.4rem;
+    border-radius: 1rem;
+    background: rgba(14, 10, 30, 0.96);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    font-family: "Outfit", sans-serif; font-size: 1.2rem; font-weight: 700;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+    transition: all 0.3s ease;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+</style>
+</head>
+<body>
+<div class="stage" aria-hidden="true">
+  <div class="beam b1"></div>
+  <div class="beam b2"></div>
+  <div class="beam b3"></div>
+  <div class="beam b4"></div>
+  <div class="floor"></div>
+  <div class="bulbs"></div>
+  <div class="bulbs alt"></div>
+</div>
+
+<div class="app">
+  <nav class="generos" id="generos" aria-label="Géneros"></nav>
+  <div class="main">
+    <section class="izq">
+      <div class="recientes" id="recientes" hidden>
+        <div class="sec-title">⭐ Cantadas hace poco <small>las últimas que eligieron aquí</small></div>
+        <div class="rec-vp"><div class="rec-strip" id="rec-strip"></div></div>
+      </div>
+      <div class="grid-head">
+        <h1 class="display"><span id="g-nombre"></span><span class="cnt" id="g-cnt"></span></h1>
+        <span class="keys"><b>⇥ SECCIÓN</b> cambia de género</span>
+      </div>
+      <div class="grid-vp" id="grid-vp"><div class="grid" id="grid"></div></div>
+    </section>
+
+    <aside class="panel">
+      <div class="brand">
+        <h2 class="display">🎤 Karaoke <span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span></h2>
+        <span class="clock" id="clock">--:--</span>
+      </div>
+      <div class="foco" id="foco"></div>
+      <div class="ayuda">
+        <h3>📱 Con el celular</h3>
+        <ul>
+          <li><b>◀ ▶ ▲ ▼</b> elegir canción</li>
+          <li><b>🔥 OK</b> buscarla en YouTube</li>
+          <li><b>⇥ SECCIÓN</b> cambia de género</li>
+          <li><b>↩ ATRÁS</b> sube a los géneros</li>
+        </ul>
+        <div class="yt">En YouTube: usa el touchpad del celular para tocar el video; 🏠 vuelve a esta lista de canciones</div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div class="ov" id="ov" role="dialog" aria-modal="true" aria-live="polite">
+  <div class="ov-box">
+    <div class="ov-emo" id="ov-emo">🎤</div>
+    <div class="ov-kicker" id="ov-kicker"></div>
+    <div class="ov-msg" id="ov-msg"></div>
+    <div class="ov-art" id="ov-art"></div>
+    <div class="ov-bar" id="ov-bar"><i id="ov-fill"></i></div>
+    <p class="ov-sub" id="ov-sub"></p>
+    <div class="ov-help">En YouTube: usa el touchpad del celular para tocar el video; 🏠 vuelve a esta lista de canciones</div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// Lógica pura (sin DOM): la usan la pantalla y pruebas/karaoke.test.mjs
+// <logica>
+// Catálogo curado: solo título y artista (nada de letras). Cada título aparece una sola vez.
+const GENEROS = [
+  { id: "boleros", nombre: "Boleros", corto: "Boleros", emoji: "🌹", azar: "Un bolero sorpresa", colores: ["#be123c", "#6d28d9"] },
+  { id: "vallenatos", nombre: "Vallenatos clásicos", corto: "Vallenatos", emoji: "🪗", azar: "Un vallenato sorpresa", colores: ["#a16207", "#1e40af"] },
+  { id: "baladas", nombre: "Baladas en español (70-90)", corto: "Baladas", emoji: "💖", azar: "Una balada sorpresa", colores: ["#be185d", "#7c3aed"] },
+  { id: "rancheras", nombre: "Rancheras", corto: "Rancheras", emoji: "🤠", azar: "Una ranchera sorpresa", colores: ["#9a3412", "#166534"] },
+  { id: "salsa", nombre: "Salsa", corto: "Salsa", emoji: "💃", azar: "Una salsa sorpresa", colores: ["#dc2626", "#c2410c"] },
+  { id: "cumbias", nombre: "Cumbias y tropicales", corto: "Cumbias", emoji: "🌴", azar: "Una tropical sorpresa", colores: ["#047857", "#a16207"] },
+  { id: "pop", nombre: "Pop y rock en español", corto: "Pop y rock", emoji: "🎸", azar: "Una de pop o rock", colores: ["#1d4ed8", "#7e22ce"] },
+  { id: "ingles", nombre: "Clásicos en inglés", corto: "En inglés", emoji: "🎷", azar: "Una en inglés, sorpresa", colores: ["#0e7490", "#4338ca"] },
+];
+
+const CANCIONES = {
+  boleros: [
+    ["Contigo en la distancia", "Luis Miguel"],
+    ["La barca", "Luis Miguel"],
+    ["Inolvidable", "Luis Miguel"],
+    ["No sé tú", "Luis Miguel"],
+    ["Somos novios", "Armando Manzanero"],
+    ["Esta tarde vi llover", "Armando Manzanero"],
+    ["Contigo aprendí", "Armando Manzanero"],
+    ["Adoro", "Armando Manzanero"],
+    ["Sabor a mí", "Eydie Gormé y Los Panchos"],
+    ["Piel canela", "Eydie Gormé y Los Panchos"],
+    ["Sin ti", "Trío Los Panchos"],
+    ["Rayito de luna", "Trío Los Panchos"],
+    ["El reloj", "Lucho Gatica"],
+    ["Bésame mucho", "Lucho Gatica"],
+    ["Dos gardenias", "Antonio Machín"],
+    ["Angelitos negros", "Antonio Machín"],
+    ["Lágrimas negras", "Trío Matamoros"],
+    ["Noche de ronda", "Agustín Lara"],
+    ["Solamente una vez", "Agustín Lara"],
+    ["Quizás, quizás, quizás", "Nat King Cole"],
+    ["Cachito", "Nat King Cole"],
+    ["Nuestro juramento", "Julio Jaramillo"],
+    ["Sombras", "Javier Solís"],
+  ],
+  vallenatos: [
+    ["La gota fría", "Carlos Vives"],
+    ["Alicia adorada", "Carlos Vives"],
+    ["Matilde Lina", "Carlos Vives"],
+    ["El cantor de Fonseca", "Carlos Vives"],
+    ["La hamaca grande", "Carlos Vives"],
+    ["Jaime Molina", "Carlos Vives"],
+    ["La tierra del olvido", "Carlos Vives"],
+    ["Pedazo de acordeón", "Alejo Durán"],
+    ["Tú eres la reina", "Diomedes Díaz"],
+    ["Sin medir distancias", "Diomedes Díaz"],
+    ["La ventana marroncita", "Diomedes Díaz"],
+    ["El cóndor herido", "Diomedes Díaz"],
+    ["Momentos de amor", "Binomio de Oro"],
+    ["Relicario de besos", "Binomio de Oro"],
+    ["La creciente", "Binomio de Oro"],
+    ["Dime pajarito", "Binomio de Oro"],
+    ["Olvídala", "Binomio de Oro de América"],
+    ["Nido de amor", "Jorge Oñate"],
+    ["El más fuerte", "Jorge Oñate"],
+    ["Los caminos de la vida", "Los Diablitos"],
+  ],
+  baladas: [
+    ["El triste", "José José"],
+    ["Gavilán o paloma", "José José"],
+    ["Almohada", "José José"],
+    ["Hey", "Julio Iglesias"],
+    ["Soy un truhán, soy un señor", "Julio Iglesias"],
+    ["Me olvidé de vivir", "Julio Iglesias"],
+    ["Vivir así es morir de amor", "Camilo Sesto"],
+    ["Algo de mí", "Camilo Sesto"],
+    ["Un millón de amigos", "Roberto Carlos"],
+    ["Te quiero, te quiero", "Nino Bravo"],
+    ["Libre", "Nino Bravo"],
+    ["Yo soy aquel", "Raphael"],
+    ["Escándalo", "Raphael"],
+    ["¿Y cómo es él?", "José Luis Perales"],
+    ["Todo se derrumbó dentro de mí", "Emmanuel"],
+    ["Ella ya me olvidó", "Leonardo Favio"],
+    ["Rosa, rosa", "Sandro"],
+    ["Cómo te extraño mi amor", "Leo Dan"],
+    ["Querida", "Juan Gabriel"],
+    ["Hasta que te conocí", "Juan Gabriel"],
+    ["Eres tú", "Mocedades"],
+    ["Como una ola", "Rocío Jurado"],
+    ["La gata bajo la lluvia", "Rocío Dúrcal"],
+    ["Mudanzas", "Lupita D'Alessio"],
+    ["Quién como tú", "Ana Gabriel"],
+    ["Te amo", "Franco De Vita"],
+    ["Tu cárcel", "Los Bukis"],
+    ["Agárrense de las manos", "José Luis Rodríguez"],
+    ["Olvídame y pega la vuelta", "Pimpinela"],
+    ["Y volveré", "Los Ángeles Negros"],
+    ["Esclavo y amo", "Los Pasteles Verdes"],
+    ["Puerto Montt", "Los Iracundos"],
+  ],
+  rancheras: [
+    ["El rey", "José Alfredo Jiménez"],
+    ["Si nos dejan", "José Alfredo Jiménez"],
+    ["Paloma querida", "José Alfredo Jiménez"],
+    ["Caminos de Guanajuato", "José Alfredo Jiménez"],
+    ["Ella", "José Alfredo Jiménez"],
+    ["Volver, volver", "Vicente Fernández"],
+    ["Hermoso cariño", "Vicente Fernández"],
+    ["Mujeres divinas", "Vicente Fernández"],
+    ["Lástima que seas ajena", "Vicente Fernández"],
+    ["De qué manera te olvido", "Vicente Fernández"],
+    ["Acá entre nos", "Vicente Fernández"],
+    ["Amorcito corazón", "Pedro Infante"],
+    ["Cien años", "Pedro Infante"],
+    ["Las mañanitas", "Pedro Infante"],
+    ["México lindo y querido", "Jorge Negrete"],
+    ["¡Ay, Jalisco, no te rajes!", "Jorge Negrete"],
+    ["Amor eterno", "Rocío Dúrcal"],
+    ["Costumbres", "Rocío Dúrcal"],
+    ["Cucurrucucú paloma", "Lola Beltrán"],
+    ["Triste recuerdo", "Antonio Aguilar"],
+    ["Payaso", "Javier Solís"],
+    ["Nadie es eterno", "Darío Gómez"],
+    ["Como quien pierde una estrella", "Alejandro Fernández"],
+    ["La llorona", "Chavela Vargas"],
+  ],
+  salsa: [
+    ["Pedro Navaja", "Rubén Blades"],
+    ["Plástico", "Willie Colón y Rubén Blades"],
+    ["Decisiones", "Rubén Blades"],
+    ["El cantante", "Héctor Lavoe"],
+    ["Periódico de ayer", "Héctor Lavoe"],
+    ["Juanito Alimaña", "Héctor Lavoe"],
+    ["Idilio", "Willie Colón"],
+    ["Oiga, mire, vea", "Guayacán Orquesta"],
+    ["Cali pachanguero", "Grupo Niche"],
+    ["Una aventura", "Grupo Niche"],
+    ["Gotas de lluvia", "Grupo Niche"],
+    ["El preso", "Fruko y sus Tesos"],
+    ["Rebelión", "Joe Arroyo"],
+    ["En Barranquilla me quedo", "Joe Arroyo"],
+    ["La vida es un carnaval", "Celia Cruz"],
+    ["Quimbara", "Celia Cruz"],
+    ["Llorarás", "Oscar D'León"],
+    ["Te conozco bien", "Marc Anthony"],
+    ["Brujería", "El Gran Combo de Puerto Rico"],
+    ["Un verano en Nueva York", "El Gran Combo de Puerto Rico"],
+    ["Que alguien me diga", "Gilberto Santa Rosa"],
+    ["Amores como el nuestro", "Jerry Rivera"],
+    ["Lluvia", "Eddie Santiago"],
+    ["Anacaona", "Cheo Feliciano"],
+    ["Sonido bestial", "Richie Ray y Bobby Cruz"],
+  ],
+  cumbias: [
+    ["La pollera colorá", "Pedro Salcedo y su Orquesta"],
+    ["Colombia, tierra querida", "Lucho Bermúdez"],
+    ["Prende la vela", "Lucho Bermúdez"],
+    ["San Fernando", "Lucho Bermúdez"],
+    ["El año viejo", "Tony Camargo"],
+    ["Los sabanales", "Calixto Ochoa"],
+    ["La colegiala", "Rodolfo y su Típica RA7"],
+    ["Qué bello", "La Sonora Dinamita"],
+    ["Mi cucu", "La Sonora Dinamita"],
+    ["Se me perdió la cadenita", "La Sonora Dinamita"],
+    ["Que nadie sepa mi sufrir", "La Sonora Dinamita"],
+    ["El ausente", "Pastor López"],
+    ["Traicionera", "Pastor López"],
+    ["Golpe con golpe", "Pastor López"],
+    ["El africano", "Wilfrido Vargas"],
+    ["Ojalá que llueva café", "Juan Luis Guerra"],
+    ["Burbujas de amor", "Juan Luis Guerra"],
+    ["La bilirrubina", "Juan Luis Guerra"],
+    ["17 años", "Los Ángeles Azules"],
+    ["Cómo te voy a olvidar", "Los Ángeles Azules"],
+    ["Como la flor", "Selena"],
+    ["Suavemente", "Elvis Crespo"],
+  ],
+  pop: [
+    ["De música ligera", "Soda Stereo"],
+    ["Persiana americana", "Soda Stereo"],
+    ["Rayando el sol", "Maná"],
+    ["Oye mi amor", "Maná"],
+    ["Vivir sin aire", "Maná"],
+    ["Clavado en un bar", "Maná"],
+    ["En el muelle de San Blas", "Maná"],
+    ["Matador", "Los Fabulosos Cadillacs"],
+    ["Lamento boliviano", "Enanitos Verdes"],
+    ["La muralla verde", "Enanitos Verdes"],
+    ["Devuélveme a mi chica", "Hombres G"],
+    ["Venezia", "Hombres G"],
+    ["Tren al sur", "Los Prisioneros"],
+    ["Entre dos tierras", "Héroes del Silencio"],
+    ["Hijo de la luna", "Mecano"],
+    ["Un año más", "Mecano"],
+    ["Bolero falaz", "Aterciopelados"],
+    ["Florecita rockera", "Aterciopelados"],
+    ["Antología", "Shakira"],
+    ["Estoy aquí", "Shakira"],
+    ["A Dios le pido", "Juanes"],
+    ["La camisa negra", "Juanes"],
+    ["Corazón partío", "Alejandro Sanz"],
+    ["Mi tierra", "Gloria Estefan"],
+    ["Amante bandido", "Miguel Bosé"],
+    ["La flaca", "Jarabe de Palo"],
+    ["La felicidad", "Palito Ortega"],
+    ["Eres", "Café Tacvba"],
+  ],
+  ingles: [
+    ["My Way", "Frank Sinatra"],
+    ["Strangers in the Night", "Frank Sinatra"],
+    ["New York, New York", "Frank Sinatra"],
+    ["Fly Me to the Moon", "Frank Sinatra"],
+    ["Can't Help Falling in Love", "Elvis Presley"],
+    ["Love Me Tender", "Elvis Presley"],
+    ["Unchained Melody", "The Righteous Brothers"],
+    ["Yesterday", "The Beatles"],
+    ["Let It Be", "The Beatles"],
+    ["Hey Jude", "The Beatles"],
+    ["Imagine", "John Lennon"],
+    ["Dancing Queen", "ABBA"],
+    ["Mamma Mia", "ABBA"],
+    ["Chiquitita", "ABBA"],
+    ["I Will Survive", "Gloria Gaynor"],
+    ["Stand by Me", "Ben E. King"],
+    ["What a Wonderful World", "Louis Armstrong"],
+    ["Yesterday Once More", "Carpenters"],
+    ["Bridge over Troubled Water", "Simon & Garfunkel"],
+    ["Hotel California", "Eagles"],
+    ["Careless Whisper", "George Michael"],
+    ["I Just Called to Say I Love You", "Stevie Wonder"],
+    ["Endless Love", "Diana Ross y Lionel Richie"],
+    ["Only You", "The Platters"],
+    ["Take Me Home, Country Roads", "John Denver"],
+    ["How Deep Is Your Love", "Bee Gees"],
+    ["My Heart Will Go On", "Céline Dion"],
+    ["I Will Always Love You", "Whitney Houston"],
+  ],
+};
+
+const CATALOGO = GENEROS.flatMap(g => (CANCIONES[g.id] || []).map(([titulo, artista]) => ({ titulo, artista, genero: g.id })));
+
+const URL_BUSQUEDA = "https://www.youtube.com/results?search_query=";
+const MAX_RECIENTES = 8;
+const CLAVE_RECIENTES = "karaoke_recientes";
+
+// Búsqueda de YouTube. encodeURIComponent deja el apóstrofo sin codificar y el servidor rechaza
+// las URLs con ' (Can't, D'León…): se pasa a %27, que YouTube lee igual.
+function urlBusqueda(c) {
+  return URL_BUSQUEDA + encodeURIComponent("karaoke " + c.titulo + " " + c.artista + " con letra").replace(/'/g, "%27");
+}
+
+function mensajeBusqueda(c) {
+  return `Buscando "${c.titulo} — ${c.artista}" en YouTube…`;
+}
+
+function normalizar(s) {
+  return String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+function claveCancion(c) {
+  return normalizar(c.titulo) + "|" + normalizar(c.artista);
+}
+
+function cancionesDe(generoId) {
+  return CATALOGO.filter(c => c.genero === generoId);
+}
+
+// Elige una canción al azar; si se puede, distinta de `evitar` (p. ej. la última cantada).
+function alAzar(lista, rnd = Math.random, evitar = null) {
+  let opciones = lista || [];
+  if (evitar && opciones.length > 1) {
+    const k = claveCancion(evitar);
+    const resto = opciones.filter(c => claveCancion(c) !== k);
+    if (resto.length) opciones = resto;
+  }
+  if (!opciones.length) return null;
+  const i = Math.min(opciones.length - 1, Math.max(0, Math.floor(rnd() * opciones.length)));
+  return opciones[i];
+}
+
+// La más nueva primero, sin repetir y como máximo `max`.
+function agregarReciente(lista, c, max = MAX_RECIENTES) {
+  const k = claveCancion(c);
+  return [c, ...(lista || []).filter(x => claveCancion(x) !== k)].slice(0, max);
+}
+
+// Lee las recientes guardadas y las cruza con el catálogo (descarta lo dañado o lo que ya no existe).
+function leerRecientes(storage, catalogo = CATALOGO) {
+  try {
+    if (!storage) return [];
+    const datos = JSON.parse(storage.getItem(CLAVE_RECIENTES) || "[]");
+    if (!Array.isArray(datos)) return [];
+    const indice = new Map(catalogo.map(c => [claveCancion(c), c]));
+    const salida = [];
+    for (const x of datos) {
+      if (!x || typeof x.titulo !== "string" || typeof x.artista !== "string") continue;
+      const c = indice.get(claveCancion(x));
+      if (c && !salida.includes(c)) salida.push(c);
+      if (salida.length >= MAX_RECIENTES) break;
+    }
+    return salida;
+  } catch (e) {
+    return [];
+  }
+}
+
+function guardarRecientes(storage, lista) {
+  try {
+    if (!storage) return false;
+    const datos = (lista || []).slice(0, MAX_RECIENTES).map(c => ({ titulo: c.titulo, artista: c.artista, genero: c.genero }));
+    storage.setItem(CLAVE_RECIENTES, JSON.stringify(datos));
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+// Movimiento en una cuadrícula de `n` elementos y `cols` columnas (en orden de lectura).
+// Devuelve { i } con el nuevo índice o { fuera: "arriba" } si se sale por la fila de arriba.
+function moverEnCuadricula(i, dir, n, cols) {
+  if (n <= 0) return { i: 0 };
+  if (dir === "izq") return { i: Math.max(0, i - 1) };
+  if (dir === "der") return { i: Math.min(n - 1, i + 1) };
+  if (dir === "arriba") return i - cols >= 0 ? { i: i - cols } : { fuera: "arriba" };
+  if (dir === "abajo") {
+    if (i + cols < n) return { i: i + cols };
+    const ultimaFila = Math.floor((n - 1) / cols);
+    return Math.floor(i / cols) < ultimaFila ? { i: n - 1 } : { i };
+  }
+  return { i };
+}
+
+// Pide al servidor del Mac que abra la búsqueda como app de video (solo acepta https://www.youtube.com/).
+async function pedirAbrir(url, fetchFn = (...a) => fetch(...a)) {
+  try {
+    const r = await fetchFn("/api/open_url", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url }),
+    });
+    let datos = null;
+    try { datos = await r.json(); } catch (e) {}
+    if (!r.ok || !datos || datos.error) return { ok: false, error: (datos && datos.error) || "http_" + r.status };
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: "red" };
+  }
+}
+// </logica>
+
+// ====================================================================================
+// Pantalla
+// ====================================================================================
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+const COLS = 3;
+const ESPERA_MS = 2500;       // tiempo para cancelar con ATRÁS antes de abrir YouTube (🔥 OK lo salta)
+const TIEMPO_MAX_MS = 15000;  // si el servidor no responde
+
+function almacen() {
+  try { return window.localStorage; } catch (e) { return null; }
+}
+
+// ---------- Sonidos del menú (WebAudio, sin archivos; misma preferencia de silencio que el hub) ----------
+let muted = false;
+try { muted = localStorage.getItem("hub_muted") === "1"; } catch (e) {}
+let actx = null;
+function tone(freq, start, dur, vol, type = "sine") {
+  if (muted) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === "suspended") actx.resume();
+    const t0 = actx.currentTime + start;
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t0);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol, t0 + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g).connect(actx.destination);
+    o.start(t0); o.stop(t0 + dur + 0.02);
+  } catch (e) {}
+}
+const SFX = {
+  move: () => tone(1180, 0, 0.05, 0.03, "triangle"),
+  tab: () => { tone(700, 0, 0.06, 0.035, "triangle"); tone(1050, 0.05, 0.07, 0.03, "triangle"); },
+  open: () => { tone(523, 0, 0.09, 0.05); tone(784, 0.07, 0.09, 0.05); tone(1047, 0.14, 0.16, 0.05); },
+  back: () => { tone(620, 0, 0.07, 0.04, "triangle"); tone(420, 0.06, 0.1, 0.035, "triangle"); },
+  tick: () => tone(1250 + Math.random() * 500, 0, 0.04, 0.025, "square"),
+  tada: () => { [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.07, 0.22, 0.05)); tone(1319, 0.3, 0.45, 0.04); },
+};
+
+// ---------- Estado ----------
+// zona: "generos" (fila de arriba), "recientes" (Cantadas hace poco) o "grid" (canciones)
+const st = { gen: 0, zona: "grid", gi: 0, ri: 0, lista: [], recientes: [] };
+const genero = () => GENEROS[st.gen];
+const generoDe = id => GENEROS.find(g => g.id === id) || GENEROS[0];
+
+function renderGeneros() {
+  $("generos").innerHTML = GENEROS.map((g, i) =>
+    `<div class="gen${i === st.gen ? " on" : ""}" data-i="${i}" title="Tecla ${i + 1}"><span class="e">${g.emoji}</span>${esc(g.corto)}</div>`).join("");
+}
+
+function tarjeta(c, i) {
+  return `<div class="card" data-i="${i}"><div class="t">${esc(c.titulo)}</div><div class="a">${esc(c.artista)}</div></div>`;
+}
+
+function renderGrid() {
+  const g = genero();
+  $("g-nombre").textContent = `${g.emoji} ${g.nombre}`;
+  $("g-cnt").textContent = `${st.lista.length - 1} canciones`;
+  $("grid").innerHTML = st.lista.map((c, i) => c.azar
+    ? `<div class="card azar" data-i="${i}"><div class="t">🎲 Al azar</div><div class="a">${esc(g.azar)}</div></div>`
+    : tarjeta(c, i)).join("");
+  $("grid").style.transform = "translateY(0)";
+}
+
+function renderRecientes() {
+  $("recientes").hidden = !st.recientes.length;
+  $("rec-strip").innerHTML = st.recientes.map(tarjeta).join("");
+  st.ri = Math.min(st.ri, Math.max(0, st.recientes.length - 1));
+}
+
+let ultimoFoco = "";
+function renderPanel() {
+  const g = genero();
+  let k, t, a, cta;
+  if (st.zona === "generos") {
+    k = "Género · ◀ ▶ para cambiar"; t = `${g.emoji} ${g.nombre}`; a = `${st.lista.length - 1} canciones`; cta = "Ver las canciones";
+  } else if (st.zona === "recientes") {
+    const c = st.recientes[st.ri];
+    k = `⭐ Cantada hace poco · ${generoDe(c.genero).corto}`; t = c.titulo; a = c.artista; cta = "¡Otra vez!";
+  } else {
+    const c = st.lista[st.gi];
+    k = `${g.emoji} ${g.nombre}`;
+    if (c.azar) { t = "🎲 Al azar"; a = g.azar; cta = "¡Que la suerte elija!"; }
+    else { t = c.titulo; a = c.artista; cta = "¡A cantar!"; }
+  }
+  const clave = [k, t, a, cta].join("|");
+  if (clave === ultimoFoco) return;
+  ultimoFoco = clave;
+  const foco = $("foco");
+  foco.innerHTML = `<div class="k">${esc(k)}</div>
+      <div class="t">${esc(t)}</div>
+      <div class="a">${esc(a)}</div>
+      <span class="cta"><span class="k2">🔥</span>${esc(cta)}</span>`;
+  foco.classList.remove("fade-in");
+  void foco.offsetWidth;  // reinicia la animación de entrada
+  foco.classList.add("fade-in");
+}
+
+function gapDe(el, prop) {
+  return parseFloat(getComputedStyle(el)[prop]) || 0;
+}
+
+// Mantiene a la vista la fila enfocada (con la fila anterior visible si cabe)
+function scrollGrid() {
+  const vp = $("grid-vp"), grid = $("grid"), card = grid.children[st.gi];
+  if (!card) return;
+  const visible = vp.clientHeight - gapDe(vp, "paddingTop") - gapDe(vp, "paddingBottom");
+  const fila = card.offsetHeight + gapDe(grid, "rowGap");
+  const max = Math.max(0, grid.offsetHeight - visible);
+  const antes = visible >= 2 * fila ? 1 : 0;
+  const y = Math.min(max, Math.max(0, (Math.floor(st.gi / COLS) - antes) * fila));
+  grid.style.transform = `translateY(${-y}px)`;
+  vp.classList.toggle("mas", y < max - 2);
+}
+
+function scrollRec() {
+  const strip = $("rec-strip"), card = strip.children[st.ri];
+  if (!card) return;
+  const paso = card.offsetWidth + gapDe(strip, "columnGap");
+  const max = Math.max(0, (st.recientes.length - 3) * paso);
+  const x = Math.min(max, Math.max(0, (st.ri - 1) * paso));
+  strip.style.transform = `translateX(${-x}px)`;
+}
+
+function actualizar(sinScroll) {
+  document.body.classList.toggle("zona-generos", st.zona === "generos");
+  const cards = $("grid").children;
+  for (let i = 0; i < cards.length; i++) {
+    cards[i].classList.toggle("focus", st.zona === "grid" && i === st.gi);
+    cards[i].classList.toggle("marca", st.zona !== "grid" && i === st.gi);
+  }
+  const rc = $("rec-strip").children;
+  for (let i = 0; i < rc.length; i++) rc[i].classList.toggle("focus", st.zona === "recientes" && i === st.ri);
+  if (!sinScroll) { scrollGrid(); scrollRec(); }
+  renderPanel();
+}
+
+function setGenero(i, sonido = true) {
+  st.gen = (i + GENEROS.length) % GENEROS.length;
+  const g = genero();
+  document.documentElement.style.setProperty("--g1", g.colores[0]);
+  document.documentElement.style.setProperty("--g2", g.colores[1]);
+  st.lista = [{ azar: true }, ...cancionesDe(g.id)];
+  st.gi = 0;
+  renderGeneros();
+  renderGrid();
+  actualizar();
+  if (sonido) SFX.tab();
+}
+
+function mover(dir) {
+  const antes = [st.zona, st.gi, st.ri].join();
+  if (st.zona === "generos") {
+    if (dir === "izq" || dir === "der") {
+      const ni = st.gen + (dir === "der" ? 1 : -1);
+      if (ni >= 0 && ni < GENEROS.length) setGenero(ni);
+      return;
+    }
+    if (dir === "abajo") st.zona = st.recientes.length ? "recientes" : "grid";
+  } else if (st.zona === "recientes") {
+    if (dir === "izq") st.ri = Math.max(0, st.ri - 1);
+    else if (dir === "der") st.ri = Math.min(st.recientes.length - 1, st.ri + 1);
+    else if (dir === "arriba") st.zona = "generos";
+    else if (dir === "abajo") st.zona = "grid";
+  } else {
+    const r = moverEnCuadricula(st.gi, dir, st.lista.length, COLS);
+    if (r.fuera) st.zona = st.recientes.length ? "recientes" : "generos";
+    else st.gi = r.i;
+  }
+  if ([st.zona, st.gi, st.ri].join() !== antes) { actualizar(); SFX.move(); }
+}
+
+function aceptar() {
+  if (st.zona === "generos") { st.zona = "grid"; actualizar(); SFX.move(); return; }
+  if (st.zona === "recientes") { cantar(st.recientes[st.ri]); return; }
+  const c = st.lista[st.gi];
+  if (c.azar) sortear(); else cantar(c);
+}
+
+function atras() {
+  if (st.zona !== "generos") { st.zona = "generos"; actualizar(); SFX.back(); }
+  else toast("Para salir del Karaoke toca 🏠 en el celular");
+}
+
+// ---------- Confirmación grande y apertura de YouTube ----------
+const ov = { open: false, fase: "", token: 0, cancion: null, timer: null };
+
+function abrirOv() {
+  ov.open = true;
+  ov.token += 1;
+  clearTimeout(ov.timer);
+  $("ov").classList.add("open");
+  return ov.token;
+}
+function cerrarOv() {
+  ov.open = false;
+  ov.token += 1;
+  clearTimeout(ov.timer);
+  $("ov").classList.remove("open");
+  actualizar();
+}
+const vigente = tk => ov.open && ov.token === tk;
+
+function pintarOv({ emo, gira = false, kicker = "", msg = "", art = "", sub = "", barra = "oculta" }) {
+  $("ov-emo").textContent = emo;
+  $("ov-emo").classList.toggle("gira", gira);
+  $("ov-kicker").textContent = kicker;
+  if (typeof msg === "string") $("ov-msg").textContent = msg; else { $("ov-msg").innerHTML = ""; $("ov-msg").appendChild(msg); }
+  $("ov-art").textContent = art;
+  $("ov-sub").innerHTML = sub;
+  const bar = $("ov-bar"), fill = $("ov-fill");
+  bar.style.visibility = barra === "oculta" ? "hidden" : "visible";
+  fill.style.transition = "none";
+  fill.style.transform = barra === "llena" ? "scaleX(1)" : "scaleX(0)";
+  if (barra === "corre") {
+    void fill.offsetWidth;
+    fill.style.transition = `transform ${ESPERA_MS}ms linear`;
+    fill.style.transform = "scaleX(1)";
+  }
+}
+
+// «Buscando "Título — Artista" en YouTube…» con la canción resaltada
+function mensajeNodo(c) {
+  const frag = document.createDocumentFragment();
+  const texto = mensajeBusqueda(c);
+  const a = texto.indexOf('"'), b = texto.lastIndexOf('"') + 1;
+  const q = document.createElement("span");
+  q.className = "q";
+  q.textContent = texto.slice(a, b);
+  frag.append(texto.slice(0, a), q, texto.slice(b));
+  return frag;
+}
+
+function cantar(c) {
+  const tk = abrirOv();
+  SFX.open();
+  confirmar(c, tk);
+}
+
+function confirmar(c, tk) {
+  ov.fase = "confirmar";
+  ov.cancion = c;
+  pintarOv({ emo: "🎤", kicker: "¡A cantar!", msg: mensajeNodo(c), barra: "corre",
+    sub: "<b>↩ ATRÁS</b> para cancelar · <b>🔥 OK</b> para abrir ya" });
+  ov.timer = setTimeout(() => { if (vigente(tk)) enviar(c, tk); }, ESPERA_MS);
+}
+
+function textoError(err) {
+  if (err === "local_only") return "El Karaoke tiene que estar abierto en el Mac";
+  if (err === "bad_url") return "YouTube no aceptó esta búsqueda";
+  return "El Centro Multimedia no respondió. Intenta de nuevo en un momento";
+}
+
+async function enviar(c, tk) {
+  clearTimeout(ov.timer);
+  ov.fase = "enviando";
+  pintarOv({ emo: "📺", kicker: "Abriendo YouTube…", msg: mensajeNodo(c), barra: "llena", sub: "Un momento…" });
+  // Las recientes se guardan ANTES de pedirlo (si falla, se restauran). El Karaoke queda detrás de YouTube
+  const previas = st.recientes;
+  st.recientes = agregarReciente(previas, c);
+  guardarRecientes(almacen(), st.recientes);
+  const r = await Promise.race([
+    pedirAbrir(urlBusqueda(c)),
+    new Promise(res => setTimeout(() => res({ ok: false, error: "tiempo" }), TIEMPO_MAX_MS)),
+  ]);
+  if (!vigente(tk)) return;
+  if (r.ok) {
+    ov.fase = "listo";
+    st.ri = 0;
+    renderRecientes();
+    pintarOv({ emo: "🎶", kicker: "¡Listo!", msg: "YouTube se está abriendo", art: "Elige el video con el touchpad del celular",
+      sub: "<b>🔥 OK</b> o <b>↩ ATRÁS</b> para volver a la lista" });
+    ov.timer = setTimeout(() => { if (vigente(tk)) cerrarOv(); }, 9000);
+  } else {
+    st.recientes = previas;
+    guardarRecientes(almacen(), previas);
+    ov.fase = "error";
+    SFX.back();
+    pintarOv({ emo: "😕", kicker: "No se pudo abrir YouTube", msg: textoError(r.error), art: `${c.titulo} — ${c.artista}`,
+      sub: "<b>🔥 OK</b> para intentar de nuevo · <b>↩ ATRÁS</b> para volver" });
+  }
+}
+
+function sortear() {
+  const g = genero();
+  const lista = cancionesDe(g.id);
+  const elegida = alAzar(lista, Math.random, st.recientes[0]);
+  if (!elegida) return;
+  const tk = abrirOv();
+  ov.fase = "azar";
+  ov.cancion = elegida;
+  SFX.open();
+  pintarOv({ emo: "🎲", gira: true, kicker: `Al azar · ${g.nombre}`, msg: "…", sub: "<b>↩ ATRÁS</b> para cancelar" });
+  const pasos = [70, 70, 70, 75, 80, 90, 100, 120, 140, 170, 210, 260, 320];
+  let i = 0, mostrada = null;
+  const paso = () => {
+    if (!vigente(tk)) return;
+    if (i < pasos.length) {
+      mostrada = alAzar(lista, Math.random, mostrada);
+      $("ov-msg").textContent = mostrada.titulo;
+      $("ov-art").textContent = mostrada.artista;
+      SFX.tick();
+      ov.timer = setTimeout(paso, pasos[i++]);
+      return;
+    }
+    $("ov-emo").classList.remove("gira");
+    $("ov-kicker").textContent = "¡Les tocó!";
+    $("ov-msg").textContent = elegida.titulo;
+    $("ov-art").textContent = elegida.artista;
+    SFX.tada();
+    ov.timer = setTimeout(() => { if (vigente(tk)) confirmar(elegida, tk); }, 1300);
+  };
+  paso();
+}
+
+function teclaOverlay(e) {
+  const k = e.key;
+  if (["Tab", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " ", "Enter", "Escape"].includes(k)) e.preventDefault();
+  if (k === "Escape") {
+    if (ov.fase !== "enviando") { cerrarOv(); SFX.back(); }
+  } else if (k === "Enter" || k === " ") {
+    if (ov.fase === "confirmar") enviar(ov.cancion, ov.token);
+    else if (ov.fase === "error") { ov.token += 1; SFX.open(); confirmar(ov.cancion, ov.token); }
+    else if (ov.fase === "listo") cerrarOv();
+  }
+}
+
+// ---------- Aviso corto ----------
+let toastTimer = null;
+function toast(text) {
+  $("toast").textContent = text;
+  $("toast").classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $("toast").classList.remove("show"), 2800);
+}
+
+// ---------- Teclado (y celulares en modo menú: flechas, Enter, Esc, Tab) ----------
+document.addEventListener("keydown", e => {
+  if (ov.open) { teclaOverlay(e); return; }
+  const k = e.key;
+  const dir = { ArrowLeft: "izq", ArrowRight: "der", ArrowUp: "arriba", ArrowDown: "abajo" }[k];
+  if (dir) { e.preventDefault(); mover(dir); }
+  else if (k === "Enter" || k === " ") { e.preventDefault(); aceptar(); }
+  else if (k === "Tab") { e.preventDefault(); setGenero(st.gen + (e.shiftKey ? -1 : 1)); }
+  else if (k === "Escape") { e.preventDefault(); atras(); }
+  else if (k === "m" || k === "M") {
+    muted = !muted;
+    try { localStorage.setItem("hub_muted", muted ? "1" : "0"); } catch (err) {}
+    toast(muted ? "🔇 Sonidos del menú apagados" : "🔊 Sonidos del menú encendidos");
+  } else if (/^[1-8]$/.test(k)) setGenero(parseInt(k, 10) - 1);
+});
+
+// ---------- Ratón (para probar con el trackpad del Mac) ----------
+// Solo cuenta si el ratón se movió de verdad: al desplazarse la cuadrícula bajo un puntero quieto,
+// el navegador manda movimientos falsos que no deben robarle el foco a las flechas.
+let rx = -1, ry = -1, ratonTimer = null;
+document.addEventListener("mousemove", e => {
+  if (e.clientX === rx && e.clientY === ry) return;
+  rx = e.clientX; ry = e.clientY;
+  document.body.classList.remove("sin-raton");
+  clearTimeout(ratonTimer);
+  ratonTimer = setTimeout(() => document.body.classList.add("sin-raton"), 3000);
+  if (ov.open) return;
+  const card = e.target.closest && e.target.closest(".card");
+  if (!card) return;
+  const i = parseInt(card.dataset.i, 10);
+  const zona = card.parentElement.id === "grid" ? "grid" : "recientes";
+  if (zona === "grid" && (st.zona !== "grid" || st.gi !== i)) { st.zona = "grid"; st.gi = i; actualizar(true); }
+  if (zona === "recientes" && (st.zona !== "recientes" || st.ri !== i)) { st.zona = "recientes"; st.ri = i; actualizar(true); }
+});
+$("grid").addEventListener("click", e => {
+  const card = e.target.closest(".card");
+  if (!card || ov.open) return;
+  st.zona = "grid"; st.gi = parseInt(card.dataset.i, 10); actualizar(true); aceptar();
+});
+$("rec-strip").addEventListener("click", e => {
+  const card = e.target.closest(".card");
+  if (!card || ov.open) return;
+  st.zona = "recientes"; st.ri = parseInt(card.dataset.i, 10); actualizar(true); aceptar();
+});
+$("generos").addEventListener("click", e => {
+  const chip = e.target.closest(".gen");
+  if (!chip || ov.open) return;
+  st.zona = "generos";
+  setGenero(parseInt(chip.dataset.i, 10));
+});
+window.addEventListener("resize", () => actualizar());
+
+// ---------- Reloj ----------
+function updateClock() {
+  $("clock").textContent = new Date().toLocaleTimeString("es-CO", { hour: "numeric", minute: "2-digit" });
+}
+
+// ---------- Inicio ----------
+st.recientes = leerRecientes(almacen());
+renderRecientes();
+setGenero(0, false);
+updateClock();
+setInterval(updateClock, 10000);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => actualizar());
+</script>
+</body>
+</html>

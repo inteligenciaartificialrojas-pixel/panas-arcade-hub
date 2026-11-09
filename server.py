@@ -14,6 +14,7 @@ import logging
 import os
 import re
 import secrets
+import shutil
 import signal
 import socket
 from collections import deque
@@ -405,6 +406,10 @@ GUNMAYHEM_BINDS = {
     4: {"up": "KP_5", "down": "KP_2", "left": "KP_1", "right": "KP_3", "jump": "KP_5", "crouch": "KP_2", "fire": "KP_0", "weapon": "KP_Decimal", "zoom": "KP_Decimal", "reload": "KP_Decimal"},
 }
 
+# Gun Mayhem 1 (CrazyGames): igual que el 2 salvo el Oso (flechas + [ dispara, ] bomba)
+GUNMAYHEM1_BINDS = {**GUNMAYHEM_BINDS, 1: {**GUNMAYHEM_BINDS[1], "fire": "bracketleft", "weapon": "bracketright",
+                                            "zoom": "bracketright", "reload": "bracketright"}}
+
 # Tank Trouble: máximo 3 jugadores locales (J3 usa el ratón: desliza para apuntar, DISPARAR = clic)
 TANKTROUBLE_BINDS = {
     1: {"up": "Up", "down": "Down", "left": "Left", "right": "Right", "fire": "m", "jump": "m", "weapon": "m"},
@@ -441,6 +446,7 @@ APP_PROFILE = {
     "cyberarena4p": "cyberarena4p",
     "openarena4p": "openarena4p",
     "gunmayhem2": "gunmayhem2",
+    "gunmayhem1": "gunmayhem1",
     "tanktrouble": "tanktrouble",
     "minibattles": "minibattles",
     "basketrandom": "basketrandom",
@@ -451,6 +457,7 @@ APP_PROFILE = {
     "smashkarts": "arcade1p",
     "haxball": "arcade1p",
     "tetrio": "arcade1p",
+    "lichess": "media",              # ajedrez: touchpad = ratón, toque = clic
     # Cine, TV y música: control remoto
     "stremio": "media", "iptvnator": "media", "ytcinema": "media", "plutotv": "media",
     "vix": "media", "offline_videos": "media", "spotify": "media", "ytmusic": "media",
@@ -459,14 +466,20 @@ APP_PROFILE = {
     "bombsquad": "gamepad_bs",       # mandos virtuales (o la app «BombSquad Remote»)
     "supertuxkart": "gamepad_stk",   # mandos virtuales
     "lobby": "lobby",                # sala de jugadores del hub: los botones marcan «listo»
+    # Juegos propios: el celular muestra lo que el juego pide (cartón, respuestas, inclinar, lanzar…)
+    "bingo": "custom", "preguntas": "custom", "esquiva": "custom", "lanza": "custom",
+    "bombas": "custom", "carreras": "custom", "fiesta": "custom",
+    "karaoke": "hub",                # se maneja como el menú (flechas y OK)
 }
+CUSTOM_GAMES = ["bingo", "preguntas", "esquiva", "lanza", "bombas", "carreras", "fiesta", "karaoke"]
 TOOLS = {"localsend", "vscode", "geany", "terminal", "files"}  # no se cierran al abrir otro juego
 
 # Reconocimiento de la ventana activa: texto buscado en "instancia clase título" (en minúsculas)
 WINDOW_RULES = [
     ("spearmint", "openarena4p"), ("openarena", "openarena4p"),
     ("shooter4p", "cyberarena4p"), ("cyber arena", "cyberarena4p"),
-    ("gun-mayhem", "gunmayhem2"), ("gun mayhem", "gunmayhem2"),
+    ("gun-mayhem-2", "gunmayhem2"), ("gun mayhem 2", "gunmayhem2"),
+    ("gun-mayhem", "gunmayhem1"), ("gun mayhem", "gunmayhem1"),
     ("tanktrouble", "tanktrouble"), ("tank trouble", "tanktrouble"),
     ("fireboy", "fireboy"),
     ("minibattles", "minibattles"),
@@ -474,9 +487,13 @@ WINDOW_RULES = [
     ("krunker", "krunker"), ("deadshot", "deadshot"),
     ("shellshock", "shellshockers"), ("shell shockers", "shellshockers"),
     ("smashkarts", "smashkarts"), ("smash karts", "smashkarts"),
-    ("haxball", "haxball"), ("tetr.io", "tetrio"),
+    ("haxball", "haxball"), ("tetr.io", "tetrio"), ("lichess", "lichess"),
     ("bombsquad", "bombsquad"), ("ballistica", "bombsquad"),
     ("supertuxkart", "supertuxkart"),
+    # Juegos propios del hub (127.0.0.1__<archivo>.html): reciben a los celulares por WebSocket
+    ("bingo.html", "bingo"), ("preguntas.html", "preguntas"), ("esquiva.html", "esquiva"),
+    ("lanza.html", "lanza"), ("bombas.html", "bombas"), ("carreras.html", "carreras"),
+    ("fiesta.html", "fiesta"), ("karaoke.html", "karaoke"),
     ("youtube", "media"), ("stremio", "media"), ("pluto", "media"), ("vix", "media"),
     ("spotify", "media"), ("iptvnator", "media"), ("mpv", "media"),
     ("127.0.0.1", "hub"),
@@ -612,6 +629,11 @@ class ActiveWindowWatcher(threading.Thread):
                     with STATE_LOCK:
                         changed = ACTIVE["app"] != app
                         ACTIVE.update(app=app, wm=f"{wm_class} | {title}", ts=time.time())
+                        # La ventana del juego recién lanzado ya salió al frente: se acaba el margen de espera
+                        # (si luego se cierra, el hub vuelve a mandar al instante y no 10 s después)
+                        if (LAUNCH["app"] and app not in ("hub", "blocked")
+                                and APP_PROFILE.get(app, app) == APP_PROFILE.get(LAUNCH["app"], LAUNCH["app"])):
+                            LAUNCH.update(app=None, ts=0.0)
                     if changed:
                         LOG.info("Ventana activa: %s (%s)", app, title[:60])
                         release_all_clients()
@@ -652,6 +674,16 @@ def _desktop_env() -> dict:
     env = os.environ.copy()
     env.setdefault("DISPLAY", ":0")
     return env
+
+
+def spawn_detached(cmd):
+    """Abre una app en su propio espacio de systemd (no dentro del servicio del hub):
+    reiniciar el servidor nunca la toca y systemd no se queja de procesos sobrantes."""
+    cmd = list(cmd)
+    if shutil.which("systemd-run"):
+        cmd = ["systemd-run", "--user", "--scope", "--quiet", "--collect", "--"] + cmd
+    return subprocess.Popen(cmd, env=_desktop_env(), stdout=subprocess.DEVNULL,
+                            stderr=subprocess.DEVNULL, start_new_session=True)
 
 
 def wm(*args):
@@ -701,12 +733,12 @@ def live_windows_of(app_id: str) -> list:
         return sorted(ws)
 
 
-def close_app_windows() -> int:
-    """Cierra con cortesía los juegos y apps del catálogo abiertos. Nunca el hub ni las herramientas."""
+def close_app_windows(keep=()) -> int:
+    """Cierra con cortesía los juegos y apps del catálogo abiertos. Nunca el hub, las herramientas ni `keep`."""
     closed = []
     for win, _pid, wm_class, title in list_windows():
         app = window_app(win, wm_class, title)
-        if app in (None, "hub", "blocked") or app in TOOLS:
+        if app in (None, "hub", "blocked") or app in TOOLS or app in keep:
             continue
         wm("-i", "-c", hex(win))
         closed.append(app)
@@ -750,14 +782,36 @@ def focus_hub():
     return False
 
 
+RETURN_TO = {"app": None}  # «karaoke» mientras se canta una canción que se abrió desde el Karaoke
+
+
+def home_target() -> str:
+    """A dónde lleva el botón 🏠: al Karaoke si se está cantando una canción abierta desde él; si no, al hub."""
+    if RETURN_TO["app"] == "karaoke" and current_app() != "karaoke" and live_windows_of("karaoke"):
+        return "karaoke"
+    return "hub"
+
+
 def go_home():
-    """Botón Inicio del celular: cierra el juego o app del catálogo y vuelve al hub."""
+    """Botón Inicio del celular: cierra el juego o app del catálogo y vuelve al hub (o al Karaoke)."""
     global CURRENT_APP
     now = time.time()
     if now - LAST_HOME[0] < 2:
         return
     LAST_HOME[0] = now
     release_all_clients()
+    if home_target() == "karaoke":
+        RETURN_TO["app"] = None
+        for win in live_windows_of("ytcinema"):
+            wm("-i", "-c", hex(win))
+        karaoke = live_windows_of("karaoke")
+        if karaoke:
+            wm("-i", "-a", hex(karaoke[0]))
+        CURRENT_APP = "karaoke"
+        LOG.info("Inicio: de vuelta al Karaoke")
+        notify_pads_app()
+        return
+    RETURN_TO["app"] = None
     close_app_windows()
     focus_hub()
     with STATE_LOCK:
@@ -819,8 +873,7 @@ def brave_processes():
 
 
 def launch_hub():
-    subprocess.Popen(HUB_CMD, env=_desktop_env(), stdout=subprocess.DEVNULL,
-                     stderr=subprocess.DEVNULL, start_new_session=True)
+    spawn_detached(HUB_CMD)
 
 
 def restart_hub_brave(reason: str):
@@ -926,6 +979,149 @@ class Guardian(threading.Thread):
 
 
 # =====================================================================
+# Diagnóstico: temperatura, Wi-Fi, servicios y enlaces del catálogo
+# =====================================================================
+LINKS_FILE = CONFIG_DIR / "enlaces.json"
+LINKS = {"checked": 0.0, "results": {}}
+LINK_UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0 Safari/537.36"
+
+
+def read_temp_c():
+    """Temperatura más alta de la CPU (°C) o None."""
+    best = None
+    for p in Path("/sys/class/thermal").glob("thermal_zone*/temp"):
+        try:
+            t = int(p.read_text()) / 1000
+            best = t if best is None or t > best else best
+        except (OSError, ValueError):
+            continue
+    return round(best) if best is not None else None
+
+
+WIFI_CACHE = {"ts": 0.0, "value": None}
+
+
+def read_wifi_quality():
+    """Señal del Wi-Fi conectado 0-100 (nmcli, sin forzar búsqueda; se guarda 30 s) o None.
+    El driver Broadcom `wl` no llena /proc/net/wireless."""
+    now = time.time()
+    if now - WIFI_CACHE["ts"] < 30:
+        return WIFI_CACHE["value"]
+    value = None
+    try:
+        out = subprocess.run(["nmcli", "-t", "-f", "IN-USE,SIGNAL", "dev", "wifi", "list", "--rescan", "no"],
+                             capture_output=True, text=True, timeout=4).stdout
+        for line in out.splitlines():
+            if line.startswith("*:"):
+                value = int(line.split(":")[1])
+                break
+    except (OSError, ValueError, subprocess.SubprocessError):
+        pass
+    WIFI_CACHE.update(ts=now, value=value)
+    return value
+
+
+def app_url(app_id):
+    for arg in APPS.get(app_id, []):
+        if isinstance(arg, str) and arg.startswith("--app=https://"):
+            return arg[len("--app="):]
+    return None
+
+
+def check_links():
+    """Revisa los juegos y apps web del catálogo. Caído = 404/410 o sin conexión dos veces seguidas."""
+    import urllib.error
+    import urllib.request
+    prev = LINKS.get("results", {})
+    results = {}
+    for app_id in APPS:
+        url = app_url(app_id)
+        if not url:
+            continue
+        code, err = None, None
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": LINK_UA, "Accept-Language": "es-CO,es"})
+            with urllib.request.urlopen(req, timeout=15) as r:
+                code = r.status
+        except urllib.error.HTTPError as e:
+            code = e.code
+        except Exception as e:  # DNS, tiempo agotado, TLS…
+            err = type(e).__name__
+        fails = (prev.get(app_id, {}).get("fails", 0) + 1) if err else 0
+        broken = code in (404, 410) or fails >= 2
+        results[app_id] = {"code": code, "error": err, "fails": fails, "broken": broken}
+        time.sleep(1)
+    LINKS.update(checked=time.time(), results=results)
+    try:
+        CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+        LINKS_FILE.write_text(json.dumps(LINKS))
+    except OSError:
+        pass
+    broken = [a for a, r in results.items() if r["broken"]]
+    health_event(f"enlaces revisados: {len(results)} ({len(broken)} caídos{': ' + ', '.join(broken) if broken else ''})")
+
+
+def _links_loop():
+    try:
+        LINKS.update(json.loads(LINKS_FILE.read_text()))
+    except (OSError, ValueError):
+        pass
+    time.sleep(300)  # no competir con el arranque
+    while True:
+        if time.time() - LINKS.get("checked", 0) > 7 * 86400:
+            try:
+                check_links()
+            except Exception:
+                LOG.exception("Error revisando enlaces")
+        time.sleep(3600)
+
+
+def broken_links():
+    return sorted(a for a, r in LINKS.get("results", {}).items() if r.get("broken"))
+
+
+def get_health():
+    """Estado completo para la pantalla de diagnóstico del hub (/api/health, solo local)."""
+    procs = brave_processes()
+    def sysfs(path, cast=str):
+        try:
+            return cast(Path(path).read_text().strip())
+        except (OSError, ValueError):
+            return None
+    disk = shutil.disk_usage("/")
+    try:
+        failed = subprocess.run(["systemctl", "--failed", "--no-legend", "--plain"], capture_output=True,
+                                text=True, timeout=5).stdout.split("\n")
+        failed += subprocess.run(["systemctl", "--user", "--failed", "--no-legend", "--plain"], capture_output=True,
+                                 text=True, timeout=5).stdout.split("\n")
+        failed = [l.split()[0] for l in failed if l.strip()]
+    except Exception:
+        failed = []
+    energy = sysfs("/sys/class/power_supply/BAT0/energy_full", int) or sysfs("/sys/class/power_supply/BAT0/charge_full", int)
+    design = (sysfs("/sys/class/power_supply/BAT0/energy_full_design", int)
+              or sysfs("/sys/class/power_supply/BAT0/charge_full_design", int))
+    return {
+        "server_uptime_min": int((time.time() - HEALTH["started"]) / 60),
+        "system_uptime_h": round(float((sysfs("/proc/uptime") or "0").split()[0]) / 3600, 1),
+        "app": current_app(),
+        "x11": X11_DISPLAY is not None,
+        "vpads": len(VPADS),
+        "https": (TLS_DIR / "cert.pem").exists(),
+        "brave_mb": sum(r for _, _, r, _ in procs) // 1024,
+        "temp_c": read_temp_c(),
+        "fan_rpm": sysfs("/sys/devices/platform/applesmc.768/fan1_input", int),
+        "wifi": read_wifi_quality(),
+        "battery_health": round(100 * energy / design) if energy and design else None,
+        "disk_free_gb": round(disk.free / 1e9, 1),
+        "failed_units": failed,
+        "links_checked": LINKS.get("checked", 0),
+        "links_broken": broken_links(),
+        "events": list(HEALTH["events"])[-12:],
+        "ip": get_lan_ip(),
+    }
+
+
+# =====================================================================
 # Volumen del Mac y texto del control remoto
 # =====================================================================
 VOLUME = {"level": None, "muted": False, "ts": 0.0}
@@ -1008,7 +1204,8 @@ def current_app() -> str:
     if is_spearmint_running():
         return "openarena4p"
     if GAME_CLIENTS and (GAME_FOCUSED or CURRENT_APP == "cyberarena4p"):
-        return "cyberarena4p"
+        # el último juego que se conectó por WebSocket (Cyber Arena o un juego propio)
+        return CURRENT_APP if CURRENT_APP in CUSTOM_GAMES else "cyberarena4p"
     return CURRENT_APP
 
 
@@ -1030,7 +1227,7 @@ def get_effective_profile(cid: str) -> str:
 
 def slot_is_active(profile: str, slot: int) -> bool:
     """¿Ese jugador controla algo en el juego actual? (el mando muestra un aviso si no)."""
-    if profile in ("hub", "media", "lobby", "cyberarena4p"):
+    if profile in ("hub", "media", "lobby", "cyberarena4p", "custom"):
         return True
     if profile.startswith("gamepad"):
         return slot in VPADS
@@ -1039,14 +1236,26 @@ def slot_is_active(profile: str, slot: int) -> bool:
     return get_binds_for_profile(profile, slot) is not None
 
 
+APP_SINCE = {"app": None, "ts": time.time()}
+
+
+def app_since(app: str) -> int:
+    """Segundos que lleva en pantalla la app actual (el mando muestra «Juego · 12 min»)."""
+    if APP_SINCE["app"] != app:
+        APP_SINCE.update(app=app, ts=time.time())
+    return int(time.time() - APP_SINCE["ts"])
+
+
 def pad_state(slot: int) -> dict:
     app = current_app()
     profile = profile_for_app(app)
-    return {"app": app, "profile": profile, "active": slot_is_active(profile, slot)}
+    return {"app": app, "profile": profile, "active": slot_is_active(profile, slot), "since": app_since(app),
+            "home_to": home_target() if RETURN_TO["app"] else "hub"}
 
 
 def notify_pads_app():
     """Avisa a cada celular qué hay en pantalla para que el mando cambie de diseño."""
+    app_since(current_app())  # empieza a contar aunque no haya celulares conectados
     with STATE_LOCK:
         targets = [(v["ws"], v["slot"]) for v in CLIENTS.values() if v.get("ws") is not None]
     for sock, slot in targets:
@@ -1059,6 +1268,8 @@ def get_binds_for_profile(profile: str, slot: int):
         return QUAKE4_BINDS.get(slot)
     if profile == "gunmayhem2":
         return GUNMAYHEM_BINDS.get(slot)
+    if profile == "gunmayhem1":
+        return GUNMAYHEM1_BINDS.get(slot)
     if profile == "tanktrouble":
         return TANKTROUBLE_BINDS.get(slot)
     if profile in ONE_BUTTON_KEYS:
@@ -1072,7 +1283,7 @@ def get_binds_for_profile(profile: str, slot: int):
         return HUB_BINDS
     if profile == "media":
         return MEDIA_BINDS
-    if profile in ("blocked", "cyberarena4p", "lobby") or profile.startswith("gamepad"):
+    if profile in ("blocked", "cyberarena4p", "lobby", "custom") or profile.startswith("gamepad"):
         return None
     return STANDARD4_BINDS.get(slot)
 
@@ -1214,6 +1425,18 @@ def broadcast_to_games(msg_dict: dict):
         with STATE_LOCK:
             for d in dead:
                 GAME_CLIENTS.discard(d)
+
+
+def send_game_to_pads(slot, data):
+    """Mensaje de un juego propio a un celular (slot 1-4) o a todos (0)."""
+    if not isinstance(data, dict):
+        return
+    frame = ws_encode_text(json.dumps({"t": "game", "data": data}, separators=(",", ":")))
+    with STATE_LOCK:
+        socks = [v["ws"] for v in CLIENTS.values()
+                 if v.get("ws") is not None and (slot in (0, None) or v["slot"] == slot)]
+    for s in socks:
+        ws_send(s, frame)
 
 
 def broadcast_to_pads(msg_dict: dict):
@@ -1425,8 +1648,8 @@ def handle_pad_packet(cid: str, slot: int, msg: dict):
         broadcast_to_games({"t": "act", "slot": slot, "act": act, "down": down})
         if is_cyber_arena and act != "select":
             return
-        if profile == "blocked":
-            return
+        if profile in ("blocked", "custom"):
+            return  # los juegos propios reciben los botones solo por WebSocket
 
         if act == "click":
             if profile == "media" and down:
@@ -1491,14 +1714,16 @@ APPS = {
     "cyberarena4p": ["brave-browser", "--autoplay-policy=no-user-gesture-required", "--app=http://127.0.0.1:19870/shooter4p.html"],
     "openarena4p": [str(HOME / ".local/opt/spearmint/run_openarena_4p.sh")],
     "gunmayhem2": ["brave-browser", "--app=https://www.crazygames.com/game/gun-mayhem-2"],
+    "gunmayhem1": ["brave-browser", "--app=https://www.crazygames.com/game/gun-mayhem"],
     "tanktrouble": ["brave-browser", "--app=https://tanktrouble.com"],
 
     "bombsquad": [str(HOME / ".local/opt/bombsquad/run_bombsquad.sh")],
     "supertuxkart": ["supertuxkart"],
+    # Juegos propios del hub (sin internet)
+    **{g: ["brave-browser", "--autoplay-policy=no-user-gesture-required",
+           f"--app=http://127.0.0.1:19870/{g}.html"] for g in CUSTOM_GAMES},
     "gamingcouch": ["brave-browser", "--app=https://gamingcouch.com"],
     "padconsole": ["brave-browser", "--app=https://padconsole.com"],
-    "airconsole": ["brave-browser", "--app=https://www.airconsole.com"],
-    "rocketcrab": ["brave-browser", "--app=https://rocketcrab.com"],
 
     "fireboy": ["brave-browser", "--app=https://www.crazygames.com/game/fireboy-and-watergirl-the-forest-temple"],
     "minibattles": ["brave-browser", "--app=https://poki.com/es/g/minibattles"],
@@ -1534,6 +1759,151 @@ APPS = {
     "terminal": ["xfce4-terminal"],
     "files": ["thunar", str(HOME)],
 }
+
+
+def file_rev(name: str) -> int:
+    """Fecha de modificación de un archivo publicado: el hub y los mandos se recargan solos al desplegar."""
+    try:
+        return int((BASE_DIR / name).stat().st_mtime)
+    except OSError:
+        return 0
+
+
+# =====================================================================
+# Videos descargados (galería del hub) y descargas pedidas desde el celular
+# =====================================================================
+VIDEO_DIR = HOME / "Vídeos"
+THUMB_DIR = HOME / ".cache/centro-multimedia/miniaturas"
+VIDEO_EXT = {".mp4", ".mkv", ".webm", ".mov", ".m4v", ".avi"}
+PARTIAL_RE = re.compile(r"\.(part|ytdl|temp)(\.|$)|\.f\d+\.\w+$", re.I)  # descargas a medias de yt-dlp
+THUMB_LOCK = threading.Lock()       # una miniatura a la vez (4 GB de RAM)
+BAJAR_VIDEO = HOME / ".local/bin/bajar-video"
+DOWNLOAD = {"active": False, "title": "", "pct": None, "started": 0.0, "last": None}
+DOWNLOAD_LOCK = threading.Lock()
+URL_RE = re.compile(r"^https?://[^\s\"'<>]{4,500}$")
+MPV_INPUT = CONFIG_DIR / "mpv-input.conf"
+
+
+def list_videos() -> list:
+    out = []
+    try:
+        files = [f for f in VIDEO_DIR.rglob("*")
+                 if f.is_file() and f.suffix.lower() in VIDEO_EXT and not PARTIAL_RE.search(f.name)]
+    except OSError:
+        files = []
+    for f in files:
+        try:
+            st = f.stat()
+        except OSError:
+            continue
+        vid = hashlib.sha1(str(f.relative_to(VIDEO_DIR)).encode("utf-8")).hexdigest()[:16]
+        meta = {}
+        try:
+            meta = json.loads((THUMB_DIR / f"{vid}.json").read_text())
+        except (OSError, ValueError):
+            pass
+        out.append({"id": vid, "title": f.stem, "folder": "" if f.parent == VIDEO_DIR else f.parent.name,
+                    "mb": round(st.st_size / 1e6), "mtime": int(st.st_mtime), "dur": meta.get("dur"), "_path": f})
+    out.sort(key=lambda v: -v["mtime"])
+    return out
+
+
+def find_video(vid: str):
+    for v in list_videos():
+        if v["id"] == vid:
+            return v
+    return None
+
+
+def video_thumb(v: dict):
+    """Miniatura JPEG 480 px (ffmpeg, se guarda en ~/.cache) y duración (ffprobe). None si falla."""
+    jpg = THUMB_DIR / f"{v['id']}.jpg"
+    if jpg.exists():
+        return jpg
+    with THUMB_LOCK:
+        if jpg.exists():
+            return jpg
+        THUMB_DIR.mkdir(parents=True, exist_ok=True)
+        dur = None
+        try:
+            out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
+                                  str(v["_path"])], capture_output=True, text=True, timeout=15).stdout.strip()
+            dur = int(float(out))
+        except (OSError, ValueError, subprocess.SubprocessError):
+            pass
+        seek = max(1, min(30, (dur or 10) // 5))
+        try:
+            subprocess.run(["nice", "-n", "10", "ffmpeg", "-nostdin", "-loglevel", "error", "-ss", str(seek),
+                            "-i", str(v["_path"]), "-frames:v", "1", "-vf", "scale=480:-2", "-q:v", "5", "-y", str(jpg)],
+                           capture_output=True, timeout=40)
+        except (OSError, subprocess.SubprocessError):
+            pass
+        try:
+            (THUMB_DIR / f"{v['id']}.json").write_text(json.dumps({"dur": dur}))
+        except OSError:
+            pass
+    return jpg if jpg.exists() else None
+
+
+def mpv_command(path: Path) -> list:
+    """mpv a pantalla completa; ATRÁS (Esc) cierra el video y OK (Enter) pausa."""
+    try:
+        CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+        if not MPV_INPUT.exists():
+            MPV_INPUT.write_text("ESC quit\nENTER cycle pause\nKP_ENTER cycle pause\n")
+    except OSError:
+        pass
+    return ["mpv", "--fs", "--force-window=immediate", "--keep-open=no", "--osd-duration=2500",
+            "--osd-font-size=44", f"--input-conf={MPV_INPUT}", f"--title={path.stem}", str(path)]
+
+
+def start_download(url: str, sock=None) -> str:
+    """Descarga un video con bajar-video (yt-dlp, 720p) a ~/Vídeos/Viajes y avisa a los celulares al terminar."""
+    if not URL_RE.match(url):
+        return "Eso no parece un enlace de video (debe empezar por https://)"
+    if not BAJAR_VIDEO.exists():
+        return "Falta el programa bajar-video en el Mac"
+    with DOWNLOAD_LOCK:
+        if DOWNLOAD["active"]:
+            return "Ya se está bajando otro video; espera a que termine"
+        DOWNLOAD.update(active=True, title="", pct=None, started=time.time())
+    threading.Thread(target=_download_worker, args=(url,), daemon=True, name="descarga").start()
+    return ""
+
+
+def _download_worker(url: str):
+    title, ok, err = "", False, ""
+    try:
+        proc = subprocess.Popen(["nice", "-n", "10", str(BAJAR_VIDEO), "--no-playlist", "--newline", url],
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace",
+                                env={**os.environ, "HOME": str(HOME)}, start_new_session=True)
+        deadline = time.time() + 3 * 3600
+        for line in proc.stdout:
+            m = re.search(r"Destination: .*/([^/]+?)(?:\.f\d+)?\.\w+$", line.strip())
+            if m:
+                title = m.group(1)
+                DOWNLOAD["title"] = title
+            m = re.search(r"\[download\]\s+([\d.]+)%", line)
+            if m:
+                DOWNLOAD["pct"] = float(m.group(1))
+            if "ERROR" in line:
+                err = line.strip()[-160:]
+            if time.time() > deadline:
+                proc.kill()
+                err = "tardó demasiado"
+                break
+        ok = proc.wait(timeout=60) == 0 and not err
+    except Exception as e:  # noqa: BLE001 — cualquier fallo se le avisa a la familia
+        err = type(e).__name__
+    finally:
+        with DOWNLOAD_LOCK:
+            DOWNLOAD.update(active=False, pct=None, last={"ok": ok, "title": title, "error": err, "ts": time.time()})
+    if ok:
+        health_event(f"video descargado: {title}")
+        broadcast_to_pads({"t": "notice", "text": f"✅ Video listo: {title[:60]}"})
+    else:
+        LOG.warning("Descarga fallida (%s): %s", url, err)
+        broadcast_to_pads({"t": "notice", "text": "❌ No se pudo bajar ese video"})
 
 
 def get_system_status():
@@ -1583,11 +1953,15 @@ def get_system_status():
         "app": app,
         "lobby": lobby,
         "volume": {"level": VOLUME["level"], "muted": VOLUME["muted"]},
+        "temp": read_temp_c(),
+        "wifi": read_wifi_quality(),
+        "broken": broken_links(),
+        "rev": file_rev("index.html"),
     }
 
 
 # Archivos que el servidor publica; todo lo demás (server.py, vendor/, sistema/…) da 404
-PUBLIC_FILES = {"/index.html", "/mando.html", "/shooter4p.html"}
+PUBLIC_FILES = {"/index.html", "/mando.html", "/shooter4p.html"} | {f"/{g}.html" for g in CUSTOM_GAMES}
 PUBLIC_PREFIXES = ("/assets/",)
 
 
@@ -1652,20 +2026,21 @@ class HubHandler(SimpleHTTPRequestHandler):
 
         try:
             if role == "game":
-                self._game_loop(sock)
+                game_app = qs.get("app", ["cyberarena4p"])[0]
+                self._game_loop(sock, game_app if game_app in APP_PROFILE else "cyberarena4p")
             else:
                 self._pad_loop(sock, qs, ip)
         finally:
             _forget_send_lock(sock)
 
-    def _game_loop(self, sock):
+    def _game_loop(self, sock, game_app="cyberarena4p"):
         global GAME_FOCUSED, CURRENT_APP
         with STATE_LOCK:
             GAME_CLIENTS.add(sock)
             GAME_FOCUSED = True
-            CURRENT_APP = "cyberarena4p"
+            CURRENT_APP = game_app
             slots_now = sorted({v["slot"] for v in CLIENTS.values() if v["ws"] is not None})
-        LOG.info("Cyber Arena conectado")
+        LOG.info("Juego conectado: %s", game_app)
         notify_pads_app()
         try:
             ws_send_json(sock, {"t": "hello", "slots": slots_now})
@@ -1684,6 +2059,9 @@ class HubHandler(SimpleHTTPRequestHandler):
                     continue
                 if gmsg.get("t") == "focus":
                     GAME_FOCUSED = bool(gmsg.get("focused", True))
+                elif gmsg.get("t") == "to_pad":
+                    # El juego le dice a un celular (o a todos con slot 0) qué mostrar: cartón, respuestas…
+                    send_game_to_pads(gmsg.get("slot", 0), gmsg.get("data"))
                 # "ping" del juego: no se responde (un "pong" sin slot confundía al juego con el J1)
         except Exception:
             pass
@@ -1692,7 +2070,7 @@ class HubHandler(SimpleHTTPRequestHandler):
                 GAME_CLIENTS.discard(sock)
                 if not GAME_CLIENTS:
                     GAME_FOCUSED = False
-            LOG.info("Cyber Arena desconectado")
+            LOG.info("Juego desconectado: %s", game_app)
 
     def _pad_loop(self, sock, qs, ip):
         wait = auth_blocked_for(ip)
@@ -1757,6 +2135,15 @@ class HubHandler(SimpleHTTPRequestHandler):
                 elif msg.get("t") == "text":
                     ok = type_text(str(msg.get("text", "")), str(msg.get("mode", "type")))
                     ws_send_json(sock, {"t": "text", "ok": ok})
+                elif msg.get("t") == "download":
+                    problem = start_download(str(msg.get("url", "")).strip())
+                    ws_send_json(sock, {"t": "notice", "text": problem or "⬇️ Bajando el video… te aviso cuando esté listo"})
+                elif msg.get("t") == "custom":
+                    # Respuesta, marca de bingo, lanzamiento… para el juego propio en pantalla
+                    data = msg.get("data")
+                    if isinstance(data, dict) and len(data) <= 12:
+                        poke_idle()
+                        broadcast_to_games({"t": "custom", "slot": slot, "data": data})
                 else:
                     try:
                         handle_pad_packet(cid, slot, msg)
@@ -1782,6 +2169,32 @@ class HubHandler(SimpleHTTPRequestHandler):
             if self.is_local and "hub=1" in parsed.query:
                 HEALTH["hub_poll"] = time.time()  # latido del hub: el guardián sabe que responde
             return self._send_json(get_system_status())
+        if path == "/api/health":
+            if not self.is_local:
+                return self._send_json({"error": "local_only"}, 403)
+            return self._send_json(get_health())
+        if path == "/api/videos":
+            if not self.is_local:
+                return self._send_json({"error": "local_only"}, 403)
+            vids = [{k: v for k, v in x.items() if k != "_path"} for x in list_videos()]
+            with DOWNLOAD_LOCK:
+                dl = {k: DOWNLOAD[k] for k in ("active", "title", "pct", "last")}
+            return self._send_json({"videos": vids, "download": dl})
+        if path == "/api/video_thumb":
+            if not self.is_local:
+                return self.send_error(403)
+            v = find_video(parse_qs(parsed.query).get("id", [""])[0])
+            jpg = video_thumb(v) if v else None
+            if not jpg:
+                return self.send_error(404)
+            data = jpg.read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "image/jpeg")
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "max-age=86400")
+            self.end_headers()
+            self.wfile.write(data)
+            return
         if path == "/api/qr":
             if not self.is_local:
                 return self._send_json({"error": "local_only"}, 403)
@@ -1832,25 +2245,46 @@ class HubHandler(SimpleHTTPRequestHandler):
                 handle_pad_packet(cid, slot, body)
             return self._send_json({"ok": True, "slot": slot})
 
-        if self.path == "/api/launch":
+        if self.path in ("/api/launch", "/api/open_url", "/api/play_video"):
             if not self.is_local:
                 return self._send_json({"error": "local_only"}, 403)
-            app_id = body.get("id", "")
-            cmd = APPS.get(app_id)
+            keep = ()
+            if self.path == "/api/play_video":
+                v = find_video(str(body.get("id", "")))
+                if not v:
+                    return self._send_json({"error": "not_found"}, 404)
+                app_id, cmd = "offline_videos", mpv_command(v["_path"])
+                RETURN_TO["app"] = None
+            elif self.path == "/api/open_url":
+                # El Karaoke abre una búsqueda de YouTube (solo youtube.com) como app de video
+                url = str(body.get("url", ""))
+                if not url.startswith("https://www.youtube.com/") or any(c in url for c in " \"'<>"):
+                    return self._send_json({"error": "bad_url"}, 400)
+                app_id, cmd = "ytcinema", ["brave-browser", f"--app={url}"]
+                for win in live_windows_of(app_id):  # una sola ventana de YouTube a la vez
+                    wm("-i", "-c", hex(win))
+                # Abierto desde el Karaoke: el Karaoke se queda detrás y 🏠 vuelve a la lista de canciones
+                if live_windows_of("karaoke"):
+                    keep = ("karaoke",)
+                    RETURN_TO["app"] = "karaoke"
+            else:
+                app_id = body.get("id", "")
+                cmd = APPS.get(app_id)
+                RETURN_TO["app"] = None
             if not cmd:
                 return self._send_json({"error": "not_found"}, 404)
             release_all_clients()
             with STATE_LOCK:
                 LOBBY.update(active=False, start=False, cancel=False)
             # Un juego a la vez: si ya está abierto se trae al frente; si no, se cierra el anterior
-            live = live_windows_of(app_id)
+            live = live_windows_of(app_id) if self.path == "/api/launch" else []
             if live:
                 wm("-i", "-a", hex(live[0]))
                 LOG.info("%s ya estaba abierto: al frente", app_id)
                 notify_pads_app()
                 return self._send_json({"ok": True, "focused": app_id})
             if app_id not in TOOLS:
-                close_app_windows()
+                close_app_windows(keep)
             CURRENT_APP = app_id
             with STATE_LOCK:
                 LAUNCH.update(app=app_id, ts=time.time())
@@ -1858,11 +2292,16 @@ class HubHandler(SimpleHTTPRequestHandler):
                 GAME_FOCUSED = False
             notify_pads_app()
             before = {w for w, _, _, _ in list_windows()}
-            subprocess.Popen(cmd, env=_desktop_env(), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                             start_new_session=True)
+            spawn_detached(cmd)
             threading.Thread(target=track_new_windows, args=(app_id, before), daemon=True).start()
             LOG.info("Abriendo %s", app_id)
             return self._send_json({"ok": True, "launched": app_id})
+
+        if self.path == "/api/check_links":
+            if not self.is_local:
+                return self._send_json({"error": "local_only"}, 403)
+            threading.Thread(target=check_links, daemon=True, name="enlaces").start()
+            return self._send_json({"ok": True})
 
         if self.path == "/api/lobby":
             # Sala de jugadores antes de un juego local (la abre y cierra el hub)
@@ -1884,6 +2323,56 @@ class HubHandler(SimpleHTTPRequestHandler):
         return self._send_json({"error": "unknown"}, 404)
 
 
+HTTPS_PORT = 19443
+TLS_DIR = CONFIG_DIR / "tls"
+
+
+def ensure_tls_cert():
+    """Certificado propio para https://IP:19443 (inclinar el celular necesita conexión segura).
+    Se crea una vez y se rehace si cambia la IP del Mac. Cada celular acepta el aviso una sola vez."""
+    ip = get_lan_ip()
+    cert, key, ip_file = TLS_DIR / "cert.pem", TLS_DIR / "key.pem", TLS_DIR / "ip"
+    try:
+        if cert.exists() and key.exists() and ip_file.read_text().strip() == ip:
+            return cert, key
+    except OSError:
+        pass
+    try:
+        TLS_DIR.mkdir(parents=True, exist_ok=True)
+        san = f"subjectAltName=IP:{ip},IP:127.0.0.1,DNS:localhost,DNS:{socket.gethostname()}.local"
+        res = subprocess.run(
+            ["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-sha256", "-days", "3650",
+             "-keyout", str(key), "-out", str(cert), "-subj", "/CN=Centro Multimedia", "-addext", san],
+            capture_output=True, timeout=60)
+        if res.returncode != 0:
+            LOG.warning("No se pudo crear el certificado: %s", res.stderr.decode(errors="replace")[:200])
+            return None
+        os.chmod(key, 0o600)
+        ip_file.write_text(ip + "\n")
+        LOG.info("Certificado HTTPS creado para %s", ip)
+        return cert, key
+    except Exception:
+        LOG.exception("Error creando el certificado HTTPS")
+        return None
+
+
+def start_https():
+    paths = ensure_tls_cert()
+    if not paths:
+        return
+    try:
+        import ssl
+        ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        ctx.load_cert_chain(str(paths[0]), str(paths[1]))
+        httpsd = DaemonHTTPServer(("0.0.0.0", HTTPS_PORT), HubHandler)
+        # El saludo TLS se hace en el hilo de cada conexión (un celular lento no frena a los demás)
+        httpsd.socket = ctx.wrap_socket(httpsd.socket, server_side=True, do_handshake_on_connect=False)
+        threading.Thread(target=httpsd.serve_forever, daemon=True, name="https").start()
+        LOG.info("Mando seguro (para inclinar el celular) en https://%s:%d/mando", get_lan_ip(), HTTPS_PORT)
+    except Exception:
+        LOG.exception("No se pudo abrir el puerto seguro %d", HTTPS_PORT)
+
+
 class DaemonHTTPServer(ThreadingHTTPServer):
     daemon_threads = True
     allow_reuse_address = True
@@ -1893,6 +2382,8 @@ class DaemonHTTPServer(ThreadingHTTPServer):
         exc = sys.exc_info()[1]
         if isinstance(exc, (BrokenPipeError, ConnectionResetError, TimeoutError)):
             return
+        if type(exc).__name__ in ("SSLError", "SSLEOFError", "SSLZeroReturnError"):
+            return  # celular que aún no aceptó el certificado, o que cortó el saludo TLS
         super().handle_error(request, client_address)
 
 
@@ -1903,6 +2394,8 @@ if __name__ == "__main__":
     threading.Thread(target=_pulse_loop, daemon=True, name="pulsos").start()
     ActiveWindowWatcher().start()
     Guardian().start()
+    threading.Thread(target=_links_loop, daemon=True, name="enlaces").start()
     server = DaemonHTTPServer(("0.0.0.0", PORT), HubHandler)
+    start_https()
     LOG.info("Centro Multimedia escuchando en el puerto %d (PIN de mandos: %s)", PORT, PIN)
     server.serve_forever()

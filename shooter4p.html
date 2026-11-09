@@ -75,12 +75,12 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 1.6vh;
+    gap: 1.1vh;
     background: radial-gradient(ellipse at 50% 45%, rgba(5,6,15,0.30), rgba(5,6,15,0.86) 75%);
   }
   .logo {
     font-weight: 900;
-    font-size: 4.4rem;
+    font-size: 3.4rem;
     letter-spacing: 0.06em;
     line-height: 1;
     background: linear-gradient(90deg, #38bdf8, #a78bfa 50%, #f472b6);
@@ -92,8 +92,8 @@
   .tagline { color: #cbd5e1; font-size: 1rem; letter-spacing: 0.22em; text-transform: uppercase; font-weight: 600; }
   .seats { display: flex; gap: 0.9rem; margin: 0.6vh 0; }
   .seat {
-    width: 9rem;
-    padding: 0.7rem 0.5rem;
+    width: 8.4rem;
+    padding: 0.45rem 0.5rem;
     border-radius: 1rem;
     background: var(--panel);
     border: 2px solid rgba(255,255,255,0.08);
@@ -102,7 +102,7 @@
   }
   .seat.on, .seat.bot { opacity: 1; border-color: var(--c); }
   .seat.on { box-shadow: 0 0 1.2rem -0.3rem var(--c); }
-  .seat .av { font-size: 2.3rem; line-height: 1.15; }
+  .seat .av { font-size: 1.9rem; line-height: 1.15; }
   .seat .nm { font-weight: 800; color: var(--c); font-size: 1.05rem; }
   .seat .st { font-size: 0.8rem; color: var(--dim); }
   .seat.on .st { color: #e2e8f0; }
@@ -116,7 +116,7 @@
     flex-direction: column;
     align-items: center;
     gap: 0.45rem;
-    padding: 0.6rem 1.1rem;
+    padding: 0.4rem 1.1rem;
     border-radius: 1.1rem;
     border: 2px solid transparent;
   }
@@ -127,15 +127,15 @@
   .opt-row.focus .arrow { visibility: visible; }
   .modes { display: flex; gap: 0.7rem; }
   .mode {
-    width: 12.5rem;
-    padding: 0.65rem 0.6rem;
+    width: 12rem;
+    padding: 0.45rem 0.6rem;
     border-radius: 0.9rem;
     background: var(--panel);
     border: 2px solid rgba(255,255,255,0.1);
     text-align: center;
     color: #cbd5e1;
   }
-  .mode .ic { font-size: 1.7rem; line-height: 1.2; }
+  .mode .ic { font-size: 1.35rem; line-height: 1.2; }
   .mode .mn { font-weight: 800; font-size: 1.05rem; }
   .mode.sel {
     border-color: #a5b4fc;
@@ -143,10 +143,25 @@
     background: linear-gradient(160deg, rgba(37,99,235,0.6), rgba(124,58,237,0.6));
   }
   .opt-row.focus .mode.sel { box-shadow: 0 0 1.4rem -0.4rem #818cf8; }
-  .mode-desc { color: #cbd5e1; font-size: 0.92rem; min-height: 1.3em; max-width: 42rem; text-align: center; }
+  .mode-desc { color: #cbd5e1; font-size: 0.92rem; min-height: 1.3em; max-width: 46rem; text-align: center; }
+  .maps { display: flex; gap: 0.45rem; }
+  .mapc {
+    width: 8.2rem;
+    padding: 0.4rem 0.35rem;
+    border-radius: 0.8rem;
+    background: var(--panel);
+    border: 2px solid rgba(255,255,255,0.1);
+    text-align: center;
+    color: #cbd5e1;
+  }
+  .mapc .ic { font-size: 1.25rem; line-height: 1.2; }
+  .mapc .mn { font-weight: 800; font-size: 0.82rem; white-space: nowrap; }
+  .mapc.sel { border-color: #a5b4fc; color: #fff; background: linear-gradient(160deg, rgba(37,99,235,0.6), rgba(124,58,237,0.6)); }
+  .opt-row.focus .mapc.sel { box-shadow: 0 0 1.4rem -0.4rem #818cf8; }
+  .opt-row.inline { flex-direction: row; gap: 1rem; padding: 0.3rem 1rem; }
   .toggle { display: flex; gap: 0.5rem; }
   .toggle span {
-    padding: 0.4rem 1.4rem;
+    padding: 0.3rem 1.3rem;
     border-radius: 999px;
     border: 2px solid rgba(255,255,255,0.12);
     font-weight: 800;
@@ -271,15 +286,23 @@
       <div class="logo">CYBER ARENA 4J</div>
       <div class="tagline">Arena láser · pantalla dividida</div>
       <div class="seats" id="t-seats"></div>
-      <div class="opt-row focus" id="t-row-mode">
+      <div class="opt-row focus" id="t-row-0">
         <div class="opt-label">Modo de juego</div>
         <div class="opt-line"><span class="arrow">◀</span><div class="modes" id="t-modes"></div><span class="arrow">▶</span></div>
-        <div class="mode-desc" id="t-desc"></div>
       </div>
-      <div class="opt-row" id="t-row-bots">
-        <div class="opt-label" id="t-bots-label">Bots en los puestos libres</div>
+      <div class="opt-row" id="t-row-1">
+        <div class="opt-label">Mapa</div>
+        <div class="opt-line"><span class="arrow">◀</span><div class="maps" id="t-maps"></div><span class="arrow">▶</span></div>
+      </div>
+      <div class="opt-row inline" id="t-row-2">
+        <div class="opt-label">🎯 Apuntado automático</div>
+        <div class="opt-line"><span class="arrow">◀</span><div class="toggle" id="t-aim"></div><span class="arrow">▶</span></div>
+      </div>
+      <div class="opt-row inline" id="t-row-3">
+        <div class="opt-label" id="t-bots-label">🤖 Bots en los puestos libres</div>
         <div class="opt-line"><span class="arrow">◀</span><div class="toggle" id="t-bots"></div><span class="arrow">▶</span></div>
       </div>
+      <div class="mode-desc" id="t-desc"></div>
       <div class="hint" id="t-hint"></div>
       <div class="qr-mini" id="qr-mini">
         <div class="qr" id="qr-box"></div>
@@ -321,76 +344,236 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
 
-// ==================== SONIDOS SINTETIZADOS (WebAudio) ====================
-let audioCtx = null;
+// ==================== SONIDO: efectos, música y compresor (WebAudio) ====================
+// Todo pasa por un compresor maestro para que muchos disparos a la vez no saturen los altavoces.
+let audioCtx = null, master = null, sfxBus = null, musicBus = null, noiseBuf = null;
+let voices = 0;
+const MUSIC_VOL = 0.15;
+const MAX_VOICES = 30;
+
 function ensureAudio() {
   try {
     if (!audioCtx) {
       const AC = window.AudioContext || window.webkitAudioContext;
-      if (AC) audioCtx = new AC();
+      if (!AC) return;
+      audioCtx = new AC();
+      const comp = audioCtx.createDynamicsCompressor();
+      comp.threshold.value = -18;
+      comp.knee.value = 12;
+      comp.ratio.value = 4;
+      comp.attack.value = 0.004;
+      comp.release.value = 0.25;
+      master = audioCtx.createGain();
+      master.gain.value = 0.85;
+      master.connect(comp);
+      comp.connect(audioCtx.destination);
+      sfxBus = audioCtx.createGain();
+      sfxBus.gain.value = 0.9;
+      sfxBus.connect(master);
+      const musicFilter = audioCtx.createBiquadFilter();
+      musicFilter.type = "lowpass";
+      musicFilter.frequency.value = 1500;
+      musicFilter.connect(master);
+      musicBus = audioCtx.createGain();
+      musicBus.gain.value = SETTINGS.music ? MUSIC_VOL : 0;
+      musicBus.connect(musicFilter);
+      noiseBuf = audioCtx.createBuffer(1, audioCtx.sampleRate, audioCtx.sampleRate);
+      const d = noiseBuf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     }
-    if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+    if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
   } catch (e) {}
 }
-// Se crea una sola vez al cargar: el lanzador abre Brave con --autoplay-policy=no-user-gesture-required.
-ensureAudio();
 // Respaldo: si el navegador lo dejó suspendido, el primer clic o tecla en el Mac lo reanuda.
 window.addEventListener("pointerdown", ensureAudio, { once: true });
 window.addEventListener("keydown", ensureAudio, { once: true });
 
-// [tipo de onda, frecuencia inicial, frecuencia final, volumen, duración]
-const SFX = {
-  rifle: ["sawtooth", 240, 55, 0.08, 0.08],
-  shotgun: ["square", 150, 32, 0.13, 0.16],
-  rail: ["triangle", 880, 140, 0.12, 0.22],
-  boom: ["sawtooth", 110, 24, 0.16, 0.32],
-  hit: ["sine", 1250, 1250, 0.08, 0.05],
-  tick: ["sine", 720, 720, 0.05, 0.045],
-  ok: ["triangle", 520, 1040, 0.08, 0.14],
-  beep: ["sine", 440, 440, 0.1, 0.13],
-  go: ["square", 880, 880, 0.07, 0.3],
-  pickup: ["triangle", 660, 1320, 0.07, 0.12],
-};
-function playSfx(type) {
+function audioOk() {
+  return audioCtx && audioCtx.state === "running" && sfxBus;
+}
+
+// Tono con envolvente rápida. when = segundos desde ahora.
+function tone(type, f0, f1, vol, dur, when, bus) {
+  const t = audioCtx.currentTime + (when || 0);
+  const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(f0, t);
+  if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(vol, t + 0.006);
+  g.gain.exponentialRampToValueAtTime(0.0005, t + dur);
+  o.connect(g);
+  g.connect(bus || sfxBus);
+  o.start(t);
+  o.stop(t + dur + 0.03);
+  voices++;
+  o.onended = () => { voices--; };
+}
+
+// Ruido filtrado (golpes, explosiones, escopeta).
+function noise(vol, dur, ftype, f0, f1, when, q) {
+  const t = audioCtx.currentTime + (when || 0);
+  const src = audioCtx.createBufferSource(), f = audioCtx.createBiquadFilter(), g = audioCtx.createGain();
+  src.buffer = noiseBuf;
+  f.type = ftype;
+  f.frequency.setValueAtTime(f0, t);
+  if (f1 && f1 !== f0) f.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  f.Q.value = q || 0.8;
+  g.gain.setValueAtTime(vol, t);
+  g.gain.exponentialRampToValueAtTime(0.0005, t + dur);
+  src.connect(f);
+  f.connect(g);
+  g.connect(sfxBus);
+  src.start(t, Math.random() * 0.5);
+  src.stop(t + dur + 0.03);
+  voices++;
+  src.onended = () => { voices--; };
+}
+
+// k = volumen relativo (los disparos de los bots suenan más bajo que los de los celulares).
+function playSfx(type, k) {
   try {
-    if (!audioCtx || audioCtx.state !== "running") return;
-    const s = SFX[type];
-    if (!s) return;
-    const now = audioCtx.currentTime;
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.connect(gain);
-    gain.connect(audioCtx.destination);
-    osc.type = s[0];
-    osc.frequency.setValueAtTime(s[1], now);
-    if (s[2] !== s[1]) osc.frequency.exponentialRampToValueAtTime(s[2], now + s[4]);
-    gain.gain.setValueAtTime(s[3], now);
-    gain.gain.linearRampToValueAtTime(0.001, now + s[4]);
-    osc.start(now);
-    osc.stop(now + s[4] + 0.01);
+    if (!audioOk()) return;
+    k = k === undefined ? 1 : k;
+    const important = type === "win" || type === "go" || type === "ok" || type === "death";
+    if (voices > MAX_VOICES && !important) return;
+    switch (type) {
+      case "rifle": tone("sawtooth", 900, 180, 0.05 * k, 0.07); noise(0.025 * k, 0.05, "highpass", 2600); break;
+      case "shotgun": noise(0.16 * k, 0.22, "lowpass", 2400, 300); tone("square", 140, 45, 0.08 * k, 0.18); break;
+      case "rail": tone("sawtooth", 220, 1800, 0.05 * k, 0.11); tone("sine", 1800, 300, 0.07 * k, 0.35, 0.1); noise(0.035 * k, 0.3, "bandpass", 4000, 800, 0, 4); break;
+      case "rocket": noise(0.08 * k, 0.35, "bandpass", 600, 1800, 0, 1.5); tone("triangle", 160, 320, 0.05 * k, 0.3); break;
+      case "boom": noise(0.24 * k, 0.6, "lowpass", 1800, 120); tone("sine", 90, 35, 0.2 * k, 0.5); break;
+      case "hit": tone("square", 1500, 1500, 0.04, 0.04); tone("sine", 2200, 2200, 0.03, 0.05, 0.03); break;
+      case "kill": tone("triangle", 660, 660, 0.08, 0.09); tone("triangle", 990, 990, 0.08, 0.16, 0.08); break;
+      case "hurt": tone("sawtooth", 220, 110, 0.05, 0.12); break;
+      case "death": tone("sawtooth", 420, 60, 0.09, 0.6); noise(0.05, 0.4, "lowpass", 900, 100); break;
+      case "health": [523, 659, 784].forEach((f, i) => tone("sine", f, f, 0.06, 0.12, i * 0.06)); break;
+      case "shield": tone("triangle", 880, 1760, 0.05, 0.25); tone("sine", 1320, 1320, 0.03, 0.3, 0.05); break;
+      case "pickup": noise(0.06, 0.05, "highpass", 3000); tone("square", 300, 300, 0.04, 0.05, 0.07); break;
+      case "jump": tone("sine", 300, 520, 0.04, 0.12); break;
+      case "tick": tone("sine", 720, 720, 0.05, 0.045); break;
+      case "ok": tone("triangle", 520, 1040, 0.08, 0.14); break;
+      case "beep": tone("sine", 440, 440, 0.1, 0.13); break;
+      case "go": tone("square", 880, 880, 0.07, 0.3); break;
+      case "win":
+        [523, 659, 784, 1047].forEach((f, i) => tone("triangle", f, f, 0.08, 0.22, i * 0.12));
+        [523, 659, 784].forEach(f => tone("triangle", f * 2, f * 2, 0.05, 0.9, 0.5));
+        break;
+    }
   } catch (e) {}
 }
 
-// ==================== MAPA, ARMAS Y OBJETOS ====================
+// ---------- Música ambiental (una progresión por mapa, volumen bajo) ----------
+// prog: [nota raíz MIDI, "m" menor / "M" mayor / "7" mayor séptima]
+const SONGS = {
+  arena: { bpm: 84, prog: [[57, "m"], [53, "M"], [48, "M"], [55, "M"]] },
+  templo: { bpm: 70, prog: [[50, "m"], [46, "M"], [53, "M"], [48, "M"]] },
+  fabrica: { bpm: 96, prog: [[52, "m"], [48, "M"], [50, "M"], [47, "m"]], hats: true },
+  cristal: { bpm: 80, prog: [[49, "m"], [45, "M"], [52, "M"], [47, "M"]], high: true },
+  jardin: { bpm: 76, prog: [[48, "7"], [57, "m"], [53, "7"], [55, "M"]] },
+};
+const ARP = [0, 1, 2, 1, 3, 2, 1, 2];
+let musicNextT = 0, musicStep = 0;
+
+function midi(n) {
+  return 440 * Math.pow(2, (n - 69) / 12);
+}
+
+function chordNotes(root, q) {
+  if (q === "m") return [root, root + 3, root + 7, root + 12];
+  if (q === "7") return [root, root + 4, root + 7, root + 11];
+  return [root, root + 4, root + 7, root + 12];
+}
+
+function scheduleMusicStep(song, step, t, eighth) {
+  const now = audioCtx.currentTime, when = Math.max(0, t - now);
+  const [root, q] = song.prog[Math.floor(step / 8) % song.prog.length];
+  const notes = chordNotes(root, q), pos = step % 8;
+  if (pos === 0) {
+    for (const n of notes.slice(0, 3)) {
+      tone("triangle", midi(n + 12), midi(n + 12), 0.045, eighth * 8.4, when, musicBus);
+      tone("sine", midi(n + 12) * 1.003, midi(n + 12) * 1.003, 0.03, eighth * 8.4, when, musicBus);
+    }
+  }
+  if (pos === 0 || pos === 4) tone("sine", midi(root - 12), midi(root - 12), 0.12, eighth * 3.5, when, musicBus);
+  const arpN = notes[ARP[pos]] + (song.high ? 36 : 24);
+  if (pos !== 7 || step % 16 === 15) tone("triangle", midi(arpN), midi(arpN), 0.035, eighth * 1.6, when, musicBus);
+  if (song.hats && pos % 2 === 1) {
+    const src = audioCtx.createBufferSource(), f = audioCtx.createBiquadFilter(), g = audioCtx.createGain();
+    src.buffer = noiseBuf;
+    f.type = "highpass";
+    f.frequency.value = 7000;
+    g.gain.setValueAtTime(0.03, t);
+    g.gain.exponentialRampToValueAtTime(0.0005, t + 0.05);
+    src.connect(f); f.connect(g); g.connect(musicBus);
+    src.start(t, Math.random() * 0.5);
+    src.stop(t + 0.06);
+  }
+}
+
+function musicTick() {
+  try {
+    if (!audioOk() || !SETTINGS.music || voices > MAX_VOICES) return;
+    const song = SONGS[currentTheme] || SONGS.arena;
+    const eighth = 60 / song.bpm / 2;
+    const now = audioCtx.currentTime;
+    if (musicNextT < now) musicNextT = now + 0.05;
+    while (musicNextT < now + 0.35) {
+      scheduleMusicStep(song, musicStep, musicNextT, eighth);
+      musicNextT += eighth;
+      musicStep++;
+    }
+  } catch (e) {}
+}
+setInterval(musicTick, 120);
+
+function setMusic(on) {
+  SETTINGS.music = !!on;
+  try {
+    if (musicBus) musicBus.gain.setTargetAtTime(on ? MUSIC_VOL : 0, audioCtx.currentTime, 0.15);
+  } catch (e) {}
+}
+
+// ==================== MAPAS, ARMAS Y OBJETOS ====================
+// Cada mapa: cuadrícula 16x16 ('.' libre, '1'-'4' tipos de pared), 6 apariciones, 6 objetos y un tema visual.
 const MAP_W = 16, MAP_H = 16;
-const MAP = [
-  1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
-  1,0,0,0,0,0,0,1,1,0,0,0,0,0,0,1,
-  1,0,2,0,0,0,0,0,0,0,0,0,0,3,0,1,
-  1,0,0,0,0,3,0,0,0,0,2,0,0,0,0,1,
-  1,0,0,0,0,3,0,0,0,0,2,0,0,0,0,1,
-  1,0,0,2,0,0,0,0,0,0,0,0,3,0,0,1,
-  1,0,0,0,0,0,0,4,4,0,0,0,0,0,0,1,
-  1,1,0,0,0,0,4,4,4,4,0,0,0,0,1,1,
-  1,1,0,0,0,0,4,4,4,4,0,0,0,0,1,1,
-  1,0,0,0,0,0,0,4,4,0,0,0,0,0,0,1,
-  1,0,0,3,0,0,0,0,0,0,0,0,2,0,0,1,
-  1,0,0,0,0,2,0,0,0,0,3,0,0,0,0,1,
-  1,0,0,0,0,2,0,0,0,0,3,0,0,0,0,1,
-  1,0,3,0,0,0,0,0,0,0,0,0,0,2,0,1,
-  1,0,0,0,0,0,0,1,1,0,0,0,0,0,0,1,
-  1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
+const STD_SPAWNS = [[1.5, 1.5], [14.5, 1.5], [1.5, 14.5], [14.5, 14.5], [3.5, 8.0], [12.5, 8.0]];
+const STD_PICKUPS = [["health", 4.5, 4.5], ["health", 11.5, 11.5], ["weapon", 11.5, 4.5, 1], ["weapon", 4.5, 11.5, 2], ["weapon", 8.0, 2.5, 3], ["shield", 8.0, 13.5]];
+const MAPS = [
+  { id: "arena", name: "Arena Neón", icon: "🌃", desc: "Columnas de colores y un núcleo de energía en el centro.",
+    rows: ["1111111111111111", "1......11......1", "1.2..........3.1", "1....3....2....1", "1....3....2....1", "1..2........3..1",
+      "1......44......1", "11....4444....11", "11....4444....11", "1......44......1", "1..3........2..1", "1....2....3....1",
+      "1....2....3....1", "1.3..........2.1", "1......11......1", "1111111111111111"],
+    spawns: STD_SPAWNS, pickups: STD_PICKUPS },
+  { id: "templo", name: "Templo de neón", icon: "🏛️", desc: "Una sala de pilares dorados alrededor de un altar.",
+    rows: ["1111111111111111", "1......11......1", "1.2..........2.1", "1....2....2....1", "1..............1", "1..2..3..3..2..1",
+      "1..............1", "11...3.44.3...11", "11...3.44.3...11", "1..............1", "1..2..3..3..2..1", "1..............1",
+      "1....2....2....1", "1.2..........2.1", "1......11......1", "1111111111111111"],
+    spawns: STD_SPAWNS, pickups: STD_PICKUPS },
+  { id: "fabrica", name: "Fábrica", icon: "🏭", desc: "Tuberías, cajas y una gran máquina en el medio.",
+    rows: ["1111111111111111", "1..............1", "1.33..2..2..33.1", "1.3...2..2...3.1", "1..............1", "1.222......222.1",
+      "1......44......1", "1..3...44...3..1", "1..3...44...3..1", "1......44......1", "1.222......222.1", "1..............1",
+      "1.3...2..2...3.1", "1.33..2..2..33.1", "1..............1", "1111111111111111"],
+    spawns: [[1.5, 1.5], [14.5, 1.5], [1.5, 14.5], [14.5, 14.5], [5.0, 8.0], [11.0, 8.0]], pickups: STD_PICKUPS },
+  { id: "cristal", name: "Laberinto de cristal", icon: "💎", desc: "Pasillos de cristal: ideal para esconderse y sorprender.",
+    rows: ["1111111111111111", "1.....2..2.....1", "1.33..2..2..33.1", "1.3..........3.1", "1....33..33....1", "122..3....3..221",
+      "1..............1", "1..3..4..4..3..1", "1..3..4..4..3..1", "1..............1", "122..3....3..221", "1....33..33....1",
+      "1.3..........3.1", "1.33..2..2..33.1", "1.....2..2.....1", "1111111111111111"],
+    spawns: [[1.5, 1.5], [14.5, 1.5], [1.5, 14.5], [14.5, 14.5], [1.5, 8.0], [14.5, 8.0]],
+    pickups: [["health", 4.5, 4.5], ["health", 11.5, 11.5], ["weapon", 11.5, 4.5, 1], ["weapon", 4.5, 11.5, 2], ["weapon", 8.0, 8.0, 3], ["shield", 8.0, 2.5]] },
+  { id: "jardin", name: "Jardín flotante", icon: "🌸", desc: "Setos, árboles con farolitos y una fuente en el centro.",
+    rows: ["1111111111111111", "1..............1", "1.3..........3.1", "1...222..222...1", "1...2......2...1", "1...2......2...1",
+      "1..............1", "1.3....44....3.1", "1.3....44....3.1", "1..............1", "1...2......2...1", "1...2......2...1",
+      "1...222..222...1", "1.3..........3.1", "1..............1", "1111111111111111"],
+    spawns: [[1.5, 1.5], [14.5, 1.5], [1.5, 14.5], [14.5, 14.5], [5.5, 8.0], [10.5, 8.0]],
+    pickups: [["health", 6.5, 4.5], ["health", 9.5, 11.5], ["weapon", 9.5, 4.5, 1], ["weapon", 6.5, 11.5, 2], ["weapon", 8.0, 1.5, 3], ["shield", 8.0, 14.5]] },
 ];
+MAPS.forEach(m => { m.grid = m.rows.join("").split("").map(c => (c === "." ? 0 : +c)); });
+
+let curMap = 0;
+let MAP = MAPS[0].grid;
+let SPAWNS = [];
+let PICKUPS = [];
 
 function isWall(x, y) {
   const gx = Math.floor(x), gy = Math.floor(y);
@@ -405,47 +588,112 @@ function touchesWall(x, y, r = PLAYER_RADIUS) {
   return !!(isWall(x, y) || isWall(x - r, y - r) || isWall(x + r, y - r) || isWall(x - r, y + r) || isWall(x + r, y + r));
 }
 
+// Ángulo inicial de una aparición: hacia la dirección más despejada.
+function openAngle(x, y) {
+  let best = 0, bestD = -1;
+  for (let k = 0; k < 32; k++) {
+    const a = (k / 32) * Math.PI * 2;
+    let d = 0;
+    while (d < 12 && !isWall(x + Math.cos(a) * d, y + Math.sin(a) * d)) d += 0.1;
+    if (d > bestD + 0.05) { bestD = d; best = a; }
+  }
+  return best;
+}
+
+// Cambia el mapa activo: cuadrícula, apariciones, objetos y tema (texturas, cielo y música).
+function loadMap(idx) {
+  curMap = Math.max(0, Math.min(MAPS.length - 1, idx | 0));
+  const m = MAPS[curMap];
+  MAP = m.grid;
+  SPAWNS = m.spawns.map(([x, y]) => ({ x, y, ang: openAngle(x, y) }));
+  PICKUPS = m.pickups.map(([type, x, y, wid], i) => ({ x, y, type, wid, timer: 0, phase: i * 1.3 }));
+  NAV_CACHE.clear();
+  if (!m.orbit) m.orbit = computeOrbit();
+  if (themeReady) applyTheme(m.id);
+}
+
+// Recorrido de la cámara del título: el círculo libre más grande alrededor del centro del mapa.
+function computeOrbit() {
+  for (let r = 6; r >= 1.5; r -= 0.1) {
+    let ok = true;
+    for (let a = 0; a < Math.PI * 2 && ok; a += 0.02) if (touchesWall(8 + r * Math.cos(a), 8 + r * Math.sin(a), 0.4)) ok = false;
+    if (ok) return { r: r - 0.15 };
+  }
+  return { r: 0, x: SPAWNS[4].x, y: SPAWNS[4].y };
+}
+
+// Validación al arrancar (todos los mapas): apariciones y objetos fuera de paredes y todo conectado.
+function validateMaps() {
+  const problems = [];
+  const keep = curMap;
+  MAPS.forEach((m, mi) => {
+    loadMap(mi);
+    SPAWNS.forEach((s, i) => { if (touchesWall(s.x, s.y)) problems.push(`${m.name}: la aparición #${i} (${s.x}, ${s.y}) toca una pared`); });
+    PICKUPS.forEach((pk, i) => { if (touchesWall(pk.x, pk.y)) problems.push(`${m.name}: el objeto #${i} (${pk.type}) toca una pared`); });
+    const dist = navField(Math.floor(SPAWNS[0].x), Math.floor(SPAWNS[0].y));
+    for (let i = 0; i < MAP_W * MAP_H; i++) {
+      if (!MAP[i] && dist[i] === 255) { problems.push(`${m.name}: la celda ${i % MAP_W},${(i / MAP_W) | 0} no se puede alcanzar`); break; }
+    }
+  });
+  loadMap(keep);
+  problems.forEach(p => console.warn("[Cyber Arena] " + p));
+  return problems;
+}
+
+// Distancias en celdas hasta un destino (búsqueda en anchura). Sirve para que los bots
+// rodeen las paredes en vez de quedarse mirándolas. Se guarda por mapa y destino.
+const NAV_CACHE = new Map();
+function navField(tx, ty) {
+  const key = ty * MAP_W + tx;
+  let d = NAV_CACHE.get(key);
+  if (d) return d;
+  d = new Uint8Array(MAP_W * MAP_H).fill(255);
+  if (!MAP[key]) {
+    const q = [key];
+    d[key] = 0;
+    for (let qi = 0; qi < q.length; qi++) {
+      const c = q[qi], x = c % MAP_W, y = (c / MAP_W) | 0, nd = d[c] + 1;
+      if (x > 0 && !MAP[c - 1] && d[c - 1] === 255) { d[c - 1] = nd; q.push(c - 1); }
+      if (x < MAP_W - 1 && !MAP[c + 1] && d[c + 1] === 255) { d[c + 1] = nd; q.push(c + 1); }
+      if (y > 0 && !MAP[c - MAP_W] && d[c - MAP_W] === 255) { d[c - MAP_W] = nd; q.push(c - MAP_W); }
+      if (y < MAP_H - 1 && !MAP[c + MAP_W] && d[c + MAP_W] === 255) { d[c + MAP_W] = nd; q.push(c + MAP_W); }
+    }
+  }
+  NAV_CACHE.set(key, d);
+  return d;
+}
+
 function hexToRgb(hex) {
   const n = parseInt(hex.slice(1), 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
+// Armas equilibradas: cada una gana en su distancia y ninguna en todas.
+//  - Rifle: constante, pierde daño a lo lejos.        - Escopeta: muy fuerte de cerca, floja lejos.
+//  - Railgun: lenta y precisa, premia la distancia.   - Cohetes: daño en área, lentos de recargar.
+// falloff: [distancia desde la que baja, distancia a la que llega al mínimo, factor mínimo]
 const WEAPONS = [
-  { id: 0, name: "Rifle Plasma", short: "Rifle", icon: "🔫", cd: 0.13, dmg: 18, pellets: 1, spread: 0.02, mag: 30, color: "#38bdf8", sfx: "rifle" },
-  { id: 1, name: "Escopeta", short: "Escopeta", icon: "💥", cd: 0.56, dmg: 14, pellets: 7, spread: 0.13, mag: 8, color: "#fb923c", sfx: "shotgun" },
-  { id: 2, name: "Railgun Francotirador", short: "Railgun", icon: "⚡", cd: 0.82, dmg: 80, pellets: 1, spread: 0.002, mag: 6, color: "#c084fc", sfx: "rail" },
-  { id: 3, name: "Lanzacohetes", short: "Cohetes", icon: "🚀", cd: 0.88, dmg: 85, pellets: 1, spread: 0.01, mag: 5, color: "#f43f5e", sfx: "boom", rocket: true }
+  { id: 0, name: "Rifle Plasma", short: "Rifle", icon: "🔫", cd: 0.12, dmg: 15, pellets: 1, spread: 0.022, mag: 30, reload: 0.9,
+    assist: 0.24, falloff: [6, 14, 0.6], color: "#38bdf8", sfx: "rifle" },
+  { id: 1, name: "Escopeta", short: "Escopeta", icon: "💥", cd: 0.7, dmg: 12, pellets: 8, spread: 0.16, mag: 6, reload: 1.1,
+    assist: 0.3, falloff: [3, 8, 0.25], color: "#fb923c", sfx: "shotgun" },
+  { id: 2, name: "Railgun Francotirador", short: "Railgun", icon: "⚡", cd: 1.1, dmg: 70, pellets: 1, spread: 0.002, mag: 5, reload: 1.3,
+    assist: 0.12, falloff: null, color: "#c084fc", sfx: "rail" },
+  { id: 3, name: "Lanzacohetes", short: "Cohetes", icon: "🚀", cd: 1.0, dmg: 90, pellets: 1, spread: 0.01, mag: 4, reload: 1.4,
+    assist: 0.2, falloff: null, color: "#f43f5e", sfx: "rocket", rocket: true }
 ];
 WEAPONS.forEach(w => { w.rgb = hexToRgb(w.color); });
 
-const PICKUPS = [
-  { x: 4.5, y: 4.5, type: "health", timer: 0 },
-  { x: 11.5, y: 11.5, type: "health", timer: 0 },
-  { x: 11.5, y: 4.5, type: "weapon", wid: 1, timer: 0 },
-  { x: 4.5, y: 11.5, type: "weapon", wid: 2, timer: 0 },
-  { x: 8.0, y: 2.5, type: "weapon", wid: 3, timer: 0 },
-  { x: 8.0, y: 13.5, type: "shield", timer: 0 },
-];
-PICKUPS.forEach((pk, i) => { pk.phase = i * 1.3; });
+function weaponDamage(w, dist) {
+  if (!w.falloff) return w.dmg;
+  const [d0, d1, minF] = w.falloff;
+  if (dist <= d0) return w.dmg;
+  const k = Math.min(1, (dist - d0) / (d1 - d0));
+  return w.dmg * (1 - k * (1 - minF));
+}
 
-// Puntos de aparición en celdas libres (radio 0.30 despejado). Los ángulos miran a un pasillo
-// abierto en vez de a la columna más cercana.
-const SPAWNS = [
-  { x: 1.5, y: 1.5, ang: 0.25 },
-  { x: 14.5, y: 1.5, ang: Math.PI - 0.25 },
-  { x: 1.5, y: 14.5, ang: -0.25 },
-  { x: 14.5, y: 14.5, ang: -(Math.PI - 0.25) },
-  { x: 3.5, y: 8.0, ang: -0.6 },
-  { x: 12.5, y: 8.0, ang: -(Math.PI - 0.6) },
-];
-
-// Validación al arrancar: avisa en consola si un punto de aparición o un objeto cae en una pared.
-SPAWNS.forEach((s, i) => {
-  if (touchesWall(s.x, s.y)) console.warn(`[Cyber Arena] El punto de aparición #${i} (${s.x}, ${s.y}) toca una pared`);
-});
-PICKUPS.forEach((pk, i) => {
-  if (touchesWall(pk.x, pk.y)) console.warn(`[Cyber Arena] El objeto #${i} (${pk.type} en ${pk.x}, ${pk.y}) toca una pared`);
-});
+let themeReady = false;
+loadMap(0);
 
 const PLAYER_COLORS = ["#3b82f6", "#ef4444", "#22c55e", "#eab308", "#a855f7", "#ec4899"];
 // ¿El sistema dibuja este emoji en color? (🫏 es de 2022: si falta, se usa 🐴)
@@ -478,6 +726,12 @@ const TDM_GOAL = 20;          // bajas de equipo para ganar en 2 contra 2
 const COOP_FAMILY_GOAL = 25;  // bajas que necesita la familia para ganar en cooperativo
 const COOP_BOTS_GOAL = 20;    // bajas que necesitan los CyberBots para ganar en cooperativo
 const COUNTDOWN_SECONDS = 3;
+const AIM_SENS = 0.0036;        // radianes por unidad de deslizamiento del dedo (antes 0.0058: muy sensible)
+const AIM_SENS_ZOOM = 0.0019;
+const AIM_SMOOTH = 18;          // rapidez con que se aplica lo que mandó el dedo (1/s)
+const TURN_SPEED = 2.5;         // giro con ↺/↻ (rad/s)
+const AUTO_AIM_CONE = 1.3;      // el apuntado automático busca rivales hasta ~75° a cada lado
+const AUTO_AIM_SPEED = 3.2;     // y gira como mucho a esta velocidad (rad/s)
 
 const MODES = [
   { id: "ffa", icon: "🏆", name: "Todos contra todos", desc: `Cada uno por su cuenta: gana quien llegue primero a ${FFA_GOAL} bajas.` },
@@ -485,9 +739,23 @@ const MODES = [
   { id: "coop", icon: "🤖", name: "Familia contra bots", desc: `Todos juntos contra 2 CyberBots: la familia necesita ${COOP_FAMILY_GOAL} bajas y los bots, ${COOP_BOTS_GOAL}.` },
 ];
 
-let modeIdx = 0;
+// Ajustes recordados entre partidas (solo en este Mac; si el navegador no deja guardar, se usan los de siempre).
+const SETTINGS_KEY = "cyberarena4p-ajustes";
+const SETTINGS = { mode: 0, map: 0, autoAim: true, bots: false, music: true };
+try {
+  const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}");
+  for (const k of Object.keys(SETTINGS)) if (typeof saved[k] === typeof SETTINGS[k]) SETTINGS[k] = saved[k];
+} catch (e) {}
+function saveSettings() {
+  SETTINGS.mode = modeIdx; SETTINGS.map = mapIdx; SETTINGS.autoAim = autoAim; SETTINGS.bots = botsEnabled;
+  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(SETTINGS)); } catch (e) {}
+}
+
+let modeIdx = Math.max(0, Math.min(2, SETTINGS.mode | 0));
+let mapIdx = Math.max(0, Math.min(MAPS.length, SETTINGS.map | 0));   // MAPS.length = «Al azar»
+let autoAim = SETTINGS.autoAim;   // apuntado automático para quien no sabe mover la cámara
 let gameMode = "ffa";      // "ffa" | "tdm" | "coop" (se fija al empezar cada partida)
-let botsEnabled = false;   // bots en los puestos J1-J4 sin celular
+let botsEnabled = SETTINGS.bots;  // bots en los puestos sin celular
 let scene = "title";       // "title" | "countdown" | "play" | "end"
 let matchOver = false;
 let paused = false;        // menú de pausa abierto (solo durante "play")
@@ -533,6 +801,12 @@ function placeEntity(p, sp) {
   p.hurtFlash = 0;
   p.invuln = SPAWN_INVULN;
   p.moving = false;
+  p.aimQ = 0;          // giro pendiente del dedo (se aplica suave, cuadro a cuadro)
+  p.pitchQ = 0;
+  p.turnVel = 0;       // giro con ↺/↻ o la cruceta, con arranque suave
+  p.manualT = 0;       // tras mover la cámara a mano, el apuntado automático espera un momento
+  p.lock = null;       // rival al que apunta el apuntado automático
+  p.lockT = 0;
   p.botState = freshBotState();
 }
 
@@ -687,15 +961,24 @@ function renderTitle() {
     if (mode === "tdm") team = p.idx % 2 === 0 ? '<div class="team a">Equipo Azul</div>' : '<div class="team b">Equipo Rojo</div>';
     else if (mode === "coop") team = '<div class="team f">Familia</div>';
     const cls = p.human ? " on" : (botsEnabled ? " bot" : "");
-    return `<div class="seat${cls}" style="--c:${p.color}"><div class="av">${p.avatar}</div><div class="nm">${p.name}</div><div class="st">J${p.slot} · ${st}</div>${team}</div>`;
+    return `<div class="seat${cls}" style="--c:${p.color}"><div class="av">${p.avatar}</div><div class="nm">${p.name}</div><div class="st">${st}</div>${team}</div>`;
   }).join("");
   $("t-modes").innerHTML = MODES.map((m, i) =>
     `<div class="mode${i === modeIdx ? " sel" : ""}"><div class="ic">${m.icon}</div><div class="mn">${m.name}</div></div>`).join("");
-  $("t-desc").textContent = MODES[modeIdx].desc;
-  $("t-bots-label").textContent = mode === "coop" ? "Bots aliados en los puestos libres" : "Bots en los puestos libres";
-  $("t-bots").innerHTML = `<span class="${botsEnabled ? "" : "sel"}">NO</span><span class="${botsEnabled ? "sel" : ""}">SÍ</span>`;
-  $("t-row-mode").classList.toggle("focus", titleRow === 0);
-  $("t-row-bots").classList.toggle("focus", titleRow === 1);
+  $("t-maps").innerHTML = MAPS.concat([{ icon: "🎲", name: "Al azar" }]).map((m, i) =>
+    `<div class="mapc${i === mapIdx ? " sel" : ""}"><div class="ic">${m.icon}</div><div class="mn">${m.name}</div></div>`).join("");
+  const toggle = (on) => `<span class="${on ? "" : "sel"}">NO</span><span class="${on ? "sel" : ""}">SÍ</span>`;
+  $("t-aim").innerHTML = toggle(autoAim);
+  $("t-bots").innerHTML = toggle(botsEnabled);
+  $("t-bots-label").textContent = mode === "coop" ? "🤖 Bots aliados en los puestos libres" : "🤖 Bots en los puestos libres";
+  const descs = [
+    MODES[modeIdx].desc,
+    mapIdx < MAPS.length ? `${MAPS[mapIdx].icon} ${MAPS[mapIdx].name}: ${MAPS[mapIdx].desc}` : "🎲 Cada partida en un mapa distinto.",
+    autoAim ? "🎯 La cámara gira sola hacia el rival más cercano: solo hay que caminar y disparar." : "🎯 Sin ayuda: tú mueves la cámara con ↺ ↻ o deslizando el dedo.",
+    botsEnabled ? "🤖 Los puestos sin celular los juega la computadora." : "🤖 Los puestos sin celular quedan vacíos.",
+  ];
+  $("t-desc").textContent = descs[titleRow];
+  for (let r = 0; r < 4; r++) $(`t-row-${r}`).classList.toggle("focus", titleRow === r);
   const n = players.filter(p => p.human).length;
   $("t-hint").innerHTML = n
     ? '<span class="k">◀ ▶</span> cambiar · <span class="k">▲ ▼</span> moverse · <span class="k">🔥</span> o <span class="k">START</span> ¡a jugar!'
@@ -703,14 +986,16 @@ function renderTitle() {
 }
 
 const PAUSE_ITEMS = [
-  { icon: "▶️", text: "Continuar" },
-  { icon: "🔄", text: "Reiniciar la partida" },
-  { icon: "🎮", text: "Cambiar de modo" },
+  { id: "continue", icon: "▶️", text: () => "Continuar" },
+  { id: "restart", icon: "🔄", text: () => "Reiniciar la partida" },
+  { id: "aim", icon: "🎯", text: () => `Apuntado automático: ${autoAim ? "SÍ" : "NO"}` },
+  { id: "music", icon: "🎵", text: () => `Música: ${SETTINGS.music ? "SÍ" : "NO"}` },
+  { id: "title", icon: "🎮", text: () => "Cambiar modo o mapa" },
 ];
 function renderPause() {
-  $("p-sub").textContent = `${MODES.find(m => m.id === gameMode).name}${botsEnabled ? " · con bots" : ""}`;
+  $("p-sub").textContent = `${MODES.find(m => m.id === gameMode).name} · ${MAPS[curMap].icon} ${MAPS[curMap].name}${botsEnabled ? " · con bots" : ""}`;
   $("p-list").innerHTML = PAUSE_ITEMS.map((it, i) =>
-    `<div class="menu-item${i === pauseSel ? " sel" : ""}"><span>${it.icon}</span><span>${it.text}</span></div>`).join("");
+    `<div class="menu-item${i === pauseSel ? " sel" : ""}"><span>${it.icon}</span><span>${it.text()}</span></div>`).join("");
 }
 
 function fmtTime(s) {
@@ -727,7 +1012,7 @@ function renderEnd(title, col) {
   $("end-title").textContent = title;
   $("end-title").style.color = col;
   const modeName = MODES.find(m => m.id === gameMode).name;
-  $("end-sub").textContent = `${modeName} · duración ${fmtTime(matchTime)}`;
+  $("end-sub").textContent = `${modeName} · ${MAPS[curMap].icon} ${MAPS[curMap].name} · duración ${fmtTime(matchTime)}`;
   const rows = players.filter(p => p.played || p.kills || p.deaths);
   const medals = new Map(rows.map(p => [p, []]));
   const ranked = rows.slice().sort((a, b) => (b.kills - a.kills) || (a.deaths - b.deaths) || (accuracy(b) - accuracy(a)));
@@ -751,7 +1036,7 @@ function renderEnd(title, col) {
   }
   let html = "<tr><th>Jugador</th><th>Bajas</th><th>Muertes</th><th>Puntería</th><th>Racha</th><th>Medallas</th></tr>";
   for (const p of ranked) {
-    const tag = `J${p.slot} · ${p.human ? "📱 celular" : "🤖 bot"}`;
+    const tag = p.human ? "📱 celular" : "🤖 bot";
     const m = medals.get(p);
     html += `<tr class="${p === mvp ? "mvp" : ""}"><td><div class="who"><span class="av">${p.avatar}</span><div><div class="nm" style="color:${p.color}">${p.name}</div><div class="tag">${tag}</div></div></div></td>` +
       `<td>${p.kills}</td><td>${p.deaths}</td><td>${p.shots ? Math.round(accuracy(p) * 100) + "%" : "–"}</td><td>${p.bestStreak}</td>` +
@@ -777,14 +1062,23 @@ function startCountdown() {
   countdownT = COUNTDOWN_SECONDS;
   goFlashT = 0;
   $("countdown").classList.remove("go");
-  $("cd-mode").textContent = `${MODES.find(m => m.id === gameMode).icon} ${MODES.find(m => m.id === gameMode).name}`;
+  const md = MODES.find(m => m.id === gameMode);
+  $("cd-mode").textContent = `${md.icon} ${md.name} · ${MAPS[curMap].icon} ${MAPS[curMap].name}`;
   setScene("countdown");
   showCdNumber(String(COUNTDOWN_SECONDS));
   playSfx("beep");
 }
 
+let lastRandomMap = -1;
 function startMatchFromTitle() {
   gameMode = MODES[modeIdx].id;
+  let idx = mapIdx;
+  if (idx >= MAPS.length) {   // «Al azar»: cualquiera menos el último que tocó
+    do { idx = Math.floor(Math.random() * MAPS.length); } while (MAPS.length > 1 && idx === lastRandomMap);
+    lastRandomMap = idx;
+  }
+  if (idx !== curMap) loadMap(idx);
+  saveSettings();
   resetMatch();
   playSfx("ok");
   startCountdown();
@@ -801,6 +1095,7 @@ function beginPlay() {
   setScene("play");
   showCdNumber("¡YA!");
   playSfx("go");
+  toPad(0, { buzz: 60 });
 }
 
 function goTitle() {
@@ -810,6 +1105,7 @@ function goTitle() {
   beams = [];
   clearParticles();
   goFlashT = 0;
+  if (mapIdx < MAPS.length && curMap !== mapIdx) loadMap(mapIdx);   // la cámara del título enseña el mapa elegido
   renderTitle();
   setScene("title");
   loadQr();
@@ -841,7 +1137,8 @@ function finishMatch(title, col) {
   renderEnd(title, col);
   endShownAt = performance.now();
   setScene("end");
-  playSfx("ok");
+  playSfx("win");
+  announceWinners(title);
 }
 
 // Botones que reaccionan al apretar: "fire", "start" o "select" (PAUSA) de cualquier celular.
@@ -864,9 +1161,11 @@ function menuPress(kind, p) {
     }
     if (kind === "select") { closePause(); return; }
     if (p && kind === "fire") p.fireLock = true;
+    const item = PAUSE_ITEMS[pauseSel].id;
     playSfx("ok");
-    if (pauseSel === 0) closePause();
-    else if (pauseSel === 1) rematch();
+    if (item === "continue") closePause();
+    else if (item === "restart") rematch();
+    else if (item === "aim" || item === "music") pauseToggle(item);
     else goTitle();
     return;
   }
@@ -879,17 +1178,31 @@ function menuPress(kind, p) {
   }
 }
 
+function pauseToggle(item) {
+  if (item === "aim") autoAim = !autoAim;
+  else setMusic(!SETTINGS.music);
+  saveSettings();
+  renderPause();
+}
+
 function menuMove(dir) {
   if (scene === "title") {
-    if (dir === "up") titleRow = 0;
-    else if (dir === "down") titleRow = 1;
-    else if (titleRow === 0) modeIdx = (modeIdx + (dir === "left" ? MODES.length - 1 : 1)) % MODES.length;
+    const step = dir === "left" ? -1 : 1;
+    if (dir === "up") titleRow = Math.max(0, titleRow - 1);
+    else if (dir === "down") titleRow = Math.min(3, titleRow + 1);
+    else if (titleRow === 0) modeIdx = (modeIdx + MODES.length + step) % MODES.length;
+    else if (titleRow === 1) {
+      mapIdx = (mapIdx + MAPS.length + 1 + step) % (MAPS.length + 1);
+      if (mapIdx < MAPS.length) loadMap(mapIdx);   // vista previa del mapa detrás del menú
+    } else if (titleRow === 2) autoAim = !autoAim;
     else botsEnabled = !botsEnabled;
+    saveSettings();
     playSfx("tick");
     renderTitle();
   } else if (scene === "play" && paused) {
     if (dir === "up") pauseSel = (pauseSel + PAUSE_ITEMS.length - 1) % PAUSE_ITEMS.length;
     else if (dir === "down") pauseSel = (pauseSel + 1) % PAUSE_ITEMS.length;
+    else if (PAUSE_ITEMS[pauseSel].id === "aim" || PAUSE_ITEMS[pauseSel].id === "music") { pauseToggle(PAUSE_ITEMS[pauseSel].id); playSfx("tick"); return; }
     else return;
     playSfx("tick");
     renderPause();
@@ -994,7 +1307,7 @@ function cycleWeapon(p) {
 }
 
 function startReload(p) {
-  if (p.reloadTimer <= 0 && p.mags[p.weap] < WEAPONS[p.weap].mag) p.reloadTimer = 0.9;
+  if (p.reloadTimer <= 0 && p.mags[p.weap] < WEAPONS[p.weap].mag) p.reloadTimer = WEAPONS[p.weap].reload;
 }
 
 const GAME_INPUT_TYPES = new Set(["stick", "aim", "act", "btn", "join", "leave"]);
@@ -1028,9 +1341,12 @@ function handleGameMessage(m) {
   }
   if (m.t === "aim") {
     if (scene !== "play" || paused || p.deadTimer > 0) return;
-    const sensScale = p.input.zoom ? 0.0032 : 0.0058;
-    p.ang += num(m.dx, 500) * sensScale;
-    p.pitch = Math.max(-0.38, Math.min(0.38, p.pitch - num(m.dy, 500) * 0.0032));
+    // Lo que manda el dedo se acumula y se aplica suave en cada cuadro: por Wi-Fi los mensajes
+    // llegan a ráfagas y aplicarlos de golpe hacía que la cámara diera saltos.
+    const sens = p.input.zoom ? AIM_SENS_ZOOM : AIM_SENS;
+    p.aimQ = Math.max(-1.2, Math.min(1.2, p.aimQ + num(m.dx, 500) * sens));
+    p.pitchQ = Math.max(-0.5, Math.min(0.5, p.pitchQ - num(m.dy, 500) * AIM_SENS * 0.55));
+    p.manualT = 0.7;
     return;
   }
 
@@ -1055,7 +1371,7 @@ function handleGameMessage(m) {
   }
   if (scene !== "play" || paused || p.deadTimer > 0) return;
   if (act === "jump" || act === "a") {
-    if (p.z <= 0.01) p.vz = 4.3;
+    if (p.z <= 0.01) { p.vz = 4.3; playSfx("jump", 0.8); }
   } else if (act === "reload" || act === "x") {
     startReload(p);
   } else if (act === "weapon" || act === "y") {
@@ -1075,7 +1391,7 @@ document.addEventListener("visibilitychange", sendFocusState);
 
 function connectGameWS() {
   const proto = location.protocol === "https:" ? "wss:" : "ws:";
-  gameWS = new WebSocket(`${proto}//${location.host}/ws?role=game`);
+  gameWS = new WebSocket(`${proto}//${location.host}/ws?role=game&app=cyberarena4p`);
   gameWS.onopen = () => sendFocusState();
   gameWS.onmessage = (ev) => {
     let m;
@@ -1093,8 +1409,43 @@ function connectGameWS() {
   gameWS.onclose = () => {
     // Sin conexión no hay mandos: todos desconectados y sin teclas pegadas.
     setAllOffline();
-    setTimeout(connectGameWS, 1200);
+    setTimeout(connectGameWS, 1000);
   };
+}
+
+// Mensajes del juego al celular (vibración y avisos cortos). slot 0 = todos. No se manda "ui":
+// el mando sigue con su diseño «shooter».
+function toPad(slot, data) {
+  if (!gameWS || gameWS.readyState !== 1) return;
+  try { gameWS.send(JSON.stringify({ t: "to_pad", slot, data })); } catch (e) {}
+}
+const lastBuzzAt = [0, 0, 0, 0, 0];
+function buzzPlayer(p, data, minGap) {
+  if (!p || !p.human || p.isExtraBot) return;
+  const now = performance.now();
+  if (minGap && now - lastBuzzAt[p.slot] < minGap) return;
+  lastBuzzAt[p.slot] = now;
+  toPad(p.slot, data);
+}
+
+// Al terminar: quien ganó recibe una vibración de fiesta; el resto, un aviso con el resultado.
+function announceWinners(title) {
+  let winners = [];
+  if (gameMode === "ffa") {
+    const best = players.reduce((a, b) => (b.kills > a.kills ? b : a), players[0]);
+    winners = [best];
+  } else if (gameMode === "tdm") {
+    const tA = players[0].kills + players[2].kills, tB = players[1].kills + players[3].kills;
+    winners = tA >= tB ? [players[0], players[2]] : [players[1], players[3]];
+  } else {
+    const fam = players.reduce((s, p) => s + p.kills, 0);
+    if (fam >= COOP_FAMILY_GOAL) winners = players.slice();
+  }
+  for (const p of players) {
+    if (!p.human) continue;
+    if (winners.includes(p)) buzzPlayer(p, { buzz: [80, 40, 80, 40, 240], toast: "🏆 ¡Ganaste la partida!" });
+    else buzzPlayer(p, { buzz: 160, toast: title });
+  }
 }
 connectGameWS();
 setInterval(() => {
@@ -1216,6 +1567,7 @@ function damageEntity(attacker, target, dmg, weapObj) {
   attacker.hitMarker = 1.0;
   attacker.dmgDealt = (attacker.dmgDealt || 0) + dealt;
   if (attacker.human) playSfx("hit");
+  if (target.human && target.hp > 0) { playSfx("hurt", 0.8); buzzPlayer(target, { buzz: 35 }, 220); }
 
   if (target.hp <= 0) {
     target.hp = 0;
@@ -1228,6 +1580,8 @@ function damageEntity(attacker, target, dmg, weapObj) {
     attacker.bestStreak = Math.max(attacker.bestStreak || 0, attacker.streak);
     burst(target.x, target.y, 0.5, 20, 3, 0.75, 0.05, target.rgb, 6);
     addKillFeed(attacker, target, weapObj.icon);
+    if (target.human) { playSfx("death"); buzzPlayer(target, { buzz: [120, 60, 220], toast: `💥 Te eliminó ${label(attacker)}` }); }
+    if (attacker.human) { playSfx("kill"); buzzPlayer(attacker, { buzz: [30, 40, 30], toast: `🎯 ¡Eliminaste a ${label(target)}!` }); }
     checkWinCondition();
   }
   return true;
@@ -1275,13 +1629,15 @@ function fireWeapon(p) {
   p.fireCd = w.cd;
   p.recoil = 1.0;
   p.shots = (p.shots || 0) + 1;
-  playSfx(w.sfx);
+  playSfx(w.sfx, p.human ? 1 : 0.35);
 
-  // Generous mobile aim-assist cone (~14 degrees)
+  // Ayuda para apuntar desde el celular: cada arma tiene su cono (el railgun casi no ayuda).
+  // Con el apuntado automático la ayuda es mayor.
+  const easy = p.human && autoAim;
   let aimAng = p.ang;
-  const lock = findClosestVisibleEnemy(p, 0.25);
+  const lock = findClosestVisibleEnemy(p, easy ? w.assist * 1.6 : w.assist);
   if (lock) {
-    aimAng = p.ang + lock.diff * 0.72;
+    aimAng = p.ang + lock.diff * (easy ? 0.9 : 0.72);
   }
   const mz = muzzlePos(p, aimAng);
   spawnPart(mz.x, mz.y, mz.z, 0, 0, 0, 0.07, w.rocket ? 0.2 : 0.16, w.rgb, 0);
@@ -1324,7 +1680,7 @@ function fireWeapon(p) {
         }
       }
     }
-    if (hitTarget) dmgByTarget.set(hitTarget, (dmgByTarget.get(hitTarget) || 0) + w.dmg);
+    if (hitTarget) dmgByTarget.set(hitTarget, (dmgByTarget.get(hitTarget) || 0) + weaponDamage(w, hitDist));
 
     // Efectos: trazador o rayo del railgun, y chispas donde pega.
     const ex = p.x + cos * (hitDist - 0.05), ey = p.y + sin * (hitDist - 0.05);
@@ -1372,13 +1728,64 @@ function updateBotAI(p, dt) {
     p.botState.lx = 0; p.botState.ly = 0; p.botState.fire = false;
     return;
   }
+  const canSee = lineOfSight(p.x, p.y, best.x, best.y);
+  if (!canSee) {
+    // Sin verlo: camina por el pasillo más corto hacia su celda (rodea las paredes).
+    const field = navField(Math.floor(best.x), Math.floor(best.y));
+    const c = Math.floor(p.y) * MAP_W + Math.floor(p.x);
+    let next = -1, bestV = field[c];
+    for (const n of [c - 1, c + 1, c - MAP_W, c + MAP_W]) {
+      if (n >= 0 && n < MAP_W * MAP_H && !MAP[n] && field[n] < bestV) { bestV = field[n]; next = n; }
+    }
+    const tx = next >= 0 ? (next % MAP_W) + 0.5 : best.x, ty = next >= 0 ? Math.floor(next / MAP_W) + 0.5 : best.y;
+    const want = Math.atan2(ty - p.y, tx - p.x);
+    const d2 = Math.atan2(Math.sin(want - p.ang), Math.cos(want - p.ang));
+    p.ang += Math.max(-3.2 * dt, Math.min(3.2 * dt, d2));
+    p.botState.ly = Math.abs(d2) < 1.0 ? -0.85 : -0.15;
+    p.botState.lx = 0;
+    p.botState.fire = false;
+    return;
+  }
   const targetAng = Math.atan2(best.y - p.y, best.x - p.x);
   const diff = Math.atan2(Math.sin(targetAng - p.ang), Math.cos(targetAng - p.ang));
   p.ang += Math.max(-2.4 * dt, Math.min(2.4 * dt, diff));
-  const canSee = lineOfSight(p.x, p.y, best.x, best.y);
   p.botState.ly = bestD > 4.2 ? -0.65 : (bestD < 2.2 ? 0.5 : 0);
-  p.botState.lx = canSee ? 0.55 * p.botState.strafe : 0.75 * p.botState.strafe;
-  p.botState.fire = canSee && Math.abs(diff) < 0.25 && bestD < 13;
+  p.botState.lx = 0.55 * p.botState.strafe;
+  p.botState.fire = Math.abs(diff) < 0.25 && bestD < 13;
+}
+
+function angleDiff(a, b) {
+  return Math.atan2(Math.sin(a - b), Math.cos(a - b));
+}
+
+// Apuntado automático: el rival visible más cercano a la mira (hasta ~75° a cada lado y 14 casillas).
+function findAutoTarget(p) {
+  let best = null, bestScore = Infinity;
+  for (const e of allEntities()) {
+    if (e === p || e.deadTimer > 0 || sameTeam(p, e)) continue;
+    const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy);
+    if (d > 14) continue;
+    const diff = Math.abs(angleDiff(Math.atan2(dy, dx), p.ang));
+    if (diff > AUTO_AIM_CONE) continue;
+    const score = diff * 3 + d * 0.15 - (e === p.lock ? 0.6 : 0);
+    if (score < bestScore && lineOfSight(p.x, p.y, e.x, e.y)) { bestScore = score; best = e; }
+  }
+  return best;
+}
+
+// Gira la cámara sola hacia el rival (suave). Si la persona mueve la cámara a mano, espera un momento.
+function autoAimStep(p, dt) {
+  if (p.manualT > 0) { p.manualT -= dt; p.lock = null; return; }
+  p.lockT -= dt;
+  if (p.lockT <= 0 || (p.lock && p.lock.deadTimer > 0)) {
+    p.lockT = 0.2;
+    p.lock = findAutoTarget(p);
+  }
+  p.pitch += (0 - p.pitch) * Math.min(1, dt * 3);
+  if (!p.lock) return;
+  const diff = angleDiff(Math.atan2(p.lock.y - p.y, p.lock.x - p.x), p.ang);
+  const maxStep = AUTO_AIM_SPEED * dt;
+  p.ang += Math.max(-maxStep, Math.min(maxStep, diff * Math.min(1, dt * 7)));
 }
 
 function tryMove(p, nx, ny) {
@@ -1414,22 +1821,39 @@ function stepSimulation(dt) {
       moveRX = p.input.rx || 0;
       wantFire = p.input.fire && !p.fireLock;
 
-      // Dedicated Turn L / Turn R buttons + hybrid D-Pad steering so even 1-thumb left-hand steering turns corners!
-      if (Math.abs(moveRX) > 0.05) {
-        p.ang += moveRX * 2.65 * dt;
-      } else if (Math.abs(moveLX) > 0.15) {
-        p.ang += moveLX * 1.45 * dt;
+      // Mirar con el dedo: lo acumulado se aplica suave en cada cuadro (sin saltos).
+      if (p.aimQ || p.pitchQ) {
+        const k = Math.min(1, dt * AIM_SMOOTH);
+        const da = p.aimQ * k, dp = p.pitchQ * k;
+        p.ang += da;
+        p.aimQ -= da;
+        p.pitch = Math.max(-0.38, Math.min(0.38, p.pitch + dp));
+        p.pitchQ -= dp;
+        if (Math.abs(p.aimQ) < 1e-4) p.aimQ = 0;
+        if (Math.abs(p.pitchQ) < 1e-4) p.pitchQ = 0;
       }
 
-      // Gentle rotational target lock when firing
-      if (wantFire) {
+      // Girar: ↺/↻ siempre; con la cruceta, izquierda/derecha gira (con apuntado automático gira del todo,
+      // sin él gira un poco y se desliza de lado). El giro arranca y frena suave.
+      let turnIn = 0;
+      if (Math.abs(moveRX) > 0.05) turnIn = moveRX;
+      else if (Math.abs(moveLX) > 0.15) turnIn = moveLX * (autoAim ? 0.85 : 0.55);
+      if (turnIn) p.manualT = Math.max(p.manualT, 0.5);
+      p.turnVel += (turnIn * TURN_SPEED - p.turnVel) * Math.min(1, dt * 9);
+      if (!turnIn && Math.abs(p.turnVel) < 0.02) p.turnVel = 0;
+      p.ang += p.turnVel * dt;
+
+      if (autoAim) {
+        autoAimStep(p, dt);
+      } else if (wantFire) {
+        // Sin apuntado automático: solo una ayuda suave mientras se dispara.
         const lock = findClosestVisibleEnemy(p, 0.35);
         if (lock) p.ang += lock.diff * 4.5 * dt;
       }
     }
 
     const fwd = -moveLY;
-    const str = moveLX * 0.55;
+    const str = (p.human && autoAim) ? 0 : moveLX * 0.55;
     const spd = 4.1;
     const vx = (Math.cos(p.ang) * fwd - Math.sin(p.ang) * str) * spd * dt;
     const vy = (Math.sin(p.ang) * fwd + Math.cos(p.ang) * str) * spd * dt;
@@ -1480,7 +1904,10 @@ function stepSimulation(dt) {
         }
         if (took) {
           burst(pk.x, pk.y, 0.3, 12, 1.6, 0.5, 0.04, pickupRgb(pk), -1);
-          if (p.human) playSfx("pickup");
+          if (p.human) {
+            playSfx(pk.type === "health" ? "health" : (pk.type === "shield" ? "shield" : "pickup"));
+            buzzPlayer(p, { buzz: 25 }, 150);
+          }
         }
       }
     }
@@ -1531,7 +1958,7 @@ const FOV = 1.15;          // campo de visión horizontal (radianes, ~66°)
 const FOV_ZOOM = 0.55;
 const FOG_LEVELS = 20;
 const FOG_MAX = 0.86;
-const FOG_RGB = [30, 18, 64];
+let FOG_RGB = [30, 18, 64];
 
 function rnd32(seed) {
   let a = seed >>> 0;
@@ -1580,105 +2007,271 @@ function texBevel(t, x, y, w, h, base) {
   texRect(t, x, y + h - 1, w, 1, lo); texRect(t, x + w - 1, y, 1, h, lo);
 }
 
-// Paneles sci-fi con neón según el tipo de pared.
-function paintWall(type) {
-  const t = newTex();
-  if (type === 1) {             // muro exterior: azul con franja cian
-    const base = [28, 38, 74], neon = [56, 189, 248];
-    texMetal(t, base, 11);
+// ---------- Estilos de pared (texturas procedurales de 64x64) ----------
+function texMulPx(t, x, y, k) {
+  if (x < 0 || y < 0 || x >= TEX || y >= TEX) return;
+  const i = (y * TEX + x) * 3;
+  t.rgb[i] *= k; t.rgb[i + 1] *= k; t.rgb[i + 2] *= k;
+}
+function texGlow(t, x, y, w, h, neon) {   // tira de neón con halo de 1 texel
+  texRect(t, x - 1, y - 1, w + 2, h + 2, mul(neon, 0.42), 1);
+  texRect(t, x, y, w, h, neon, 1);
+}
+
+const WALL_STYLES = {
+  panels(t, base, neon, seed) {           // paneles sci-fi con franja de neón
+    texMetal(t, base, seed);
     texBevel(t, 0, 0, 32, 64, base); texBevel(t, 32, 0, 32, 64, base);
-    texRect(t, 0, 39, 64, 1, mul(neon, 0.45), 1);
-    texRect(t, 0, 40, 64, 2, neon, 1);
-    texRect(t, 0, 42, 64, 1, mul(neon, 0.45), 1);
-    for (const vx of [6, 38]) for (const vy of [50, 53, 56, 59]) texRect(t, vx, vy, 20, 1, [10, 14, 30]);
-    texRect(t, 7, 9, 3, 3, neon, 1); texRect(t, 39, 9, 3, 3, [244, 114, 182], 1);
-    for (const [rx, ry] of [[3, 3], [28, 3], [35, 3], [60, 3], [3, 30], [28, 30], [35, 30], [60, 30]]) texRect(t, rx, ry, 1, 1, [120, 140, 190]);
-  } else if (type === 2) {      // columnas carmesí: tubo de neón rosa vertical
-    const base = [74, 22, 42], neon = [251, 113, 133];
-    texMetal(t, base, 22);
+    texGlow(t, 0, 40, 64, 2, neon);
+    for (const vx of [6, 38]) for (const vy of [50, 53, 56, 59]) texRect(t, vx, vy, 20, 1, mul(base, 0.35));
+    texRect(t, 7, 9, 3, 3, neon, 1); texRect(t, 39, 9, 3, 3, mix(neon, [255, 120, 200], 0.6), 1);
+    for (const [rx, ry] of [[3, 3], [28, 3], [35, 3], [60, 3], [3, 30], [28, 30], [35, 30], [60, 30]]) texRect(t, rx, ry, 1, 1, mix(base, [255, 255, 255], 0.4));
+  },
+  tube(t, base, neon, seed) {             // tubo de neón vertical y franjas diagonales
+    texMetal(t, base, seed);
     texBevel(t, 0, 0, 64, 22, base); texBevel(t, 0, 22, 64, 22, base); texBevel(t, 0, 44, 64, 20, base);
-    texRect(t, 29, 0, 1, 64, mul(neon, 0.4), 1);
-    texRect(t, 30, 0, 4, 64, neon, 1);
-    texRect(t, 34, 0, 1, 64, mul(neon, 0.4), 1);
+    texGlow(t, 30, 0, 4, 64, neon);
     for (let y = 47; y < 62; y++) for (let x = 2; x < 62; x++) {
       if (x >= 28 && x <= 35) continue;
-      if (((x + y) >> 2) & 1) texSet(t, x, y, [30, 10, 18]);
+      if (((x + y) >> 2) & 1) texSet(t, x, y, mul(base, 0.4));
     }
-  } else if (type === 3) {      // columnas esmeralda: 4 paneles con luces
-    const base = [20, 60, 48], neon = [52, 211, 153];
-    texMetal(t, base, 33);
+  },
+  grid4(t, base, neon, seed) {            // 4 paneles con luces
+    texMetal(t, base, seed);
     for (const px of [0, 32]) for (const py of [0, 32]) {
       texBevel(t, px, py, 32, 32, base);
       texBevel(t, px + 5, py + 5, 22, 22, mul(base, 1.2));
-      texRect(t, px + 13, py + 13, 6, 6, mul(neon, 0.45), 1);
-      texRect(t, px + 14, py + 14, 4, 4, neon, 1);
+      texGlow(t, px + 14, py + 14, 4, 4, neon);
     }
     texRect(t, 0, 31, 64, 2, mul(neon, 0.8), 1);
-  } else {                      // núcleo central ámbar: anillo de energía
-    const base = [70, 44, 14], neon = [251, 191, 36];
-    texMetal(t, base, 44);
+  },
+  ring(t, base, neon, seed) {             // núcleo con anillo de energía
+    texMetal(t, base, seed);
     texBevel(t, 0, 0, 64, 64, base);
     for (let y = 0; y < TEX; y++) for (let x = 0; x < TEX; x++) {
       const d = Math.hypot(x - 31.5, y - 31.5);
       if (d >= 17 && d < 20) texSet(t, x, y, neon, 1);
       else if (d >= 16 && d < 21) texSet(t, x, y, mul(neon, 0.45), 1);
-      else if (d < 11) {
-        const k = 1 - d / 11;
-        texSet(t, x, y, mix([120, 70, 14], [255, 236, 170], k * k), 1);
+      else if (d < 11) { const k = 1 - d / 11; texSet(t, x, y, mix(mul(neon, 0.4), mix(neon, [255, 255, 255], 0.6), k * k), 1); }
+    }
+    for (const [bx, by] of [[4, 4], [58, 4], [4, 58], [58, 58]]) texRect(t, bx, by, 2, 2, mix(base, [255, 255, 255], 0.45));
+  },
+  blocks(t, base, neon, seed) {           // sillares de piedra con friso dorado
+    texMetal(t, base, seed);
+    for (let row = 0; row < 4; row++) {
+      const off = row % 2 ? 16 : 0;
+      for (let k = -1; k < 2; k++) texBevel(t, off + k * 32, row * 16, 32, 16, base);
+    }
+    texGlow(t, 0, 31, 64, 2, neon);
+    for (const gx of [10, 42]) { texRect(t, gx, 42, 12, 1, mul(neon, 0.7), 1); texRect(t, gx + 5, 38, 2, 9, mul(neon, 0.7), 1); }
+  },
+  pillar(t, base, neon, seed) {           // columna estriada con anillos de luz
+    texMetal(t, base, seed);
+    for (let x = 0; x < TEX; x++) {
+      const k = 0.72 + 0.38 * Math.cos(((x % 16) / 16) * Math.PI * 2);
+      for (let y = 0; y < TEX; y++) texMulPx(t, x, y, k);
+    }
+    texRect(t, 0, 0, 64, 3, mix(base, [255, 255, 255], 0.25)); texRect(t, 0, 61, 64, 3, mix(base, [255, 255, 255], 0.25));
+    texGlow(t, 0, 5, 64, 2, neon); texGlow(t, 0, 57, 64, 2, neon);
+  },
+  glyph(t, base, neon, seed) {            // piedra oscura con runas de neón
+    texMetal(t, base, seed);
+    texBevel(t, 0, 0, 64, 64, base);
+    const r = rnd32(seed + 5);
+    for (let cy = 0; cy < 4; cy++) for (let cx = 0; cx < 4; cx++) {
+      if (r() < 0.45) continue;
+      const ox = cx * 16 + 4, oy = cy * 16 + 4;
+      for (let s = 0; s < 4; s++) {
+        const vert = r() < 0.5, sx = ox + ((r() * 3) | 0) * 3, sy = oy + ((r() * 3) | 0) * 3;
+        texRect(t, sx, sy, vert ? 1 : 7, vert ? 7 : 1, neon, 1);
       }
     }
-    for (const [bx, by] of [[4, 4], [58, 4], [4, 58], [58, 58]]) texRect(t, bx, by, 2, 2, [200, 170, 110]);
-  }
-  return t;
-}
+  },
+  bricks(t, base, neon, seed) {           // ladrillo de fábrica con lámpara
+    const r = rnd32(seed), mortar = mul(base, 0.45);
+    const shade = new Float32Array(64);
+    for (let i = 0; i < 64; i++) shade[i] = 0.82 + r() * 0.3;
+    for (let y = 0; y < TEX; y++) for (let x = 0; x < TEX; x++) {
+      const row = y >> 3, off = row % 2 ? 8 : 0, bx = (x + off) % 16, by = y % 8;
+      if (bx === 0 || by === 0) texSet(t, x, y, mortar);
+      else {
+        const k = shade[(row * 4 + (((x + off) >> 4) & 3)) & 63] + (r() - 0.5) * 0.08;
+        texSet(t, x, y, mul(base, k));
+      }
+    }
+    texRect(t, 26, 5, 12, 8, [30, 26, 22]);
+    texGlow(t, 28, 7, 8, 4, neon);
+    for (let y = 52; y < 64; y++) for (let x = 0; x < 64; x++) texMulPx(t, x, y, 0.75 - (y - 52) * 0.02);
+  },
+  pipes(t, base, neon, seed) {            // tuberías con bridas y válvulas
+    texMetal(t, mul(base, 0.55), seed);
+    for (const px of [4, 26, 48]) {
+      for (let x = 0; x < 12; x++) {
+        const k = 0.5 + 0.7 * Math.sin(((x + 0.5) / 12) * Math.PI);
+        for (let y = 0; y < TEX; y++) texSet(t, px + x, y, mul(base, k));
+      }
+      for (const fy of [10, 34, 58]) texRect(t, px - 1, fy, 14, 3, mul(base, 1.3));
+      texGlow(t, px + 4, 21, 4, 4, neon);
+    }
+  },
+  hazard(t, base, neon, seed) {           // placa con franjas de advertencia
+    texMetal(t, base, seed);
+    texBevel(t, 0, 0, 64, 64, base);
+    for (let y = 44; y < 58; y++) for (let x = 1; x < 63; x++) texSet(t, x, y, ((x + y) >> 3) & 1 ? mul(neon, 0.85) : [22, 20, 16]);
+    texGlow(t, 29, 14, 6, 6, [255, 70, 60]);
+    for (const [rx, ry] of [[4, 4], [59, 4], [4, 38], [59, 38]]) texRect(t, rx, ry, 2, 2, mix(base, [255, 255, 255], 0.4));
+  },
+  glass(t, base, neon, seed) {            // cristal con brillos diagonales y marco luminoso
+    const r = rnd32(seed);
+    for (let y = 0; y < TEX; y++) for (let x = 0; x < TEX; x++) {
+      const k = 0.75 + 0.35 * (1 - Math.abs((x % 32) - 15.5) / 16) + (r() - 0.5) * 0.04;
+      let c = mul(base, k);
+      if (((x - y + 64) & 31) < 3) c = mix(c, [255, 255, 255], 0.22);
+      texSet(t, x, y, c);
+    }
+    const edge = mix(neon, base, 0.25);
+    texRect(t, 0, 0, 64, 1, edge, 1); texRect(t, 0, 63, 64, 1, edge, 1);
+    texRect(t, 0, 0, 1, 64, edge, 1); texRect(t, 31, 0, 2, 64, edge, 1); texRect(t, 63, 0, 1, 64, edge, 1);
+    texGlow(t, 0, 31, 64, 1, neon);
+  },
+  hedge(t, base, neon, seed) {            // seto con florecitas
+    const r = rnd32(seed);
+    const blob = new Float32Array(256);
+    for (let i = 0; i < 256; i++) blob[i] = 0.7 + r() * 0.5;
+    for (let y = 0; y < TEX; y++) for (let x = 0; x < TEX; x++) {
+      const k = blob[((y >> 2) << 4) | (x >> 2)] * (0.85 + r() * 0.3);
+      texSet(t, x, y, mul(base, k));
+    }
+    for (let i = 0; i < 16; i++) {
+      const fx = 2 + ((r() * 60) | 0), fy = 2 + ((r() * 60) | 0);
+      texRect(t, fx, fy, 2, 2, neon, 1);
+      texSet(t, fx, fy, mix(neon, [255, 255, 255], 0.5), 1);
+    }
+  },
+  bark(t, base, neon, seed) {             // tronco con farolito y hojas arriba
+    const r = rnd32(seed);
+    const col = new Float32Array(64);
+    for (let x = 0; x < 64; x++) col[x] = 0.75 + 0.3 * Math.sin(x * 0.9 + r() * 2);
+    for (let y = 0; y < TEX; y++) for (let x = 0; x < TEX; x++) texSet(t, x, y, mul(base, col[x] * (0.9 + r() * 0.2)));
+    for (let y = 0; y < 12; y++) for (let x = 0; x < TEX; x++) {
+      if (r() < 0.75 - y * 0.05) texSet(t, x, y, mul([46, 120, 56], 0.7 + r() * 0.5));
+    }
+    texRect(t, 23, 24, 18, 20, [36, 26, 18]);
+    texGlow(t, 26, 27, 12, 14, neon);
+    texRect(t, 30, 31, 4, 6, mix(neon, [255, 255, 255], 0.6), 1);
+  },
+  water(t, base, neon, seed) {            // fuente: borde de piedra y agua que brilla
+    const r = rnd32(seed), stone = [116, 112, 124];
+    for (let y = 0; y < TEX; y++) for (let x = 0; x < TEX; x++) {
+      if (y < 8 || y >= 46) {
+        const by = y < 8 ? y : y - 46, off = (y < 8 ? 0 : 1) * 8;
+        texSet(t, x, y, (((x + off) % 16 === 0) || by === 0) ? mul(stone, 0.5) : mul(stone, 0.85 + r() * 0.2));
+      } else {
+        const wave = (x + Math.sin(y * 0.55) * 3 + 64) % 12;
+        if (wave < 1.6) texSet(t, x, y, mix(neon, base, 0.3), 1);
+        else texSet(t, x, y, mul(base, 0.8 + 0.25 * Math.sin((x + y) * 0.3)));
+      }
+    }
+    texGlow(t, 0, 8, 64, 1, neon);
+  },
+};
 
-function paintFloor() {
-  const t = newTex();
-  const base = [13, 15, 32], neon = [90, 110, 255];
-  texMetal(t, base, 55);
-  texBevel(t, 3, 3, 58, 58, [22, 26, 52]);
-  texRect(t, 30, 30, 4, 4, [26, 30, 60]);
-  for (let i = 0; i < TEX; i++) {
-    for (const e of [0, 63]) { texSet(t, i, e, neon, 1); texSet(t, e, i, neon, 1); }
-    for (const e of [1, 62]) { texSet(t, i, e, mul(neon, 0.38), 1); texSet(t, e, i, mul(neon, 0.38), 1); }
-  }
-  return t;
-}
+const FLOOR_STYLES = {
+  grid(t, base, line, seed) {             // rejilla de neón
+    texMetal(t, base, seed);
+    texBevel(t, 3, 3, 58, 58, mul(base, 1.6));
+    texRect(t, 30, 30, 4, 4, mul(base, 1.9));
+    for (let i = 0; i < TEX; i++) {
+      for (const e of [0, 63]) { texSet(t, i, e, line, 1); texSet(t, e, i, line, 1); }
+      for (const e of [1, 62]) { texSet(t, i, e, mul(line, 0.38), 1); texSet(t, e, i, mul(line, 0.38), 1); }
+    }
+  },
+  tiles(t, base, line, seed) {            // baldosas de templo con rombo grabado
+    texMetal(t, base, seed);
+    texBevel(t, 1, 1, 62, 62, mul(base, 1.5));
+    for (let y = 0; y < TEX; y++) for (let x = 0; x < TEX; x++) {
+      const d = Math.abs(x - 31.5) + Math.abs(y - 31.5);
+      if (d > 26.5 && d < 28.5) texSet(t, x, y, mul(line, 0.8), 1);
+    }
+    for (let i = 0; i < TEX; i++) { texSet(t, i, 0, mul(line, 0.55), 1); texSet(t, 0, i, mul(line, 0.55), 1); }
+  },
+  plates(t, base, line, seed) {           // chapa antideslizante con línea amarilla
+    texMetal(t, base, seed);
+    for (let y = 0; y < TEX; y++) for (let x = 0; x < TEX; x++) {
+      if (((x + y) % 8 === 0) && ((x - y + 64) % 16 === 0)) { texSet(t, x, y, mul(base, 1.9)); texSet(t, x + 1, y, mul(base, 1.5)); }
+    }
+    texRect(t, 0, 0, 64, 1, mul(base, 0.4)); texRect(t, 0, 0, 1, 64, mul(base, 0.4));
+    for (let x = 0; x < TEX; x++) for (let y = 30; y < 33; y++) texSet(t, x, y, (x >> 2) & 1 ? mul(line, 0.75) : [24, 22, 18], (x >> 2) & 1);
+  },
+  grass(t, base, line, seed) {            // césped con caminito de piedra
+    const r = rnd32(seed);
+    for (let y = 0; y < TEX; y++) for (let x = 0; x < TEX; x++) {
+      const k = 0.75 + r() * 0.45 + (((x * 7 + y * 3) % 11) === 0 ? 0.25 : 0);
+      texSet(t, x, y, mul(base, k));
+    }
+    for (let i = 0; i < TEX; i++) for (const e of [0, 1, 62, 63]) {
+      const c = mul(line, 0.75 + r() * 0.3);
+      texSet(t, i, e, c); texSet(t, e, i, c);
+    }
+  },
+};
+
+// Temas: [estilo, color base, color neón] por tipo de pared; suelo; niebla; cielo; silueta del horizonte.
+const THEMES = {
+  arena: {
+    walls: { 1: ["panels", [28, 38, 74], [56, 189, 248]], 2: ["tube", [74, 22, 42], [251, 113, 133]], 3: ["grid4", [20, 60, 48], [52, 211, 153]], 4: ["ring", [70, 44, 14], [251, 191, 36]] },
+    floor: ["grid", [13, 15, 32], [90, 110, 255]], fog: [30, 18, 64],
+    sky: [[190, 80, 210], [96, 40, 140], [26, 18, 64], [5, 6, 18]], skyline: "city",
+    silh: [[12, 9, 30], [110, 60, 190], [120, 90, 190]], stars: true },
+  templo: {
+    walls: { 1: ["blocks", [58, 44, 84], [251, 191, 36]], 2: ["pillar", [92, 70, 130], [232, 121, 249]], 3: ["glyph", [42, 32, 72], [103, 232, 249]], 4: ["ring", [96, 54, 22], [255, 170, 60]] },
+    floor: ["tiles", [26, 20, 44], [217, 70, 239]], fog: [40, 16, 52],
+    sky: [[255, 130, 190], [150, 44, 130], [44, 16, 64], [8, 4, 22]], skyline: "pyramids",
+    silh: [[20, 8, 30], [255, 150, 80], [255, 200, 120]], stars: true },
+  fabrica: {
+    walls: { 1: ["bricks", [92, 48, 34], [251, 146, 60]], 2: ["pipes", [70, 76, 86], [250, 204, 21]], 3: ["hazard", [84, 74, 32], [250, 204, 21]], 4: ["panels", [54, 60, 70], [248, 113, 113]] },
+    floor: ["plates", [34, 34, 38], [250, 204, 21]], fog: [46, 30, 22],
+    sky: [[255, 160, 70], [160, 80, 36], [52, 30, 24], [12, 9, 9]], skyline: "chimneys",
+    silh: [[18, 12, 10], [220, 110, 40], [255, 190, 90]], stars: false },
+  cristal: {
+    walls: { 1: ["glass", [30, 74, 96], [125, 249, 255]], 2: ["glass", [44, 62, 118], [165, 180, 252]], 3: ["glass", [30, 92, 92], [94, 234, 212]], 4: ["ring", [28, 52, 86], [56, 189, 248]] },
+    floor: ["grid", [10, 24, 32], [94, 234, 212]], fog: [14, 42, 56],
+    sky: [[130, 230, 255], [40, 120, 160], [10, 32, 54], [2, 8, 18]], skyline: "crystals",
+    silh: [[6, 18, 30], [120, 240, 255], [180, 250, 255]], stars: true },
+  jardin: {
+    walls: { 1: ["hedge", [26, 74, 38], [244, 114, 182]], 2: ["hedge", [32, 88, 42], [253, 224, 71]], 3: ["bark", [78, 52, 32], [255, 210, 120]], 4: ["water", [24, 64, 104], [125, 211, 252]] },
+    floor: ["grass", [22, 52, 28], [150, 140, 120]], fog: [18, 36, 44],
+    sky: [[255, 170, 200], [120, 80, 160], [26, 32, 72], [6, 8, 26]], skyline: "trees",
+    silh: [[8, 20, 16], [150, 230, 170], [255, 220, 140]], stars: true },
+};
 
 // Versiones con niebla precalculadas (y difuminadas a lo lejos para que la rejilla no parpadee).
 // column = true guarda la textura por columnas (las paredes se recorren en vertical).
-function bakeLevels(t, sideMul, column) {
-  const avg = [0, 0, 0];
-  for (let i = 0; i < TEX * TEX; i++) { avg[0] += t.rgb[i * 3]; avg[1] += t.rgb[i * 3 + 1]; avg[2] += t.rgb[i * 3 + 2]; }
-  avg[0] /= TEX * TEX; avg[1] /= TEX * TEX; avg[2] /= TEX * TEX;
+function bakeLevels(t, sideMul, column, fog) {
+  const rgb = t.rgb, emis = t.emis, N = TEX * TEX;
+  let ar = 0, ag = 0, ab = 0;
+  for (let i = 0; i < N; i++) { ar += rgb[i * 3]; ag += rgb[i * 3 + 1]; ab += rgb[i * 3 + 2]; }
+  ar = (ar / N) * sideMul; ag = (ag / N) * sideMul; ab = (ab / N) * sideMul;
   const levels = [];
   for (let L = 0; L < FOG_LEVELS; L++) {
     const f = (L / (FOG_LEVELS - 1)) * FOG_MAX;
     const blur = Math.max(0, Math.min(0.85, (L - 6) / 9));
-    const out = new Uint32Array(TEX * TEX);
+    const out = new Uint32Array(N);
     for (let y = 0; y < TEX; y++) for (let x = 0; x < TEX; x++) {
-      const i = y * TEX + x;
-      const fe = t.emis[i] ? f * 0.5 : f;
-      const ch = [0, 0, 0];
-      for (let c = 0; c < 3; c++) {
-        let v = t.rgb[i * 3 + c] * sideMul;
-        v = v + (avg[c] * sideMul - v) * blur * (t.emis[i] ? 0.6 : 1);
-        v = v + (FOG_RGB[c] - v) * fe;
-        ch[c] = Math.max(0, Math.min(255, Math.round(v)));
-      }
-      out[column ? x * TEX + y : i] = packRGB(ch[0], ch[1], ch[2]);
+      const i = y * TEX + x, e = emis[i];
+      const fe = e ? f * 0.5 : f, bl = e ? blur * 0.6 : blur;
+      let r = rgb[i * 3] * sideMul, g = rgb[i * 3 + 1] * sideMul, b = rgb[i * 3 + 2] * sideMul;
+      r += (ar - r) * bl; g += (ag - g) * bl; b += (ab - b) * bl;
+      r += (fog[0] - r) * fe; g += (fog[1] - g) * fe; b += (fog[2] - b) * fe;
+      r = r < 0 ? 0 : (r > 255 ? 255 : r + 0.5) | 0;
+      g = g < 0 ? 0 : (g > 255 ? 255 : g + 0.5) | 0;
+      b = b < 0 ? 0 : (b > 255 ? 255 : b + 0.5) | 0;
+      out[column ? x * TEX + y : i] = packRGB(r, g, b);
     }
     levels.push(out);
   }
   return levels;
 }
-
-const WALL_TEX = [null];
-for (let type = 1; type <= 4; type++) {
-  const t = paintWall(type);
-  WALL_TEX.push([bakeLevels(t, 1, true), bakeLevels(t, 0.72, true)]);
-}
-const FLOOR_TEX = bakeLevels(paintFloor(), 1, false);
 
 const FOG_LUT = new Uint8Array(512);
 for (let i = 0; i < 512; i++) {
@@ -1692,33 +2285,98 @@ function fogLevel(d) {
   return FOG_LUT[i > 511 ? 511 : i];
 }
 
-// Cielo: degradado con brillo en el horizonte, silueta de ciudad y estrellas.
-const SKY_LUT = new Uint32Array(256);
-(function () {
-  const hot = [190, 80, 210], glow = [96, 40, 140], mid = [26, 18, 64], top = [5, 6, 18];
-  for (let i = 0; i < 256; i++) {
-    const t = i / 255;
-    let c;
-    if (t < 0.08) c = mix(hot, glow, t / 0.08);
-    else if (t < 0.4) c = mix(glow, mid, (t - 0.08) / 0.32);
-    else c = mix(mid, top, (t - 0.4) / 0.6);
-    SKY_LUT[i] = packRGB(c[0] | 0, c[1] | 0, c[2] | 0);
-  }
-})();
+// Silueta del horizonte: altura (tangente del ángulo) por columna angular y ventanas encendidas.
 const SKY_N = 1024;
+function buildSkyline(kind, line, win) {
+  const r = rnd32(77 + kind.length * 31);
+  line.fill(0);
+  win.fill(0);
+  const bump = (center, half, h, shape) => {
+    for (let k = -half; k <= half; k++) {
+      const u = ((center + k) % SKY_N + SKY_N) % SKY_N, d = Math.abs(k) / half;
+      const v = shape === "tri" ? h * (1 - d) : h * Math.sqrt(Math.max(0, 1 - d * d));
+      if (v > line[u]) line[u] = v;
+    }
+  };
+  if (kind === "city") {
+    let i = 0;
+    while (i < SKY_N) {
+      const w = 6 + Math.floor(r() * 22), h = 0.035 + r() * r() * 0.16, wn = r() < 0.6 ? 1 + Math.floor(r() * 3) : 0;
+      for (let k = 0; k < w && i < SKY_N; k++, i++) { line[i] = h; win[i] = (k > 1 && k < w - 2) ? wn : 0; }
+    }
+  } else if (kind === "pyramids") {
+    for (let p = 0; p < 9; p++) { const h = 0.06 + r() * 0.14; bump((r() * SKY_N) | 0, Math.round(h * 520), h, "tri"); }
+    for (let p = 0; p < 14; p++) { const h = 0.02 + r() * 0.04; bump((r() * SKY_N) | 0, Math.round(h * 520), h, "tri"); }
+  } else if (kind === "chimneys") {
+    let i = 0;
+    while (i < SKY_N) {
+      const w = 20 + Math.floor(r() * 40), h = 0.03 + r() * 0.04;
+      for (let k = 0; k < w && i < SKY_N; k++, i++) { line[i] = h; win[i] = r() < 0.5 ? 1 : 0; }
+    }
+    for (let c = 0; c < 14; c++) {
+      const u = (r() * SKY_N) | 0, w = 3 + ((r() * 4) | 0), h = 0.12 + r() * 0.1;
+      for (let k = 0; k < w; k++) { line[(u + k) % SKY_N] = h; win[(u + k) % SKY_N] = 0; }
+    }
+  } else if (kind === "crystals") {
+    for (let p = 0; p < 40; p++) { const h = 0.03 + r() * r() * 0.22; bump((r() * SKY_N) | 0, 3 + ((r() * 9) | 0), h, "tri"); }
+  } else {   // "trees": copas redondas
+    for (let p = 0; p < 60; p++) { const h = 0.03 + r() * 0.08; bump((r() * SKY_N) | 0, 6 + ((r() * 14) | 0), h, "round"); }
+  }
+}
+
+let WALL_TEX = [null], FLOOR_TEX = [];
+
+const SKY_LUT = new Uint32Array(256);
 const SKYLINE = new Float32Array(SKY_N);
 const SKYWIN = new Uint8Array(SKY_N);
-(function () {
-  const r = rnd32(77);
-  let i = 0;
-  while (i < SKY_N) {
-    const w = 6 + Math.floor(r() * 22);
-    const h = 0.035 + r() * r() * 0.16;
-    const win = r() < 0.6 ? 1 + Math.floor(r() * 3) : 0;
-    for (let k = 0; k < w && i < SKY_N; k++, i++) { SKYLINE[i] = h; SKYWIN[i] = (k > 1 && k < w - 2) ? win : 0; }
+let SILH = 0, SILH_EDGE = 0, SILH_WIN = 0;
+let STARS_ON = true;
+let MINI_COLORS = { 1: "#1d4ed8", 2: "#be123c", 3: "#047857", 4: "#b45309" };
+let currentTheme = "";
+const THEME_CACHE = new Map();
+
+function buildTheme(id) {
+  const th = THEMES[id] || THEMES.arena;
+  const walls = [null];
+  const mini = {};
+  for (let type = 1; type <= 4; type++) {
+    const [style, base, neon] = th.walls[type];
+    const t = newTex();
+    (WALL_STYLES[style] || WALL_STYLES.panels)(t, base, neon, type * 97 + id.length * 13);
+    walls.push([bakeLevels(t, 1, true, th.fog), bakeLevels(t, 0.72, true, th.fog)]);
+    mini[type] = cssRgb(mix(neon, base, 0.45));
   }
-})();
-const SILH = packRGB(12, 9, 30), SILH_EDGE = packRGB(110, 60, 190), SILH_WIN = packRGB(120, 90, 190);
+  const ft = newTex();
+  (FLOOR_STYLES[th.floor[0]] || FLOOR_STYLES.grid)(ft, th.floor[1], th.floor[2], 55);
+  const floor = bakeLevels(ft, 1, false, th.fog);
+  const [hot, glow, mid, top] = th.sky;
+  const sky = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) {
+    const t = i / 255;
+    const c = t < 0.08 ? mix(hot, glow, t / 0.08) : (t < 0.4 ? mix(glow, mid, (t - 0.08) / 0.32) : mix(mid, top, (t - 0.4) / 0.6));
+    sky[i] = packRGB(c[0] | 0, c[1] | 0, c[2] | 0);
+  }
+  const line = new Float32Array(SKY_N), win = new Uint8Array(SKY_N);
+  buildSkyline(th.skyline, line, win);
+  return { walls, floor, sky, line, win, fog: th.fog, silh: th.silh.map(c => packRGB(c[0], c[1], c[2])), stars: th.stars, mini };
+}
+
+function applyTheme(id) {
+  let c = THEME_CACHE.get(id);
+  if (!c) { c = buildTheme(id); THEME_CACHE.set(id, c); }
+  WALL_TEX = c.walls;
+  FLOOR_TEX = c.floor;
+  SKY_LUT.set(c.sky);
+  SKYLINE.set(c.line);
+  SKYWIN.set(c.win);
+  FOG_RGB = c.fog;
+  [SILH, SILH_EDGE, SILH_WIN] = c.silh;
+  STARS_ON = c.stars;
+  MINI_COLORS = c.mini;
+  minimapCache = null;
+  currentTheme = id;
+}
+
 const STARS = [];
 (function () {
   const r = rnd32(99);
@@ -1853,7 +2511,7 @@ function renderWorld(cam, ox, oy, w, h) {
 
   // Estrellas que titilan, solo donde se ve cielo despejado.
   const t = performance.now() * 0.001;
-  for (const s of STARS) {
+  for (const s of (STARS_ON ? STARS : [])) {
     let rel = s.a - cam.ang;
     rel -= Math.round(rel / TWO_PI) * TWO_PI;
     if (Math.abs(rel) > cam.fov * 0.5) continue;
@@ -2445,7 +3103,6 @@ function buildViewmodels() {
 
 // ---------- Mapa táctico para los puestos libres ----------
 let minimapCache = null;
-const MINI_COLORS = { 1: "#1d4ed8", 2: "#be123c", 3: "#047857", 4: "#b45309" };
 function minimapImage() {
   if (minimapCache) return minimapCache;
   const c = makeCanvas(MAP_W * 8, MAP_H * 8);
@@ -2497,6 +3154,18 @@ function drawTags(p, vx, vy, sc, tags) {
       ctx.fillStyle = e.color;
       ctx.fillText(`${e.avatar} ${e.name}`, x, y - bh - 5 * sc);
     }
+    if (p.lock === e) {
+      // Rival fijado por el apuntado automático: esquinas amarillas sobre la etiqueta.
+      const bx = x - bw / 2 - 7 * sc, by = y - bh - 22 * sc, bW = bw + 14 * sc, bH = bh + 26 * sc, c = 6 * sc;
+      ctx.strokeStyle = "#facc15";
+      ctx.lineWidth = Math.max(1.5, 2 * sc);
+      ctx.beginPath();
+      ctx.moveTo(bx, by + c); ctx.lineTo(bx, by); ctx.lineTo(bx + c, by);
+      ctx.moveTo(bx + bW - c, by); ctx.lineTo(bx + bW, by); ctx.lineTo(bx + bW, by + c);
+      ctx.moveTo(bx, by + bH - c); ctx.lineTo(bx, by + bH); ctx.lineTo(bx + c, by + bH);
+      ctx.moveTo(bx + bW - c, by + bH); ctx.lineTo(bx + bW, by + bH); ctx.lineTo(bx + bW, by + bH - c);
+      ctx.stroke();
+    }
   }
 }
 
@@ -2507,7 +3176,7 @@ function drawViewmodel(p, vx, vy, vw, vh, sc, t) {
   const bobX = moving * Math.sin(p.walkT * 9) * 7 * sc;
   const bobY = moving * Math.abs(Math.cos(p.walkT * 9)) * 6 * sc;
   const rec = p.recoil * 20 * sc;
-  const reloadDip = p.reloadTimer > 0 ? Math.sin(Math.min(1, p.reloadTimer / 0.9) * Math.PI) * 60 * sc : 0;
+  const reloadDip = p.reloadTimer > 0 ? Math.sin(Math.min(1, p.reloadTimer / WEAPONS[p.weap].reload) * Math.PI) * 60 * sc : 0;
   const s = sc * 1.05;
   const x = vx + vw * 0.55 + bobX + rec * 0.4;
   const y = vy + vh - 170 * s + 34 * sc + bobY + rec + reloadDip;
@@ -2529,7 +3198,7 @@ function drawHud(p, vx, vy, vw, vh, tags, t) {
   // Mira y marcador de impacto
   const cx = vx + vw * 0.5, cy = vy + vh * 0.5;
   const gap = (4 + p.recoil * 5) * sc, len = 7 * sc;
-  ctx.strokeStyle = p.input.zoom ? "#38bdf8" : "rgba(255,255,255,0.9)";
+  ctx.strokeStyle = p.lock ? "#facc15" : (p.input.zoom ? "#38bdf8" : "rgba(255,255,255,0.9)");
   ctx.lineWidth = Math.max(1.5, 2 * sc);
   ctx.beginPath();
   ctx.moveTo(cx - gap - len, cy); ctx.lineTo(cx - gap, cy);
@@ -2617,7 +3286,7 @@ function drawHud(p, vx, vy, vw, vh, tags, t) {
     ctx.fillStyle = "rgba(255,255,255,0.15)";
     ctx.fillRect(ax - 140 * sc, ay - 4 * sc, 134 * sc, 3 * sc);
     ctx.fillStyle = "#facc15";
-    ctx.fillRect(ax - 140 * sc, ay - 4 * sc, 134 * sc * (1 - p.reloadTimer / 0.9), 3 * sc);
+    ctx.fillRect(ax - 140 * sc, ay - 4 * sc, 134 * sc * (1 - p.reloadTimer / WEAPONS[p.weap].reload), 3 * sc);
   } else {
     ctx.fillStyle = "#f8fafc";
     ctx.font = f(22, 900);
@@ -2747,11 +3416,17 @@ function blit() {
 function render(now) {
   const t = now * 0.001;
   if (scene === "title") {
-    // Pantalla de título: la cámara gira despacio cerca del núcleo mirando hacia la arena.
-    const a = t * 0.11;
-    ATTRACT.x = 8 + Math.cos(a) * 2.9;
-    ATTRACT.y = 8 + Math.sin(a) * 2.9;
-    ATTRACT.ang = a + 0.55;
+    // Pantalla de título: la cámara recorre despacio el mapa elegido (en círculo si cabe; si no, gira en el sitio).
+    const a = t * 0.11, o = MAPS[curMap].orbit;
+    if (o && o.r) {
+      ATTRACT.x = 8 + Math.cos(a) * o.r;
+      ATTRACT.y = 8 + Math.sin(a) * o.r;
+      ATTRACT.ang = a + 0.55;
+    } else if (o) {
+      ATTRACT.x = o.x;
+      ATTRACT.y = o.y;
+      ATTRACT.ang = a * 1.3;
+    }
     const info = renderWorld(ATTRACT, 0, 0, BW, BH);
     renderObjects(ATTRACT, 0, 0, BW, BH, null, info, null, t);
     blit();
@@ -2796,6 +3471,17 @@ window.addEventListener("keydown", (e) => {
   }
 });
 
+// Cuando nadie está jugando se dibuja menos a menudo: el Mac se calienta menos (y a 75 °C baja su velocidad).
+// Con al menos un jugador en la arena se dibujan todos los cuadros.
+let lastRenderAt = -1e9;
+function renderInterval() {
+  if (scene === "end") return 200;                         // detrás del marcador: 5 por segundo
+  if (scene === "play" && paused) return 66;               // detrás del menú de pausa: 15 por segundo
+  if (scene === "title") return 33;                        // cámara lenta del título: 30 por segundo
+  if (scene === "play" && !players.some(isActive)) return 100;   // arena vacía: 10 por segundo
+  return 0;
+}
+
 let lastT = performance.now();
 let loopErrors = 0;
 function loop(now) {
@@ -2818,14 +3504,17 @@ function loop(now) {
     }
     if (scene === "play" && !paused) stepSimulation(dt);
     if (menuActive()) updateMenuNav(dt);
-    render(now);
+    if (now - lastRenderAt >= renderInterval() - 2) {
+      render(now);
+      lastRenderAt = now;
+      fpsFrames++;   // el contador cuenta cuadros dibujados de verdad
+    }
 
     fpsWork += performance.now() - t0;
-    fpsFrames++;
     fpsTime += raw;
     if (fpsTime >= 0.5) {
       cmStats.fps = fpsFrames / fpsTime;
-      cmStats.ms = fpsWork / fpsFrames;
+      cmStats.ms = fpsWork / Math.max(1, fpsFrames);
       cmStats.frames += fpsFrames;
       cmStats.bw = BW; cmStats.bh = BH;
       if (showFps) $("fps").textContent = `${cmStats.fps.toFixed(0)} fps · ${cmStats.ms.toFixed(1)} ms/cuadro · búfer ${BW}×${BH}`;
@@ -2839,6 +3528,10 @@ function loop(now) {
 
 window.addEventListener("resize", resize);
 resize();
+validateMaps();
+themeReady = true;
+ensureAudio();   // una sola vez: el lanzador abre Brave con --autoplay-policy=no-user-gesture-required
+loadMap(mapIdx < MAPS.length ? mapIdx : 0);
 buildSprites();
 buildViewmodels();
 renderTitle();

@@ -1,0 +1,2338 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Arena de Bombas</title>
+<style>
+  @font-face {
+    font-family: "Outfit";
+    src: url("/assets/fonts/outfit-latin-wght.woff2") format("woff2");
+    font-weight: 100 900;
+    font-display: swap;
+  }
+  :root {
+    --bg: #070a1a;
+    --text: #f5f7ff;
+    --muted: #cfd6f3;
+    --panel: rgba(13, 15, 40, 0.9);
+    --borde: rgba(255, 255, 255, 0.18);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--text);
+    font-family: "Outfit", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.2;
+    user-select: none; -webkit-user-select: none;
+  }
+  body.sin-cursor, body.sin-cursor * { cursor: none !important; }
+
+  /* Escenario lógico de 1366×768 (la pantalla del MacBook Air); se escala si la ventana es otra */
+  #stage { position: absolute; left: 0; top: 0; width: 1366px; height: 768px; transform-origin: 0 0; overflow: hidden; background: #0b1026; }
+  #cv { position: absolute; left: 0; top: 0; width: 1366px; height: 768px; display: block; }
+  .capa { position: absolute; inset: 0; display: none; }
+  .capa.ver { display: flex; }
+  .centro { align-items: center; justify-content: center; }
+  .panel { background: var(--panel); border: 2px solid var(--borde); border-radius: 32px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45); }
+
+  /* ---------- MARCADOR DE ARRIBA ---------- */
+  #hud { position: absolute; left: 0; right: 0; top: 7px; height: 70px; display: none; justify-content: center; align-items: center; gap: 10px; pointer-events: none; }
+  #hud.ver { display: flex; }
+  .chip {
+    display: flex; align-items: center; gap: 8px; height: 66px; padding: 4px 16px 4px 5px;
+    border-radius: 999px; background: rgba(10, 12, 32, 0.86); border: 3px solid var(--c);
+    white-space: nowrap; transition: opacity 0.3s;
+  }
+  .chip.vacio { display: none; }
+  .chip .av { position: relative; width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; font-size: 36px; background: color-mix(in srgb, var(--c) 62%, transparent); }
+  .chip .av i { position: absolute; right: -9px; bottom: -7px; font-size: 24px; font-style: normal; }
+  .chip .cor { font-size: 28px; letter-spacing: -3px; }
+  .chip .est { font-size: 26px; }
+  .chip .est span { display: inline-block; }
+  .chip .est span.no { opacity: 0.22; filter: grayscale(1); }
+  .chip .esp { font-size: 28px; font-weight: 800; color: var(--muted); }
+  .chip.fuera { opacity: 0.55; }
+  .reloj {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 170px; height: 66px;
+    border-radius: 22px; background: rgba(10, 12, 32, 0.86); border: 3px solid rgba(255, 255, 255, 0.3);
+    transition: background 0.4s, border-color 0.4s;
+  }
+  .reloj small { font-size: 18px; font-weight: 700; color: var(--muted); line-height: 1; margin-top: 2px; }
+  .reloj b { font-size: 42px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+  .reloj.casi { background: #b45309; border-color: #fdba74; }
+
+  /* ---------- TARJETAS DE LOS LADOS (poderes de cada animal, junto a su esquina) ---------- */
+  .lado {
+    position: absolute; width: 200px; padding: 8px 12px 10px; border-radius: 22px;
+    background: rgba(10, 12, 32, 0.84); border: 3px solid var(--c); display: none;
+  }
+  .lado.ver { display: block; }
+  .lado.fuera { opacity: 0.5; }
+  .lado .cab { display: flex; align-items: center; gap: 8px; font-size: 28px; font-weight: 800; white-space: nowrap; }
+  .lado .cab .av { font-size: 36px; line-height: 1; }
+  .lado .pod { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 6px; margin-top: 4px; font-size: 28px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .lado .pod span.no { opacity: 0.3; }
+  .info {
+    position: absolute; width: 200px; padding: 12px 12px 14px; border-radius: 22px; display: none;
+    background: rgba(10, 12, 32, 0.6); border: 2px solid rgba(255, 255, 255, 0.12); text-align: center;
+  }
+  .info.ver { display: block; }
+  .info h3 { font-size: 28px; font-weight: 800; margin-bottom: 6px; }
+  .info .fila { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: 25px; font-weight: 700; text-align: left; line-height: 1.05; }
+  .info .tile { flex: none; width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; font-size: 28px; border: 2px solid #fff; background: var(--pc); }
+  .info .grande { font-size: 64px; font-weight: 900; line-height: 1; }
+  .info p { font-size: 25px; font-weight: 700; color: var(--muted); margin-top: 6px; }
+  .info .meta { font-size: 36px; margin-top: 2px; }
+
+  /* ---------- MENÚ ---------- */
+  #menu {
+    flex-direction: column; align-items: center; gap: 14px; padding: 18px 40px 16px;
+    background: radial-gradient(900px 500px at 50% 0%, rgba(124, 58, 237, 0.35), transparent 70%), rgba(7, 10, 26, 0.84);
+  }
+  .titulo { font-size: 92px; font-weight: 900; line-height: 1; text-align: center; color: #fff; text-shadow: 0 6px 0 #b45309, 0 14px 34px rgba(0, 0, 0, 0.55); }
+  .titulo .b { display: inline-block; animation: late 1.1s ease-in-out infinite; }
+  @keyframes late { 50% { transform: scale(1.12) rotate(-8deg); } }
+  .subtitulo { font-size: 34px; font-weight: 600; color: #fde68a; text-align: center; margin-top: 6px; }
+  .cuerpo { display: flex; gap: 22px; align-items: stretch; }
+  .como { width: 720px; padding: 14px 20px 16px; display: flex; flex-direction: column; align-items: center; }
+  .como h2, .jug h2 { font-size: 34px; font-weight: 800; }
+  .como svg { width: 660px; height: 206px; display: block; margin-top: 8px; }
+  .pasos { display: flex; justify-content: space-between; width: 660px; margin-top: 4px; }
+  .pasos span { width: 210px; text-align: center; font-size: 28px; font-weight: 800; line-height: 1.1; }
+  .como .regla { margin-top: 12px; font-size: 30px; font-weight: 700; text-align: center; line-height: 1.25; }
+  .como .regla b { color: #fde68a; }
+  .jug { width: 520px; padding: 14px 20px 16px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .rejilla { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; }
+  .cj {
+    display: flex; align-items: center; gap: 10px; padding: 6px 14px 6px 6px; border-radius: 999px;
+    background: rgba(12, 14, 34, 0.8); border: 3px solid var(--c); font-size: 30px; font-weight: 800; white-space: nowrap;
+  }
+  .cj .av { width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; font-size: 38px; background: color-mix(in srgb, var(--c) 55%, transparent); flex: none; }
+  .cj small { font-size: 22px; font-weight: 700; color: var(--muted); display: block; line-height: 1; }
+  .cj.off { opacity: 0.42; border-color: rgba(255, 255, 255, 0.25); }
+  .cj.off .av { background: rgba(255, 255, 255, 0.08); filter: grayscale(1); }
+  .indica { font-size: 32px; font-weight: 800; text-align: center; color: #fff7d6; line-height: 1.2; }
+  .teclas { font-size: 22px; font-weight: 600; color: var(--muted); text-align: center; }
+  .chispa { animation: chispa 0.25s steps(2) infinite; transform-box: fill-box; transform-origin: center; }
+  @keyframes chispa { 50% { transform: scale(1.5); opacity: 0.6; } }
+  .latido { animation: latido 0.9s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+  @keyframes latido { 50% { transform: scale(1.12); } }
+  .pum { animation: pum 1.6s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+  @keyframes pum { 0%, 30% { opacity: 0; transform: scale(0.3); } 45% { opacity: 1; transform: scale(1.05); } 80% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1); } }
+  .flota { animation: flota 2.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+  @keyframes flota { 50% { transform: translateY(-6px); } }
+
+  /* ---------- CUENTA Y AVISOS ---------- */
+  #cuenta { position: absolute; left: 233px; width: 900px; top: 250px; text-align: center; pointer-events: none; opacity: 0; }
+  #cuenta small { display: block; font-size: 52px; font-weight: 900; color: #fde68a; text-shadow: 0 4px 16px rgba(0, 0, 0, 0.8); }
+  #cuenta b { display: block; font-size: 200px; font-weight: 900; line-height: 1; color: #fff; white-space: nowrap; text-shadow: 0 8px 0 #b45309, 0 20px 50px rgba(0, 0, 0, 0.6); }
+  #aviso {
+    position: absolute; left: 50%; top: 104px; transform: translateX(-50%);
+    padding: 12px 36px; border-radius: 30px; background: rgba(13, 15, 40, 0.92); border: 3px solid #fde68a;
+    font-size: 40px; font-weight: 900; white-space: nowrap; opacity: 0; pointer-events: none;
+  }
+
+  /* ---------- PAUSA ---------- */
+  #pausa { background: rgba(6, 8, 22, 0.6); }
+  .pausa { padding: 40px 80px 46px; text-align: center; }
+  .pausa h2 { font-size: 96px; font-weight: 900; line-height: 1; }
+  .pausa p { font-size: 40px; font-weight: 700; margin-top: 20px; }
+  .pausa p.quien { font-size: 38px; color: var(--muted); margin-top: 14px; }
+  .pausa p.quien:empty { display: none; }
+  .boton-cel {
+    display: inline-block; padding: 2px 22px 6px; margin: 0 6px; border-radius: 18px;
+    background: #16a34a; box-shadow: 0 6px 0 #14532d; font-weight: 900; color: #fff; cursor: pointer;
+  }
+
+  /* ---------- FIN DE RONDA ---------- */
+  #ronda { background: rgba(6, 8, 22, 0.45); }
+  .ronda { width: 1000px; padding: 26px 40px 30px; text-align: center; }
+  .ronda h2 { font-size: 66px; font-weight: 900; line-height: 1.05; }
+  .ronda .motivo { font-size: 34px; font-weight: 700; color: var(--muted); margin-top: 8px; }
+  .ronda .motivo:empty { display: none; }
+  .ganadores { display: flex; justify-content: center; gap: 26px; margin: 18px 0 8px; }
+  .ganadores .g { width: 150px; height: 150px; border-radius: 50%; display: grid; place-items: center; font-size: 96px; border: 6px solid #fff; background: color-mix(in srgb, var(--c) 70%, transparent); animation: salta 0.9s ease-in-out infinite; }
+  @keyframes salta { 50% { transform: translateY(-14px); } }
+  .marcador { display: flex; justify-content: center; gap: 14px; margin-top: 14px; flex-wrap: wrap; }
+  .marcador .m { display: flex; align-items: center; gap: 8px; padding: 6px 18px 6px 6px; border-radius: 999px; border: 3px solid var(--c); background: rgba(12, 14, 34, 0.8); font-size: 30px; font-weight: 800; }
+  .marcador .m .av { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; font-size: 34px; background: color-mix(in srgb, var(--c) 55%, transparent); }
+  .marcador .m span.no { opacity: 0.22; filter: grayscale(1); }
+  .ronda .sigue { font-size: 34px; font-weight: 800; color: #fde68a; margin-top: 16px; }
+
+  /* ---------- FINAL ---------- */
+  #final { background: rgba(6, 8, 22, 0.45); }
+  .final { width: 1260px; padding: 22px 34px 28px; text-align: center; }
+  .final h2 { font-size: 66px; font-weight: 900; line-height: 1.05; }
+  .podio { display: flex; justify-content: center; align-items: flex-end; gap: 22px; margin: 14px 0 6px; }
+  .tarjeta {
+    width: 270px; padding: 6px 10px 16px; border-radius: 28px;
+    border: 3px solid var(--c); background: color-mix(in srgb, var(--c) 24%, rgba(14, 16, 40, 0.94));
+    animation: entra 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+  }
+  .tarjeta.campeon { transform: translateY(-16px); box-shadow: 0 0 0 4px #fde68a, 0 18px 40px rgba(0, 0, 0, 0.45); }
+  @keyframes entra { from { opacity: 0; transform: translateY(40px) scale(0.85); } }
+  .tarjeta .corona { height: 60px; font-size: 54px; line-height: 60px; }
+  .tarjeta .corona span { display: inline-block; animation: salta 1.4s ease-in-out infinite; }
+  .tarjeta .av { width: 112px; height: 112px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center; font-size: 70px; background: color-mix(in srgb, var(--c) 60%, transparent); border: 4px solid #fff; }
+  .tarjeta .nom { font-size: 38px; font-weight: 800; margin-top: 8px; }
+  .tarjeta .est { font-size: 34px; margin-top: 2px; }
+  .tarjeta .est span.no { opacity: 0.22; filter: grayscale(1); }
+  .tarjeta .det { font-size: 28px; font-weight: 700; color: var(--muted); margin-top: 4px; }
+  .tarjeta .frase { font-size: 30px; font-weight: 800; color: #fde68a; margin-top: 4px; }
+  .otra { font-size: 38px; font-weight: 700; margin-top: 16px; }
+
+  #conexion {
+    position: absolute; left: 20px; bottom: 18px; padding: 8px 24px; border-radius: 999px;
+    background: rgba(127, 29, 29, 0.92); border: 2px solid #fca5a5; font-size: 30px; font-weight: 700; display: none;
+  }
+  #conexion.ver { display: block; }
+</style>
+</head>
+<body class="sin-cursor">
+<div id="stage">
+  <canvas id="cv" width="1366" height="768"></canvas>
+
+  <!-- ===== MARCADOR (arriba) Y TARJETAS DE PODERES (a los lados, junto a cada esquina) ===== -->
+  <div id="hud">
+    <div class="chip vacio" id="chip-1"></div>
+    <div class="chip vacio" id="chip-2"></div>
+    <div class="reloj" id="reloj-caja"><small id="reloj-ronda">Ronda 1</small><b id="reloj">2:00</b></div>
+    <div class="chip vacio" id="chip-3"></div>
+    <div class="chip vacio" id="chip-4"></div>
+  </div>
+  <div class="lado" id="lado-1" style="left:12px; top:92px"></div>
+  <div class="lado" id="lado-2" style="left:1154px; top:92px"></div>
+  <div class="lado" id="lado-3" style="left:12px; bottom:12px"></div>
+  <div class="lado" id="lado-4" style="left:1154px; bottom:12px"></div>
+  <div class="info" id="leyenda" style="left:12px; top:262px">
+    <h3>Poderes</h3>
+    <div class="fila"><span class="tile" style="--pc:#6366f1">💣</span>Una bomba más</div>
+    <div class="fila"><span class="tile" style="--pc:#f97316">🔥</span>Explosión más larga</div>
+    <div class="fila"><span class="tile" style="--pc:#ec4899">🛼</span>Más rápido</div>
+    <div class="fila"><span class="tile" style="--pc:#14b8a6">🛡️</span>Aguanta un golpe</div>
+  </div>
+  <div class="info" id="info" style="left:1154px; top:262px">
+    <h3>Ronda</h3>
+    <div class="grande" id="info-ronda">1</div>
+    <p>Gana la partida quien junte</p>
+    <div class="meta">⭐⭐</div>
+    <p>💣 = botón <b>BOMBA</b> del celular</p>
+  </div>
+
+  <!-- ===== MENÚ ===== -->
+  <div id="menu" class="capa ver">
+    <div>
+      <h1 class="titulo"><span class="b">💣</span> Arena de Bombas</h1>
+      <p class="subtitulo">¡Rompe cajas, junta poderes y que gane el último con corazones!</p>
+    </div>
+    <div class="cuerpo">
+      <div class="panel como">
+        <h2>¿Cómo se juega?</h2>
+        <svg viewBox="0 0 660 206" aria-hidden="true">
+          <defs>
+            <pattern id="pasto" width="40" height="40" patternUnits="userSpaceOnUse">
+              <rect width="40" height="40" fill="#349a5d"/><rect width="20" height="20" fill="#3aa466"/><rect x="20" y="20" width="20" height="20" fill="#3aa466"/>
+            </pattern>
+          </defs>
+          <!-- 1: pon una bomba -->
+          <rect x="5" y="3" width="200" height="200" rx="26" fill="url(#pasto)" stroke="#fff" stroke-opacity="0.35" stroke-width="3"/>
+          <circle cx="62" cy="112" r="34" fill="#3b82f6" stroke="#fff" stroke-width="4"/>
+          <text x="62" y="126" font-size="40" text-anchor="middle">🐻</text>
+          <g class="latido">
+            <ellipse cx="148" cy="146" rx="26" ry="7" fill="rgba(0,0,0,0.3)"/>
+            <circle cx="146" cy="118" r="26" fill="#1e293b" stroke="#0b1120" stroke-width="3"/>
+            <ellipse cx="136" cy="107" rx="8" ry="5" fill="rgba(255,255,255,0.5)" transform="rotate(-35 136 107)"/>
+            <path d="M158 96 q8 -14 18 -12" stroke="#a16207" stroke-width="5" fill="none" stroke-linecap="round"/>
+          </g>
+          <circle class="chispa" cx="177" cy="84" r="7" fill="#fde047"/>
+          <!-- 2: explota en cruz -->
+          <rect x="230" y="3" width="200" height="200" rx="26" fill="url(#pasto)" stroke="#fff" stroke-opacity="0.35" stroke-width="3"/>
+          <rect x="366" y="73" width="56" height="58" rx="10" fill="#e8a457" stroke="#8a4b1c" stroke-width="3"/>
+          <path d="M374 94 h40 M374 112 h40" stroke="rgba(120,60,20,0.5)" stroke-width="3"/>
+          <g class="pum">
+            <rect x="244" y="80" width="130" height="44" rx="22" fill="#fb923c"/>
+            <rect x="308" y="16" width="44" height="172" rx="22" fill="#fb923c"/>
+            <rect x="252" y="90" width="114" height="24" rx="12" fill="#fde047"/>
+            <rect x="318" y="24" width="24" height="156" rx="12" fill="#fde047"/>
+            <circle cx="330" cy="102" r="30" fill="#fde047" stroke="#fb923c" stroke-width="8"/>
+            <circle cx="330" cy="102" r="13" fill="#fffbe8"/>
+          </g>
+          <!-- 3: junta poderes -->
+          <rect x="455" y="3" width="200" height="200" rx="26" fill="url(#pasto)" stroke="#fff" stroke-opacity="0.35" stroke-width="3"/>
+          <g class="flota">
+            <rect x="477" y="25" width="70" height="70" rx="16" fill="#6366f1" stroke="#fff" stroke-width="4"/><text x="512" y="74" font-size="40" text-anchor="middle">💣</text>
+            <rect x="563" y="25" width="70" height="70" rx="16" fill="#f97316" stroke="#fff" stroke-width="4"/><text x="598" y="74" font-size="40" text-anchor="middle">🔥</text>
+            <rect x="477" y="111" width="70" height="70" rx="16" fill="#ec4899" stroke="#fff" stroke-width="4"/><text x="512" y="160" font-size="40" text-anchor="middle">🛼</text>
+            <rect x="563" y="111" width="70" height="70" rx="16" fill="#14b8a6" stroke="#fff" stroke-width="4"/><text x="598" y="160" font-size="40" text-anchor="middle">🛡️</text>
+          </g>
+        </svg>
+        <div class="pasos"><span>1. Pon una bomba 💣</span><span>2. ¡Explota en cruz!</span><span>3. Junta poderes</span></div>
+        <p class="regla">Si la explosión te toca, pierdes un ❤️<br><b>Gana la ronda el último con corazones</b></p>
+      </div>
+      <div class="panel jug">
+        <h2>Jugadores</h2>
+        <div class="rejilla" id="menu-jug"></div>
+        <p class="indica" id="indica">📱 Escaneen el QR del hub para jugar</p>
+        <p class="teclas">Teclado: flechas + Espacio (Oso) · WASD + F (Ardilla) · Enter empieza</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="cuenta"><small id="cuenta-ronda"></small><b id="cuenta-num"></b></div>
+  <div id="aviso"></div>
+
+  <!-- ===== PAUSA ===== -->
+  <div id="pausa" class="capa centro">
+    <div class="panel pausa">
+      <h2>⏸ Pausa</h2>
+      <p class="quien" id="pausa-quien"></p>
+      <p>Para seguir, toquen <span class="boton-cel" data-accion="seguir">▶️ Seguir</span></p>
+    </div>
+  </div>
+
+  <!-- ===== FIN DE RONDA ===== -->
+  <div id="ronda" class="capa centro">
+    <div class="panel ronda">
+      <h2 id="ronda-titulo"></h2>
+      <p class="motivo" id="ronda-motivo"></p>
+      <div class="ganadores" id="ronda-ganadores"></div>
+      <div class="marcador" id="ronda-marcador"></div>
+      <p class="sigue" id="ronda-sigue"></p>
+    </div>
+  </div>
+
+  <!-- ===== FINAL ===== -->
+  <div id="final" class="capa centro">
+    <div class="panel final">
+      <h2 id="final-titulo"></h2>
+      <div class="podio" id="podio"></div>
+      <p class="otra">¿Otra? Toquen <span class="boton-cel" data-accion="otra">🔁 Otra partida</span></p>
+    </div>
+  </div>
+
+  <div id="conexion">📡 Conectando con los celulares…</div>
+</div>
+
+<script>
+"use strict";
+// <logica>
+// ====================================================================================
+// LÓGICA PURA (sin DOM, sin sonido, sin azar global): tablero, bombas, explosiones,
+// movimiento, bots, rondas y lo que se le muestra a cada celular.
+// Las pruebas (pruebas/bombas.test.mjs) extraen este bloque y lo ejecutan en un vm de Node.
+// ====================================================================================
+const Logica = (() => {
+  const COLS = 15, FILAS = 11, N = COLS * FILAS;
+  const LIBRE = 0, PARED = 1, CAJA = 2;
+  const EPS = 1e-6;
+  const SLOTS = [1, 2, 3, 4];
+
+  const JUGADORES = {
+    1: { nombre: "Oso", emoji: "🐻", color: "#3b82f6" },
+    2: { nombre: "Ardilla", emoji: "🐿️", color: "#ef4444" },
+    3: { nombre: "Ratón", emoji: "🐭", color: "#22c55e" },
+    4: { nombre: "Burro", emoji: "🫏", color: "#eab308" },
+  };
+  // Cada animal empieza en su esquina: Oso arriba a la izquierda, Ardilla arriba a la derecha…
+  const ESQUINAS = { 1: [0, 0], 2: [COLS - 1, 0], 3: [0, FILAS - 1], 4: [COLS - 1, FILAS - 1] };
+
+  const PODERES = {
+    bomba: { emoji: "💣", nombre: "Una bomba más", color: "#6366f1", aviso: "💣 ¡Una bomba más!" },
+    fuego: { emoji: "🔥", nombre: "Explosión más larga", color: "#f97316", aviso: "🔥 ¡Explosión más larga!" },
+    patin: { emoji: "🛼", nombre: "Más rápido", color: "#ec4899", aviso: "🛼 ¡Patines! Más rápido" },
+    escudo: { emoji: "🛡️", nombre: "Escudo", color: "#14b8a6", aviso: "🛡️ ¡Escudo! Aguanta un golpe" },
+  };
+
+  const AJUSTES = {
+    mecha: 2.5,              // s hasta que explota una bomba
+    fuegoDura: 0.6,          // s que se ve (y quema) el fuego de una explosión
+    ronda: 120,              // s por ronda
+    corazones: 3,
+    rondasParaGanar: 2,      // al mejor de 3
+    maxRondas: 5,            // con empates la partida igual termina
+    mareo: 1.4,              // s quieto con estrellitas después de un golpe
+    invulnerable: 2.6,       // s de parpadeo (incluye el mareo): la misma explosión no pega dos veces
+    invulEscudo: 1.5,
+    velBase: 3.4,            // casillas por segundo
+    velPatin: 0.55,
+    maxPatines: 3,
+    bombasIni: 1, maxBombas: 6,
+    alcanceIni: 2, maxAlcance: 7,
+    zonaMuerta: 0.35,        // joystick: movimientos pequeños no cuentan
+    ayuda: 0.62,             // ayuda en las esquinas: hasta esta distancia se alinea solo con un pasillo
+    densidadCajas: 0.68,
+    probPoder: 0.42,         // fracción de cajas con un poder escondido
+    cuenta: 3,               // s de la cuenta 3-2-1
+    finRonda: 5,             // s del anuncio del ganador de la ronda
+    ausenteMax: 10,          // s que se espera a un celular desconectado antes de no contarlo en la ronda
+    sinHumanos: 3,           // s sin ningún jugador antes de pausar
+    bloqueo: 0.6,            // s tras cambiar de pantalla en que se ignoran los botones (doble toque)
+    reenvios: [1000, 3000],  // ms: se repite la interfaz al entrar (el celular puede estar cambiando de pantalla)
+    sincronia: 10000,        // ms: si a un celular no se le ha mandado nada en este tiempo, se le repite
+    esperaDedo: 2500,        // ms máximos que se espera a que suelte la cruceta antes de quitarle el mando (ver enviarUI)
+  };
+
+  const limitar = (v, a, b) => (v < a ? a : v > b ? b : v);
+  const num = v => { v = Number(v); return Number.isFinite(v) ? limitar(v, -1, 1) : 0; };
+  const idx = (x, y) => y * COLS + x;
+  const dentro = (x, y) => x >= 0 && y >= 0 && x < COLS && y < FILAS;
+  const esPilar = (x, y) => x % 2 === 1 && y % 2 === 1;
+  const celdaDe = j => [Math.round(j.x), Math.round(j.y)];
+  const vivo = j => j.corazones > 0;
+  const puedeActuar = j => vivo(j) && j.mareo <= 0 && !j.ausente;
+  const velocidad = j => AJUSTES.velBase + AJUSTES.velPatin * j.patines;
+  const corazonesTxt = n => "❤️".repeat(Math.max(0, n)) + "🤍".repeat(Math.max(0, AJUSTES.corazones - n));
+  function nombres(slots) {
+    const l = slots.map(s => JUGADORES[s].nombre);
+    return l.length <= 1 ? l[0] || "" : l.slice(0, -1).join(", ") + " y " + l[l.length - 1];
+  }
+
+  // Números al azar reproducibles (mulberry32): la misma semilla da el mismo tablero
+  function crearAzar(semilla) {
+    let a = semilla >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function mezclar(lista, azar) {
+    const a = lista.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const k = Math.floor(azar() * (i + 1));
+      const tmp = a[i]; a[i] = a[k]; a[k] = tmp;
+    }
+    return a;
+  }
+
+  // ---------------- Tablero ----------------
+  // Alrededor de cada esquina hay un camino libre (en forma de anillo alrededor del primer bloque fijo)
+  function zonaSegura(x, y) {
+    for (const s of SLOTS) {
+      const [ex, ey] = ESQUINAS[s];
+      const dx = Math.abs(x - ex), dy = Math.abs(y - ey);
+      if (dx <= 2 && dy <= 2 && dx + dy <= 3) return true;
+    }
+    return false;
+  }
+  function espejos(x, y) {
+    const out = [];
+    for (const [a, b] of [[x, y], [COLS - 1 - x, y], [x, FILAS - 1 - y], [COLS - 1 - x, FILAS - 1 - y]]) {
+      const i = idx(a, b);
+      if (!out.includes(i)) out.push(i);
+    }
+    return out;
+  }
+  // Tablero simétrico (justo para las cuatro esquinas): bloques fijos, cajas y poderes escondidos
+  function crearTablero(azar) {
+    const c = new Array(N).fill(LIBRE);
+    const ocultos = {};
+    const reps = [];
+    for (let y = 0; y <= (FILAS - 1) / 2; y++) {
+      for (let x = 0; x <= (COLS - 1) / 2; x++) {
+        if (esPilar(x, y)) { for (const i of espejos(x, y)) c[i] = PARED; continue; }
+        if (zonaSegura(x, y) || azar() >= AJUSTES.densidadCajas) continue;
+        for (const i of espejos(x, y)) c[i] = CAJA;
+        reps.push([x, y]);
+      }
+    }
+    const con = mezclar(reps, azar).slice(0, Math.round(reps.length * AJUSTES.probPoder));
+    const n = con.length;
+    const escudo = n ? Math.max(1, Math.round(n * 0.16)) : 0;
+    const patin = n > 1 ? Math.max(1, Math.round(n * 0.22)) : 0;
+    const bomba = Math.max(0, Math.ceil((n - escudo - patin) / 2));
+    const fuego = Math.max(0, n - escudo - patin - bomba);
+    const bolsa = mezclar([].concat(Array(bomba).fill("bomba"), Array(fuego).fill("fuego"),
+      Array(patin).fill("patin"), Array(escudo).fill("escudo")), azar);
+    con.forEach(([x, y], k) => { for (const i of espejos(x, y)) ocultos[i] = bolsa[k]; });
+    return { c, ocultos };
+  }
+
+  function crearAnimal(slot, bot) {
+    const [x, y] = ESQUINAS[slot];
+    return {
+      slot, x, y, bot: !!bot, mira: x === 0 ? "der" : "izq", eje: "h", andando: false,
+      corazones: AJUSTES.corazones, bombasMax: AJUSTES.bombasIni, alcance: AJUSTES.alcanceIni, patines: 0, escudo: false,
+      mareo: 0, invul: 0, fantasma: false, cayoEn: -1, ausente: false, ausenteT: 0, puestas: 0,
+      cajas: 0, poderes: 0, mareos: 0, bombas: 0, ia: null,
+    };
+  }
+
+  // participantes: [1, 2] o [{slot, bot}]
+  function crearRonda(participantes, azar) {
+    const r = {
+      tab: crearTablero(azar), poderes: {}, bombas: [], fuego: {}, jugadores: {},
+      t: 0, duracion: AJUSTES.ronda, terminada: false, ganadores: [], motivo: "", sigBomba: 1, avisos: {}, sumado: false,
+    };
+    for (const p of participantes || []) {
+      const s = typeof p === "object" ? p.slot : p;
+      if (JUGADORES[s]) r.jugadores[s] = crearAnimal(s, typeof p === "object" && p.bot);
+    }
+    return r;
+  }
+
+  function bombaEn(r, x, y) {
+    for (const b of r.bombas) if (b.x === x && b.y === y) return b;
+    return null;
+  }
+  // ¿El animal j puede estar en la casilla (x, y)? Las bombas solo dejan pasar a quien estaba encima al ponerlas.
+  function libre(r, x, y, j) {
+    if (!dentro(x, y) || r.tab.c[idx(x, y)] !== LIBRE) return false;
+    const b = bombaEn(r, x, y);
+    return !b || (!!j && b.pasan.includes(j.slot));
+  }
+
+  // ---------------- Movimiento: por casillas, fluido, con ayuda en las esquinas ----------------
+  // Cruceta o joystick → dirección principal y secundaria (diagonales: la secundaria sirve para doblar)
+  function direccion(lx, ly, eje) {
+    lx = num(lx); ly = num(ly);
+    const z = AJUSTES.zonaMuerta, ax = Math.abs(lx), ay = Math.abs(ly);
+    const h = ax > z ? [Math.sign(lx), 0] : null, v = ay > z ? [0, Math.sign(ly)] : null;
+    if (!h && !v) return null;
+    if (!v) return { p: h, s: null };
+    if (!h) return { p: v, s: null };
+    if (Math.abs(ax - ay) < 0.15) return eje === "h" ? { p: v, s: h } : { p: h, s: v };  // diagonal: primero intenta doblar
+    return ax > ay ? { p: h, s: v } : { p: v, s: h };
+  }
+
+  function mirar(j, dx, dy) {
+    j.mira = dx < 0 ? "izq" : dx > 0 ? "der" : dy < 0 ? "arr" : "aba";
+    j.eje = dx ? "h" : "v";
+  }
+
+  // Mueve en una dirección cardinal hasta `dist` casillas. Devuelve lo que se movió.
+  // sesgo (diagonales): la ayuda de las esquinas solo alinea hacia ese lado (-1/1), nunca hacia atrás.
+  function moverEnEje(r, j, dx, dy, dist, sesgo) {
+    const hor = dx !== 0, s = hor ? dx : dy;
+    const M = hor ? "x" : "y", A = hor ? "y" : "x";
+    const lib = (m, a) => (hor ? libre(r, m, a, j) : libre(r, a, m, j));
+    let movido = 0;
+    const a = j[A], cerca = Math.round(a);
+    if (Math.abs(a - cerca) > EPS) {
+      // Fuera del carril: si hay un pasillo cerca hacia donde empuja, se alinea solo (ayuda en las esquinas)
+      const base = Math.round(j[M]);
+      j[M] = base;  // si un eje no está alineado, el otro sí
+      const otro = cerca + (a > cerca ? 1 : -1);
+      const carriles = Math.abs(a - otro) <= AJUSTES.ayuda ? [cerca, otro] : [cerca];
+      let carril = null;
+      for (const c of carriles) {
+        if (sesgo && Math.sign(c - a) !== sesgo) continue;
+        if (lib(base, c) && lib(base + s, c)) { carril = c; break; }
+      }
+      if (carril === null) return 0;
+      const falta = carril - a, paso = Math.min(dist, Math.abs(falta));
+      j[A] = Math.abs(falta) - paso <= EPS ? carril : a + Math.sign(falta) * paso;
+      movido += paso; dist -= paso;
+      if (dist <= EPS || j[A] !== carril) { mirar(j, dx, dy); return movido; }
+    } else j[A] = cerca;
+    const carril = j[A], pos = j[M];
+    let lim = s > 0 ? Math.floor(pos + EPS) : Math.ceil(pos - EPS);
+    while ((lim - pos) * s < dist && lib(lim + s, carril)) lim += s;
+    const max = (lim - pos) * s;
+    if (max > EPS) {
+      const paso = Math.min(dist, max);
+      let nuevo = pos + s * paso;
+      if (Math.abs(nuevo - Math.round(nuevo)) < EPS) nuevo = Math.round(nuevo);
+      j[M] = nuevo;
+      movido += paso;
+    }
+    if (movido > EPS) mirar(j, dx, dy);
+    return movido;
+  }
+
+  // entrada: {lx, ly} del celular (o del bot, que puede limitar la distancia con `max`)
+  function moverAnimal(r, j, e, dt) {
+    if (!e) return 0;
+    const d = direccion(e.lx, e.ly, j.eje);
+    if (!d) return 0;
+    let dist = velocidad(j) * dt;
+    if (e.max != null) dist = Math.min(dist, Math.max(0, e.max));
+    if (dist <= EPS) return 0;
+    // en diagonal: intenta doblar (sin devolverse) y si no puede sigue por la otra dirección
+    let m = moverEnEje(r, j, d.p[0], d.p[1], dist, d.s ? d.s[0] + d.s[1] : 0);
+    if (m <= EPS && d.s) m = moverEnEje(r, j, d.s[0], d.s[1], dist, d.p[0] + d.p[1]);
+    return m;
+  }
+
+  // ---------------- Bombas y explosiones ----------------
+  function ponerBomba(r, j) {
+    if (!r || !j || !puedeActuar(j) || j.puestas >= j.bombasMax) return null;
+    const [x, y] = celdaDe(j);
+    if (!dentro(x, y) || r.tab.c[idx(x, y)] !== LIBRE || bombaEn(r, x, y)) return null;
+    const b = { id: r.sigBomba++, x, y, dueno: j.slot, alcance: j.alcance, t: AJUSTES.mecha, pasan: [] };
+    for (const o of Object.values(r.jugadores)) {
+      if (vivo(o) && Math.abs(o.x - x) < 1 - EPS && Math.abs(o.y - y) < 1 - EPS) b.pasan.push(o.slot);
+    }
+    r.bombas.push(b);
+    j.puestas++;
+    j.bombas++;
+    return b;
+  }
+  // Quien ya se bajó de una bomba no puede volver a pisarla
+  function actualizarPasan(r) {
+    for (const b of r.bombas) {
+      b.pasan = b.pasan.filter(s => {
+        const o = r.jugadores[s];
+        return o && Math.abs(o.x - b.x) < 1 - EPS && Math.abs(o.y - b.y) < 1 - EPS;
+      });
+    }
+  }
+
+  // Casillas que alcanza una explosión en cruz. Los bloques fijos la detienen; una caja o una bomba
+  // la detienen pero sí se alcanzan. lados: 1 izquierda, 2 derecha, 4 arriba, 8 abajo (para dibujar).
+  const BRAZOS = [[-1, 0, 1, 2], [1, 0, 2, 1], [0, -1, 4, 8], [0, 1, 8, 4]];
+  function celdasExplosion(r, x, y, alcance) {
+    const centro = { x, y, centro: true, lados: 0, caja: false };
+    const res = [centro];
+    for (const [dx, dy, ida, vuelta] of BRAZOS) {
+      let prev = centro;
+      for (let k = 1; k <= alcance; k++) {
+        const nx = x + dx * k, ny = y + dy * k;
+        if (!dentro(nx, ny)) break;
+        const v = r.tab.c[idx(nx, ny)];
+        if (v === PARED) break;
+        const celda = { x: nx, y: ny, centro: false, lados: vuelta, caja: v === CAJA };
+        prev.lados |= ida;
+        res.push(celda);
+        prev = celda;
+        if (v === CAJA || bombaEn(r, nx, ny)) break;
+      }
+    }
+    return res;
+  }
+
+  function prender(r, i, lados, dueno, centro) {
+    const f = r.fuego[i];
+    if (f) { f.lados |= lados; f.t = AJUSTES.fuegoDura; f.centro = f.centro || centro; f.dueno = dueno; }
+    else r.fuego[i] = { t: AJUSTES.fuegoDura, lados, centro, dueno };
+  }
+
+  // Explota una o varias bombas; las que alcanza el fuego explotan también (en cadena)
+  function explotar(r, iniciales, ev) {
+    const cola = iniciales.slice();
+    const cajas = new Map();
+    while (cola.length) {
+      const b = cola.shift();
+      if (b.exploto) continue;
+      b.exploto = true;
+      r.bombas = r.bombas.filter(o => o !== b);
+      const d = r.jugadores[b.dueno];
+      if (d) d.puestas = Math.max(0, d.puestas - 1);
+      const celdas = celdasExplosion(r, b.x, b.y, b.alcance);
+      for (const c of celdas) {
+        const i = idx(c.x, c.y);
+        prender(r, i, c.lados, b.dueno, c.centro);
+        if (c.caja) { if (!cajas.has(i)) cajas.set(i, b.dueno); continue; }
+        const otra = bombaEn(r, c.x, c.y);
+        if (otra && !otra.exploto) cola.push(otra);
+      }
+      ev.push({ tipo: "explosion", slot: b.dueno, x: b.x, y: b.y, alcance: b.alcance, celdas: celdas.map(c => [c.x, c.y]) });
+    }
+    // las cajas se rompen al final: en el mismo instante una caja frena a todas las explosiones
+    for (const [i, dueno] of cajas) {
+      r.tab.c[i] = LIBRE;
+      const poder = r.tab.ocultos[i] || null;
+      if (poder) { r.poderes[i] = poder; delete r.tab.ocultos[i]; }
+      const d = r.jugadores[dueno];
+      if (d) d.cajas++;
+      ev.push({ tipo: "caja", x: i % COLS, y: Math.floor(i / COLS), slot: dueno, poder });
+    }
+  }
+
+  function aplicarPoder(j, p) {
+    if (p === "bomba") j.bombasMax = Math.min(AJUSTES.maxBombas, j.bombasMax + 1);
+    else if (p === "fuego") j.alcance = Math.min(AJUSTES.maxAlcance, j.alcance + 1);
+    else if (p === "patin") j.patines = Math.min(AJUSTES.maxPatines, j.patines + 1);
+    else if (p === "escudo") j.escudo = true;
+  }
+
+  // Un golpe no lastima: el escudo lo aguanta, o el animal se marea y pierde un corazón.
+  // Sin corazones queda como fantasmita que mira hasta la próxima ronda.
+  function golpear(r, j, por) {
+    const ev = { tipo: "golpe", slot: j.slot, por, escudo: false, corazones: j.corazones, fantasma: false };
+    if (j.escudo) {
+      j.escudo = false;
+      j.invul = AJUSTES.invulEscudo;
+      ev.escudo = true;
+      return ev;
+    }
+    j.corazones = Math.max(0, j.corazones - 1);
+    ev.corazones = j.corazones;
+    const atacante = r.jugadores[por];
+    if (atacante && por !== j.slot) atacante.mareos++;
+    if (j.corazones === 0) {
+      j.fantasma = true; j.mareo = 0; j.invul = 0; j.cayoEn = r.t; j.ia = null;
+      ev.fantasma = true;
+    } else {
+      j.mareo = AJUSTES.mareo;
+      j.invul = AJUSTES.invulnerable;
+    }
+    return ev;
+  }
+
+  // ---------------- Bots fáciles ----------------
+  const DIRS4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+
+  // Tiempo (s) hasta que cada casilla tenga fuego, contando cadenas. 0 = ya está ardiendo; Infinity = segura.
+  function mapaPeligro(r, extra) {
+    const T = new Array(N).fill(Infinity);
+    for (const k of Object.keys(r.fuego)) T[Number(k)] = 0;
+    const bombas = r.bombas.map(b => ({ x: b.x, y: b.y, alcance: b.alcance, t: Math.max(0, b.t) }));
+    if (extra) for (const b of extra) bombas.push({ x: b.x, y: b.y, alcance: b.alcance, t: b.t });
+    const hecho = bombas.map(() => false);
+    const falso = { tab: r.tab, bombas };
+    for (;;) {
+      let k = -1;
+      for (let i = 0; i < bombas.length; i++) if (!hecho[i] && (k < 0 || bombas[i].t < bombas[k].t)) k = i;
+      if (k < 0) break;
+      hecho[k] = true;
+      const b = bombas[k];
+      for (const c of celdasExplosion(falso, b.x, b.y, b.alcance)) {
+        const i = idx(c.x, c.y);
+        if (b.t < T[i]) T[i] = b.t;
+        for (let m = 0; m < bombas.length; m++) {
+          if (!hecho[m] && bombas[m].x === c.x && bombas[m].y === c.y && bombas[m].t > b.t) bombas[m].t = b.t;
+        }
+      }
+    }
+    return T;
+  }
+
+  // Búsqueda a lo ancho por casillas libres; devuelve el camino (sin la casilla de salida) o null
+  function buscarCamino(r, j, x0, y0, transitable, esMeta, maxPasos) {
+    const dist = new Array(N).fill(-1), prev = new Array(N).fill(-1);
+    const i0 = idx(x0, y0);
+    dist[i0] = 0;
+    const cola = [i0];
+    const g = j.slot % 4, orden = DIRS4.slice(g).concat(DIRS4.slice(0, g));  // cada bot tiene sus manías
+    for (let h = 0; h < cola.length; h++) {
+      const i = cola[h], x = i % COLS, y = (i - x) / COLS;
+      if (esMeta(x, y, dist[i], i)) {
+        const camino = [];
+        for (let k = i; k !== i0; k = prev[k]) camino.unshift({ x: k % COLS, y: Math.floor(k / COLS) });
+        return camino;
+      }
+      if (dist[i] >= maxPasos) continue;
+      for (const [dx, dy] of orden) {
+        const nx = x + dx, ny = y + dy;
+        if (!dentro(nx, ny)) continue;
+        const ni = idx(nx, ny);
+        if (dist[ni] >= 0 || !libre(r, nx, ny, j) || !transitable(nx, ny, dist[i] + 1, ni)) continue;
+        dist[ni] = dist[i] + 1;
+        prev[ni] = i;
+        cola.push(ni);
+      }
+    }
+    return null;
+  }
+
+  // Camino a una casilla segura pasando por casillas que no explotan antes de llegar
+  function rutaSegura(r, j, T, margen) {
+    const [cx, cy] = celdaDe(j);
+    const vel = velocidad(j);
+    const ya = (Math.abs(j.x - cx) + Math.abs(j.y - cy)) / vel;
+    return buscarCamino(r, j, cx, cy,
+      (x, y, d, i) => T[i] !== 0 && (T[i] === Infinity || T[i] > ya + (d + 0.6) / vel + margen),
+      (x, y, d, i) => T[i] === Infinity, 12);
+  }
+
+  function valeLaPena(r, j, cx, cy, azar) {
+    let cajas = 0, rival = false;
+    for (const c of celdasExplosion(r, cx, cy, j.alcance)) {
+      if (c.caja) cajas++;
+      for (const o of Object.values(r.jugadores)) {
+        if (o !== j && vivo(o) && !o.ausente && Math.round(o.x) === c.x && Math.round(o.y) === c.y) rival = true;
+      }
+    }
+    if (cajas && azar() < 0.75) return true;
+    return rival && azar() < 0.6;
+  }
+
+  function acercarseARival(r, j, azar, seguro, cx, cy) {
+    const rivales = Object.values(r.jugadores).filter(o => o !== j && vivo(o) && !o.ausente);
+    if (!rivales.length) return null;
+    const o = rivales[Math.floor(azar() * rivales.length)];
+    const ox = Math.round(o.x), oy = Math.round(o.y);
+    let mejor = null, md = Infinity;
+    buscarCamino(r, j, cx, cy, seguro, (x, y) => {
+      const m = Math.abs(x - ox) + Math.abs(y - oy);
+      if (m < md) { md = m; mejor = { x, y }; }
+      return false;
+    }, 14);
+    if (!mejor || (mejor.x === cx && mejor.y === cy)) return null;
+    return buscarCamino(r, j, cx, cy, seguro, (x, y) => x === mejor.x && y === mejor.y, 14);
+  }
+
+  function elegirDestino(r, j, T, azar) {
+    const [cx, cy] = celdaDe(j);
+    const seguro = (x, y, d, i) => T[i] === Infinity;
+    // 1) un poder cerca
+    let c = buscarCamino(r, j, cx, cy, seguro, (x, y, d, i) => d > 0 && !!r.poderes[i], 8);
+    if (c) return c;
+    // 2) a veces (y más con el tiempo) va a buscar a un rival
+    if (azar() < 0.15 + 0.35 * (r.t / r.duracion)) {
+      c = acercarseARival(r, j, azar, seguro, cx, cy);
+      if (c) return c;
+    }
+    // 3) un lugar desde donde una bomba rompa cajas
+    if (j.puestas < j.bombasMax) {
+      const util = (x, y) => !bombaEn(r, x, y) && celdasExplosion(r, x, y, j.alcance).some(k => k.caja);
+      c = buscarCamino(r, j, cx, cy, seguro, (x, y, d) => util(x, y) && (d === 0 || azar() < 0.65), 12)
+        || buscarCamino(r, j, cx, cy, seguro, (x, y) => util(x, y), 12);
+      if (c) return c;
+    }
+    // 4) acercarse a algún rival
+    c = acercarseARival(r, j, azar, seguro, cx, cy);
+    if (c) return c;
+    // 5) pasear un poquito
+    return buscarCamino(r, j, cx, cy, seguro, (x, y, d) => d >= 1 && azar() < 0.3, 4) || [];
+  }
+
+  // Decide qué hace un bot en este cuadro: {lx, ly, max, bomba}
+  function pensarBot(r, j, dt, azar, T) {
+    const ia = j.ia || (j.ia = { camino: [], pensar: 0, espera: 0.8 + azar() * 0.8, huir: false, quieto: 0, ux: j.x, uy: j.y, susto: null });
+    T = T || mapaPeligro(r);
+    const [cx, cy] = celdaDe(j);
+    const enCentro = Math.abs(j.x - cx) + Math.abs(j.y - cy) < 0.12;
+    // bots fáciles: tardan un poquito en darse cuenta de una bomba ajena, y a veces se distraen
+    // hasta el último momento (sus propias bombas sí las tienen en cuenta desde que las ponen)
+    const tPeligro = T[idx(cx, cy)];
+    let peligro = tPeligro < Infinity;
+    if (peligro && !ia.huir) {
+      if (ia.susto == null) {
+        const d = azar();
+        ia.susto = d < 0.15 ? tPeligro + 1 : d < 0.35 ? Math.max(0.12, tPeligro - 0.5) : 0.15 + azar() * 0.5;
+      }
+      ia.susto -= dt;
+      if (ia.susto > 0) peligro = false;
+    } else if (!peligro) ia.susto = null;
+    let bomba = false;
+    ia.pensar -= dt;
+    ia.espera -= dt;
+    if (Math.abs(j.x - ia.ux) + Math.abs(j.y - ia.uy) > 0.001) { ia.quieto = 0; ia.ux = j.x; ia.uy = j.y; }
+    else ia.quieto += dt;
+    if (ia.camino.length && ia.quieto > 0.6) { ia.camino = []; ia.pensar = 0; }
+    if (!peligro && ia.camino.length) {
+      const n = ia.camino[0];
+      if (T[idx(n.x, n.y)] < Infinity || !libre(r, n.x, n.y, j)) { ia.camino = []; ia.pensar = 0; }
+    }
+    if (peligro && !ia.huir) ia.pensar = 0;
+    if (ia.pensar <= 0) {
+      ia.pensar = 0.28 + azar() * 0.3;  // los bots fáciles piensan despacito
+      if (peligro) {
+        ia.huir = true;
+        ia.camino = rutaSegura(r, j, T, 0.2) || rutaSegura(r, j, T, -0.4) || [];
+      } else {
+        ia.huir = false;
+        if (enCentro && ia.espera <= 0 && j.puestas < j.bombasMax && !bombaEn(r, cx, cy) && valeLaPena(r, j, cx, cy, azar)) {
+          // antes de poner la bomba revisa que tenga por dónde escapar
+          const T2 = mapaPeligro(r, [{ x: cx, y: cy, alcance: j.alcance, t: AJUSTES.mecha }]);
+          const c = rutaSegura(r, j, T2, 0.6);
+          if (c && c.length) { bomba = true; ia.camino = c; ia.huir = true; ia.espera = 1.0 + azar() * 1.4; ia.pensar = 0.5; }
+          else ia.espera = 0.4;
+        }
+        if (!bomba && !ia.camino.length) ia.camino = elegirDestino(r, j, T, azar) || [];
+      }
+    }
+    let lx = 0, ly = 0, max = null;
+    while (ia.camino.length) {
+      const n = ia.camino[0];
+      const dx = n.x - j.x, dy = n.y - j.y;
+      if (Math.abs(dx) + Math.abs(dy) < 0.01) { ia.camino.shift(); continue; }
+      if (Math.abs(n.x - cx) + Math.abs(n.y - cy) > 1) { ia.camino = []; break; }
+      if (Math.abs(dx) >= Math.abs(dy)) lx = Math.sign(dx); else ly = Math.sign(dy);
+      max = Math.abs(dx) + Math.abs(dy);
+      break;
+    }
+    if (!lx && !ly) {  // sin camino: se acomoda en el centro de su casilla
+      const dx = cx - j.x, dy = cy - j.y;
+      if (Math.abs(dx) + Math.abs(dy) > 0.01) {
+        if (Math.abs(dx) >= Math.abs(dy)) lx = Math.sign(dx); else ly = Math.sign(dy);
+        max = Math.abs(dx) + Math.abs(dy);
+      }
+    }
+    return { lx, ly, max, bomba };
+  }
+
+  // ---------------- Un cuadro de la ronda ----------------
+  function revisarFin(r, ev) {
+    const part = Object.values(r.jugadores);
+    const cuenta = j => vivo(j) && !(j.ausente && j.ausenteT >= AJUSTES.ausenteMax);
+    const vivos = part.filter(cuenta);
+    let ganadores = null, motivo = "";
+    if (part.length >= 2 && vivos.length <= 1) {
+      if (vivos.length === 1) { ganadores = [vivos[0].slot]; motivo = "ultimo"; }
+      else { ganadores = part.filter(j => j.fantasma && j.cayoEn === r.t).map(j => j.slot); motivo = "empate"; }
+    } else if (r.t >= r.duracion) {
+      const max = Math.max(0, ...vivos.map(j => j.corazones));
+      ganadores = vivos.filter(j => j.corazones === max).map(j => j.slot);
+      motivo = "tiempo";
+    }
+    if (!ganadores) return;
+    r.terminada = true;
+    r.ganadores = ganadores.sort((a, b) => a - b);
+    r.motivo = motivo;
+    ev.push({ tipo: "fin", ganadores: r.ganadores.slice(), motivo });
+  }
+
+  function pasoRonda(r, dt, entradas, azar) {
+    const ev = [];
+    if (!r || r.terminada) return ev;
+    dt = limitar(Number(dt) || 0, 0, 0.1);
+    azar = azar || Math.random;
+    r.t = Math.min(r.duracion, r.t + dt);
+    const js = Object.values(r.jugadores);
+    for (const j of js) {
+      j.invul = Math.max(0, j.invul - dt);
+      j.mareo = Math.max(0, j.mareo - dt);
+      if (j.ausente) j.ausenteT += dt;
+    }
+    let T = null;
+    for (const j of js) {
+      j.andando = false;
+      if (!puedeActuar(j)) continue;
+      let e = entradas ? entradas[j.slot] : null;
+      if (j.bot) {
+        if (!T) T = mapaPeligro(r);
+        e = pensarBot(r, j, dt, azar, T);
+        if (e.bomba) {
+          const b = ponerBomba(r, j);
+          if (b) { ev.push({ tipo: "bomba", slot: j.slot, x: b.x, y: b.y }); T = null; }
+        }
+      }
+      j.andando = moverAnimal(r, j, e, dt) > EPS;
+    }
+    actualizarPasan(r);
+    for (const k of Object.keys(r.fuego)) {
+      const f = r.fuego[k];
+      f.t -= dt;
+      if (f.t <= 0) delete r.fuego[k];
+    }
+    const listas = r.bombas.filter(b => { b.t -= dt; return b.t <= 0 || !!r.fuego[idx(b.x, b.y)]; });
+    if (listas.length) explotar(r, listas, ev);
+    for (const j of js) {
+      if (!vivo(j) || j.ausente) continue;
+      const i = idx(Math.round(j.x), Math.round(j.y));
+      const p = r.poderes[i];
+      if (!p) continue;
+      delete r.poderes[i];
+      aplicarPoder(j, p);
+      j.poderes++;
+      ev.push({ tipo: "poder", slot: j.slot, poder: p, x: i % COLS, y: Math.floor(i / COLS) });
+    }
+    for (const j of js) {
+      if (!vivo(j) || j.ausente || j.invul > 0) continue;
+      const f = r.fuego[idx(Math.round(j.x), Math.round(j.y))];
+      if (f) ev.push(golpear(r, j, f.dueno));
+    }
+    const queda = r.duracion - r.t;
+    for (const s of [30, 10]) {
+      if (queda <= s && !r.avisos[s] && r.duracion > s) { r.avisos[s] = true; ev.push({ tipo: "aviso", queda: s }); }
+    }
+    revisarFin(r, ev);
+    return ev;
+  }
+
+  // ====================================================================================
+  // El juego completo: pantallas, rondas, partida y celulares. No toca la pantalla del Mac:
+  // avisa con emit(tipo, datos) y habla con los celulares con send(slot, data).
+  // opts: { send, emit, now (ms), azar | semilla, demo (n.º de animales con bots) }
+  // Fases: menu → cuenta → jugando ⇄ pausa → reanudar … → finRonda → (cuenta | final)
+  // ====================================================================================
+  function crearJuego(opts) {
+    opts = opts || {};
+    const send = opts.send || (() => {});
+    const emit = opts.emit || (() => {});
+    const now = opts.now || (() => Date.now());
+    const azar = opts.azar || crearAzar(opts.semilla == null ? 1 : opts.semilla);
+    let demo = Math.max(0, Math.min(4, Math.floor(Number(opts.demo) || 0)));
+    if (demo === 1) demo = 2;
+    const st = {
+      fase: "menu", tFase: 0, reloj: 0, demo,
+      conectados: new Set(), teclado: new Set(), esperarMas: false,
+      partida: null, ronda: null, pausaQuien: 0, sinHumanos: 0,
+      entrada: {}, pulsado: {}, envio: {}, reenvios: {}, espera: {},
+    };
+    for (const s of SLOTS) st.entrada[s] = { lx: 0, ly: 0 };
+    const valido = s => SLOTS.includes(s);
+    const humanos = () => SLOTS.filter(s => st.conectados.has(s) || st.teclado.has(s));
+    const animal = s => (st.ronda && st.ronda.jugadores[s]) || null;
+
+    // ---------- Interfaces del celular ----------
+    const B = {
+      jugar: { id: "jugar", label: "¡A jugar!", emoji: "▶️", color: "#16a34a" },
+      bots: { id: "bots", label: "Con bots", emoji: "🤖", color: "#7c3aed" },
+      esperar: { id: "esperar", label: "Esperar a más", emoji: "⏳", color: "#475569" },
+      seguir: { id: "seguir", label: "Seguir", emoji: "▶️", color: "#16a34a" },
+      terminar: { id: "terminar", label: "Terminar", emoji: "🏁", color: "#64748b" },
+      otra: { id: "otra", label: "Otra partida", emoji: "🔁", color: "#16a34a" },
+      menu: { id: "menu", label: "Menú", emoji: "📋", color: "#2563eb" },
+    };
+    function uiMenu(slot) {
+      const j = JUGADORES[slot], n = humanos().length;
+      if (n >= 2) {
+        return { ui: "buttons", title: `¡Somos ${n}! ¿Listos, ${j.nombre}?`,
+          sub: n < 4 ? "«Con bots»: la compu juega en los puestos libres" : "¡Están los cuatro!",
+          buttons: n < 4 ? [B.jugar, B.bots] : [B.jugar] };
+      }
+      if (st.esperarMas) {
+        return { ui: "buttons", title: "⏳ Esperando a más jugadores…", sub: "Que escaneen el QR del hub. O jueguen ya contra la compu:", buttons: [B.bots] };
+      }
+      return { ui: "buttons", title: `¡Hola, ${j.nombre}! ¿Jugamos con bots?`, sub: "Los bots son animalitos que maneja la compu", buttons: [B.bots, B.esperar] };
+    }
+    function uiPara(slot) {
+      const j = JUGADORES[slot];
+      const a = animal(slot);
+      switch (st.fase) {
+        case "menu":
+          return uiMenu(slot);
+        case "cuenta": case "jugando": case "reanudar":
+          if (!a) return { ui: "message", emoji: "⏳", text: "¡Entras en la próxima ronda!", sub: `Mira la pantalla, ${j.nombre}: ya casi te toca` };
+          if (a.fantasma) return { ui: "message", emoji: "👻", text: "¡Eres un fantasmita!", sub: "Mira cómo termina la ronda. En la próxima vuelves con ❤️❤️❤️" };
+          if (a.mareo > 0) return { ui: "message", emoji: "💫", text: "¡Uy! Te mareaste", sub: `Te quedan ${corazonesTxt(a.corazones)}` };
+          // el título no cambia en toda la partida: así el celular nunca redibuja el mando mientras se juega
+          return { ui: "pad", title: `${j.emoji} ¡Vamos, ${j.nombre}!`, buttons: [{ act: "fire", label: "BOMBA", emoji: "💣" }] };
+        case "pausa": {
+          const q = JUGADORES[st.pausaQuien];
+          return { ui: "buttons", title: "⏸ Pausa", sub: q ? `La pidió ${q.nombre} ${q.emoji}` : "Toquen «Seguir» cuando estén listos", buttons: [B.seguir, B.terminar] };
+        }
+        case "finRonda": {
+          const g = st.ronda ? st.ronda.ganadores : [];
+          const v = st.partida ? st.partida.victorias[slot] || 0 : 0;
+          const lleva = `Llevas ${v} ${v === 1 ? "estrella" : "estrellas"} ⭐`;
+          if (!a) return { ui: "message", emoji: "⏳", text: "¡Ahora entras tú!", sub: "En la próxima ronda juegas" };
+          if (!g.length) return { ui: "message", emoji: "🤝", text: "¡Nadie ganó esta ronda!", sub: lleva };
+          if (g.includes(slot)) return { ui: "message", emoji: "🏆", text: g.length > 1 ? "¡Empate! Tú también ganas" : "¡Ganaste la ronda!", sub: lleva };
+          return { ui: "message", emoji: JUGADORES[g[0]].emoji, text: `${g.length > 1 ? "Ganaron" : "Ganó"} ${nombres(g)}`, sub: `${lleva} · ¡La próxima puede ser tuya!` };
+        }
+        case "final": {
+          const c = st.partida ? st.partida.campeones : [];
+          let title;
+          if (!c.length) title = "🎉 ¡Gracias por jugar!";
+          else if (c.includes(slot)) title = c.length > 1 ? `👑 ¡Ganaste junto con ${nombres(c.filter(s => s !== slot))}!` : "👑 ¡Ganaste la partida!";
+          else title = `👑 ${c.length > 1 ? "Ganaron" : "Ganó"} ${nombres(c)}`;
+          return { ui: "buttons", title, sub: "¿Jugamos otra?", buttons: [B.otra, B.menu] };
+        }
+        default:
+          return { ui: "message", emoji: j.emoji, text: "Arena de Bombas", sub: "Mira la pantalla del Mac" };
+      }
+    }
+
+    // ¿Tiene el dedo en la cruceta/joystick o en BOMBA?
+    function dedoPuesto(slot) {
+      const e = st.entrada[slot];
+      return Math.abs(e.lx) > 0.01 || Math.abs(e.ly) > 0.01 || !!st.pulsado[slot];
+    }
+    function enviarUI(slot, forzar) {
+      if (!st.conectados.has(slot)) return;
+      const data = uiPara(slot);
+      const json = JSON.stringify(data);
+      const reg = st.envio[slot];
+      if (!forzar && reg && reg.json === json) { st.espera[slot] = 0; return; }  // misma interfaz: el celular no se redibuja
+      // Al cambiar de interfaz el celular redibuja la zona del mando: un dedo que esté tocando la cruceta o BOMBA
+      // se quedaría «pegado». Mientras tenga el dedo puesto se espera (máx. esperaDedo) a que lo suelte.
+      if (reg && reg.ui === "pad" && reg.json !== json && dedoPuesto(slot)) {
+        const t = now();
+        if (!st.espera[slot]) st.espera[slot] = t;
+        if (t - st.espera[slot] < AJUSTES.esperaDedo) return;
+      }
+      st.espera[slot] = 0;
+      if (data.ui !== "pad") { st.entrada[slot] = { lx: 0, ly: 0 }; st.pulsado[slot] = false; }  // fuera del mando no se mueve
+      st.envio[slot] = { json, ui: data.ui, en: now() };
+      send(slot, data);
+    }
+    function sincronizar() { for (const s of st.conectados) enviarUI(s, false); }
+    function alCelular(slot, data) { if (st.conectados.has(slot)) send(slot, data); }
+    function programar(slot) { const t = now(); st.reenvios[slot] = AJUSTES.reenvios.map(d => t + d); }
+
+    // ---------- Pantallas ----------
+    function cambiar(f) {
+      st.fase = f;
+      st.tFase = 0;
+      emit("fase", { fase: f });
+      sincronizar();
+    }
+    function participantesNuevos() {
+      const hs = humanos();
+      const lista = hs.map(s => ({ slot: s, bot: false }));
+      const total = st.demo ? Math.max(st.demo, hs.length) : st.partida.conBots ? 4 : hs.length;
+      for (const s of SLOTS) if (lista.length < total && !hs.includes(s)) lista.push({ slot: s, bot: true });
+      return lista.sort((a, b) => a.slot - b.slot);
+    }
+    function empezar(conBots) {
+      const hs = humanos();
+      if (!st.demo && !hs.length) return false;
+      st.partida = { conBots: !!conBots || hs.length < 2 || !!st.demo, ronda: 0, victorias: {}, stats: {}, campeones: [], terminar: false };
+      st.esperarMas = false;
+      return nuevaRonda();
+    }
+    function nuevaRonda() {
+      const ps = participantesNuevos();
+      if (ps.length < 2) { irMenu(); return false; }
+      st.partida.ronda++;
+      st.partida.terminar = false;
+      st.ronda = crearRonda(ps, azar);
+      for (const p of ps) {
+        st.partida.victorias[p.slot] = st.partida.victorias[p.slot] || 0;
+        if (!st.partida.stats[p.slot]) st.partida.stats[p.slot] = { cajas: 0, poderes: 0, mareos: 0, bombas: 0 };
+      }
+      st.sinHumanos = 0;
+      emit("ronda", { n: st.partida.ronda });
+      cambiar("cuenta");
+      return true;
+    }
+    function sumarStats(r) {
+      if (!r || r.sumado || !st.partida) return;
+      r.sumado = true;
+      for (const j of Object.values(r.jugadores)) {
+        const k = st.partida.stats[j.slot] || (st.partida.stats[j.slot] = { cajas: 0, poderes: 0, mareos: 0, bombas: 0 });
+        k.cajas += j.cajas; k.poderes += j.poderes; k.mareos += j.mareos; k.bombas += j.bombas;
+      }
+    }
+    function terminarRonda(e) {
+      const p = st.partida;
+      for (const s of e.ganadores) p.victorias[s] = (p.victorias[s] || 0) + 1;
+      sumarStats(st.ronda);
+      const max = Math.max(0, ...Object.values(p.victorias));
+      p.terminar = max >= AJUSTES.rondasParaGanar || p.ronda >= AJUSTES.maxRondas;
+      for (const s of e.ganadores) alCelular(s, { buzz: [90, 50, 90, 50, 220] });
+      cambiar("finRonda");
+    }
+    function siguiente() {
+      if (st.partida && st.partida.terminar) terminarPartida();
+      else nuevaRonda();
+    }
+    function terminarPartida() {
+      const p = st.partida;
+      if (!p) { irMenu(); return; }
+      sumarStats(st.ronda);
+      const max = Math.max(0, ...Object.values(p.victorias));
+      p.campeones = max > 0 ? SLOTS.filter(s => p.victorias[s] === max) : [];
+      cambiar("final");
+      emit("final", { campeones: p.campeones.slice() });
+      for (const s of p.campeones) alCelular(s, { buzz: [120, 60, 120, 60, 400] });
+    }
+    function irMenu() {
+      st.partida = null;
+      st.ronda = null;
+      st.esperarMas = false;
+      cambiar("menu");
+    }
+    function pausar(slot) {
+      if (st.fase !== "jugando" && st.fase !== "cuenta" && st.fase !== "reanudar") return;
+      st.pausaQuien = valido(slot) ? slot : 0;
+      cambiar("pausa");
+      emit("pausa", { slot: st.pausaQuien });
+    }
+    function seguir() { if (st.fase === "pausa") cambiar("reanudar"); }
+
+    function atender(e) {
+      switch (e.tipo) {
+        case "golpe":  // vibra y avisa al instante (la pantalla de «mareado» puede esperar a que suelte la cruceta)
+          alCelular(e.slot, e.escudo ? { buzz: 60, toast: "🛡️ ¡El escudo te salvó!" }
+            : e.fantasma ? { buzz: [200, 80, 200, 80, 300], toast: "👻 ¡Sin corazones! Ahora eres un fantasmita" }
+            : { buzz: [120, 60, 120], toast: `💫 ¡Uy! Te quedan ${corazonesTxt(e.corazones)}` });
+          break;
+        case "poder":
+          alCelular(e.slot, { toast: PODERES[e.poder].aviso, buzz: 30 });
+          break;
+        case "fin":
+          emit("fin", e);
+          terminarRonda(e);
+          return;
+      }
+      emit(e.tipo, e);
+    }
+
+    // ---------- Celulares y teclado ----------
+    // Un humano (celular o teclado) toma su animal: vuelve de estar ausente, o reemplaza al bot de su puesto
+    function ocupar(slot) {
+      const a = animal(slot);
+      if (a) {
+        if (a.bot) { a.bot = false; a.ia = null; emit("relevo", { slot }); }
+        a.ausente = false;
+        a.ausenteT = 0;
+        return "juega";
+      }
+      if (st.ronda && st.fase === "cuenta") {  // la ronda aún no arranca: entra ya mismo en su esquina
+        st.ronda.jugadores[slot] = crearAnimal(slot, false);
+        st.partida.victorias[slot] = st.partida.victorias[slot] || 0;
+        if (!st.partida.stats[slot]) st.partida.stats[slot] = { cajas: 0, poderes: 0, mareos: 0, bombas: 0 };
+        return "juega";
+      }
+      return st.partida ? "espera" : "menu";
+    }
+    function entrar(slot, saludar) {
+      const nuevo = !st.conectados.has(slot);
+      st.conectados.add(slot);
+      const estado = ocupar(slot);
+      if (saludar && nuevo) emit("hola", { slot, espera: estado === "espera" });
+      enviarUI(slot, true);
+      sincronizar();  // los demás también cambian (p. ej. «Somos 2»)
+    }
+    function hello(slots) {
+      const lista = (Array.isArray(slots) ? slots : []).map(Number).filter(valido);
+      for (const s of [...st.conectados]) if (!lista.includes(s)) leave(s);
+      for (const s of lista) { entrar(s, false); programar(s); }
+    }
+    function join(slot) {
+      slot = Number(slot);
+      if (!valido(slot)) return;
+      entrar(slot, true);
+      programar(slot);
+    }
+    function leave(slot) {
+      slot = Number(slot);
+      if (!st.conectados.has(slot)) return;
+      st.conectados.delete(slot);
+      delete st.envio[slot];
+      delete st.reenvios[slot];
+      st.espera[slot] = 0;
+      st.pulsado[slot] = false;
+      st.entrada[slot] = { lx: 0, ly: 0 };
+      const a = animal(slot);
+      if (a && !a.bot && !st.teclado.has(slot)) { a.ausente = true; a.ausenteT = 0; }
+      if (!humanos().length) st.esperarMas = false;
+      emit("chao", { slot });
+      sincronizar();
+    }
+    function desconectado() { for (const s of [...st.conectados]) leave(s); }
+    function teclado(slot) {
+      slot = Number(slot);
+      if (!valido(slot) || st.teclado.has(slot)) return;
+      st.teclado.add(slot);
+      const estado = ocupar(slot);
+      if (!st.conectados.has(slot)) emit("hola", { slot, espera: estado === "espera", teclado: true });
+      sincronizar();
+    }
+    function stick(slot, lx, ly) {
+      slot = Number(slot);
+      if (!valido(slot)) return;
+      if (!st.conectados.has(slot)) join(slot);
+      const reg = st.envio[slot];
+      // sin el mando en pantalla no hay cruceta: un movimiento que llegue así es viejo
+      st.entrada[slot] = reg && reg.ui !== "pad" ? { lx: 0, ly: 0 } : { lx: num(lx), ly: num(ly) };
+    }
+    function bomba(slot) {
+      const a = animal(slot);
+      if (!a || a.bot || st.fase !== "jugando") return null;
+      const b = ponerBomba(st.ronda, a);
+      if (b) emit("bomba", { tipo: "bomba", slot, x: b.x, y: b.y });
+      return b;
+    }
+    function act(slot, a, down) {
+      slot = Number(slot) || 0;  // 0 = teclado o ratón del Mac
+      if (valido(slot) && (a === "fire" || a === "jump" || a === "weapon")) {
+        const reg = st.envio[slot];
+        st.pulsado[slot] = !!down && (!reg || reg.ui === "pad");
+      }
+      if (!down) return;
+      if (valido(slot) && !st.conectados.has(slot) && !st.teclado.has(slot)) join(slot);
+      const listo = st.tFase >= AJUSTES.bloqueo;
+      switch (st.fase) {
+        case "menu":
+          if (a === "start" && listo) empezar(humanos().length < 2);
+          break;
+        case "cuenta": case "reanudar":
+          if (a === "select" && listo) pausar(slot);
+          break;
+        case "jugando":
+          if (a === "select") { if (listo) pausar(slot); }
+          else if (a === "fire" || a === "jump" || a === "weapon") bomba(slot);
+          break;
+        case "pausa":
+          if ((a === "start" || a === "select") && listo) seguir();
+          break;
+        case "finRonda":
+          if (a === "start" && st.tFase >= 1.5) siguiente();
+          break;
+        case "final":
+          if (a === "start" && st.tFase >= 2) empezar(st.partida ? st.partida.conBots : humanos().length < 2);
+          break;
+      }
+    }
+    function custom(slot, data) {
+      slot = Number(slot);
+      if (!valido(slot) || !data || typeof data !== "object" || data.kind !== "button") return;
+      if (!st.conectados.has(slot)) join(slot);
+      const id = String(data.id == null ? "" : data.id);
+      const listo = st.tFase >= AJUSTES.bloqueo;
+      switch (st.fase) {
+        case "menu":
+          if (id === "esperar") { st.esperarMas = true; sincronizar(); }
+          else if (id === "bots" && listo) empezar(true);
+          else if (id === "jugar" && listo) empezar(humanos().length < 2);
+          break;
+        case "pausa":
+          if (!listo) break;
+          if (id === "seguir") seguir();
+          else if (id === "terminar") terminarPartida();
+          break;
+        case "final":
+          if (st.tFase < 1) break;
+          if (id === "otra") empezar(st.partida ? st.partida.conBots : true);
+          else if (id === "menu") irMenu();
+          break;
+      }
+    }
+
+    // ---------- Reloj ----------
+    // teclas: {slot: {lx, ly}} del teclado del Mac (pruebas sin celular)
+    function actualizar(dt, teclas) {
+      dt = limitar(Number(dt) || 0, 0, 0.1);
+      st.reloj += dt;
+      st.tFase += dt;
+      switch (st.fase) {
+        case "menu":
+          if (st.demo && st.tFase >= 1.5) empezar(true);
+          break;
+        case "cuenta": case "reanudar":
+          if (st.tFase >= AJUSTES.cuenta) cambiar("jugando");
+          break;
+        case "jugando": {
+          const ent = {};
+          for (const s of SLOTS) ent[s] = (st.teclado.has(s) && teclas && teclas[s]) || st.entrada[s];
+          for (const e of pasoRonda(st.ronda, dt, ent, azar)) atender(e);
+          if (st.fase === "jugando" && !st.demo) {
+            if (!humanos().length) {
+              st.sinHumanos += dt;
+              if (st.sinHumanos >= AJUSTES.sinHumanos) pausar(0);
+            } else st.sinHumanos = 0;
+          }
+          break;
+        }
+        case "finRonda":
+          if (st.tFase >= AJUSTES.finRonda) siguiente();
+          break;
+        case "final":
+          if (st.demo && st.tFase >= 8) empezar(true);
+          break;
+      }
+      sincronizar();
+    }
+    // Reenvíos de la interfaz (~1 s y ~3 s después de entrar) y repaso cada 10 s
+    function tick() {
+      const t = now();
+      for (const s of st.conectados) {
+        const q = st.reenvios[s];
+        if (q && q.length && t >= q[0]) { q.shift(); enviarUI(s, true); }
+        else if (!st.envio[s] || t - st.envio[s].en >= AJUSTES.sincronia) enviarUI(s, true);
+      }
+    }
+
+    return {
+      st, humanos, uiPara, hello, join, leave, desconectado, teclado, stick, act, custom, bomba,
+      actualizar, tick, empezar, pausar, seguir, siguiente, terminarPartida, irMenu,
+    };
+  }
+
+  return {
+    COLS, FILAS, N, LIBRE, PARED, CAJA, SLOTS, JUGADORES, ESQUINAS, PODERES, AJUSTES,
+    crearAzar, idx, dentro, esPilar, zonaSegura, crearTablero, crearAnimal, crearRonda,
+    bombaEn, libre, direccion, moverEnEje, moverAnimal, velocidad, ponerBomba, actualizarPasan,
+    celdasExplosion, explotar, aplicarPoder, golpear, mapaPeligro, buscarCamino, rutaSegura, pensarBot,
+    pasoRonda, revisarFin, corazonesTxt, nombres, crearJuego,
+  };
+})();
+// </logica>
+
+// ====================================================================================
+// A partir de aquí: dibujo, sonido, conexión con los celulares y pantallas.
+// ====================================================================================
+const L = Logica;
+const W = 1366, H = 768;
+const C = 60, BX = 233, BY = 92;   // tablero: casillas de 60 px, centrado debajo del marcador
+const $ = id => document.getElementById(id);
+const limitar = (v, a, b) => (v < a ? a : v > b ? b : v);
+const PARAMS = new URLSearchParams(location.search);
+const DEMO = Math.max(0, Math.min(4, parseInt(PARAMS.get("demo"), 10) || 0));
+const SEMILLA = PARAMS.has("semilla") ? (parseInt(PARAMS.get("semilla"), 10) >>> 0) : (Math.random() * 4294967296) >>> 0;
+const px = x => BX + (x + 0.5) * C;
+const py = y => BY + (y + 0.5) * C;
+
+// 🫏 es de Unicode 15: si el sistema no lo dibuja a color, se usa 🐴 (igual que el mando)
+(function burro() {
+  try {
+    const c = document.createElement("canvas");
+    c.width = c.height = 32;
+    const g = c.getContext("2d", { willReadFrequently: true });
+    g.font = "26px sans-serif";
+    g.textBaseline = "top";
+    g.fillText("🫏", 2, 2);
+    const d = g.getImageData(0, 0, 32, 32).data;
+    let color = 0;
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] > 0 && (Math.abs(d[i] - d[i + 1]) > 20 || Math.abs(d[i + 1] - d[i + 2]) > 20)) color++;
+    }
+    if (color < 12) L.JUGADORES[4].emoji = "🐴";
+  } catch (e) { L.JUGADORES[4].emoji = "🐴"; }
+})();
+const JUG = L.JUGADORES;
+
+// ---------- Lienzo y escala ----------
+const stage = $("stage"), cv = $("cv");
+const ctx = cv.getContext("2d", { alpha: false });
+let escala = 1;
+function ajustar() {
+  const s = Math.min(innerWidth / W, innerHeight / H) || 1;
+  stage.style.transform = `translate(${(innerWidth - W * s) / 2}px, ${(innerHeight - H * s) / 2}px) scale(${s})`;
+  const k = Math.min(2, Math.max(1, s * (window.devicePixelRatio || 1)));
+  if (Math.abs(k - escala) > 0.01 || cv.width !== Math.round(W * k)) {
+    escala = k;
+    cv.width = Math.round(W * k);
+    cv.height = Math.round(H * k);
+  }
+}
+ajustar();
+addEventListener("resize", ajustar);
+const RES = escala > 1.01 ? 2 : 1;
+
+// ---------- Dibujos pre-renderizados (rápidos en la Intel HD 6000) ----------
+const EMOJI = '"Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji","Twemoji Mozilla",sans-serif';
+const LETRA = "Outfit, system-ui, sans-serif";
+function lienzo(w, h, fn) {
+  const c = document.createElement("canvas");
+  c.width = Math.ceil(w * RES);
+  c.height = Math.ceil(h * RES);
+  const g = c.getContext("2d");
+  g.scale(RES, RES);
+  fn(g, w, h);
+  return c;
+}
+function rgb(hex) { const n = parseInt(hex.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+function mezcla(a, b, k) { const x = rgb(a), y = rgb(b); return `rgb(${x.map((v, i) => Math.round(v + (y[i] - v) * k)).join(",")})`; }
+function redondo(g, x, y, w, h, r) {
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r);
+  g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r);
+  g.arcTo(x, y, x + w, y, r);
+  g.closePath();
+}
+function circulo(g, x, y, r) { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); }
+function emoji(g, e, x, y, size) { g.font = `${size}px ${EMOJI}`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(e, x, y); }
+function brillo(g, x, y, r, color) {
+  const rg = g.createRadialGradient(x, y, 0, x, y, r);
+  rg.addColorStop(0, color);
+  rg.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = rg;
+  g.fillRect(x - r, y - r, r * 2, r * 2);
+}
+function estrella(g, x, y, R, r) {
+  g.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const rr = i % 2 ? r : R, a = -Math.PI / 2 + i * Math.PI / 5;
+    g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+  }
+  g.closePath();
+}
+
+// Fondo, marco, pasto y bloques fijos (no cambian nunca)
+function spriteFondo() {
+  return lienzo(W, H, g => {
+    const lg = g.createLinearGradient(0, 0, 0, H);
+    lg.addColorStop(0, "#0b1030"); lg.addColorStop(1, "#1a1046");
+    g.fillStyle = lg; g.fillRect(0, 0, W, H);
+    const az = L.crearAzar(5);
+    for (let i = 0; i < 60; i++) {  // confeti suave de fondo
+      g.fillStyle = ["rgba(96,165,250,0.12)", "rgba(244,114,182,0.12)", "rgba(250,204,21,0.12)", "rgba(74,222,128,0.12)"][i % 4];
+      circulo(g, az() * W, az() * H, 3 + az() * 7);
+    }
+    const bw = L.COLS * C, bh = L.FILAS * C;
+    // marco de madera morada
+    g.fillStyle = "rgba(0,0,0,0.45)"; redondo(g, BX - 14, BY - 8, bw + 28, bh + 26, 22); g.fill();
+    const mg = g.createLinearGradient(0, BY - 14, 0, BY + bh + 14);
+    mg.addColorStop(0, "#5b3fa8"); mg.addColorStop(1, "#3b2775");
+    g.fillStyle = mg; redondo(g, BX - 13, BY - 13, bw + 26, bh + 26, 20); g.fill();
+    g.strokeStyle = "rgba(255,255,255,0.25)"; g.lineWidth = 2; g.stroke();
+    // pasto a cuadros
+    for (let y = 0; y < L.FILAS; y++) {
+      for (let x = 0; x < L.COLS; x++) {
+        g.fillStyle = (x + y) % 2 ? "#349a5d" : "#3aa466";
+        g.fillRect(BX + x * C, BY + y * C, C, C);
+      }
+    }
+    for (let i = 0; i < 70; i++) {  // flores y pastitos
+      const x = BX + 6 + az() * (bw - 12), y = BY + 6 + az() * (bh - 12);
+      if (az() < 0.5) { g.fillStyle = "rgba(20,83,45,0.5)"; g.fillRect(x, y, 2, 6); g.fillRect(x + 3, y + 1, 2, 5); }
+      else { g.fillStyle = ["#fde68a", "#f9a8d4", "#ffffff"][i % 3]; circulo(g, x, y, 2.2); }
+    }
+    // esquinas de salida con el color de cada animal
+    for (const s of L.SLOTS) {
+      const [ex, ey] = L.ESQUINAS[s];
+      g.fillStyle = JUG[s].color; g.globalAlpha = 0.35;
+      redondo(g, BX + ex * C + 4, BY + ey * C + 4, C - 8, C - 8, 14); g.fill();
+      g.globalAlpha = 1;
+    }
+    // bloques fijos (piedras)
+    for (let y = 0; y < L.FILAS; y++) {
+      for (let x = 0; x < L.COLS; x++) {
+        if (!L.esPilar(x, y)) continue;
+        const X = BX + x * C, Y = BY + y * C;
+        g.fillStyle = "rgba(0,0,0,0.3)"; redondo(g, X + 5, Y + 9, C - 7, C - 9, 12); g.fill();
+        const pg = g.createLinearGradient(0, Y, 0, Y + C);
+        pg.addColorStop(0, "#8d97d8"); pg.addColorStop(1, "#4b5299");
+        g.fillStyle = pg; redondo(g, X + 3, Y + 3, C - 6, C - 7, 12); g.fill();
+        g.fillStyle = "#a9b2ee"; redondo(g, X + 8, Y + 7, C - 16, 14, 7); g.fill();
+        g.strokeStyle = "#2f3470"; g.lineWidth = 2.5; redondo(g, X + 3, Y + 3, C - 6, C - 7, 12); g.stroke();
+      }
+    }
+  });
+}
+
+const STICKERS = ["🍎", "🍊", "🍉", "🧸", "⚽", "🍓", "🎈", "🍌"];
+function spriteCaja(sticker) {
+  return lienzo(C, C, g => {
+    g.fillStyle = "rgba(0,0,0,0.3)"; redondo(g, 7, 10, 50, 48, 9); g.fill();
+    const lg = g.createLinearGradient(0, 4, 0, 56);
+    lg.addColorStop(0, "#f4b86c"); lg.addColorStop(1, "#c77b33");
+    g.fillStyle = lg; redondo(g, 4, 4, 52, 51, 9); g.fill();
+    g.strokeStyle = "#8a4b1c"; g.lineWidth = 3; g.stroke();
+    g.strokeStyle = "rgba(120,60,20,0.4)"; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(8, 18); g.lineTo(52, 18); g.moveTo(8, 42); g.lineTo(52, 42); g.stroke();
+    g.fillStyle = "rgba(255,248,230,0.95)"; circulo(g, 30, 30, 15.5);
+    emoji(g, sticker, 30, 31, 21);
+    g.fillStyle = "rgba(255,255,255,0.28)"; redondo(g, 9, 7, 42, 5, 3); g.fill();
+  });
+}
+function spriteAnimal(j) {
+  return lienzo(64, 64, g => {
+    const rg = g.createRadialGradient(25, 22, 4, 32, 32, 28);
+    rg.addColorStop(0, mezcla(j.color, "#ffffff", 0.5)); rg.addColorStop(1, j.color);
+    g.fillStyle = rg; circulo(g, 32, 32, 26);
+    g.lineWidth = 3.5; g.strokeStyle = "#ffffff";
+    g.beginPath(); g.arc(32, 32, 26, 0, Math.PI * 2); g.stroke();
+    emoji(g, j.emoji, 32, 34, 34);
+  });
+}
+function spriteFantasma(j) {
+  return lienzo(64, 72, g => {
+    g.beginPath();
+    g.moveTo(8, 64); g.lineTo(8, 32); g.arc(32, 32, 24, Math.PI, 0); g.lineTo(56, 64);
+    for (let k = 0; k < 4; k++) { const x1 = 56 - k * 12; g.quadraticCurveTo(x1 - 3, 56, x1 - 6, 62); g.quadraticCurveTo(x1 - 9, 69, x1 - 12, 64); }
+    g.closePath();
+    g.fillStyle = "rgba(255,255,255,0.93)"; g.fill();
+    g.lineWidth = 3; g.strokeStyle = j.color; g.stroke();
+    g.globalAlpha = 0.85;
+    emoji(g, j.emoji, 32, 36, 28);
+  });
+}
+function spriteBomba() {
+  return lienzo(64, 64, g => {
+    g.strokeStyle = "#a16207"; g.lineWidth = 4; g.lineCap = "round";
+    g.beginPath(); g.moveTo(40, 20); g.quadraticCurveTo(46, 8, 54, 9); g.stroke();
+    g.fillStyle = "#475569"; redondo(g, 34, 15, 12, 9, 3); g.fill();
+    const rg = g.createRadialGradient(24, 28, 3, 31, 37, 22);
+    rg.addColorStop(0, "#6b7a94"); rg.addColorStop(0.45, "#1e293b"); rg.addColorStop(1, "#070b16");
+    g.fillStyle = rg; circulo(g, 31, 38, 20);
+    g.fillStyle = "rgba(255,255,255,0.55)";
+    g.beginPath(); g.ellipse(23, 30, 6, 4, -0.6, 0, Math.PI * 2); g.fill();
+  });
+}
+function spritePoder(tipo) {
+  const P = L.PODERES[tipo];
+  return lienzo(56, 56, g => {
+    g.fillStyle = "rgba(0,0,0,0.3)"; redondo(g, 6, 9, 46, 45, 12); g.fill();
+    const lg = g.createLinearGradient(0, 3, 0, 52);
+    lg.addColorStop(0, mezcla(P.color, "#ffffff", 0.35)); lg.addColorStop(1, P.color);
+    g.fillStyle = lg; redondo(g, 4, 4, 48, 47, 12); g.fill();
+    g.lineWidth = 3; g.strokeStyle = "#ffffff"; g.stroke();
+    emoji(g, P.emoji, 28, 29, 30);
+  });
+}
+
+const SPR = {};
+function construirSprites() {
+  SPR.fondo = spriteFondo();
+  SPR.cajas = STICKERS.map(spriteCaja);
+  SPR.animales = {}; SPR.fantasmas = {};
+  for (const s of L.SLOTS) { SPR.animales[s] = spriteAnimal(JUG[s]); SPR.fantasmas[s] = spriteFantasma(JUG[s]); }
+  SPR.bomba = spriteBomba();
+  SPR.poderes = {};
+  for (const t of Object.keys(L.PODERES)) SPR.poderes[t] = spritePoder(t);
+  SPR.estrella = lienzo(24, 24, g => { estrella(g, 12, 12, 11, 5); g.fillStyle = "#fde047"; g.fill(); g.strokeStyle = "#b45309"; g.lineWidth = 1.5; g.stroke(); });
+  SPR.humo = lienzo(64, 64, g => brillo(g, 32, 32, 32, "rgba(255,255,255,0.9)"));
+}
+
+// ---------- Partículas y textos flotantes ----------
+const PART = Array.from({ length: 420 }, () => ({ vivo: false }));
+let pIdx = 0;
+function particula(o) {
+  let p = null;
+  for (let i = 0; i < PART.length; i++) {
+    const q = PART[(pIdx + i) % PART.length];
+    if (!q.vivo) { p = q; pIdx = (pIdx + i + 1) % PART.length; break; }
+  }
+  if (!p) { p = PART[pIdx]; pIdx = (pIdx + 1) % PART.length; }
+  Object.assign(p, { vx: 0, vy: 0, rot: 0, vr: 0, tam: 4, color: "#fff", g: 0 }, o, { vivo: true, t: 0 });
+}
+function chispas(x, y, n, colores) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, v = 60 + Math.random() * 160;
+    particula({ tipo: 1, x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, g: 260, vida: 0.4 + Math.random() * 0.4, tam: 2.5 + Math.random() * 3, color: colores[i % colores.length] });
+  }
+}
+function humo(x, y, n) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, v = 20 + Math.random() * 50;
+    particula({ tipo: 2, x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 20, vida: 0.6 + Math.random() * 0.4, tam: 14 + Math.random() * 12 });
+  }
+}
+function astillas(x, y) {
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.6, v = 90 + Math.random() * 140;
+    particula({ tipo: 4, x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 420, vida: 0.7 + Math.random() * 0.3,
+      tam: 5 + Math.random() * 6, color: i % 3 ? "#d08a3c" : "#8a4b1c", rot: Math.random() * 6, vr: (Math.random() - 0.5) * 16 });
+  }
+}
+function brillitos(x, y, color) {
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2, v = 70 + Math.random() * 40;
+    particula({ tipo: 5, x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vida: 0.6, tam: 14, color });
+  }
+}
+function confeti(n, colores) {
+  for (let i = 0; i < n; i++) {
+    particula({ tipo: 3, x: Math.random() * W, y: -20 - Math.random() * 240, vx: (Math.random() - 0.5) * 50, vy: 90 + Math.random() * 120,
+      vida: 7, tam: 9 + Math.random() * 8, color: colores[i % colores.length], rot: Math.random() * 6, vr: 2 + Math.random() * 5 });
+  }
+}
+function moverParticulas(dt) {
+  for (const p of PART) {
+    if (!p.vivo) continue;
+    p.t += dt;
+    if (p.t >= p.vida) { p.vivo = false; continue; }
+    p.vy += p.g * dt;
+    p.x += p.vx * dt; p.y += p.vy * dt;
+    if (p.tipo === 2 || p.tipo === 5) { p.vx *= 1 - 2.5 * dt; p.vy *= 1 - 2.5 * dt; }
+    else if (p.tipo === 3) { p.x += Math.sin(p.t * 2 + p.rot) * 30 * dt; p.rot += p.vr * dt; }
+    else if (p.tipo === 4) p.rot += p.vr * dt;
+  }
+}
+const TEXTOS = [];
+function texto(x, y, txt, borde) {
+  TEXTOS.push({ x, y, txt, borde, t: 0 });
+  if (TEXTOS.length > 12) TEXTOS.shift();
+}
+function moverTextos(dt) {
+  for (const t of TEXTOS) { t.t += dt; t.y -= 40 * dt; }
+  while (TEXTOS.length && TEXTOS[0].t > 1.3) TEXTOS.shift();
+}
+
+// ====================================================================================
+// Dibujo de cada cuadro
+// ====================================================================================
+let reloj = 0, sacudida = 0;
+const aparecio = {};  // casilla → momento en que salió el poder (para la animación)
+function base(ox = 0, oy = 0) { ctx.setTransform(escala, 0, 0, escala, ox * escala, oy * escala); }
+function pintar(img, x, y, w, h, ang, s, ax, ay) {
+  const k = escala * s, co = Math.cos(ang) * k, si = Math.sin(ang) * k;
+  ctx.setTransform(co, si, -si, co, x * escala, y * escala);
+  ctx.drawImage(img, -ax, -ay, w, h);
+}
+
+function dibujarFuego(r) {
+  const claves = Object.keys(r.fuego);
+  if (!claves.length) return;
+  const capas = [["#f97316", 0.76, 0.5], ["#fde047", 0.5, 0.35], ["#fffbe8", 0.2, 0.18]];
+  for (const [color, ancho, radio] of capas) {
+    ctx.fillStyle = color;
+    for (const k of claves) {
+      const f = r.fuego[k], i = Number(k);
+      const x = px(i % L.COLS), y = py(Math.floor(i / L.COLS));
+      const edad = L.AJUSTES.fuegoDura - f.t;
+      const crece = Math.min(1, edad / 0.08), apaga = Math.min(1, f.t / 0.22);
+      ctx.globalAlpha = apaga;
+      const w = C * ancho * crece * (0.92 + 0.08 * Math.sin(reloj * 40 + i));
+      const m = w / 2, h = C / 2;
+      if (f.lados & 1) ctx.fillRect(x - h, y - m, h, w);
+      if (f.lados & 2) ctx.fillRect(x, y - m, h, w);
+      if (f.lados & 4) ctx.fillRect(x - m, y - h, w, h);
+      if (f.lados & 8) ctx.fillRect(x - m, y, w, h);
+      ctx.beginPath(); ctx.arc(x, y, (f.centro ? C * radio * 1.25 : m) * crece, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
+function dibujarBomba(b) {
+  const x = px(b.x), y = py(b.y);
+  const f = 1 - b.t / L.AJUSTES.mecha;
+  const pulso = 1 + 0.07 * Math.sin(reloj * (6 + f * 18)) + f * 0.08;
+  ctx.fillStyle = "rgba(0,0,0,0.3)";
+  ctx.beginPath(); ctx.ellipse(x, y + 20, 19, 6, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = JUG[b.dueno] ? JUG[b.dueno].color : "#fff"; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.ellipse(x, y + 18, 21, 7, 0, 0, Math.PI * 2); ctx.stroke();
+  pintar(SPR.bomba, x, y + 4, 64, 64, Math.sin(reloj * 7) * 0.05, pulso, 31, 38);
+  base(sx, sy);
+  // chispa de la mecha
+  const cx = x + (54 - 31) * pulso, cy = y + 4 + (9 - 38) * pulso;
+  ctx.fillStyle = Math.floor(reloj * 20) % 2 ? "#fde047" : "#fb923c";
+  ctx.beginPath(); ctx.arc(cx, cy, 5 + Math.random() * 3, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#fffbe8";
+  ctx.beginPath(); ctx.arc(cx, cy, 2.5, 0, Math.PI * 2); ctx.fill();
+}
+
+function dibujarAnimal(a) {
+  const x = px(a.x), y = py(a.y);
+  if (a.fantasma) {
+    const fy = y - 12 + Math.sin(reloj * 2.2 + a.slot) * 6, fx = x + Math.sin(reloj * 0.9 + a.slot * 2) * 6;
+    ctx.globalAlpha = 0.62;
+    pintar(SPR.fantasmas[a.slot], fx, fy, 64, 72, Math.sin(reloj * 1.7 + a.slot) * 0.08, 1, 32, 36);
+    ctx.globalAlpha = 1;
+    base(sx, sy);
+    return;
+  }
+  let alfa = 1;
+  if (a.ausente) alfa = 0.45;
+  else if (a.invul > 0 && a.mareo <= 0) alfa = Math.floor(reloj * 10) % 2 ? 0.35 : 1;
+  ctx.fillStyle = "rgba(0,0,0,0.3)";
+  ctx.beginPath(); ctx.ellipse(x, y + 22, 21, 7, 0, 0, Math.PI * 2); ctx.fill();
+  const salto = a.andando ? -Math.abs(Math.sin(reloj * 14 + a.slot)) * 5 : 0;
+  let ang = a.mira === "izq" ? -0.12 : a.mira === "der" ? 0.12 : 0;
+  if (!a.andando) ang *= 0.4;
+  if (a.mareo > 0) ang = Math.sin(reloj * 12) * 0.3;
+  ctx.globalAlpha = alfa;
+  pintar(SPR.animales[a.slot], x, y - 4 + salto, 64, 64, ang, 1, 32, 32);
+  ctx.globalAlpha = 1;
+  base(sx, sy);
+  if (a.escudo) {
+    ctx.strokeStyle = "#5eead4"; ctx.lineWidth = 4; ctx.globalAlpha = 0.65 + 0.25 * Math.sin(reloj * 5);
+    ctx.beginPath(); ctx.arc(x, y - 4 + salto, 33, 0, Math.PI * 2); ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+  if (a.mareo > 0) {  // estrellitas dando vueltas
+    for (let k = 0; k < 3; k++) {
+      const ang2 = reloj * 5 + k * 2.09;
+      ctx.drawImage(SPR.estrella, x + Math.cos(ang2) * 24 - 11, y - 34 + Math.sin(ang2) * 7 - 11, 22, 22);
+    }
+  }
+  if (a.ausente) {
+    ctx.font = `30px ${EMOJI}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("💤", x + 22, y - 32 + Math.sin(reloj * 2) * 3);
+  }
+}
+
+function etiqueta(a) {
+  const j = JUG[a.slot];
+  const abajo = a.y < 1.5;  // en la fila de arriba el nombre va debajo (arriba está el marcador)
+  const x = px(a.x), y = py(a.y) + (abajo ? 62 : -66);
+  ctx.font = `800 30px ${LETRA}`;
+  const w = ctx.measureText(j.nombre).width + 30, h = 42;
+  const xx = limitar(x, BX + w / 2 - 20, BX + L.COLS * C - w / 2 + 20);
+  ctx.fillStyle = j.color;
+  redondo(ctx, xx - w / 2, y - h / 2, w, h, 21); ctx.fill();
+  ctx.lineWidth = 3; ctx.strokeStyle = "#fff"; ctx.stroke();
+  ctx.beginPath();
+  if (abajo) { ctx.moveTo(x - 8, y - h / 2); ctx.lineTo(x + 8, y - h / 2); ctx.lineTo(x, y - h / 2 - 9); }
+  else { ctx.moveTo(x - 8, y + h / 2); ctx.lineTo(x + 8, y + h / 2); ctx.lineTo(x, y + h / 2 + 9); }
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = a.slot === 4 ? "#2a1d00" : "#fff";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(j.nombre, xx, y + 1);
+}
+
+function dibujarParticulas() {
+  for (const p of PART) {
+    if (!p.vivo) continue;
+    const f = p.t / p.vida;
+    if (p.tipo === 1) {
+      ctx.globalAlpha = 1 - f; ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.tam * (1 - f * 0.5), 0, Math.PI * 2); ctx.fill();
+    } else if (p.tipo === 2) {
+      const s = p.tam * (1 + f * 1.3);
+      ctx.globalAlpha = 0.6 * (1 - f);
+      ctx.drawImage(SPR.humo, p.x - s, p.y - s, s * 2, s * 2);
+    } else if (p.tipo === 3 || p.tipo === 4) {
+      ctx.globalAlpha = p.tipo === 3 ? (f > 0.85 ? (1 - f) / 0.15 : 1) : 1 - f * f;
+      ctx.fillStyle = p.color;
+      const w = p.tam * Math.abs(Math.cos(p.rot)) + 1;
+      ctx.fillRect(p.x - w / 2, p.y - p.tam * 0.3, w, p.tam * 0.6);
+    } else if (p.tipo === 5) {
+      ctx.globalAlpha = 1 - f;
+      ctx.drawImage(SPR.estrella, p.x - p.tam / 2, p.y - p.tam / 2, p.tam, p.tam);
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+function dibujarTextos() {
+  ctx.font = `900 34px ${LETRA}`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+  for (const t of TEXTOS) {
+    ctx.globalAlpha = t.t > 0.9 ? Math.max(0, (1.3 - t.t) / 0.4) : 1;
+    ctx.lineWidth = 8; ctx.strokeStyle = t.borde; ctx.strokeText(t.txt, t.x, t.y);
+    ctx.fillStyle = "#fff"; ctx.fillText(t.txt, t.x, t.y);
+  }
+  ctx.globalAlpha = 1;
+}
+
+let sx = 0, sy = 0;
+let rondaMenu = null;  // tablero de adorno detrás del menú
+function dibujar() {
+  const st = juego.st;
+  const r = st.ronda || rondaMenu;
+  sx = sacudida > 0.3 ? (Math.random() - 0.5) * sacudida : 0;
+  sy = sacudida > 0.3 ? (Math.random() - 0.5) * sacudida : 0;
+  base();
+  ctx.drawImage(SPR.fondo, 0, 0, W, H);
+  base(sx, sy);
+  if (r) {
+    const c = r.tab.c;
+    for (let i = 0; i < c.length; i++) {
+      if (c[i] !== L.CAJA) continue;
+      const x = i % L.COLS, y = Math.floor(i / L.COLS);
+      ctx.drawImage(SPR.cajas[(x * 7 + y * 13) % SPR.cajas.length], BX + x * C, BY + y * C, C, C);
+    }
+    for (const k of Object.keys(r.poderes)) {
+      const i = Number(k), x = px(i % L.COLS), y = py(Math.floor(i / L.COLS));
+      const t0 = aparecio[k] == null ? -9 : aparecio[k];
+      const pop = Math.min(1, (reloj - t0) / 0.3);
+      const s = (pop < 1 ? 0.4 + pop * 0.75 : 1) + Math.sin(reloj * 4 + i) * 0.04;
+      ctx.globalAlpha = 0.35 + 0.2 * Math.sin(reloj * 5 + i);
+      ctx.fillStyle = L.PODERES[r.poderes[k]].color;
+      ctx.beginPath(); ctx.arc(x, y, 27, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1;
+      pintar(SPR.poderes[r.poderes[k]], x, y + Math.sin(reloj * 3 + i) * 2, 56, 56, 0, s, 28, 28);
+      base(sx, sy);
+    }
+    dibujarFuego(r);
+    for (const b of r.bombas) dibujarBomba(b);
+    const animales = Object.values(r.jugadores).sort((a, b) => a.y - b.y);
+    for (const a of animales) if (!a.fantasma) dibujarAnimal(a);
+    for (const a of animales) if (a.fantasma) dibujarAnimal(a);
+    const nombres = st.fase === "cuenta" || st.fase === "reanudar" || (st.fase === "jugando" && r.t < 2.5);
+    if (nombres) for (const a of animales) if (!a.fantasma) etiqueta(a);
+  }
+  dibujarParticulas();
+  dibujarTextos();
+  base();
+}
+
+// ====================================================================================
+// Sonido con WebAudio: «plop», «¡pum!», cajas que crujen, poderes, mareos y música alegre
+// ====================================================================================
+const Sonido = (() => {
+  let ac = null, salida = null, ruido = null, musica = null;
+  let musicaOn = true, sonando = false, prox = 0, paso = 0, ultimoPum = 0, ultimaCaja = 0;
+  const ok = () => !!ac && ac.state === "running";
+  function iniciar() {
+    let nuevo = false;
+    try {
+      if (!ac) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return false;
+        ac = new AC();
+        nuevo = true;
+        const comp = ac.createDynamicsCompressor();
+        comp.threshold.value = -14; comp.knee.value = 10; comp.ratio.value = 4;
+        salida = ac.createGain(); salida.gain.value = 0.8;
+        salida.connect(comp); comp.connect(ac.destination);
+        ruido = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+        const d = ruido.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        musica = ac.createGain(); musica.gain.value = 0; musica.connect(salida);
+        setInterval(tickMusica, 120);
+      }
+      if (ac.state === "suspended") ac.resume().catch(() => {});
+    } catch (e) {}
+    return nuevo;
+  }
+  function env(g, t, ataque, pico, caida) {
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(pico, t + ataque);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + ataque + caida);
+  }
+  function tono(f, t, caida, tipo, vol, destino, f2) {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = tipo; o.frequency.setValueAtTime(f, t);
+    if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + caida);
+    env(g, t, 0.006, vol, caida);
+    o.connect(g); g.connect(destino || salida);
+    o.start(t); o.stop(t + caida + 0.08);
+  }
+  function soplo(t, dur, f0, f1, vol, tipo) {
+    const s = ac.createBufferSource(); s.buffer = ruido; s.loop = true;
+    const f = ac.createBiquadFilter(); f.type = tipo; f.Q.value = 0.9;
+    f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    const g = ac.createGain(); env(g, t, Math.min(0.01, dur * 0.1), vol, dur);
+    s.connect(f); f.connect(g); g.connect(salida);
+    s.start(t); s.stop(t + dur + 0.1);
+  }
+  // Música: bajo saltarín y marimba (Do – Lam – Fa – Sol), muy bajita
+  const ACORDES = [[261.63, 329.63, 392.0], [220.0, 261.63, 329.63], [174.61, 220.0, 261.63], [196.0, 246.94, 293.66]];
+  const PATRON = [0, 2, 1, 2, 0, 2, 1, 2];
+  function tickMusica() {
+    if (!ok() || !sonando || !musicaOn) { prox = 0; return; }
+    const t = ac.currentTime;
+    if (prox < t) prox = t + 0.05;
+    while (prox < t + 0.4) {
+      const ch = ACORDES[Math.floor(paso / 16) % ACORDES.length], n = paso % 16;
+      if (n % 4 === 0) tono(ch[0] / 2, prox, 0.32, "triangle", 0.11, musica);
+      if (n % 4 === 2) tono(ch[2] / 2, prox, 0.2, "triangle", 0.06, musica);
+      if (n % 2 === 0 || Math.random() < 0.3) tono(ch[PATRON[(n >> 1) % 8]] * 2, prox, 0.22, "sine", 0.045, musica);
+      paso++;
+      prox += 0.16;
+    }
+  }
+  return {
+    iniciar,
+    ambiente(f) {
+      if (!ac) return;
+      sonando = f === "menu" || f === "cuenta" || f === "jugando" || f === "reanudar";
+      musica.gain.setTargetAtTime(sonando && musicaOn ? (f === "jugando" ? 1 : 0.6) : 0, ac.currentTime, 0.4);
+    },
+    alternarMusica() {
+      musicaOn = !musicaOn;
+      if (ac) musica.gain.setTargetAtTime(musicaOn && sonando ? 1 : 0, ac.currentTime, 0.3);
+      return musicaOn;
+    },
+    plop() { if (!ok()) return; const t = ac.currentTime; tono(520, t, 0.14, "sine", 0.18, null, 200); tono(1200, t, 0.03, "square", 0.02); },
+    pum() {
+      if (!ok()) return;
+      const t = ac.currentTime;
+      if (t - ultimoPum < 0.07) return;
+      ultimoPum = t;
+      soplo(t, 0.5, 2200, 160, 0.42, "lowpass");
+      tono(150, t, 0.38, "sine", 0.32, null, 42);
+    },
+    caja() {
+      if (!ok()) return;
+      const t = ac.currentTime;
+      if (t - ultimaCaja < 0.05) return;
+      ultimaCaja = t;
+      soplo(t + 0.03, 0.16, 1700, 500, 0.2, "bandpass");
+      tono(330, t + 0.03, 0.08, "square", 0.025, null, 160);
+    },
+    poder() { if (!ok()) return; const t = ac.currentTime; [659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => tono(f, t + i * 0.07, 0.3, "triangle", 0.11)); },
+    mareo() {
+      if (!ok()) return;
+      const t = ac.currentTime;
+      const o = ac.createOscillator(), g = ac.createGain(), lfo = ac.createOscillator(), lg = ac.createGain();
+      o.type = "sine"; o.frequency.setValueAtTime(720, t); o.frequency.exponentialRampToValueAtTime(200, t + 0.6);
+      lfo.frequency.value = 14; lg.gain.value = 40; lfo.connect(lg); lg.connect(o.frequency);
+      env(g, t, 0.01, 0.18, 0.6);
+      o.connect(g); g.connect(salida); o.start(t); lfo.start(t); o.stop(t + 0.7); lfo.stop(t + 0.7);
+    },
+    escudo() { if (!ok()) return; const t = ac.currentTime; tono(1568, t, 0.5, "sine", 0.12); tono(2093, t + 0.05, 0.4, "sine", 0.08); },
+    fantasma() {
+      if (!ok()) return;
+      const t = ac.currentTime;
+      const o = ac.createOscillator(), g = ac.createGain(), lfo = ac.createOscillator(), lg = ac.createGain();
+      o.type = "sine"; o.frequency.setValueAtTime(560, t); o.frequency.exponentialRampToValueAtTime(330, t + 1.0);
+      lfo.frequency.value = 6; lg.gain.value = 18; lfo.connect(lg); lg.connect(o.frequency);
+      env(g, t, 0.1, 0.14, 1.0);
+      o.connect(g); g.connect(salida); o.start(t); lfo.start(t); o.stop(t + 1.2); lfo.stop(t + 1.2);
+    },
+    tic() { if (!ok()) return; const t = ac.currentTime; tono(659.25, t, 0.3, "sine", 0.15); tono(1318.5, t, 0.12, "sine", 0.03); },
+    ya() { if (!ok()) return; const t = ac.currentTime; [523.25, 659.25, 783.99, 1046.5].forEach(f => tono(f, t, 0.7, "triangle", 0.08)); },
+    ronda() { if (!ok()) return; const t = ac.currentTime; [783.99, 987.77, 1174.66, 1567.98].forEach((f, i) => tono(f, t + i * 0.11, 0.5, "triangle", 0.1)); },
+    fanfarria() {
+      if (!ok()) return;
+      const t = ac.currentTime;
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tono(f, t + i * 0.15, 0.6, "triangle", 0.12));
+      [523.25, 659.25, 783.99, 1046.5].forEach(f => tono(f, t + 0.65, 1.8, "sine", 0.06));
+    },
+    hola() { if (!ok()) return; const t = ac.currentTime; tono(659.25, t, 0.35, "sine", 0.1); tono(987.77, t + 0.12, 0.5, "sine", 0.1); },
+    pausa() { if (!ok()) return; const t = ac.currentTime; tono(783.99, t, 0.3, "triangle", 0.1); tono(523.25, t + 0.16, 0.5, "triangle", 0.1); },
+  };
+})();
+function despertarSonido() { if (Sonido.iniciar()) Sonido.ambiente(juego.st.fase); }
+
+function decir(txt) {
+  try {
+    const sy = window.speechSynthesis;
+    if (!sy) return;
+    const v = sy.getVoices().find(x => /^es/i.test(x.lang));
+    if (!v) return;
+    const u = new SpeechSynthesisUtterance(txt);
+    u.voice = v; u.lang = v.lang; u.rate = 0.95; u.volume = 0.9;
+    sy.cancel(); sy.speak(u);
+  } catch (e) {}
+}
+
+// ====================================================================================
+// Conexión con los celulares (WebSocket del servidor del Mac, docs/protocolo-juegos.md)
+// ====================================================================================
+const HAY_SERVIDOR = !!location.host;
+let ws = null, wsCaidoDesde = 0, conVisible = false;
+function enviar(obj) {
+  if (ws && ws.readyState === 1) { try { ws.send(JSON.stringify(obj)); } catch (e) {} }
+}
+const juego = L.crearJuego({
+  send: (slot, data) => enviar({ t: "to_pad", slot, data }),
+  emit: (tipo, d) => { try { alEvento(tipo, d); } catch (e) { console.error("[Bombas] evento", tipo, e); } },
+  now: () => performance.now(),
+  azar: L.crearAzar(SEMILLA),
+  demo: DEMO,
+});
+
+function manejar(m) {
+  if (!m || typeof m !== "object") return;
+  despertarSonido();
+  switch (m.t) {
+    case "hello": juego.hello(m.slots); break;
+    case "join": juego.join(m.slot); break;
+    case "leave": juego.leave(m.slot); break;
+    case "stick": juego.stick(m.slot, m.lx, m.ly); break;
+    case "act": juego.act(m.slot, m.act, m.down); break;
+    case "custom": juego.custom(m.slot, m.data); break;
+  }
+  pintarJugadores();
+}
+function enviarFoco() { enviar({ t: "focus", focused: document.visibilityState === "visible" && document.hasFocus() }); }
+function conectar() {
+  if (!HAY_SERVIDOR) return;  // abierto como archivo: solo teclado
+  const proto = location.protocol === "https:" ? "wss:" : "ws:";
+  try { ws = new WebSocket(`${proto}//${location.host}/ws?role=game&app=bombas`); }
+  catch (e) { ws = null; setTimeout(conectar, 1000); return; }
+  ws.onopen = enviarFoco;
+  ws.onmessage = ev => {
+    let m;
+    try { m = JSON.parse(ev.data); } catch (e) { return; }
+    try { manejar(m); } catch (e) { console.error("[Bombas] mensaje", m, e); }
+  };
+  ws.onclose = () => {
+    ws = null;
+    juego.desconectado();
+    pintarJugadores();
+    setTimeout(conectar, 1000);  // reconectar cada 1 s
+  };
+}
+setInterval(() => enviar({ t: "ping" }), 15000);
+setInterval(() => juego.tick(), 250);
+addEventListener("focus", enviarFoco);
+addEventListener("blur", () => { enviarFoco(); teclas.clear(); });
+document.addEventListener("visibilitychange", () => {
+  enviarFoco();
+  if (document.visibilityState !== "visible" && juego.st.fase === "jugando" && !DEMO) juego.pausar(0);
+});
+
+// ====================================================================================
+// Lo que pasa en el juego → pantalla y sonido
+// ====================================================================================
+function alEvento(tipo, d) {
+  switch (tipo) {
+    case "fase": mostrarFase(d.fase); break;
+    case "ronda":
+      for (const k in aparecio) delete aparecio[k];
+      for (const p of PART) p.vivo = false;
+      TEXTOS.length = 0;
+      $("cuenta-ronda").textContent = `Ronda ${d.n}`;
+      $("info-ronda").textContent = d.n;
+      $("reloj-ronda").textContent = `Ronda ${d.n}`;
+      break;
+    case "bomba": Sonido.plop(); break;
+    case "explosion": {
+      for (const [x, y] of d.celdas) chispas(px(x), py(y), 2, ["#fde047", "#fb923c", "#ffffff"]);
+      humo(px(d.x), py(d.y), 5);
+      sacudida = Math.min(7, sacudida + 3);
+      Sonido.pum();
+      break;
+    }
+    case "caja":
+      astillas(px(d.x), py(d.y));
+      if (d.poder) aparecio[L.idx(d.x, d.y)] = reloj;
+      Sonido.caja();
+      break;
+    case "poder": {
+      const P = L.PODERES[d.poder];
+      brillitos(px(d.x), py(d.y), P.color);
+      texto(px(d.x), py(d.y) - 40, `+${P.emoji}`, P.color);
+      Sonido.poder();
+      break;
+    }
+    case "golpe": {
+      const a = juego.st.ronda && juego.st.ronda.jugadores[d.slot];
+      const x = a ? px(a.x) : W / 2, y = a ? py(a.y) : H / 2;
+      if (d.escudo) { texto(x, y - 50, "¡Escudo! 🛡️", "#0f766e"); Sonido.escudo(); brillitos(x, y, "#5eead4"); }
+      else if (d.fantasma) { texto(x, y - 50, "¡Uuuh! 👻", "#6d28d9"); Sonido.fantasma(); }
+      else { texto(x, y - 50, "¡Uy! 💫", "#6d28d9"); Sonido.mareo(); }
+      break;
+    }
+    case "aviso":
+      avisar(d.queda >= 30 ? "⏰ ¡Quedan 30 segundos!" : "⏰ ¡Últimos 10 segundos!", 2600);
+      break;
+    case "fin": {
+      Sonido.ronda();
+      const g = d.ganadores;
+      if (g.length) decir(`¡${g.length > 1 ? "Ganaron" : "Ganó"} ${L.nombres(g)}!`);
+      break;
+    }
+    case "final": {
+      Sonido.fanfarria();
+      const c = d.campeones;
+      if (c.length) decir(`¡${c.length > 1 ? "Ganaron" : "Ganó"} ${L.nombres(c)}! ¡Felicitaciones!`);
+      confeti(120, c.map(s => JUG[s].color).concat(["#fde68a", "#f472b6", "#a78bfa", "#ffffff"]));
+      olasConfeti = 1;
+      break;
+    }
+    case "pausa": Sonido.pausa(); break;
+    case "hola": {
+      const j = JUG[d.slot];
+      avisar(d.espera ? `¡Hola, ${j.nombre}! ${j.emoji} Entras en la próxima ronda` : `¡Hola, ${j.nombre}! ${j.emoji}`, 2600);
+      Sonido.hola();
+      break;
+    }
+    case "relevo": {
+      const j = JUG[d.slot];
+      avisar(`🎮 ¡${j.nombre} ${j.emoji} ahora es tuyo!`, 2600);
+      Sonido.hola();
+      break;
+    }
+  }
+}
+
+// ---------- Pantallas en HTML ----------
+let ultimaCuenta = -1, olasConfeti = 0, verLados = false;
+function mostrarFase(f) {
+  const enJuego = f === "cuenta" || f === "jugando" || f === "pausa" || f === "reanudar" || f === "finRonda";
+  $("menu").classList.toggle("ver", f === "menu");
+  $("hud").classList.toggle("ver", enJuego);
+  $("pausa").classList.toggle("ver", f === "pausa");
+  $("ronda").classList.toggle("ver", f === "finRonda");
+  $("final").classList.toggle("ver", f === "final");
+  verLados = enJuego;
+  $("leyenda").classList.toggle("ver", enJuego);
+  $("info").classList.toggle("ver", enJuego);
+  ultimaCuenta = -1;
+  if (f === "jugando") { mostrarCuenta("¡YA!"); Sonido.ya(); }
+  if (f === "pausa") {
+    const j = JUG[juego.st.pausaQuien];
+    $("pausa-quien").textContent = j ? `La pidió ${j.nombre} ${j.emoji}` : "";
+  }
+  if (f === "finRonda") pintarRonda();
+  if (f === "final") pintarFinal();
+  if (f === "menu") { olasConfeti = 0; rondaMenu = L.crearRonda([], L.crearAzar(SEMILLA + 7)); pintarJugadores(); }
+  if (f === "cuenta") $("reloj-caja").classList.remove("casi");
+  Sonido.ambiente(f);
+  actualizarHUD(true);
+}
+
+function chipMenu(s, on, txt) {
+  const j = JUG[s];
+  return `<div class="cj ${on ? "on" : "off"}" style="--c:${j.color}"><span class="av">${j.emoji}</span><span>${j.nombre}<small>${txt}</small></span></div>`;
+}
+function pintarJugadores() {
+  if (juego.st.fase !== "menu") return;
+  const st = juego.st;
+  $("menu-jug").innerHTML = L.SLOTS.map(s => {
+    const on = st.conectados.has(s) || st.teclado.has(s);
+    return chipMenu(s, on, st.conectados.has(s) ? "📱 listo" : st.teclado.has(s) ? "⌨️ teclado" : "libre");
+  }).join("");
+  const n = juego.humanos().length;
+  $("indica").textContent = n >= 2 ? "👉 Toquen «¡A jugar!» en el celular"
+    : n === 1 ? (st.esperarMas ? "⏳ Esperando a más jugadores… (escaneen el QR)" : "👉 ¿Con bots o esperamos a más? Elige en el celular")
+    : "📱 Escaneen el QR del hub para jugar";
+}
+
+const est = (n, total = 2) => Array.from({ length: Math.max(total, n) }, (_, i) => `<span class="${i < n ? "" : "no"}">⭐</span>`).join("");
+let firmas = {};
+function actualizarHUD(forzar) {
+  if (forzar) firmas = {};
+  const st = juego.st, r = st.ronda, p = st.partida;
+  for (const s of L.SLOTS) {
+    const a = r && r.jugadores[s];
+    const enPartida = p && (a || st.conectados.has(s) || st.teclado.has(s));
+    const v = p ? p.victorias[s] || 0 : 0;
+    // chip de arriba: avatar, corazones y estrellas (rondas ganadas)
+    const insig = !a ? "" : a.fantasma ? "👻" : a.ausente ? "💤" : a.bot ? "🤖" : "";
+    const fc = !enPartida ? "-" : `${a ? a.corazones : "e"}|${insig}|${v}`;
+    if (firmas["c" + s] !== fc) {
+      firmas["c" + s] = fc;
+      const el = $("chip-" + s), j = JUG[s];
+      el.style.setProperty("--c", j.color);
+      el.classList.toggle("vacio", !enPartida);
+      el.classList.toggle("fuera", !!a && (a.fantasma || a.ausente));
+      if (enPartida) {
+        el.innerHTML = `<span class="av">${j.emoji}${insig ? `<i>${insig}</i>` : ""}</span>`
+          + (a ? `<span class="cor">${L.corazonesTxt(a.corazones)}</span>` : `<span class="esp">⏳ próxima</span>`)
+          + `<span class="est">${est(v)}</span>`;
+      }
+    }
+    // tarjeta del lado: poderes
+    const fl = !verLados || !a ? "-" : `${a.bombasMax}|${a.alcance}|${a.patines}|${a.escudo}|${a.fantasma}|${a.bot}`;
+    if (firmas["l" + s] !== fl) {
+      firmas["l" + s] = fl;
+      const el = $("lado-" + s), j = JUG[s];
+      el.style.setProperty("--c", j.color);
+      el.classList.toggle("ver", fl !== "-");
+      if (fl !== "-") {
+        el.classList.toggle("fuera", a.fantasma);
+        el.innerHTML = `<div class="cab"><span class="av">${j.emoji}</span><span>${j.nombre}${a.bot ? " 🤖" : ""}</span></div>
+          <div class="pod"><span>💣 ${a.bombasMax}</span><span>🔥 ${a.alcance}</span>
+          <span class="${a.patines ? "" : "no"}">🛼 ${a.patines}</span><span class="${a.escudo ? "" : "no"}">🛡️ ${a.escudo ? "✓" : "–"}</span></div>`;
+      }
+    }
+  }
+  if (r) {
+    const queda = Math.max(0, Math.ceil(r.duracion - r.t - 1e-9));
+    if (firmas.reloj !== queda) {
+      firmas.reloj = queda;
+      $("reloj").textContent = `${Math.floor(queda / 60)}:${String(queda % 60).padStart(2, "0")}`;
+      $("reloj-caja").classList.toggle("casi", queda <= 10);
+    }
+  }
+}
+
+let avisoAnim = null;
+function avisar(txt, ms = 2600) {
+  const el = $("aviso");
+  el.textContent = txt;
+  el.style.top = juego.st.fase === "menu" ? "650px" : "104px";  // en el menú, abajo (no tapa el título)
+  if (!el.animate) return;
+  if (avisoAnim) avisoAnim.cancel();
+  avisoAnim = el.animate([
+    { opacity: 0, transform: "translate(-50%, -14px) scale(0.92)" },
+    { opacity: 1, transform: "translate(-50%, 0) scale(1)", offset: 0.12 },
+    { opacity: 1, transform: "translate(-50%, 0) scale(1)", offset: 0.85 },
+    { opacity: 0, transform: "translate(-50%, -8px) scale(0.98)" },
+  ], { duration: ms, easing: "ease-out" });
+}
+function mostrarCuenta(txt) {
+  const el = $("cuenta");
+  $("cuenta-num").textContent = txt;
+  $("cuenta-ronda").style.visibility = juego.st.fase === "cuenta" ? "visible" : "hidden";
+  if (!el.animate) return;
+  el.animate([
+    { opacity: 0, transform: "scale(1.6)" },
+    { opacity: 1, transform: "scale(1)", offset: 0.25 },
+    { opacity: 1, transform: "scale(1)", offset: 0.75 },
+    { opacity: 0, transform: "scale(0.92)" },
+  ], { duration: txt.length > 2 ? 1100 : 950, easing: "ease-out" });
+}
+
+function pintarRonda() {
+  const st = juego.st, r = st.ronda, p = st.partida;
+  const g = r.ganadores;
+  let titulo, motivo = "";
+  if (!g.length) titulo = "🤝 ¡Nadie ganó esta ronda!";
+  else if (g.length > 1) titulo = `🤝 ¡Empate! Ganan ${L.nombres(g)}`;
+  else titulo = `🏆 ¡${JUG[g[0]].nombre} gana la ronda!`;
+  if (r.motivo === "tiempo") motivo = g.length > 1 ? "⏰ Se acabó el tiempo: quedaron con los mismos ❤️" : "⏰ Se acabó el tiempo: ganó quien tenía más ❤️";
+  else if (r.motivo === "empate") motivo = "¡Se marearon todos al mismo tiempo!";
+  $("ronda-titulo").textContent = titulo;
+  $("ronda-motivo").textContent = motivo;
+  $("ronda-ganadores").innerHTML = g.map(s => `<div class="g" style="--c:${JUG[s].color}">${JUG[s].emoji}</div>`).join("");
+  $("ronda-marcador").innerHTML = Object.keys(r.jugadores).map(Number).sort((a, b) => a - b).map(s => {
+    const j = JUG[s];
+    return `<div class="m" style="--c:${j.color}"><span class="av">${j.emoji}</span>${est(p.victorias[s] || 0)}</div>`;
+  }).join("");
+  $("ronda-sigue").textContent = p.terminar ? "🎉 ¡Tenemos campeón!" : `Siguiente: ronda ${p.ronda + 1}… (START para seguir ya)`;
+}
+
+function pintarFinal() {
+  const st = juego.st, p = st.partida;
+  const c = p.campeones;
+  $("final-titulo").textContent = !c.length ? "🎉 ¡Gracias por jugar!" : `👑 ¡${c.length > 1 ? "Ganaron" : "Ganó"} ${L.nombres(c)}!`;
+  const slots = Object.keys(p.victorias).map(Number).sort((a, b) => (p.victorias[b] - p.victorias[a]) || a - b);
+  const frases = ["¡Gran partida!", "¡Muy bien!", "¡Qué valiente!"];
+  $("podio").innerHTML = slots.map((s, i) => {
+    const j = JUG[s], k = p.stats[s] || { cajas: 0, poderes: 0 };
+    const corona = c.includes(s);
+    return `<div class="tarjeta ${corona ? "campeon" : ""}" style="--c:${j.color}; animation-delay:${(i * 0.15).toFixed(2)}s">
+      <div class="corona">${corona ? "<span>👑</span>" : ""}</div>
+      <div class="av">${j.emoji}</div>
+      <div class="nom">${j.nombre}</div>
+      <div class="est">${est(p.victorias[s] || 0)}</div>
+      <div class="det">📦 ${k.cajas} · ✨ ${k.poderes}</div>
+      <div class="frase">${corona ? (c.length > 1 ? "¡Campeones!" : "¡Ganó la partida!") : frases[i % frases.length]}</div>
+    </div>`;
+  }).join("");
+}
+
+// ---------- Teclado y ratón del Mac (para probar sin celulares) ----------
+const teclas = new Set();
+const MOV = { arrowleft: 1, arrowright: 1, arrowup: 1, arrowdown: 1, a: 2, d: 2, w: 2, s: 2 };
+const FUEGO = { " ": 1, f: 2 };
+function entradaTeclado(slot) {
+  const T = slot === 1 ? ["arrowleft", "arrowright", "arrowup", "arrowdown"] : ["a", "d", "w", "s"];
+  const lx = (teclas.has(T[1]) ? 1 : 0) - (teclas.has(T[0]) ? 1 : 0);
+  const ly = (teclas.has(T[3]) ? 1 : 0) - (teclas.has(T[2]) ? 1 : 0);
+  return lx || ly ? { lx, ly } : { lx: 0, ly: 0 };
+}
+addEventListener("keydown", e => {
+  despertarSonido();
+  const k = e.key.toLowerCase();
+  if (MOV[k] || k === " ") e.preventDefault();
+  if (e.repeat) return;
+  teclas.add(k);
+  const s = MOV[k] || FUEGO[k];
+  if (s && !juego.st.conectados.has(s)) { juego.teclado(s); pintarJugadores(); }
+  if (FUEGO[k]) { juego.act(FUEGO[k], "fire", true); juego.act(FUEGO[k], "fire", false); }
+  else if (k === "enter") {
+    if (juego.st.fase === "menu" && !juego.humanos().length) juego.teclado(1);
+    juego.act(0, "start", true);
+  } else if (k === "escape" || k === "p") juego.act(0, "select", true);
+  else if (k === "m") avisar(Sonido.alternarMusica() ? "🎵 Música encendida" : "🔇 Música apagada", 1600);
+});
+addEventListener("keyup", e => teclas.delete(e.key.toLowerCase()));
+document.querySelectorAll("[data-accion]").forEach(el => el.addEventListener("click", () => {
+  despertarSonido();
+  if (el.dataset.accion === "seguir") juego.act(0, "start", true);
+  else if (el.dataset.accion === "otra") juego.act(0, "start", true);
+}));
+let cursorT = 0;
+addEventListener("mousemove", () => {
+  document.body.classList.remove("sin-cursor");
+  clearTimeout(cursorT);
+  cursorT = setTimeout(() => document.body.classList.add("sin-cursor"), 2500);
+});
+
+// ====================================================================================
+// Bucle principal
+// ====================================================================================
+function actualizar(dt) {
+  reloj += dt;
+  sacudida *= Math.exp(-10 * dt);
+  const st = juego.st;
+  juego.actualizar(dt, { 1: entradaTeclado(1), 2: entradaTeclado(2) });
+  // cuenta 3, 2, 1 al empezar cada ronda y al volver de la pausa
+  let n = 0;
+  if (st.fase === "cuenta" || st.fase === "reanudar") n = Math.ceil(L.AJUSTES.cuenta - st.tFase);
+  if (n !== ultimaCuenta) {
+    ultimaCuenta = n;
+    if (n > 0) { mostrarCuenta(String(n)); Sonido.tic(); }
+  }
+  if (st.fase === "final") {
+    if (olasConfeti === 1 && st.tFase > 1.2) { confeti(60, ["#fde68a", "#f472b6", "#a78bfa", "#60a5fa"]); olasConfeti = 2; }
+    if (olasConfeti === 2 && st.tFase > 2.6) { confeti(60, ["#fde68a", "#4ade80", "#fb923c", "#ffffff"]); olasConfeti = 3; }
+  }
+  if (st.fase === "finRonda" && !st.partida.terminar) {
+    const s = Math.max(0, Math.ceil(L.AJUSTES.finRonda - st.tFase));
+    const txt = `Siguiente: ronda ${st.partida.ronda + 1} en ${s}… (START para seguir ya)`;
+    if ($("ronda-sigue").textContent !== txt) $("ronda-sigue").textContent = txt;
+  }
+  moverParticulas(dt);
+  moverTextos(dt);
+  if (st.fase !== "menu" && st.fase !== "final") actualizarHUD(false);
+  // aviso si se cae la conexión con el servidor del Mac
+  const caido = HAY_SERVIDOR && (!ws || ws.readyState !== 1);
+  if (!caido) wsCaidoDesde = 0;
+  else if (!wsCaidoDesde) wsCaidoDesde = reloj;
+  const verCon = caido && reloj - wsCaidoDesde > 3;
+  if (verCon !== conVisible) { conVisible = verCon; $("conexion").classList.toggle("ver", verCon); }
+}
+
+let anterior = performance.now();
+function bucle(ahora) {
+  const dt = Math.min(0.05, Math.max(0, (ahora - anterior) / 1000));
+  anterior = ahora;
+  try { actualizar(dt); dibujar(); } catch (e) { console.error("[Bombas]", e); }
+  requestAnimationFrame(bucle);
+}
+
+// Ayuda para depurar desde la consola del navegador
+window.bombas = { juego, L, get st() { return juego.st; } };
+
+// ---------- Arranque ----------
+construirSprites();
+mostrarFase("menu");
+despertarSonido();
+conectar();
+requestAnimationFrame(bucle);
+</script>
+</body>
+</html>

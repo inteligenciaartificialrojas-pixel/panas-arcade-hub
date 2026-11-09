@@ -1,0 +1,1567 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Concurso de preguntas</title>
+<style>
+  @font-face {
+    font-family: "Outfit";
+    src: url("/assets/fonts/outfit-latin-wght.woff2") format("woff2");
+    font-weight: 100 900;
+    font-display: swap;
+  }
+  :root {
+    --bg: #04060c;
+    --text: #f5f7ff;
+    --muted: #a3aec8;
+    --dim: #6b7694;
+    --card: rgba(255,255,255,0.06);
+    --line: rgba(255,255,255,0.14);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: "Outfit", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; user-select: none; }
+  body.sin-cursor, body.sin-cursor * { cursor: none !important; }
+  button { font-family: inherit; }
+  #fondo {
+    position: fixed; inset: 0;
+    background:
+      radial-gradient(ellipse at 12% -10%, rgba(37,99,235,0.34), transparent 55%),
+      radial-gradient(ellipse at 95% 112%, rgba(124,58,237,0.30), transparent 55%),
+      linear-gradient(180deg, #070b18, #04060c);
+  }
+  /* Todo se diseña a 1366×768 y se escala para llenar la pantalla */
+  #stage { position: absolute; left: 0; top: 0; width: 1366px; height: 768px; transform-origin: 0 0; display: flex; flex-direction: column; overflow: hidden; }
+
+  /* ---------- BARRA SUPERIOR ---------- */
+  #barra { height: 64px; flex-shrink: 0; display: flex; align-items: center; gap: 16px; padding: 0 28px; border-bottom: 1px solid var(--line); background: rgba(4,6,12,0.55); }
+  .marca { font-weight: 800; font-size: 28px; display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+  .marca .punto { width: 14px; height: 14px; border-radius: 50%; background: linear-gradient(135deg, #2563eb, #7c3aed); box-shadow: 0 0 12px #2563eb; }
+  #progreso { flex: 1; text-align: center; font-size: 30px; font-weight: 800; color: #e2e8f0; white-space: nowrap; }
+  .btn-barra { font-size: 24px; font-weight: 700; color: var(--text); background: rgba(255,255,255,0.08); border: 1px solid var(--line); border-radius: 999px; padding: 6px 18px; cursor: pointer; white-space: nowrap; }
+  .btn-barra.on { background: #0e7490; border-color: #22d3ee; }
+  .btn-barra[hidden] { display: none; }
+  .conexion { width: 16px; height: 16px; border-radius: 50%; background: #f87171; box-shadow: 0 0 8px #f87171; flex-shrink: 0; }
+  .conexion.ok { background: #4ade80; box-shadow: 0 0 8px #4ade80; }
+
+  main { position: relative; flex: 1; }
+  .vista { position: absolute; inset: 0; padding: 18px 32px 20px; display: none; }
+  .vista.on { display: flex; animation: aparecer 0.35s ease both; }
+  @keyframes aparecer { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  @keyframes pop { from { transform: scale(1.4); opacity: 0.3; } to { transform: none; opacity: 1; } }
+  .k { display: inline-block; padding: 1px 10px; border-radius: 8px; background: rgba(255,255,255,0.16); color: #fff; font-weight: 700; font-size: 0.85em; }
+
+  .btn-grande {
+    font-size: 38px; font-weight: 900; color: #fff; padding: 12px 34px; border-radius: 22px; border: none; cursor: pointer; white-space: nowrap;
+    background: linear-gradient(180deg, #22c55e, #16a34a); box-shadow: 0 7px 0 #14532d, 0 14px 30px rgba(22,163,74,0.35);
+  }
+  .btn-grande.azul { background: linear-gradient(180deg, #3b82f6, #2563eb); box-shadow: 0 7px 0 #1e3a8a, 0 14px 30px rgba(37,99,235,0.35); }
+  .btn-grande.rojo { background: linear-gradient(180deg, #f43f5e, #e11d48); box-shadow: 0 7px 0 #881337, 0 14px 30px rgba(225,29,72,0.35); }
+  .btn-grande:active { transform: translateY(5px); box-shadow: 0 2px 0 rgba(0,0,0,0.5); }
+
+  /* ---------- INICIO ---------- */
+  #v-inicio { flex-direction: column; gap: 20px; }
+  .ini-cabeza h1 { font-size: 60px; font-weight: 900; line-height: 1.05; }
+  .ini-cabeza p { font-size: 30px; color: var(--muted); margin-top: 6px; }
+  .asientos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .asiento { display: flex; align-items: center; gap: 14px; padding: 18px 16px; border-radius: 20px; border: 3px dashed rgba(255,255,255,0.18); background: var(--card); transition: background 0.3s, border-color 0.3s; }
+  .asiento .av { width: 78px; height: 78px; border-radius: 50%; display: grid; place-items: center; font-size: 46px; background: rgba(255,255,255,0.06); filter: grayscale(1); opacity: 0.45; flex-shrink: 0; }
+  .asiento .nm { font-size: 36px; font-weight: 800; line-height: 1.05; }
+  .asiento .st { font-size: 24px; color: var(--dim); font-weight: 600; }
+  .asiento.on { border-style: solid; border-color: var(--c); background: color-mix(in srgb, var(--c) 16%, transparent); }
+  .asiento.on .av { filter: none; opacity: 1; background: color-mix(in srgb, var(--c) 35%, transparent); box-shadow: 0 0 22px color-mix(in srgb, var(--c) 60%, transparent); }
+  .asiento.on .st { color: #4ade80; font-weight: 700; }
+  .titulo-sec { font-size: 28px; font-weight: 800; color: #cbd5e1; margin-top: 2px; }
+  .temas { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+  .tema { display: flex; align-items: center; gap: 12px; padding: 8px 14px; height: 100px; border-radius: 18px; background: var(--card); border: 3px solid rgba(255,255,255,0.08); cursor: pointer; transition: transform 0.2s, background 0.2s; }
+  .tema .em { font-size: 44px; flex-shrink: 0; }
+  .tema .tx { font-size: 28px; font-weight: 800; line-height: 1.05; }
+  .tema .tx small { display: block; font-size: 19px; font-weight: 600; color: var(--muted); margin-top: 3px; }
+  .tema.sel { border-color: #fff; background: color-mix(in srgb, var(--tc) 55%, #0b1020); box-shadow: 0 0 0 4px color-mix(in srgb, var(--tc) 50%, transparent), 0 10px 30px rgba(0,0,0,0.4); transform: translateY(-3px); }
+  .tema.sel .tx small { color: #f1f5f9; }
+  .ini-pie { display: flex; align-items: center; gap: 14px; margin-top: auto; }
+  .pildora { font-size: 30px; font-weight: 800; color: var(--text); padding: 10px 22px; border-radius: 999px; background: var(--card); border: 3px solid var(--line); cursor: pointer; white-space: nowrap; }
+  .pildora.sel { background: #7c3aed; border-color: #c4b5fd; }
+  .ayuda { font-size: 24px; color: var(--muted); line-height: 1.3; }
+  .ini-pie .btn-grande { margin-left: auto; }
+
+  /* ---------- PREPÁRENSE ---------- */
+  #v-listos { flex-direction: column; align-items: center; justify-content: center; gap: 20px; text-align: center; }
+  .lis-tema { font-size: 44px; font-weight: 800; padding: 10px 30px; border-radius: 999px; background: color-mix(in srgb, var(--tc) 40%, transparent); border: 3px solid var(--tc); }
+  .lis-tit { font-size: 80px; font-weight: 900; line-height: 1; }
+  .lis-num { font-size: 190px; font-weight: 900; line-height: 1; color: #fde047; text-shadow: 0 0 40px rgba(253,224,71,0.4); }
+  .lis-num.pop { animation: pop 0.5s ease; }
+  .lis-sub { font-size: 34px; color: var(--muted); }
+
+  /* ---------- PREGUNTA ---------- */
+  #v-pregunta { flex-direction: column; gap: 12px; padding-top: 14px; }
+  .q-fila { display: flex; align-items: center; gap: 18px; height: 60px; flex-shrink: 0; }
+  .chip-cat { font-size: 28px; font-weight: 800; padding: 6px 20px; border-radius: 999px; background: color-mix(in srgb, var(--tc) 35%, transparent); border: 2px solid var(--tc); white-space: nowrap; }
+  .reloj-barra { flex: 1; height: 24px; border-radius: 999px; background: rgba(255,255,255,0.1); overflow: hidden; }
+  .reloj-barra i { display: block; height: 100%; width: 100%; transform-origin: 0 50%; background: linear-gradient(90deg, #22c55e, #84cc16); border-radius: 999px; will-change: transform; }
+  .reloj-barra.urge i { background: linear-gradient(90deg, #f97316, #facc15); }
+  .reloj-num { width: 84px; height: 60px; border-radius: 16px; display: grid; place-items: center; font-size: 46px; font-weight: 900; background: rgba(255,255,255,0.08); font-variant-numeric: tabular-nums; }
+  .reloj-num.urge { color: #fdba74; background: rgba(249,115,22,0.18); }
+  .q-titular { display: none; flex: 1; font-size: 38px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .revelar .q-titular { display: block; animation: aparecer 0.4s ease both; }
+  .revelar .reloj-barra, .revelar .reloj-num { display: none; }
+  .q-texto { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 800; line-height: 1.15; padding: 0 12px; text-wrap: balance; }
+  .q-texto.l1 { font-size: 62px; } .q-texto.l2 { font-size: 54px; } .q-texto.l3 { font-size: 46px; }
+  .revelar .q-texto.l1 { font-size: 50px; } .revelar .q-texto.l2 { font-size: 44px; } .revelar .q-texto.l3 { font-size: 40px; }
+  .opciones { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 18px; flex-shrink: 0; }
+  .op {
+    position: relative; display: flex; align-items: center; gap: 18px; min-height: 122px; padding: 10px 18px 10px 14px;
+    border-radius: 22px; background: var(--oc); box-shadow: 0 7px 0 color-mix(in srgb, var(--oc) 55%, black);
+    transition: opacity 0.4s, transform 0.4s, box-shadow 0.4s, filter 0.4s;
+  }
+  .op .sim { width: 84px; height: 84px; flex-shrink: 0; border-radius: 18px; display: grid; place-items: center; font-size: 50px; background: rgba(0,0,0,0.22); color: #fff; }
+  .op .sim.s2 { font-size: 70px; }   /* el ● se dibuja más pequeño que ▲ ◆ ■ */
+  .revelar .op .sim.s2 { font-size: 58px; }
+  .op .tx { font-size: 42px; font-weight: 800; line-height: 1.08; text-shadow: 0 2px 6px rgba(0,0,0,0.3); }
+  .op .quien { margin-left: auto; display: flex; gap: 2px; font-size: 40px; flex-shrink: 0; }
+  .revelar .op { min-height: 98px; }
+  .revelar .op .sim { width: 70px; height: 70px; font-size: 42px; }
+  .revelar .op .tx { font-size: 38px; }
+  .op.no { opacity: 0.3; filter: saturate(0.4); }
+  .op.ok { transform: scale(1.03); box-shadow: 0 0 0 6px #fff, 0 0 40px color-mix(in srgb, var(--oc) 80%, white); z-index: 1; }
+  .op.ok::after { content: "✔"; position: absolute; left: -16px; top: -18px; width: 56px; height: 56px; border-radius: 50%; background: #fff; color: #16a34a; display: grid; place-items: center; font-size: 36px; font-weight: 900; box-shadow: 0 6px 16px rgba(0,0,0,0.4); }
+  .dato { display: none; flex-shrink: 0; padding: 10px 22px; border-radius: 20px; background: rgba(250,204,21,0.1); border: 2px solid rgba(250,204,21,0.55); font-size: 34px; line-height: 1.22; color: #fef9c3; font-weight: 600; }
+  .revelar .dato { display: block; animation: aparecer 0.5s ease both; }
+  .dato b { color: #fde047; }
+  .jugadores { display: flex; gap: 12px; flex-shrink: 0; height: 86px; }
+  .jug { flex: 1; display: flex; align-items: center; gap: 12px; padding: 6px 14px; border-radius: 18px; background: color-mix(in srgb, var(--c) 12%, rgba(255,255,255,0.03)); border: 3px solid color-mix(in srgb, var(--c) 70%, transparent); min-width: 0; transition: background 0.3s; }
+  .jug .av { font-size: 48px; flex-shrink: 0; }
+  .jug .nm { font-size: 28px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .jug .nm small { font-size: 24px; color: #cbd5e1; font-weight: 700; }
+  .jug .st { font-size: 30px; font-weight: 800; white-space: nowrap; color: var(--muted); }
+  .jug.listo { background: color-mix(in srgb, var(--c) 38%, transparent); }
+  .jug.listo .st { color: #fff; }
+  .jug.listo .av { animation: pop 0.4s ease; }
+  .jug.bien { background: color-mix(in srgb, var(--c) 38%, transparent); }
+  .jug.bien .st { color: #4ade80; }
+  .jug.mal .st { color: #fca5a5; }
+  .jug.off { opacity: 0.4; }
+  .vacio { font-size: 30px; color: var(--muted); align-self: center; margin: 0 auto; }
+
+  /* ---------- MARCADOR ---------- */
+  #v-marcador { flex-direction: column; align-items: center; gap: 14px; }
+  .m-tit { font-size: 58px; font-weight: 900; line-height: 1.05; }
+  .m-sub { font-size: 30px; color: var(--muted); font-weight: 600; }
+  .m-filas { position: relative; width: 1120px; }
+  .fila {
+    position: absolute; left: 0; right: 0; top: 0; height: 104px; display: flex; align-items: center; gap: 18px; padding: 0 24px;
+    border-radius: 22px; background: color-mix(in srgb, var(--c) 18%, rgba(255,255,255,0.04)); border: 3px solid color-mix(in srgb, var(--c) 70%, transparent);
+    transition: transform 0.9s cubic-bezier(.2,.8,.2,1);
+  }
+  .fila .pu { width: 70px; font-size: 44px; font-weight: 900; text-align: center; }
+  .fila .av { font-size: 58px; }
+  .fila .nm { width: 210px; font-size: 42px; font-weight: 800; }
+  .fila .barra { flex: 1; height: 30px; border-radius: 999px; background: rgba(255,255,255,0.08); overflow: hidden; }
+  .fila .barra i { display: block; height: 100%; width: 0; background: var(--c); border-radius: 999px; transition: width 1.2s ease; }
+  .fila .pt { width: 130px; text-align: right; font-size: 48px; font-weight: 900; font-variant-numeric: tabular-nums; }
+  .fila .dl { width: 120px; font-size: 36px; font-weight: 800; color: #4ade80; }
+  .fila .dl.cero { color: var(--dim); }
+  .m-pie { font-size: 28px; color: var(--muted); margin-top: auto; text-align: center; }
+
+  /* ---------- FINAL ---------- */
+  #v-final { flex-direction: column; align-items: center; gap: 12px; }
+  .f-tit { font-size: 62px; font-weight: 900; text-align: center; line-height: 1.05; }
+  .podio { display: flex; align-items: flex-end; justify-content: center; gap: 22px; height: 440px; }
+  .col-podio { width: 260px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .col-podio .av { font-size: 86px; line-height: 1.1; }
+  .col-podio.gana .av { animation: salto 0.9s ease-in-out infinite alternate; }
+  @keyframes salto { from { transform: translateY(0); } to { transform: translateY(-16px); } }
+  .col-podio .nm { font-size: 38px; font-weight: 800; }
+  .col-podio .pt { font-size: 34px; font-weight: 800; color: #fef08a; }
+  .col-podio .ac { font-size: 24px; color: #cbd5e1; font-weight: 600; }
+  .col-podio .bloque {
+    width: 100%; border-radius: 18px 18px 0 0; margin-top: 6px; display: flex; flex-direction: column; align-items: center; padding-top: 10px;
+    font-size: 50px; font-weight: 900; line-height: 1;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--c) 80%, white 10%), color-mix(in srgb, var(--c) 35%, #0b1020));
+  }
+  .col-podio .bloque small { font-size: 30px; font-weight: 800; margin-top: 4px; }
+  .f-botones { display: flex; gap: 22px; align-items: center; }
+  .f-ayuda { font-size: 26px; color: var(--muted); }
+  #confeti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 15; }
+  .confeti { position: absolute; top: -50px; font-size: 36px; animation: caer linear forwards; }
+  @keyframes caer { to { transform: translateY(880px) rotate(540deg); } }
+
+  /* ---------- PAUSA Y AVISOS ---------- */
+  .capa { position: absolute; inset: 0; z-index: 20; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 26px; background: rgba(4,6,12,0.92); text-align: center; padding: 40px; }
+  .capa.on { display: flex; animation: aparecer 0.3s ease both; }
+  .capa h2 { font-size: 90px; font-weight: 900; line-height: 1; }
+  .capa p { font-size: 38px; color: #cbd5e1; max-width: 1080px; line-height: 1.3; }
+  .aviso { position: absolute; left: 50%; bottom: 112px; z-index: 30; transform: translate(-50%, 20px); opacity: 0; padding: 12px 28px; border-radius: 18px; background: rgba(12,16,30,0.96); border: 1px solid var(--line); font-size: 32px; font-weight: 800; white-space: nowrap; transition: opacity 0.3s, transform 0.3s; pointer-events: none; box-shadow: 0 16px 40px rgba(0,0,0,0.6); }
+  .aviso.on { opacity: 1; transform: translate(-50%, 0); }
+</style>
+</head>
+<body>
+<div id="fondo"></div>
+<div id="stage">
+  <header id="barra">
+    <div class="marca"><span class="punto"></span>🎤 Concurso de preguntas</div>
+    <div id="progreso"></div>
+    <button class="btn-barra" id="b-voz" data-accion="voz" hidden>🔈 Voz: no</button>
+    <button class="btn-barra" id="b-pausa" data-accion="pausa" hidden>⏸ Pausa</button>
+    <span class="conexion" id="conexion" title="Conexión con los celulares"></span>
+  </header>
+  <main>
+    <section class="vista" id="v-inicio">
+      <div class="ini-cabeza">
+        <h1>¿Quién sabe más?</h1>
+        <p>Cada uno responde en su celular. Sin afán: hay 25 segundos por pregunta.</p>
+      </div>
+      <div class="asientos" id="asientos"></div>
+      <div class="titulo-sec">📚 Tema de las preguntas</div>
+      <div class="temas" id="temas"></div>
+      <div class="ini-pie">
+        <button class="pildora" id="p10" data-accion="cantidad:10">10 preguntas</button>
+        <button class="pildora" id="p15" data-accion="cantidad:15">15 preguntas</button>
+        <span class="ayuda">Elijan en el celular<br><span class="k">START</span> o <span class="k">Enter</span> empieza</span>
+        <button class="btn-grande" data-accion="empezar">▶ ¡Empezar!</button>
+      </div>
+    </section>
+
+    <section class="vista" id="v-listos">
+      <div class="lis-tema" id="lis-tema"></div>
+      <div class="lis-tit">¡Prepárense!</div>
+      <div class="lis-num" id="lis-num">3</div>
+      <div class="lis-sub" id="lis-sub"></div>
+    </section>
+
+    <section class="vista" id="v-pregunta">
+      <div class="q-fila">
+        <span class="chip-cat" id="q-cat"></span>
+        <div class="reloj-barra" id="q-barra"><i id="q-barra-i"></i></div>
+        <div class="reloj-num" id="q-num">25</div>
+        <div class="q-titular" id="q-titular"></div>
+      </div>
+      <div class="q-texto" id="q-texto"></div>
+      <div class="opciones" id="q-opciones"></div>
+      <div class="dato" id="q-dato"></div>
+      <div class="jugadores" id="q-jugadores"></div>
+    </section>
+
+    <section class="vista" id="v-marcador">
+      <div class="m-tit">📊 Así va el marcador</div>
+      <div class="m-sub" id="m-sub"></div>
+      <div class="m-filas" id="m-filas"></div>
+      <div class="m-pie">La siguiente pregunta empieza sola en un momento · <span class="k">START</span> o «Siguiente» en el celular para seguir ya</div>
+    </section>
+
+    <section class="vista" id="v-final">
+      <div class="f-tit" id="f-tit"></div>
+      <div class="podio" id="podio"></div>
+      <div class="f-botones">
+        <button class="btn-grande" data-accion="otra">🔁 Jugar otra vez</button>
+        <button class="btn-grande azul" data-accion="menu">📚 Cambiar tema</button>
+      </div>
+      <div class="f-ayuda"><span class="k">START</span> o <span class="k">Enter</span> = jugar otra vez</div>
+    </section>
+  </main>
+
+  <div class="capa" id="capa-pausa">
+    <h2>⏸️ Pausa</h2>
+    <p>Descansen tranquilos. Para seguir, toquen «Seguir» en el celular o presionen <span class="k">PAUSA</span> otra vez.</p>
+    <div class="f-botones">
+      <button class="btn-grande" data-accion="seguir">▶ Seguir</button>
+      <button class="btn-grande rojo" data-accion="terminar">🏁 Terminar partida</button>
+    </div>
+  </div>
+  <div id="confeti"></div>
+  <div class="aviso" id="aviso"></div>
+</div>
+
+<script>
+// <logica>
+// Lógica pura del concurso (sin DOM): banco de preguntas, puntos, fases y lo que ve cada celular.
+// Las pruebas (pruebas/preguntas.test.mjs) extraen este bloque y lo ejecutan en un vm de Node.
+
+const TIEMPO_PREGUNTA = 25000;          // ms para responder
+const PUNTOS_ACIERTO = 100;
+const BONO_MAXIMO = 50;                 // bono por rapidez: pequeño, para que la velocidad no sea lo principal
+const GRACIA_MS = 300;                  // respuestas que llegan antes de esto son de la pregunta anterior
+const DURACION = { listos: 3000, revelar: 10000, revelarMax: 22000, marcador: 6000, cierreTodos: 1200 };
+const CANTIDADES = [10, 15];
+const MAX_RECIENTES = 200;
+
+const JUGADORES = {
+  1: { nombre: "Oso", emo: "🐻", color: "#3b82f6" },
+  2: { nombre: "Ardilla", emo: "🐿️", color: "#ef4444" },
+  3: { nombre: "Ratón", emo: "🐭", color: "#22c55e" },
+  4: { nombre: "Burro", emo: "🫏", color: "#eab308" },
+};
+// Mismos colores y símbolos que los botones del celular (QUIZ_STYLE en mando.html)
+const ESTILO_OPCIONES = [
+  { simbolo: "▲", color: "#e11d48", nombre: "triángulo" },
+  { simbolo: "◆", color: "#2563eb", nombre: "rombo" },
+  { simbolo: "●", color: "#ca8a04", nombre: "círculo" },
+  { simbolo: "■", color: "#16a34a", nombre: "cuadrado" },
+];
+const CATEGORIAS = [
+  { id: "mezcla", nombre: "Mezcla de temas", corto: "Mezcla", emoji: "🎲", color: "#7c3aed" },
+  { id: "col", nombre: "Colombia", corto: "Colombia", emoji: "🗺️", color: "#ca8a04" },
+  { id: "mus", nombre: "Música de antes", corto: "Música de antes", emoji: "🎶", color: "#db2777" },
+  { id: "ref", nombre: "Refranes", corto: "Refranes", emoji: "💬", color: "#0891b2" },
+  { id: "coc", nombre: "Cocina colombiana", corto: "Cocina", emoji: "🍲", color: "#ea580c" },
+  { id: "nat", nombre: "Naturaleza y animales", corto: "Naturaleza", emoji: "🦜", color: "#16a34a" },
+  { id: "gen", nombre: "Cultura general", corto: "Cultura general", emoji: "📚", color: "#2563eb" },
+  { id: "tv", nombre: "Cine, radio y TV", corto: "Cine, radio y TV", emoji: "📺", color: "#9333ea" },
+  { id: "dep", nombre: "Deportes en Colombia", corto: "Deportes", emoji: "⚽", color: "#059669" },
+];
+
+// Banco: [categoría, pregunta, CORRECTA, incorrecta, incorrecta, incorrecta, dato curioso]
+// (la correcta va siempre de primera aquí; las opciones se barajan al jugar)
+const BANCO_CRUDO = [
+  // ---------- Colombia ----------
+  ["col", "¿Cuál es la capital de Colombia?", "Bogotá", "Medellín", "Cali", "Barranquilla", "Bogotá está a unos 2.600 metros sobre el nivel del mar."],
+  ["col", "¿Cuál es el río más importante de Colombia?", "El Magdalena", "El Cauca", "El Atrato", "El Sinú", "El Magdalena recorre el país de sur a norte, por más de 1.500 kilómetros."],
+  ["col", "¿Qué fecha se celebra como el Grito de Independencia?", "20 de julio", "7 de agosto", "12 de octubre", "11 de noviembre", "Recuerda el 20 de julio de 1810 y el famoso florero de Llorente."],
+  ["col", "¿Qué batalla se recuerda cada 7 de agosto?", "Batalla de Boyacá", "Batalla de Ayacucho", "Batalla de Carabobo", "Batalla de Junín", "Se libró en 1819 junto al Puente de Boyacá."],
+  ["col", "¿Cuáles son los colores de la bandera de Colombia?", "Amarillo, azul y rojo", "Rojo, blanco y azul", "Verde, blanco y rojo", "Azul, blanco y verde", "La franja amarilla ocupa la mitad de la bandera."],
+  ["col", "¿Cuál es el ave nacional de Colombia?", "El cóndor de los Andes", "El águila arpía", "El colibrí", "El tucán", "El cóndor aparece en lo alto del escudo de Colombia."],
+  ["col", "¿Cuál es la flor nacional de Colombia?", "La orquídea", "La rosa", "El girasol", "El clavel", "Es la orquídea Cattleya trianae, también llamada flor de mayo."],
+  ["col", "¿Cuál es el árbol nacional de Colombia?", "La palma de cera", "El guayacán", "La ceiba", "El cedro", "La palma de cera del Valle de Cocora puede superar los 50 metros de altura."],
+  ["col", "¿Qué ciudad es «la Ciudad de la Eterna Primavera»?", "Medellín", "Cali", "Bucaramanga", "Pereira", "Su clima templado se mantiene casi igual todo el año."],
+  ["col", "¿Qué ciudad es conocida como «la Ciudad Bonita»?", "Bucaramanga", "Popayán", "Manizales", "Neiva", "A Bucaramanga también la llaman la Ciudad de los Parques."],
+  ["col", "¿Qué ciudad es conocida como «la Ciudad Blanca»?", "Popayán", "Santa Marta", "Tunja", "Cartagena", "Sus casas coloniales están pintadas de blanco."],
+  ["col", "¿En qué ciudad se celebra la Feria de las Flores?", "Medellín", "Cali", "Pasto", "Manizales", "En su desfile, los silleteros cargan arreglos de flores en la espalda."],
+  ["col", "¿En qué ciudad es el Carnaval de Negros y Blancos?", "Pasto", "Popayán", "Barranquilla", "Tunja", "Es Patrimonio de la Humanidad de la UNESCO desde 2009."],
+  ["col", "¿Qué ciudad tiene el carnaval más famoso de Colombia?", "Barranquilla", "Cartagena", "Santa Marta", "Montería", "La UNESCO lo declaró Obra Maestra del Patrimonio de la Humanidad en 2003."],
+  ["col", "¿Cuál es la famosa ciudad amurallada del Caribe colombiano?", "Cartagena", "Santa Marta", "Riohacha", "Sincelejo", "Sus murallas se construyeron para defenderla de los piratas."],
+  ["col", "¿Cuál es la ciudad más antigua de Colombia que aún existe?", "Santa Marta", "Cartagena", "Bogotá", "Popayán", "Fue fundada en 1525 por Rodrigo de Bastidas."],
+  ["col", "¿Qué isla colombiana es famosa por su «mar de siete colores»?", "San Andrés", "Gorgona", "Isla Fuerte", "Tierra Bomba", "Allí, además del español, se habla el creole sanandresano."],
+  ["col", "¿En qué departamento queda la ciudad de Leticia?", "Amazonas", "Guainía", "Vaupés", "Putumayo", "Leticia está en la frontera con Brasil y muy cerca del Perú."],
+  ["col", "¿Cómo se llama el famoso «río de los siete colores»?", "Caño Cristales", "Río Claro", "Río Guatapurí", "Río Bogotá", "Está en la Serranía de La Macarena, Meta; unas plantitas acuáticas lo pintan de rojo."],
+  ["col", "¿Qué pueblo antioqueño es famoso por sus zócalos de colores?", "Guatapé", "Jericó", "Sopetrán", "Rionegro", "Los zócalos son relieves pintados en la parte baja de las casas."],
+  ["col", "¿Qué escritor colombiano ganó el Premio Nobel de Literatura?", "Gabriel García Márquez", "Jorge Isaacs", "Álvaro Mutis", "Rafael Pombo", "Gabo recibió el Nobel en 1982."],
+  ["col", "¿Cómo se llama el pueblo de «Cien años de soledad»?", "Macondo", "Comala", "Aracataca", "Santa María", "García Márquez nació en Aracataca, Magdalena."],
+  ["col", "¿Quién escribió la novela «María»?", "Jorge Isaacs", "José Eustasio Rivera", "Tomás Carrasquilla", "Rafael Pombo", "Se publicó en 1867 y transcurre en el Valle del Cauca."],
+  ["col", "¿Quién escribió «La pobre viejecita» y «Simón el bobito»?", "Rafael Pombo", "José Asunción Silva", "Jorge Isaacs", "León de Greiff", "Rafael Pombo es el gran poeta de los cuentos infantiles colombianos."],
+  ["col", "¿Qué artista colombiano es famoso por sus figuras voluminosas?", "Fernando Botero", "Alejandro Obregón", "Omar Rayo", "Débora Arango", "Botero donó muchas obras a museos de Medellín y Bogotá."],
+  ["col", "¿Qué ritmo es típico de los Llanos Orientales?", "El joropo", "El bambuco", "El currulao", "El porro", "El joropo se toca con arpa, cuatro y maracas."],
+  ["col", "¿De qué región de Colombia es originaria la cumbia?", "Del Caribe", "De la región andina", "Del Pacífico", "De la Amazonía", "La cumbia mezcla raíces indígenas, africanas y españolas."],
+  ["col", "¿Qué sombrero es un símbolo cultural de Colombia?", "El sombrero vueltiao", "El sombrero panamá", "El sombrero de charro", "La boina", "Se teje con caña flecha, sobre todo en Córdoba y Sucre."],
+  ["col", "¿Cuántas cordilleras de los Andes atraviesan Colombia?", "Tres", "Dos", "Cuatro", "Una", "Se llaman Occidental, Central y Oriental."],
+  ["col", "¿En qué sierra están las montañas más altas de Colombia?", "Sierra Nevada de Santa Marta", "Serranía de La Macarena", "Serranía del Perijá", "Serranía de San Lucas", "Es la montaña junto al mar más alta del mundo."],
+  ["col", "¿Por qué piedra preciosa es famosa Colombia en el mundo?", "La esmeralda", "El rubí", "El diamante", "El zafiro", "Muzo y Chivor, en Boyacá, son famosas por sus esmeraldas."],
+  ["col", "¿Qué mineral se saca desde hace siglos en Zipaquirá?", "La sal", "El oro", "La esmeralda", "El carbón", "Allí se puede visitar una gran catedral tallada dentro de una mina de sal."],
+  ["col", "¿En qué museo de Bogotá está la famosa Balsa Muisca?", "Museo del Oro", "Museo Nacional", "Museo Botero", "Museo de Antioquia", "La balsa de oro recuerda la leyenda de El Dorado en la laguna de Guatavita."],
+  ["col", "¿Qué parque del Huila es famoso por sus estatuas de piedra?", "San Agustín", "Ciudad Perdida", "Tierradentro", "Villa de Leyva", "El Parque Arqueológico de San Agustín es Patrimonio de la Humanidad desde 1995."],
+  ["col", "¿Qué pueblo de Boyacá tiene una de las plazas más grandes del país?", "Villa de Leyva", "Paipa", "Sogamoso", "Duitama", "Su plaza empedrada mide cerca de 14.000 metros cuadrados."],
+  ["col", "¿Cuál es el departamento más grande de Colombia?", "Amazonas", "Antioquia", "Meta", "Vichada", "El Amazonas es más grande que todo Portugal."],
+  ["col", "¿Qué ciudad es conocida como «la Puerta de Oro de Colombia»?", "Barranquilla", "Cartagena", "Santa Marta", "Buenaventura", "En Barranquilla nació en 1919 SCADTA, una de las primeras aerolíneas de América."],
+  ["col", "¿Cuál es el puerto más importante de Colombia en el Pacífico?", "Buenaventura", "Tumaco", "Bahía Solano", "Guapi", "Buenaventura queda en el departamento del Valle del Cauca."],
+  // ---------- Música de antes (1950-1990) ----------
+  ["mus", "¿Quién compuso el bolero «Bésame mucho»?", "Consuelo Velázquez", "Agustín Lara", "Armando Manzanero", "María Grever", "Es una de las canciones en español más grabadas de la historia."],
+  ["mus", "¿Quién compuso «Solamente una vez» y «Granada»?", "Agustín Lara", "Consuelo Velázquez", "Álvaro Carrillo", "Pedro Infante", "A Agustín Lara le decían «el Flaco de Oro»."],
+  ["mus", "¿Qué famoso trío de boleros cantaba «Sin ti»?", "Trío Los Panchos", "Los Tres Ases", "Los Visconti", "Los Tres Diamantes", "Se formó en Nueva York en 1944, con dos mexicanos y un puertorriqueño."],
+  ["mus", "¿Quién cantaba «Amorcito corazón» en el cine mexicano?", "Pedro Infante", "Jorge Negrete", "Javier Solís", "Cantinflas", "La cantó en la película «Nosotros los pobres», de 1948."],
+  ["mus", "¿A qué cantante llamaban «el Charro Cantor»?", "Jorge Negrete", "Pedro Infante", "Antonio Aguilar", "Vicente Fernández", "Jorge Negrete hizo famosa la canción «México lindo y querido»."],
+  ["mus", "¿Quién era «el Rey del Bolero Ranchero»?", "Javier Solís", "Julio Jaramillo", "Lucho Barrios", "Daniel Santos", "Javier Solís hizo famoso el bolero «Sombras nada más»."],
+  ["mus", "¿A qué cantante ecuatoriano llamaban «el Ruiseñor de América»?", "Julio Jaramillo", "Olimpo Cárdenas", "Lucho Barrios", "Daniel Santos", "Su canción «Nuestro juramento» fue un éxito en toda América."],
+  ["mus", "¿Quién era «el Inquieto Anacobero»?", "Daniel Santos", "Bobby Capó", "Felipe Rodríguez", "Héctor Lavoe", "Este puertorriqueño cantó muchos años con La Sonora Matancera."],
+  ["mus", "¿Con qué orquesta cubana cantó Celia Cruz en los años 50?", "La Sonora Matancera", "Orquesta Aragón", "Los Van Van", "Buena Vista Social Club", "Celia Cruz es recordada por su alegre grito: «¡Azúcar!»."],
+  ["mus", "¿Quién compuso la ranchera «El Rey»?", "José Alfredo Jiménez", "Agustín Lara", "Juan Gabriel", "Armando Manzanero", "José Alfredo Jiménez no sabía leer música ni tocar instrumentos."],
+  ["mus", "¿Quién hizo famosa la ranchera «Volver, volver»?", "Vicente Fernández", "Pedro Infante", "Antonio Aguilar", "Javier Solís", "La compuso Fernando Z. Maldonado y salió en 1972."],
+  ["mus", "¿Qué cantante española se hizo famosa con rancheras de Juan Gabriel?", "Rocío Dúrcal", "Rocío Jurado", "Isabel Pantoja", "Lola Flores", "Cantó «Fue tan poco tu cariño» y «Me nace del corazón»."],
+  ["mus", "¿Qué agrupación colombiana cantaba «Cali pachanguero»?", "Grupo Niche", "Guayacán Orquesta", "Fruko y sus Tesos", "Los Hispanos", "Grupo Niche lo fundó el chocoano Jairo Varela."],
+  ["mus", "¿Qué orquesta colombiana dirigía Julio Ernesto Estrada?", "Fruko y sus Tesos", "Los Hispanos", "Grupo Niche", "La Sonora Dinamita", "Con esa orquesta cantaron Joe Arroyo y Wilson «Saoko» Manyoma."],
+  ["mus", "¿Quién cantaba la salsa «La rebelión»?", "Joe Arroyo", "Oscar D'León", "Rubén Blades", "Cheo Feliciano", "Joe Arroyo nació en Cartagena y la grabó en 1986."],
+  ["mus", "¿Qué cantante panameño hizo famosa la salsa «Pedro Navaja»?", "Rubén Blades", "Willie Colón", "Héctor Lavoe", "Ismael Rivera", "Salió en el disco «Siembra», de 1978, junto a Willie Colón."],
+  ["mus", "¿Quién cantaba «Llorarás» y es «el Sonero del Mundo»?", "Oscar D'León", "Rubén Blades", "Cheo Feliciano", "Gilberto Santa Rosa", "Este venezolano toca el bajo mientras canta y baila."],
+  ["mus", "¿Quién popularizó la salsa «El cantante»?", "Héctor Lavoe", "Rubén Blades", "Ismael Miranda", "Tito Puente", "Rubén Blades la escribió para él en 1978."],
+  ["mus", "¿Qué instrumentos forman el conjunto vallenato tradicional?", "Acordeón, caja y guacharaca", "Guitarra, bajo y batería", "Arpa, cuatro y maracas", "Tiple, bandola y guitarra", "La guacharaca se raspa con un trinche de alambre."],
+  ["mus", "¿En qué ciudad se celebra el Festival de la Leyenda Vallenata?", "Valledupar", "Santa Marta", "Riohacha", "Barranquilla", "El festival se celebra desde 1968."],
+  ["mus", "¿Quién compuso el vallenato «La gota fría»?", "Emiliano Zuleta Baquero", "Rafael Escalona", "Leandro Díaz", "Alejo Durán", "Cuenta su duelo musical con Lorenzo Morales; Carlos Vives la hizo famosa en 1993."],
+  ["mus", "¿Quién compuso «La casa en el aire» y «El testamento»?", "Rafael Escalona", "Leandro Díaz", "Calixto Ochoa", "Diomedes Díaz", "Su vida inspiró la telenovela «Escalona», con Carlos Vives, en 1991."],
+  ["mus", "¿A qué cantante vallenato llamaban «el Cacique de La Junta»?", "Diomedes Díaz", "Jorge Oñate", "Poncho Zuleta", "Rafael Orozco", "La Junta es un pueblo de San Juan del Cesar, en La Guajira."],
+  ["mus", "¿Quién cantaba con Israel Romero en el Binomio de Oro?", "Rafael Orozco", "Diomedes Díaz", "Jorge Oñate", "Iván Villazón", "El Binomio de Oro se fundó en 1976."],
+  ["mus", "¿Quién fue el primer Rey Vallenato del festival, en 1968?", "Alejo Durán", "Colacho Mendoza", "Luis Enrique Martínez", "Emiliano Zuleta", "A Alejo Durán le decían «el Negro Grande del Vallenato»."],
+  ["mus", "¿Quién creó la canción «Colombia, tierra querida»?", "Lucho Bermúdez", "Pacho Galán", "José Barros", "Rafael Campo Miranda", "Lucho Bermúdez, gran clarinetista, nació en El Carmen de Bolívar."],
+  ["mus", "¿Quién compuso la cumbia «La piragua»?", "José Barros", "Lucho Bermúdez", "Pacho Galán", "Rafael Escalona", "José Barros también compuso «El gallo tuerto»."],
+  ["mus", "¿Quién compuso «El año viejo» («Yo no olvido al año viejo»)?", "Crescencio Salcedo", "José Barros", "Lucho Bermúdez", "Pacho Galán", "El mexicano Tony Camargo la hizo famosa en 1953."],
+  ["mus", "¿Qué agrupación sabanera tuvo a Calixto Ochoa y Alfredo Gutiérrez?", "Los Corraleros de Majagual", "Los Graduados", "Los Hispanos", "Los Black Stars", "En Los Corraleros también cantó Lisandro Meza."],
+  ["mus", "¿A quién llamaban «el Rey del Despecho»?", "Darío Gómez", "Jhonny Rivera", "Charrito Negro", "Luis Alberto Posada", "Darío Gómez nació en San Jerónimo, Antioquia."],
+  ["mus", "¿Qué cantante español canta «Gwendolyne» y «Abrázame»?", "Julio Iglesias", "Raphael", "Camilo Sesto", "José Luis Perales", "Antes de cantar fue portero de las divisiones juveniles del Real Madrid."],
+  ["mus", "¿Quién cantaba «Mi gran noche» y «Escándalo»?", "Raphael", "Julio Iglesias", "Sandro", "Nino Bravo", "Raphael representó a España en Eurovisión en 1966 y 1967."],
+  ["mus", "¿Qué cantante argentino hizo famosa la canción «Rosa, Rosa»?", "Sandro", "Leonardo Favio", "Palito Ortega", "Piero", "El verdadero nombre de Sandro era Roberto Sánchez."],
+  ["mus", "¿Quién cantaba «Libre» y «Un beso y una flor»?", "Nino Bravo", "Camilo Sesto", "Leonardo Favio", "Raphael", "Nino Bravo era valenciano, de España."],
+  ["mus", "¿Qué cantante mexicano compuso «Querida» y «Hasta que te conocí»?", "Juan Gabriel", "José José", "Marco Antonio Solís", "Armando Manzanero", "Juan Gabriel nació en Parácuaro, Michoacán."],
+  ["mus", "¿A quién llamaban «el Príncipe de la Canción»?", "José José", "Juan Gabriel", "Emmanuel", "Luis Miguel", "Su nombre verdadero era José Rómulo Sosa."],
+  ["mus", "¿Quién compuso «Somos novios» y «Esta tarde vi llover»?", "Armando Manzanero", "Agustín Lara", "Roberto Cantoral", "Álvaro Carrillo", "Armando Manzanero era de Mérida, Yucatán."],
+  ["mus", "¿Qué compositor venezolano escribió «Caballo viejo»?", "Simón Díaz", "Lucho Bermúdez", "José Barros", "Rafael Escalona", "«Caballo viejo» se ha grabado en muchos idiomas y ritmos."],
+  ["mus", "¿Qué grupo cubano grabó «Cuando calienta el sol» en 1961?", "Los Hermanos Rigual", "Trío Los Panchos", "Los Tres Ases", "Los Hermanos Castro", "Muchos artistas la volvieron a grabar, entre ellos Luis Miguel."],
+  // ---------- Refranes: completa el refrán ----------
+  ["ref", "Camarón que se duerme", "se lo lleva la corriente", "se queda sin cena", "despierta en la playa", "no ve el amanecer", "Aconseja estar atento y no descuidarse."],
+  ["ref", "Al que madruga", "Dios le ayuda", "le da sueño", "le rinde el día", "le sobra el tiempo", "Premia el esfuerzo de empezar temprano."],
+  ["ref", "Más vale pájaro en mano", "que cien volando", "que uno en el nido", "que dos en la jaula", "que mil cantando", "Es mejor lo seguro que lo que solo es una promesa."],
+  ["ref", "A caballo regalado", "no se le mira el colmillo", "no se le pone silla", "se le da más pasto", "no se le cambia el nombre", "La edad de un caballo se calcula mirándole los dientes."],
+  ["ref", "Dime con quién andas", "y te diré quién eres", "y te diré adónde vas", "y te diré qué comes", "y te diré qué piensas", "Las amistades dicen mucho de cada persona."],
+  ["ref", "El que nace pa' tamal", "del cielo le caen las hojas", "se envuelve solito", "nunca llega a arepa", "se cocina en olla", "Es un refrán muy colombiano sobre el destino de cada uno."],
+  ["ref", "No hay mal que por bien", "no venga", "no se acabe", "no se olvide", "no se cure", "Enseña que de algo malo puede salir algo bueno."],
+  ["ref", "Perro que ladra", "no muerde", "no come", "no duerme", "no corre", "Quien amenaza mucho, casi nunca cumple."],
+  ["ref", "En casa de herrero", "cuchillo de palo", "martillo de hierro", "puerta de acero", "olla de barro", "Muchas veces falta justo lo que más debería sobrar."],
+  ["ref", "Agua que no has de beber", "déjala correr", "guárdala en jarra", "tómala despacio", "échala al río", "Aconseja no estorbar en lo que a uno no le interesa."],
+  ["ref", "Ojos que no ven", "corazón que no siente", "pies que no caminan", "boca que no habla", "manos que no tocan", "Lo que uno no sabe, no le duele."],
+  ["ref", "Del dicho al hecho", "hay mucho trecho", "hay un buen rato", "no hay camino", "sobra el tiempo", "Decir las cosas es más fácil que hacerlas."],
+  ["ref", "Más sabe el diablo por viejo", "que por diablo", "que por sabio", "que por malo", "que por astuto", "Celebra la experiencia que dan los años."],
+  ["ref", "A falta de pan", "buenas son tortas", "buena es la arepa", "nos comemos el queso", "se toma el chocolate", "Cuando falta lo ideal, hay que conformarse con lo que hay."],
+  ["ref", "El que con niños se acuesta", "amanece mojado", "amanece cansado", "no duerme nada", "se levanta temprano", "Advierte que quien confía en inexpertos puede salir mal parado."],
+  ["ref", "Árbol que nace torcido", "jamás su tronco endereza", "da buena sombra", "crece más rápido", "da frutos dulces", "Las malas costumbres se corrigen desde pequeños."],
+  ["ref", "Cada loco", "con su tema", "con su cuento", "en su casa", "con su sombrero", "Cada persona tiene sus propias manías."],
+  ["ref", "Al mal tiempo", "buena cara", "buen paraguas", "chocolate caliente", "ruana y sombrero", "Hay que enfrentar los problemas con buen ánimo."],
+  ["ref", "Más vale tarde", "que nunca", "que temprano", "que mañana", "que de afán", "Es mejor hacer algo tarde que no hacerlo."],
+  ["ref", "No por mucho madrugar", "amanece más temprano", "se gana más plata", "se llega primero", "rinde más el día", "Hay cosas que tienen su tiempo y no se pueden apurar."],
+  ["ref", "Quien a buen árbol se arrima", "buena sombra le cobija", "buenos frutos come", "nunca se moja", "duerme tranquilo", "Rodearse de buena gente trae beneficios."],
+  ["ref", "El que no llora", "no mama", "no ríe", "no come", "no duerme", "Quien no pide, no recibe."],
+  ["ref", "Zapatero", "a tus zapatos", "a tu taller", "a tu martillo", "a tus clientes", "Cada uno debe ocuparse de lo que sabe hacer."],
+  ["ref", "Barriga llena", "corazón contento", "sueño profundo", "cara alegre", "pies cansados", "Después de comer bien, todo se ve mejor."],
+  ["ref", "Donde manda capitán", "no manda marinero", "no se discute", "obedece el soldado", "se cumple la orden", "Hay que respetar a quien está a cargo."],
+  ["ref", "En boca cerrada", "no entran moscas", "no salen palabras", "no hay problemas", "no cabe la comida", "A veces es mejor quedarse callado."],
+  ["ref", "Cuando el río suena", "piedras lleva", "agua trae", "es que llueve", "hay pescado", "Si mucha gente habla de algo, algo de cierto habrá."],
+  ["ref", "Hijo de tigre", "sale pintado", "sale rayado", "es tigrillo", "ruge desde niño", "Los hijos suelen parecerse a sus padres."],
+  ["ref", "El que es perico", "dondequiera es verde", "siempre habla", "vuela alto", "come maíz", "La forma de ser de cada uno no cambia con el lugar."],
+  ["ref", "Más vale maña", "que fuerza", "que plata", "que suerte", "que prisa", "La inteligencia logra más que la fuerza bruta."],
+  ["ref", "A otro perro", "con ese hueso", "con esa cola", "con ese cuento", "con ese collar", "Se dice cuando uno no se cree un engaño."],
+  ["ref", "Poco a poco", "se anda lejos", "se llena la olla", "se gana la carrera", "se hace la casa", "Con paciencia y constancia se llega lejos."],
+  ["ref", "Gallina vieja", "da buen caldo", "pone más huevos", "no cacarea", "duerme temprano", "Las personas con años y experiencia valen mucho."],
+  ["ref", "Al que no quiere caldo", "se le dan dos tazas", "se le da sopa", "se le sirve arroz", "se le da agua", "A veces toca justo lo que uno no quería."],
+  // ---------- Cocina colombiana ----------
+  ["coc", "¿De qué región es típica la bandeja paisa?", "Antioquia", "Boyacá", "Nariño", "Chocó", "Lleva fríjoles, arroz, chicharrón, carne molida, huevo, arepa, tajada y aguacate."],
+  ["coc", "¿Qué sopa bogotana lleva tres clases de papa y mazorca?", "El ajiaco", "El sancocho", "El mute", "La changua", "Se sirve con crema de leche, alcaparras y aguacate."],
+  ["coc", "¿Qué hierba le da el sabor especial al ajiaco?", "Las guascas", "El cilantro", "El laurel", "La albahaca", "El ajiaco lleva papa sabanera, papa criolla y papa pastusa."],
+  ["coc", "¿Qué desayuno bogotano se hace con leche, huevo y cebolla?", "La changua", "El calentado", "La mazamorra", "El caldo de costilla", "Se acompaña con pan duro o calado, que se ablanda en la leche."],
+  ["coc", "¿En qué se envuelve el tamal tolimense?", "En hojas de plátano", "En hojas de repollo", "En hojas de lechuga", "En papel de cocina", "Lleva masa de arroz, arveja, pollo, cerdo y huevo."],
+  ["coc", "¿De qué se hace la arepa tradicional?", "De maíz", "De trigo", "De arroz", "De yuca", "Hay arepa de huevo, de chócolo, boyacense, de queso y muchas más."],
+  ["coc", "¿En qué región es típica la arepa de huevo?", "En la costa Caribe", "En los Llanos", "En los Santanderes", "En el Eje Cafetero", "Se fríe, se abre, se le mete un huevo crudo y se vuelve a freír."],
+  ["coc", "¿Qué plato llanero se asa lentamente en estacas junto a la leña?", "La mamona", "El sancocho", "La lechona", "El mondongo", "La mamona es carne de ternera asada al estilo llanero."],
+  ["coc", "¿De qué departamento es típica la lechona?", "Tolima", "Nariño", "Cesar", "Chocó", "Es un cerdo relleno de arroz, arveja y su propia carne, horneado por horas."],
+  ["coc", "¿Qué animalito asado es un plato típico de Nariño?", "El cuy", "El conejo", "La iguana", "El chigüiro", "El cuy se cría en casa desde tiempos indígenas."],
+  ["coc", "¿Qué es el bocadillo veleño?", "Un dulce de guayaba", "Un dulce de leche", "Un dulce de coco", "Una galleta de maíz", "Viene de Vélez, Santander, y se envuelve en hojas de bijao."],
+  ["coc", "¿Qué insecto se come tostado en Santander?", "La hormiga culona", "El grillo", "El chapulín", "El cucarrón", "Se recogen sobre todo en abril y mayo, cuando empiezan las lluvias."],
+  ["coc", "¿Qué se le echa al chocolate santafereño para comerlo derretido?", "Queso", "Panela", "Plátano", "Arequipe", "Se acompaña con almojábana, pan de yuca o pan blandito."],
+  ["coc", "¿Con qué se prepara la aguapanela?", "Con panela y agua", "Con miel y leche", "Con azúcar y limón", "Con caña y café", "La panela sale del jugo de la caña de azúcar, cocinado hasta endurecer."],
+  ["coc", "¿Qué bebida de maíz fermentado es típica de Boyacá y Cundinamarca?", "La chicha", "La limonada", "El tinto", "El salpicón", "En el barrio La Perseverancia, en Bogotá, se hace el Festival de la Chicha."],
+  ["coc", "¿Cómo se le dice en Colombia a una taza de café negro?", "Un tinto", "Un perico", "Un pintado", "Un capuchino", "Un «perico» es un café con un poquito de leche."],
+  ["coc", "¿Qué fruta se usa para preparar la lulada caleña?", "El lulo", "La guayaba", "El mango", "La papaya", "La lulada lleva lulo picado, hielo y azúcar."],
+  ["coc", "¿Qué sopa se hace en olla grande en los paseos de río?", "El sancocho", "La changua", "La crema de ahuyama", "La sopa de letras", "Lleva plátano, yuca, mazorca y gallina, carne o pescado."],
+  ["coc", "¿Con qué se prepara el arroz típico que acompaña el pescado costeño?", "Con coco", "Con leche", "Con queso", "Con fríjol", "El arroz con coco de la costa es dulzón y oscuro."],
+  ["coc", "¿Con qué tubérculo se hace el mote de queso costeño?", "Con ñame", "Con papa", "Con yuca", "Con arracacha", "El mote de queso es típico de Córdoba y Sucre."],
+  ["coc", "¿Qué son los patacones?", "Plátano verde frito y aplastado", "Papa frita en tiras", "Yuca cocida", "Arepas con queso", "Se fríen dos veces: antes y después de aplastarlos."],
+  ["coc", "¿Qué dulce del Valle se cocina en paila con leche, arroz y azúcar?", "El manjar blanco", "El bocadillo", "La cocada", "El enyucado", "Se sirve en totumas pequeñas, sobre todo en diciembre."],
+  ["coc", "¿Qué postre navideño se come con buñuelos?", "La natilla", "El flan", "La gelatina", "El arroz con leche", "La natilla se hace con leche, panela y fécula de maíz."],
+  ["coc", "¿Qué queso se usa en la masa de los buñuelos?", "Queso costeño", "Queso cheddar", "Queso azul", "Queso parmesano", "Si quedan bien hechos, salen redonditos y flotan en el aceite."],
+  ["coc", "¿Qué pan pequeño se hace con queso y cuajada?", "La almojábana", "La cocada", "La panelita", "La mantecada", "Es infaltable en los desayunos de la región andina."],
+  ["coc", "¿Qué fruta pequeña y amarilla viene envuelta en un capuchón?", "La uchuva", "El maracuyá", "La granadilla", "La pitahaya", "Colombia es uno de los mayores exportadores de uchuva del mundo."],
+  ["coc", "¿Qué es un «calentado» en el desayuno?", "Lo que sobró de ayer", "Un café hirviendo", "Una sopa de pollo", "Un chocolate espeso", "Suele llevar arroz, fríjoles, huevo y arepa."],
+  ["coc", "¿Qué bebida del Valle lleva maíz, piña, lulo y panela?", "El champús", "La chicha", "El guarapo", "La avena", "El champús se toma bien frío."],
+  ["coc", "¿Cómo se llama el famoso personaje del café de Colombia?", "Juan Valdez", "Pedro Páramo", "Don Ramón", "Juan Gómez", "Juan Valdez apareció en 1958, siempre con su mula Conchita."],
+  ["coc", "¿Qué fruta de cáscara verde con espinitas tiene la pulpa blanca?", "La guanábana", "La papaya", "El mango", "La piña", "Con su pulpa dulce y un poco ácida se hacen jugos y sorbetes."],
+  // ---------- Naturaleza y animales ----------
+  ["nat", "¿Cuál es el animal terrestre más grande del mundo?", "El elefante africano", "El rinoceronte", "La jirafa", "El hipopótamo", "Un elefante macho puede pesar más de 6 toneladas."],
+  ["nat", "¿Cuál es el animal más alto del mundo?", "La jirafa", "El elefante", "El camello", "El avestruz", "La lengua de la jirafa puede medir cerca de 45 centímetros."],
+  ["nat", "¿Cuántas patas tiene una araña?", "Ocho", "Seis", "Diez", "Cuatro", "Las arañas no son insectos: los insectos tienen seis patas."],
+  ["nat", "¿Cuál es el animal más grande que ha existido?", "La ballena azul", "El elefante", "El tiburón ballena", "La orca", "La ballena azul puede medir unos 30 metros de largo."],
+  ["nat", "¿Qué ballenas llegan cada año al Pacífico colombiano a tener sus crías?", "Las ballenas jorobadas", "Las orcas", "Las ballenas azules", "Los cachalotes", "Se pueden ver entre julio y octubre en lugares como Nuquí y Bahía Solano."],
+  ["nat", "¿Cuál de estos mamíferos puede volar?", "El murciélago", "El ratón", "El colibrí", "El búho", "Muchos murciélagos ayudan a polinizar flores y a sembrar bosques."],
+  ["nat", "¿Qué ave puede volar hacia atrás?", "El colibrí", "La paloma", "El loro", "La gallina", "El corazón de un colibrí puede latir más de 1.000 veces por minuto."],
+  ["nat", "¿Qué animal es famoso por vivir más de 100 años?", "La tortuga gigante", "El perro", "El caballo", "El gato", "Las tortugas gigantes de Galápagos pueden pasar de los 100 años."],
+  ["nat", "¿Cuál es el roedor más grande del mundo?", "El chigüiro", "La guagua", "El conejo", "La ardilla", "El chigüiro vive en los Llanos y es un excelente nadador."],
+  ["nat", "¿Qué oso vive en los Andes colombianos?", "El oso de anteojos", "El oso polar", "El oso pardo", "El oso panda", "Es el único oso que vive en Suramérica."],
+  ["nat", "¿De qué color es el famoso delfín del río Amazonas?", "Rosado", "Verde", "Amarillo", "Negro", "También lo llaman bufeo o boto."],
+  ["nat", "¿Qué país tiene más especies de aves en el mundo?", "Colombia", "Brasil", "México", "Estados Unidos", "En Colombia viven más de 1.900 especies de aves."],
+  ["nat", "¿Qué animal cambia de color para camuflarse?", "El camaleón", "El sapo", "La iguana", "El cocodrilo", "También cambia de color según su ánimo y la temperatura."],
+  ["nat", "¿Qué animal produce la miel?", "La abeja", "La avispa", "La mariposa", "La hormiga", "Una colmena puede tener decenas de miles de abejas."],
+  ["nat", "¿Qué árbol da las bellotas?", "El roble", "El pino", "El mango", "El cedro", "En las montañas de Colombia hay robles nativos."],
+  ["nat", "¿Qué fruta tiene las semillas por fuera?", "La fresa", "La mora", "El banano", "La uva", "Una fresa tiene unas 200 semillitas en su piel."],
+  ["nat", "¿Qué animal es «el rey de la selva» en los cuentos?", "El león", "El tigre", "El jaguar", "El elefante", "En realidad, los leones viven en la sabana, no en la selva."],
+  ["nat", "¿Cuál es el felino más grande de América?", "El jaguar", "El puma", "El ocelote", "El tigrillo", "En Colombia al jaguar también le dicen «tigre mariposo»."],
+  ["nat", "¿Qué mamífero pone huevos?", "El ornitorrinco", "El delfín", "El murciélago", "El canguro", "Vive en Australia y tiene un pico parecido al de un pato."],
+  ["nat", "¿Dónde lleva el canguro a su cría?", "En una bolsa en la barriga", "En un nido", "En una cueva", "En la espalda", "Al nacer, la cría del canguro es del tamaño de un fríjol."],
+  ["nat", "¿Qué ave de pico grande y colorido vive en Colombia?", "El tucán", "El cóndor", "La garza", "El gallinazo", "Su pico es grande pero muy liviano, porque por dentro es como una esponja."],
+  ["nat", "¿Qué planta guarda agua en su tallo para vivir en el desierto?", "El cactus", "El helecho", "El musgo", "La orquídea", "En el desierto de La Guajira crecen cactus como el cardón."],
+  ["nat", "¿Qué gas sueltan las plantas y nosotros respiramos?", "El oxígeno", "El dióxido de carbono", "El nitrógeno", "El helio", "Las plantas lo producen con la luz del sol."],
+  ["nat", "¿Qué planta peludita crece en los páramos colombianos?", "El frailejón", "El cactus", "El bambú", "El girasol", "Los frailejones crecen apenas un centímetro al año."],
+  ["nat", "¿Qué animal muy lento vive colgado de los árboles?", "El perezoso", "El mono aullador", "La iguana", "El armadillo", "El perezoso baja del árbol más o menos una vez por semana."],
+  ["nat", "¿Qué mono es famoso por su grito muy fuerte?", "El mono aullador", "El tití", "El mono araña", "El mono capuchino", "Su aullido se puede oír a varios kilómetros."],
+  ["nat", "¿Cuál es el río más caudaloso del mundo?", "El Amazonas", "El Nilo", "El Misisipi", "El Danubio", "El Amazonas también pasa por Colombia, junto a Leticia."],
+  ["nat", "¿Qué ave no vuela pero nada muy bien?", "El pingüino", "El avestruz", "La gallina", "El pavo real", "Hay pingüinos que viven en las Islas Galápagos, junto a la línea del ecuador."],
+  ["nat", "¿Qué animal se transforma de oruga en un insecto con alas?", "La mariposa", "La abeja", "La libélula", "El escarabajo", "Mientras cambia, la oruga se guarda dentro de una crisálida."],
+  ["nat", "¿Qué animal tiene una trompa?", "El elefante", "El hipopótamo", "El rinoceronte", "La jirafa", "Con la trompa el elefante respira, huele, bebe y agarra cosas."],
+  // ---------- Cultura general ----------
+  ["gen", "¿Cuántos días tiene un año bisiesto?", "366", "365", "364", "360", "Cada cuatro años, febrero tiene 29 días."],
+  ["gen", "¿Cuál es el planeta más cercano al Sol?", "Mercurio", "Venus", "La Tierra", "Marte", "Un año en Mercurio dura solo 88 días."],
+  ["gen", "¿Quién pintó la Mona Lisa?", "Leonardo da Vinci", "Miguel Ángel", "Pablo Picasso", "Vincent van Gogh", "La Mona Lisa está en el Museo del Louvre, en París."],
+  ["gen", "¿En qué año llegó Cristóbal Colón a América?", "1492", "1500", "1810", "1325", "Viajó con tres carabelas: la Niña, la Pinta y la Santa María."],
+  ["gen", "¿Cuál es el océano más grande del mundo?", "El Pacífico", "El Atlántico", "El Índico", "El Ártico", "El Pacífico cubre casi un tercio de la superficie de la Tierra."],
+  ["gen", "¿Cuántos colores tiene el arcoíris?", "Siete", "Cinco", "Seis", "Ocho", "Rojo, naranja, amarillo, verde, azul, añil y violeta."],
+  ["gen", "¿Quién escribió «Don Quijote de la Mancha»?", "Miguel de Cervantes", "Lope de Vega", "Federico García Lorca", "Gabriel García Márquez", "El fiel escudero de don Quijote se llama Sancho Panza."],
+  ["gen", "¿Qué país tiene forma de bota?", "Italia", "España", "Grecia", "Chile", "Su capital, Roma, es una de las ciudades más antiguas de Europa."],
+  ["gen", "¿En qué país están las pirámides de Guiza?", "Egipto", "México", "Perú", "Grecia", "La Gran Pirámide es la única maravilla del mundo antiguo que sigue en pie."],
+  ["gen", "¿Qué idioma se habla en Brasil?", "Portugués", "Español", "Inglés", "Francés", "Brasil es el país con más hablantes de portugués del mundo."],
+  ["gen", "¿Qué invento hizo famoso a Thomas Edison?", "La bombilla eléctrica", "El teléfono", "La radio", "El avión", "No fue el primero en hacer una, pero logró una que duraba muchas horas."],
+  ["gen", "¿Cuál es la capital de España?", "Madrid", "Barcelona", "Sevilla", "Valencia", "Madrid está casi en el centro de la península ibérica."],
+  ["gen", "¿Quién fue el primer hombre en pisar la Luna?", "Neil Armstrong", "Yuri Gagarin", "Buzz Aldrin", "Louis Armstrong", "Fue el 20 de julio de 1969, ¡el día de la independencia de Colombia!"],
+  ["gen", "¿Cuántos lados tiene un hexágono?", "Seis", "Cinco", "Ocho", "Siete", "Las celdas de los panales de abejas tienen forma de hexágono."],
+  ["gen", "¿Qué instrumento musical tiene 88 teclas?", "El piano", "El acordeón", "El violín", "La trompeta", "Tiene 52 teclas blancas y 36 negras."],
+  ["gen", "¿Qué metal es líquido a temperatura ambiente?", "El mercurio", "El hierro", "El oro", "La plata", "Antes se usaba en los termómetros de vidrio."],
+  ["gen", "¿Cuál es el país más grande de Suramérica?", "Brasil", "Argentina", "Colombia", "Perú", "Brasil es el quinto país más grande del mundo."],
+  ["gen", "¿En qué ciudad está la Torre Eiffel?", "París", "Londres", "Roma", "Madrid", "Se construyó para la Exposición Universal de 1889."],
+  ["gen", "¿Cuántos huesos tiene más o menos una persona adulta?", "206", "106", "306", "150", "El hueso más pequeño del cuerpo, el estribo, está dentro del oído."],
+  ["gen", "¿Qué vitamina nos ayuda a producir el sol?", "La vitamina D", "La vitamina C", "La vitamina A", "La vitamina B12", "La vitamina D ayuda a mantener los huesos fuertes."],
+  ["gen", "¿Qué planeta es conocido como «el planeta rojo»?", "Marte", "Júpiter", "Venus", "Saturno", "Su color se debe al óxido de hierro de su suelo."],
+  ["gen", "¿Qué planeta es famoso por sus grandes anillos?", "Saturno", "Marte", "Mercurio", "Venus", "Sus anillos están hechos de pedazos de hielo y roca."],
+  ["gen", "¿En qué país nació el tango?", "Argentina", "España", "Cuba", "México", "Nació a orillas del Río de la Plata, entre Buenos Aires y Montevideo."],
+  ["gen", "¿Qué idioma tiene más hablantes nativos en el mundo?", "El chino mandarín", "El español", "El inglés", "El hindi", "El español es el segundo idioma con más hablantes nativos."],
+  ["gen", "¿Cuántas cuerdas tiene una guitarra común?", "Seis", "Cuatro", "Cinco", "Doce", "El tiple colombiano tiene 12 cuerdas, en cuatro grupos de tres."],
+  ["gen", "¿Quién compuso la «Novena Sinfonía» con el «Himno de la alegría»?", "Ludwig van Beethoven", "Wolfgang A. Mozart", "Johann S. Bach", "Antonio Vivaldi", "Beethoven la compuso cuando ya estaba sordo."],
+  ["gen", "¿Qué país es famoso por sus tulipanes y molinos de viento?", "Países Bajos", "Suiza", "Alemania", "Bélgica", "A los Países Bajos también se les llama Holanda."],
+  ["gen", "¿Cuántos minutos tiene un partido de fútbol sin contar el descuento?", "90", "60", "80", "100", "Se juega en dos tiempos de 45 minutos."],
+  ["gen", "¿En qué mes se celebra en Colombia el Día del Amor y la Amistad?", "Septiembre", "Febrero", "Mayo", "Diciembre", "En muchos otros países se celebra el 14 de febrero."],
+  ["gen", "¿Cuántas horas tiene un día completo?", "24", "12", "20", "48", "La Tierra tarda unas 24 horas en dar una vuelta sobre sí misma."],
+  // ---------- Cine, radio y TV clásica ----------
+  ["tv", "¿Qué actriz interpretó a «Betty, la fea»?", "Ana María Orozco", "Natalia Ramírez", "Lorna Cepeda", "Margarita Rosa de Francisco", "La telenovela, escrita por Fernando Gaitán, se estrenó en 1999."],
+  ["tv", "¿Cómo se llamaba la empresa de modas de «Betty, la fea»?", "Ecomoda", "Modamax", "Terramoda", "Ecoestilo", "Allí trabajaba el famoso «cuartel de las feas»."],
+  ["tv", "¿Cómo se llamaba el jefe del que se enamora Betty?", "Armando Mendoza", "Daniel Valencia", "Nicolás Mora", "Mario Calderón", "Lo interpretó el actor Jorge Enrique Abello."],
+  ["tv", "¿Qué personaje hizo Margarita Rosa de Francisco en «Café»?", "Gaviota", "Betty", "La Pola", "Azucena", "«Café, con aroma de mujer» se emitió en 1994 y se vio en muchos países."],
+  ["tv", "¿En qué telenovela de 1986 actuaron Carlos Vives y Margarita Rosa?", "Gallito Ramírez", "Café, con aroma de mujer", "Escalona", "Pasión de gavilanes", "En «Gallito Ramírez», Carlos Vives interpretaba a un boxeador."],
+  ["tv", "¿Qué cantante protagonizó la telenovela «Escalona»?", "Carlos Vives", "Juanes", "Silvestre Dangond", "Jorge Celedón", "Se emitió en 1991 y ayudó a popularizar el vallenato en todo el país."],
+  ["tv", "¿En qué programa vivían Don Ramón y Doña Florinda?", "El Chavo del 8", "El Chapulín Colorado", "Los Picapiedra", "Sábados Felices", "Lo creó Roberto Gómez Bolaños, «Chespirito»."],
+  ["tv", "¿Dónde se escondía el Chavo del 8?", "En un barril", "En una caja", "Debajo de la cama", "En un árbol", "Su comida favorita eran las tortas de jamón."],
+  ["tv", "¿Qué personaje de Chespirito tenía una «chicharra paralizadora»?", "El Chapulín Colorado", "El Chavo", "Don Ramón", "Quico", "Su frase famosa: «¡No contaban con mi astucia!»."],
+  ["tv", "¿Cuál es el programa de humor más antiguo de la TV colombiana?", "Sábados Felices", "Dejémonos de Vainas", "Don Chinche", "Vuelo Secreto", "Sábados Felices se emite desde 1972."],
+  ["tv", "¿Quién interpretaba a «Don Chinche» en la televisión?", "Héctor Ulloa", "Carlos Muñoz", "Frank Ramírez", "Jaime Santos", "La serie mostraba la vida de un barrio bogotano en los años ochenta."],
+  ["tv", "¿En qué año empezó la televisión en Colombia?", "1954", "1964", "1944", "1974", "La primera transmisión fue el 13 de junio de 1954."],
+  ["tv", "¿Qué héroe de radionovela decía «Serenidad y paciencia, Solín»?", "Kalimán", "Arandú", "Tarzán", "El Zorro", "Kalimán nació como radionovela mexicana en 1963."],
+  ["tv", "¿Qué cómico mexicano protagonizó «Ahí está el detalle»?", "Cantinflas", "Tin Tan", "Capulina", "Resortes", "El verdadero nombre de Cantinflas era Mario Moreno."],
+  ["tv", "¿De qué raza era la perrita Lassie?", "Collie", "Pastor alemán", "Labrador", "Chihuahua", "El primer perro que hizo de Lassie, llamado Pal, era macho."],
+  ["tv", "¿Qué personaje de caricatura come espinacas para ser fuerte?", "Popeye", "Tribilín", "El Pájaro Loco", "Pedro Picapiedra", "La novia de Popeye se llama Olivia."],
+  ["tv", "¿Cómo se llama la esposa de Pedro Picapiedra?", "Vilma", "Betty", "Olivia", "Minnie", "El mejor amigo de Pedro es Pablo Mármol."],
+  ["tv", "¿Qué pájaro de dibujos animados tiene una risa famosa?", "El Pájaro Loco", "Piolín", "El Correcaminos", "El Pato Lucas", "En inglés se llama Woody Woodpecker."],
+  ["tv", "¿Cómo se llamaba el famoso personaje de Charles Chaplin?", "Charlot", "Cantinflas", "Tin Tan", "Mister Bean", "Charlot usaba bombín, bastón y bigotito."],
+  ["tv", "¿Quiénes eran «el Gordo y el Flaco» del cine?", "Laurel y Hardy", "Abbott y Costello", "Tom y Jerry", "Martin y Lewis", "Stan Laurel era el flaco y Oliver Hardy, el gordo."],
+  ["tv", "¿Qué película de 1965 tiene la canción «Do-Re-Mi»?", "La novicia rebelde", "Mary Poppins", "Cantando bajo la lluvia", "El mago de Oz", "La historia transcurre en las montañas de Austria."],
+  ["tv", "¿Qué niña recorre el camino amarillo en «El mago de Oz»?", "Dorothy", "Alicia", "Heidi", "Wendy", "El perrito de Dorothy se llama Toto."],
+  ["tv", "¿Qué niña vive con su abuelo en los Alpes suizos?", "Heidi", "Dorothy", "Candy", "Mafalda", "Su mejor amigo es Pedro, el pastorcito de cabras."],
+  ["tv", "¿Qué niña argentina de historieta odia la sopa?", "Mafalda", "Heidi", "Candy", "Lulú", "Mafalda fue creada por el dibujante Quino en 1964."],
+  ["tv", "¿Qué superhéroe trabaja como periodista llamado Clark Kent?", "Supermán", "Batman", "El Hombre Araña", "El Chapulín Colorado", "Supermán viene del planeta Kriptón."],
+  ["tv", "¿Qué famoso ratón creó Walt Disney?", "Mickey Mouse", "Jerry", "Speedy González", "Pérez", "Mickey apareció por primera vez en 1928."],
+  ["tv", "¿Cómo se llamaba el perro de Tintín?", "Milú", "Pluto", "Snoopy", "Scooby-Doo", "Tintín es un joven reportero que viaja por todo el mundo."],
+  ["tv", "¿Qué personaje de historieta es un beagle que duerme sobre su casita?", "Snoopy", "Pluto", "Milú", "Scooby-Doo", "Snoopy es el perro de Charlie Brown."],
+  ["tv", "¿Cómo se llama el famoso conejo que dice «¿Qué hay de nuevo, viejo?»?", "Bugs Bunny", "El Conejo de Pascua", "Roger Rabbit", "Tambor", "Bugs Bunny siempre anda comiendo zanahorias."],
+  ["tv", "¿Qué gato persigue siempre al ratón Jerry?", "Tom", "Silvestre", "Garfield", "Félix", "Tom y Jerry aparecieron por primera vez en el cine en 1940."],
+  // ---------- Deportes en Colombia ----------
+  ["dep", "¿En qué Mundial empató Colombia 1-1 con Alemania con gol de Rincón?", "Italia 1990", "Estados Unidos 1994", "Francia 1998", "Brasil 2014", "Freddy Rincón marcó el gol en el último minuto del partido."],
+  ["dep", "¿Qué arquero colombiano hizo el famoso «escorpión» en Wembley?", "René Higuita", "Óscar Córdoba", "David Ospina", "Faryd Mondragón", "Fue en un partido amistoso contra Inglaterra en 1995."],
+  ["dep", "¿Qué futbolista de melena rubia usaba el número 10 de Colombia?", "Carlos «el Pibe» Valderrama", "Faustino Asprilla", "Freddy Rincón", "Arnoldo Iguarán", "El Pibe Valderrama nació en Santa Marta."],
+  ["dep", "¿Qué colombiano fue el goleador del Mundial 2014?", "James Rodríguez", "Radamel Falcao", "Juan Guillermo Cuadrado", "Carlos Bacca", "Su golazo contra Uruguay ganó el premio Puskás."],
+  ["dep", "¿Qué ciclista colombiano ganó el Tour de Francia en 2019?", "Egan Bernal", "Nairo Quintana", "Rigoberto Urán", "Lucho Herrera", "Fue el primer latinoamericano en ganar el Tour de Francia."],
+  ["dep", "¿A qué ciclista llamaban «el Jardinerito»?", "Lucho Herrera", "Fabio Parra", "Cochise Rodríguez", "Nairo Quintana", "Lucho Herrera ganó la Vuelta a España en 1987."],
+  ["dep", "¿Cómo apodaban al ciclista Martín Emilio Rodríguez?", "Cochise", "El Jardinerito", "El Zipa", "El Tigre", "En 1970 batió el récord mundial de la hora para aficionados."],
+  ["dep", "¿Quién ganó la primera Vuelta a Colombia, en 1951?", "Efraín Forero", "Ramón Hoyos", "Cochise Rodríguez", "Lucho Herrera", "A Efraín Forero le decían «el Indomable Zipa»."],
+  ["dep", "¿Quién fue el primer campeón mundial de boxeo de Colombia?", "Kid Pambelé", "Rodrigo Valdez", "Miguel «Happy» Lora", "Fidel Bassa", "Antonio Cervantes, «Kid Pambelé», era de San Basilio de Palenque."],
+  ["dep", "¿Qué deporte tradicional colombiano usa mecha y bocín?", "El tejo", "El billar", "La rana", "El bolo criollo", "El tejo es deporte nacional de Colombia desde el año 2000."],
+  ["dep", "¿En qué juego se lanzan argollas a la boca de una figura de metal?", "La rana", "El tejo", "Los bolos", "El dominó", "En muchos lugares también se le llama «el sapo»."],
+  ["dep", "¿Qué atleta colombiana ganó oro en salto triple en Río 2016?", "Caterine Ibargüen", "Mariana Pajón", "María Isabel Urrutia", "Yuri Alvear", "Caterine Ibargüen nació en Apartadó, Antioquia."],
+  ["dep", "¿Quién ganó la primera medalla de oro olímpica para Colombia?", "María Isabel Urrutia", "Mariana Pajón", "Caterine Ibargüen", "Óscar Figueroa", "La ganó en levantamiento de pesas, en Sídney 2000."],
+  ["dep", "¿En qué deporte ganó Mariana Pajón dos oros olímpicos?", "BMX", "Patinaje", "Natación", "Atletismo", "Ganó en Londres 2012 y en Río 2016."],
+  ["dep", "¿Cuántos jugadores tiene un equipo de fútbol en la cancha?", "Once", "Diez", "Doce", "Nueve", "Uno de los once es el arquero, el único que puede usar las manos."],
+  ["dep", "¿Qué equipo colombiano ganó la Copa Libertadores en 1989?", "Atlético Nacional", "Millonarios", "América de Cali", "Deportivo Cali", "Fue el primer equipo colombiano en ganarla."],
+  ["dep", "¿Qué equipo bogotano fue llamado «el Ballet Azul»?", "Millonarios", "Santa Fe", "La Equidad", "Independiente Medellín", "Así lo llamaron en los años 50, cuando jugaba con él Alfredo Di Stéfano."],
+  ["dep", "¿Qué equipo ganó el primer campeonato profesional colombiano, en 1948?", "Independiente Santa Fe", "Millonarios", "Atlético Nacional", "Junior", "Ese primer torneo profesional se jugó en 1948."],
+  ["dep", "¿A qué futbolista colombiano le dicen «el Tigre»?", "Radamel Falcao García", "Faustino Asprilla", "James Rodríguez", "Iván René Valenciano", "Falcao jugó en clubes como Porto, Atlético de Madrid y Mónaco."],
+  ["dep", "¿Qué país ganó la Copa América de 2001 jugando en casa?", "Colombia", "Brasil", "Argentina", "México", "Colombia le ganó la final 1-0 a México, con gol de Iván Ramiro Córdoba."],
+  ["dep", "¿En qué deporte sobre ruedas Colombia es potencia mundial?", "Patinaje de carreras", "Fórmula 1", "Monopatín", "Motocross", "Colombia ha ganado muchísimos campeonatos mundiales de patinaje."],
+  ["dep", "¿Qué piloto colombiano corrió en Fórmula 1 con Williams y McLaren?", "Juan Pablo Montoya", "Roberto Guerrero", "Tatiana Calderón", "Sebastián Saavedra", "Montoya ganó las 500 Millas de Indianápolis en 2000 y en 2015."],
+  ["dep", "¿Qué ciclista colombiano ganó el Giro de Italia en 2014?", "Nairo Quintana", "Egan Bernal", "Rigoberto Urán", "Esteban Chaves", "Nairo Quintana es de Cómbita, Boyacá."],
+  ["dep", "¿En qué estadio juega casi siempre de local la Selección Colombia?", "Metropolitano de Barranquilla", "El Campín", "Atanasio Girardot", "Pascual Guerrero", "Lleva el nombre de Roberto Meléndez, gran futbolista barranquillero."],
+  ["dep", "¿Cómo se llama el estadio más famoso de Bogotá?", "El Campín", "Atanasio Girardot", "Pascual Guerrero", "Palogrande", "Su nombre oficial es Estadio Nemesio Camacho El Campín."],
+  ["dep", "¿En qué ciudad está el estadio Pascual Guerrero?", "Cali", "Medellín", "Manizales", "Bogotá", "Es la casa del América de Cali."],
+  ["dep", "¿En qué deporte ganó Óscar Figueroa el oro en Río 2016?", "Levantamiento de pesas", "Boxeo", "Lucha", "Judo", "Ganó en la categoría de 62 kilos."],
+  ["dep", "¿Qué atleta ganó bronce en los 400 metros de Barcelona 1992?", "Ximena Restrepo", "Caterine Ibargüen", "Mariana Pajón", "Anthony Zambrano", "Fue la primera medalla olímpica del atletismo colombiano."],
+  ["dep", "¿Qué apodo tiene la Selección Colombia de fútbol?", "La Tricolor", "La Albiceleste", "La Roja", "La Canarinha", "El apodo viene de los tres colores de la bandera."],
+  ["dep", "¿En qué deporte se usa un taco para golpear bolas sobre una mesa?", "El billar", "El tejo", "El golf", "El béisbol", "En Colombia hay muy buenos jugadores de billar a tres bandas."],
+];
+
+// ---------- Banco ----------
+function idDeTexto(texto) {
+  let h = 5381;
+  for (const ch of texto) h = ((h * 33) ^ ch.codePointAt(0)) >>> 0;
+  return h.toString(36);
+}
+function expandirBanco(crudo) {
+  return crudo.map(f => ({
+    id: f[0] + "-" + idDeTexto(f[1]),
+    cat: f[0],
+    texto: f[0] === "ref" ? "«" + f[1] + "…»" : f[1],
+    opciones: [f[2], f[3], f[4], f[5]],
+    correcta: 0,
+    dato: f[6],
+  }));
+}
+const BANCO = expandirBanco(BANCO_CRUDO);
+
+function catInfo(id) { return CATEGORIAS.find(c => c.id === id) || CATEGORIAS[0]; }
+function contarPorCategoria(banco) {
+  const n = {};
+  for (const q of banco) n[q.cat] = (n[q.cat] || 0) + 1;
+  return n;
+}
+const normalizar = s => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9ñ]+/g, " ").trim();
+
+/** Revisa el banco: devuelve una lista de problemas (vacía si todo está bien). */
+function validarBanco(banco) {
+  const errores = [];
+  const ids = new Set(), textos = new Set();
+  const cats = new Set(CATEGORIAS.filter(c => c.id !== "mezcla").map(c => c.id));
+  banco.forEach((q, i) => {
+    const donde = `#${i} (${q.texto})`;
+    if (!cats.has(q.cat)) errores.push(`${donde}: categoría desconocida «${q.cat}»`);
+    if (typeof q.texto !== "string" || q.texto.length < 8 || q.texto.length > 120) errores.push(`${donde}: pregunta vacía o de más de 120 letras`);
+    if (!Array.isArray(q.opciones) || q.opciones.length !== 4) errores.push(`${donde}: necesita 4 opciones`);
+    else {
+      q.opciones.forEach(o => { if (typeof o !== "string" || !o.trim() || o.length > 32) errores.push(`${donde}: opción vacía o de más de 32 letras: «${o}»`); });
+      if (new Set(q.opciones.map(normalizar)).size !== 4) errores.push(`${donde}: opciones repetidas`);
+    }
+    if (!(q.correcta >= 0 && q.correcta < 4)) errores.push(`${donde}: índice de respuesta inválido`);
+    if (typeof q.dato !== "string" || q.dato.length < 10 || q.dato.length > 150) errores.push(`${donde}: dato curioso vacío o de más de 150 letras`);
+    if (ids.has(q.id)) errores.push(`${donde}: id repetido ${q.id}`);
+    const nt = normalizar(q.texto);
+    if (textos.has(nt)) errores.push(`${donde}: pregunta repetida`);
+    ids.add(q.id); textos.add(nt);
+  });
+  return errores;
+}
+
+// ---------- Azar y selección ----------
+function crearAzar(semilla) {
+  let a = (semilla >>> 0) || 1;
+  return function () {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function barajar(lista, azar) {
+  const a = lista.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(azar() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+/** Copia de la pregunta con las opciones barajadas y el nuevo índice de la correcta. */
+function prepararPregunta(q, azar) {
+  const orden = barajar([0, 1, 2, 3], azar);
+  return { id: q.id, cat: q.cat, texto: q.texto, dato: q.dato, opciones: orden.map(i => q.opciones[i]), correcta: orden.indexOf(q.correcta) };
+}
+/**
+ * Elige n preguntas de una categoría (o «mezcla», repartida entre todas sin repetir tema seguido).
+ * Prefiere las que no salieron hace poco: `recientes` es la lista de ids ya jugados (la más vieja primero).
+ */
+function elegirPreguntas(banco, cat, n, azar, recientes) {
+  const pos = new Map();
+  (recientes || []).forEach((id, i) => pos.set(id, i));
+  const ordenar = lista => {
+    const nuevas = barajar(lista.filter(q => !pos.has(q.id)), azar);
+    const viejas = barajar(lista.filter(q => pos.has(q.id)), azar).sort((a, b) => pos.get(a.id) - pos.get(b.id));
+    return nuevas.concat(viejas);
+  };
+  let elegidas = [];
+  if (cat && cat !== "mezcla") {
+    elegidas = ordenar(banco.filter(q => q.cat === cat)).slice(0, n);
+  } else {
+    const pilas = CATEGORIAS.filter(c => c.id !== "mezcla").map(c => ordenar(banco.filter(q => q.cat === c.id))).filter(p => p.length);
+    let ultima = null;
+    while (elegidas.length < n && pilas.some(p => p.length)) {
+      const ronda = barajar(pilas.filter(p => p.length), azar);
+      if (ronda.length > 1 && ronda[0][0].cat === ultima) ronda.push(ronda.shift());
+      for (const p of ronda) {
+        if (elegidas.length >= n) break;
+        const q = p.shift();
+        elegidas.push(q);
+        ultima = q.cat;
+      }
+    }
+  }
+  return elegidas.map(q => prepararPregunta(q, azar));
+}
+/** Añade los ids jugados a la lista de recientes (sin duplicar, máximo MAX_RECIENTES). */
+function registrarRecientes(recientes, preguntas, max = MAX_RECIENTES) {
+  const ids = preguntas.map(q => q.id);
+  const quedan = (recientes || []).filter(id => !ids.includes(id));
+  return quedan.concat(ids).slice(-max);
+}
+
+// ---------- Puntos ----------
+/** 100 por acierto + bono por rapidez de 0 a 50 (en pasos de 5). Error o sin respuesta = 0. */
+function calcularPuntos(acierto, ms, limite = TIEMPO_PREGUNTA) {
+  if (!acierto) return 0;
+  const f = Math.max(0, Math.min(1, 1 - ms / limite));
+  return PUNTOS_ACIERTO + Math.round((BONO_MAXIMO * f) / 5) * 5;
+}
+
+// ---------- Estado de la partida ----------
+// Fases: inicio → listos → pregunta → revelar → marcador → pregunta … → final
+function crearEstado() {
+  return {
+    fase: "inicio", cat: "mezcla", cantidad: 10, voz: false,
+    conectados: [], jugadores: {}, paginas: {},
+    preguntas: [], idx: -1, respuestas: {}, resultados: null, ultimaRespuesta: 0, jugadas: 0,
+    faseDesde: 0, pausado: false, pausaDesde: 0, pausaTotal: 0, esperaVoz: false, partida: 0,
+  };
+}
+const slotValido = s => Number.isInteger(s) && s >= 1 && s <= 4;
+// Reloj del juego: no avanza mientras está en pausa
+function reloj(e, ahora) { return ahora - e.pausaTotal - (e.pausado ? ahora - e.pausaDesde : 0); }
+function enFase(e, ahora) { return reloj(e, ahora) - e.faseDesde; }
+function cambiarFase(e, fase, ahora) { e.fase = fase; e.faseDesde = reloj(e, ahora); }
+function jugadorNuevo() { return { puntos: 0, aciertos: 0, ultimo: 0 }; }
+
+function unirJugador(e, slot) {
+  slot = Number(slot);
+  if (!slotValido(slot)) return false;
+  if (!e.conectados.includes(slot)) { e.conectados.push(slot); e.conectados.sort((a, b) => a - b); }
+  if (!e.jugadores[slot]) e.jugadores[slot] = jugadorNuevo();
+  return true;
+}
+function salirJugador(e, slot) { e.conectados = e.conectados.filter(s => s !== Number(slot)); }
+function fijarConectados(e, slots) { e.conectados = []; (slots || []).forEach(s => unirJugador(e, s)); }
+/** Jugadores que se muestran: los conectados y los que ya tienen puntos en esta partida. */
+function slotsVisibles(e) {
+  return [...new Set([...e.conectados, ...Object.keys(e.jugadores).map(Number)])].sort((a, b) => a - b);
+}
+function preguntaActual(e) { return e.preguntas[e.idx] || null; }
+
+function empezarPartida(e, ahora, azar, recientes) {
+  e.pausado = false; e.pausaTotal = 0; e.pausaDesde = 0; e.esperaVoz = false;
+  e.preguntas = elegirPreguntas(BANCO, e.cat, e.cantidad, azar, recientes);
+  e.jugadores = {};
+  e.conectados.forEach(s => { e.jugadores[s] = jugadorNuevo(); });
+  e.idx = -1; e.respuestas = {}; e.resultados = null; e.paginas = {}; e.jugadas = 0;
+  e.partida++;
+  cambiarFase(e, "listos", ahora);
+  return e.preguntas;
+}
+function abrirPregunta(e, ahora) {
+  e.idx++;
+  e.respuestas = {}; e.resultados = null; e.ultimaRespuesta = 0; e.esperaVoz = false;
+  cambiarFase(e, "pregunta", ahora);
+}
+function tiempoRestante(e, ahora) { return e.fase === "pregunta" ? Math.max(0, TIEMPO_PREGUNTA - enFase(e, ahora)) : 0; }
+
+/** Registra la respuesta de un celular. Devuelve true si se aceptó. */
+function responder(e, slot, choice, ahora) {
+  slot = Number(slot);
+  const q = preguntaActual(e);
+  if (e.fase !== "pregunta" || e.pausado || !q || !slotValido(slot)) return false;
+  if (!Number.isInteger(choice) || choice < 0 || choice >= q.opciones.length) return false;
+  if (e.respuestas[slot]) return false;
+  const ms = enFase(e, ahora);
+  if (ms < GRACIA_MS || ms >= TIEMPO_PREGUNTA) return false;
+  unirJugador(e, slot);
+  e.respuestas[slot] = { choice, ms };
+  e.ultimaRespuesta = reloj(e, ahora);
+  return true;
+}
+function todosRespondieron(e) { return e.conectados.length > 0 && e.conectados.every(s => e.respuestas[s]); }
+
+function cerrarPregunta(e, ahora) {
+  const q = preguntaActual(e);
+  const res = {};
+  for (const s of Object.keys(e.jugadores).map(Number)) {
+    const r = e.respuestas[s];
+    const acierto = !!r && r.choice === q.correcta;
+    const puntos = r ? calcularPuntos(acierto, r.ms) : 0;
+    const j = e.jugadores[s];
+    j.puntos += puntos;
+    j.ultimo = puntos;
+    if (acierto) j.aciertos++;
+    res[s] = { respondio: !!r, choice: r ? r.choice : null, acierto, puntos, total: j.puntos };
+  }
+  e.resultados = res;
+  e.jugadas++;   // preguntas ya cerradas (para «3 de 10 aciertos» aunque se termine antes)
+  cambiarFase(e, "revelar", ahora);
+  return res;
+}
+function siguiente(e, ahora) {
+  if (e.idx + 1 < e.preguntas.length) { abrirPregunta(e, ahora); return "pregunta"; }
+  cambiarFase(e, "final", ahora);
+  return "final";
+}
+/** Avanza solo cuando toca (tiempo agotado, todos respondieron, fin de la revelación…). Devuelve la nueva fase o null. */
+function avanzar(e, ahora) {
+  if (e.pausado) return null;
+  const t = enFase(e, ahora);
+  switch (e.fase) {
+    case "listos":
+      if (t >= DURACION.listos) { abrirPregunta(e, ahora); return "pregunta"; }
+      break;
+    case "pregunta": {
+      const todos = todosRespondieron(e) && reloj(e, ahora) - e.ultimaRespuesta >= DURACION.cierreTodos;
+      if (t >= TIEMPO_PREGUNTA || todos) { cerrarPregunta(e, ahora); return "revelar"; }
+      break;
+    }
+    case "revelar":
+      if (t >= DURACION.revelar && (!e.esperaVoz || t >= DURACION.revelarMax)) {
+        if (e.idx + 1 >= e.preguntas.length) { cambiarFase(e, "final", ahora); return "final"; }
+        cambiarFase(e, "marcador", ahora);
+        return "marcador";
+      }
+      break;
+    case "marcador":
+      if (t >= DURACION.marcador) return siguiente(e, ahora);
+      break;
+  }
+  return null;
+}
+function pausar(e, ahora) {
+  if (e.pausado || !["listos", "pregunta", "revelar", "marcador"].includes(e.fase)) return false;
+  e.pausado = true; e.pausaDesde = ahora;
+  return true;
+}
+function reanudar(e, ahora) {
+  if (!e.pausado) return false;
+  e.pausaTotal += ahora - e.pausaDesde;
+  e.pausado = false;
+  return true;
+}
+function terminarPartida(e, ahora) { reanudar(e, ahora); e.esperaVoz = false; cambiarFase(e, "final", ahora); }
+function volverAlMenu(e, ahora) {
+  reanudar(e, ahora);
+  e.preguntas = []; e.idx = -1; e.respuestas = {}; e.resultados = null; e.paginas = {}; e.esperaVoz = false;
+  e.jugadores = {};
+  e.conectados.forEach(s => { e.jugadores[s] = jugadorNuevo(); });
+  cambiarFase(e, "inicio", ahora);
+}
+
+/** Tabla de posiciones; los empates en puntos comparten puesto. */
+function clasificacion(e) {
+  const lista = Object.keys(e.jugadores).map(Number)
+    .map(s => ({ slot: s, puntos: e.jugadores[s].puntos, aciertos: e.jugadores[s].aciertos, ultimo: e.jugadores[s].ultimo }));
+  lista.sort((a, b) => b.puntos - a.puntos || b.aciertos - a.aciertos || a.slot - b.slot);
+  lista.forEach((x, i) => { x.puesto = i > 0 && x.puntos === lista[i - 1].puntos ? lista[i - 1].puesto : i + 1; });
+  return lista;
+}
+
+// ---------- Textos ----------
+const ORDINAL = ["", "primero", "segundo", "tercero", "cuarto"];
+const MEDALLA = ["", "🥇", "🥈", "🥉", "🏅"];
+function nombreJ(s) { return JUGADORES[s].nombre; }
+function unirNombres(lista) { return lista.length <= 1 ? lista.join("") : lista.slice(0, -1).join(", ") + " y " + lista[lista.length - 1]; }
+function titularRevelar(e) {
+  const res = e.resultados || {};
+  const slots = Object.keys(res).map(Number);
+  const bien = slots.filter(s => res[s].acierto);
+  if (!slots.length) return "👀 Esta era la respuesta";
+  if (!bien.length) return "😅 Esta vez nadie acertó";
+  if (bien.length === slots.length && slots.length > 1) return "🎉 ¡Todos acertaron!";
+  if (bien.length === 1) return `🎉 ¡Acertó ${nombreJ(bien[0])} ${JUGADORES[bien[0]].emo}!`;
+  return `🎉 ¡Acertaron ${bien.length} de ${slots.length}!`;
+}
+function tituloFinal(cl) {
+  if (!cl.length) return "¡Gracias por jugar!";
+  const ganan = cl.filter(x => x.puesto === 1);
+  if (ganan.length > 1) return `🏆 ¡Empate entre ${unirNombres(ganan.map(x => nombreJ(x.slot)))}!`;
+  return `🏆 ¡Ganó ${nombreJ(ganan[0].slot)} ${JUGADORES[ganan[0].slot].emo}!`;
+}
+function textoParaVoz(q) {
+  const limpio = s => s.replace(/[«»…]/g, "").trim();
+  const ops = q.opciones.map(limpio);
+  const inicio = q.cat === "ref" ? "Completa el refrán: " + limpio(q.texto) + "…" : q.texto;
+  return `${inicio} Opciones: ${ops.slice(0, -1).join("; ")}; o ${ops[ops.length - 1]}.`;
+}
+
+// ---------- Lo que muestra cada celular ----------
+function botonesInicio(e, slot, vozDisponible) {
+  const pag = e.paginas[slot] || "main";
+  if (pag === "temas1" || pag === "temas2") {
+    const temas = pag === "temas1" ? CATEGORIAS.slice(0, 5) : CATEGORIAS.slice(5);
+    const buttons = temas.map(t => ({ id: "cat:" + t.id, label: (t.id === e.cat ? "✔ " : "") + t.corto, emoji: t.emoji, color: t.color }));
+    buttons.push(pag === "temas1"
+      ? { id: "mas", label: "Más temas", emoji: "➡️", color: "#475569" }
+      : { id: "volver", label: "Volver", emoji: "⬅️", color: "#475569" });
+    return { ui: "buttons", title: "¿De qué tema jugamos?", sub: `Toca un tema (página ${pag === "temas1" ? 1 : 2} de 2)`, buttons };
+  }
+  const c = catInfo(e.cat);
+  const buttons = [
+    { id: "empezar", label: "¡Empezar!", emoji: "▶️", color: "#16a34a" },
+    { id: "temas", label: "Tema: " + c.corto, emoji: c.emoji, color: c.color },
+    { id: "cantidad", label: e.cantidad + " preguntas", emoji: "🔢", color: "#7c3aed" },
+  ];
+  if (vozDisponible) buttons.push({ id: "voz", label: e.voz ? "Leer en voz alta: sí" : "Leer en voz alta: no", emoji: e.voz ? "🔊" : "🔈", color: "#0e7490" });
+  return { ui: "buttons", title: "🎤 Concurso de preguntas", sub: "Toca «Tema» o «preguntas» para cambiarlos. Cuando estén listos: «¡Empezar!»", buttons };
+}
+function uiParaSlot(e, slot, ahora, opc) {
+  opc = opc || {};
+  const yo = JUGADORES[slot] || JUGADORES[1];
+  const misPuntos = e.jugadores[slot] ? e.jugadores[slot].puntos : 0;
+  if (e.pausado) {
+    return { ui: "buttons", title: "⏸️ Juego en pausa", sub: "Descansen tranquilos. Toquen «Seguir» cuando quieran.",
+      buttons: [{ id: "seguir", label: "Seguir", emoji: "▶️", color: "#16a34a" }, { id: "terminar", label: "Terminar partida", emoji: "🏁", color: "#e11d48" }] };
+  }
+  const q = preguntaActual(e);
+  switch (e.fase) {
+    case "listos":
+      return { ui: "message", emoji: yo.emo, text: "¡Prepárense!", sub: `Tema: ${catInfo(e.cat).nombre} · ${e.preguntas.length} preguntas` };
+    case "pregunta": {
+      const r = e.respuestas[slot];
+      const d = { ui: "quiz", question: q.texto, options: q.opciones.slice(), locked: !!r, score: misPuntos };
+      if (r) d.chosen = r.choice;
+      return d;
+    }
+    case "revelar": {
+      const res = e.resultados && e.resultados[slot];
+      const d = { ui: "quiz", question: q.texto, options: q.opciones.slice(), locked: true, score: misPuntos };
+      if (res) {
+        d.result = res.acierto ? "correct" : "wrong";
+        d.points = res.puntos;
+        if (res.choice != null) d.chosen = res.choice;
+        d.buzz = res.acierto ? [60, 40, 60] : 120;
+        if (!res.acierto) d.toast = `${res.respondio ? "" : "⏰ Se acabó el tiempo. "}Era: ${ESTILO_OPCIONES[q.correcta].simbolo} ${q.opciones[q.correcta]}`;
+      }
+      return d;
+    }
+    case "marcador": {
+      const yoEn = clasificacion(e).find(x => x.slot === slot);
+      const title = yoEn ? `${MEDALLA[yoEn.puesto]} Vas de ${ORDINAL[yoEn.puesto]} con ${yoEn.puntos} puntos` : "📊 Marcador";
+      return { ui: "buttons", title, sub: `Ahora viene la pregunta ${e.idx + 2} de ${e.preguntas.length}. Empieza sola en un momento.`,
+        buttons: [{ id: "siguiente", label: "Siguiente pregunta", emoji: "⏭️", color: "#16a34a" }, { id: "pausa", label: "Pausa", emoji: "⏸️", color: "#475569" }] };
+    }
+    case "final": {
+      const cl = clasificacion(e);
+      const yoEn = cl.find(x => x.slot === slot);
+      let title = tituloFinal(cl);
+      if (yoEn) title = yoEn.puesto === 1 ? `🏆 ¡Ganaste con ${yoEn.puntos} puntos!` : `${MEDALLA[yoEn.puesto]} Quedaste de ${ORDINAL[yoEn.puesto]} con ${yoEn.puntos} puntos`;
+      if (yoEn && yoEn.puesto === 1 && cl.filter(x => x.puesto === 1).length > 1) title = `🏆 ¡Empataron de primeros con ${yoEn.puntos} puntos!`;
+      return { ui: "buttons", title, sub: "¡Gracias por jugar!",
+        buttons: [{ id: "otra", label: "Jugar otra vez", emoji: "🔁", color: "#16a34a" }, { id: "menu", label: "Cambiar tema", emoji: "📚", color: "#2563eb" }] };
+    }
+    default:
+      return botonesInicio(e, slot, opc.vozDisponible);
+  }
+}
+/** Copia sin vibración ni aviso (para reenviar la interfaz a un celular que se reconecta). */
+function sinAvisos(d) { const c = Object.assign({}, d); delete c.buzz; delete c.toast; return c; }
+
+// ---------- Botones del celular, START y PAUSA ----------
+// Devuelven qué cambió: "empezar" | "fase" | "pausa" | "seguir" | "ajustes" | "pagina" | null
+function manejarBoton(e, slot, id, ahora, ctx) {
+  id = String(id || "");
+  ctx = ctx || {};
+  switch (id) {
+    case "empezar":
+      if (e.fase !== "inicio") return null;
+      empezarPartida(e, ahora, ctx.azar || Math.random, ctx.recientes);
+      return "empezar";
+    case "temas": if (e.fase !== "inicio") return null; e.paginas[slot] = "temas1"; return "pagina";
+    case "mas": if (e.fase !== "inicio") return null; e.paginas[slot] = "temas2"; return "pagina";
+    case "volver": if (e.fase !== "inicio") return null; e.paginas[slot] = "main"; return "pagina";
+    case "cantidad":
+      if (e.fase !== "inicio") return null;
+      e.cantidad = e.cantidad === CANTIDADES[0] ? CANTIDADES[1] : CANTIDADES[0];
+      return "ajustes";
+    case "voz": e.voz = !e.voz; return "ajustes";
+    case "siguiente":
+      if (e.fase !== "marcador" || e.pausado) return null;
+      siguiente(e, ahora);
+      return "fase";
+    case "pausa": return pausar(e, ahora) ? "pausa" : null;
+    case "seguir": return reanudar(e, ahora) ? "seguir" : null;
+    case "terminar":
+      if (!e.pausado) return null;
+      terminarPartida(e, ahora);
+      return "fase";
+    case "otra":
+      if (e.fase !== "final") return null;
+      empezarPartida(e, ahora, ctx.azar || Math.random, ctx.recientes);
+      return "empezar";
+    case "menu":
+      if (e.fase !== "final") return null;
+      volverAlMenu(e, ahora);
+      return "fase";
+  }
+  if (id.startsWith("cat:") && e.fase === "inicio") {
+    const c = id.slice(4);
+    if (!CATEGORIAS.some(x => x.id === c)) return null;
+    e.cat = c;
+    e.paginas[slot] = "main";
+    return "ajustes";
+  }
+  return null;
+}
+function accionStart(e, ahora, ctx) {
+  if (e.pausado) return manejarBoton(e, 0, "seguir", ahora, ctx);
+  if (e.fase === "inicio") return manejarBoton(e, 0, "empezar", ahora, ctx);
+  if (e.fase === "final") return manejarBoton(e, 0, "otra", ahora, ctx);
+  if (e.fase === "marcador") return manejarBoton(e, 0, "siguiente", ahora, ctx);
+  return null;
+}
+function accionPausa(e, ahora) {
+  if (e.pausado) return reanudar(e, ahora) ? "seguir" : null;
+  return pausar(e, ahora) ? "pausa" : null;
+}
+
+const LOGICA = {
+  TIEMPO_PREGUNTA, PUNTOS_ACIERTO, BONO_MAXIMO, GRACIA_MS, DURACION, CANTIDADES, JUGADORES, ESTILO_OPCIONES, CATEGORIAS,
+  BANCO_CRUDO, BANCO, expandirBanco, validarBanco, contarPorCategoria, catInfo, normalizar,
+  crearAzar, barajar, prepararPregunta, elegirPreguntas, registrarRecientes, calcularPuntos,
+  crearEstado, reloj, enFase, unirJugador, salirJugador, fijarConectados, slotsVisibles, preguntaActual,
+  empezarPartida, abrirPregunta, tiempoRestante, responder, todosRespondieron, cerrarPregunta, siguiente, avanzar,
+  pausar, reanudar, terminarPartida, volverAlMenu, clasificacion, titularRevelar, tituloFinal, textoParaVoz,
+  botonesInicio, uiParaSlot, sinAvisos, manejarBoton, accionStart, accionPausa,
+};
+// </logica>
+
+// ====================================================================================
+// Interfaz del Mac (DOM, sonido, voz y WebSocket)
+// ====================================================================================
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const ahora = () => performance.now();
+const almacen = {
+  leer(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  guardar(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+};
+
+const E = crearEstado();
+(function cargarAjustes() {
+  const a = almacen.leer("preguntas_ajustes", {}) || {};
+  if (CATEGORIAS.some(c => c.id === a.cat)) E.cat = a.cat;
+  if (CANTIDADES.includes(a.cantidad)) E.cantidad = a.cantidad;
+  E.voz = !!a.voz;
+})();
+function guardarAjustes() { almacen.guardar("preguntas_ajustes", { cat: E.cat, cantidad: E.cantidad, voz: E.voz }); }
+let recientes = almacen.leer("preguntas_recientes", []);
+if (!Array.isArray(recientes)) recientes = [];
+const azar = crearAzar((Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0);
+const ctx = () => ({ azar, recientes });
+
+// 🫏 es de Unicode 15 (2022): si el sistema no lo dibuja a color, se usa 🐴
+(function burroVisible() {
+  try {
+    const cv = document.createElement("canvas");
+    cv.width = cv.height = 32;
+    const g = cv.getContext("2d", { willReadFrequently: true });
+    g.font = "26px sans-serif";
+    g.textBaseline = "top";
+    g.fillText("🫏", 2, 2);
+    const px = g.getImageData(0, 0, 32, 32).data;
+    let color = 0;
+    for (let i = 0; i < px.length; i += 4) {
+      if (px[i + 3] > 0 && (Math.abs(px[i] - px[i + 1]) > 20 || Math.abs(px[i + 1] - px[i + 2]) > 20)) color++;
+    }
+    if (color < 12) JUGADORES[4].emo = "🐴";
+  } catch (e) { JUGADORES[4].emo = "🐴"; }
+})();
+
+// ---------- Escalar el escenario de 1366×768 a la ventana ----------
+function ajustarEscenario() {
+  const s = Math.min(innerWidth / 1366, innerHeight / 768);
+  $("stage").style.transform = `translate(${(innerWidth - 1366 * s) / 2}px, ${(innerHeight - 768 * s) / 2}px) scale(${s})`;
+}
+addEventListener("resize", ajustarEscenario);
+ajustarEscenario();
+
+// ---------- Sonidos (WebAudio, sin archivos) ----------
+let AC = null;
+function audio() {
+  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } }
+  if (AC.state === "suspended") AC.resume().catch(() => {});
+  return AC;
+}
+function tono(f, ini, dur, tipo = "sine", vol = 0.14) {
+  const a = audio();
+  if (!a) return;
+  const o = a.createOscillator(), g = a.createGain();
+  const t = a.currentTime + ini;
+  o.type = tipo; o.frequency.value = f;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(a.destination);
+  o.start(t); o.stop(t + dur + 0.05);
+}
+function aplausos(dur = 3.4) {
+  const a = audio();
+  if (!a) return;
+  const n = Math.floor(a.sampleRate * 0.05);
+  const buf = a.createBuffer(1, n, a.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+  const filtro = a.createBiquadFilter();
+  filtro.type = "bandpass"; filtro.frequency.value = 1400; filtro.Q.value = 0.7;
+  const g = a.createGain();
+  g.gain.value = 0.55;
+  filtro.connect(g).connect(a.destination);
+  for (let i = 0; i < 150; i++) {
+    const k = Math.random();
+    const s = a.createBufferSource(), gg = a.createGain();
+    s.buffer = buf;
+    s.playbackRate.value = 0.75 + Math.random() * 0.6;
+    gg.gain.value = (0.25 + Math.random() * 0.5) * (1 - k * 0.6);   // se apagan poco a poco
+    s.connect(gg).connect(filtro);
+    s.start(a.currentTime + k * dur);
+  }
+}
+const SONIDOS = {
+  unir: () => { tono(660, 0, 0.12); tono(880, 0.1, 0.18); },
+  respuesta: () => tono(560, 0, 0.12, "triangle", 0.12),
+  tic: () => tono(980, 0, 0.06, "square", 0.035),
+  nueva: () => { tono(523, 0, 0.16); tono(659, 0.12, 0.16); tono(784, 0.24, 0.28); },
+  bien: () => [523, 659, 784, 1047].forEach((f, i) => tono(f, i * 0.11, 0.32, "triangle", 0.16)),
+  nadie: () => { tono(440, 0, 0.25, "sine", 0.12); tono(349, 0.22, 0.45, "sine", 0.12); },
+  marcador: () => { tono(392, 0, 0.12, "triangle", 0.1); tono(523, 0.1, 0.2, "triangle", 0.1); },
+  pausa: () => { tono(523, 0, 0.15); tono(392, 0.13, 0.25); },
+  seguir: () => { tono(392, 0, 0.15); tono(523, 0.13, 0.25); },
+  fanfarria: () => [[523, 0], [523, 0.15], [523, 0.3], [659, 0.45], [784, 0.75], [659, 1.0], [784, 1.15], [1047, 1.35]]
+    .forEach(([f, t], i) => tono(f, t, i === 7 ? 0.9 : 0.22, "triangle", 0.17)),
+  aplausos: () => aplausos(),
+};
+function sonar(n) { try { SONIDOS[n] && SONIDOS[n](); } catch (e) {} }
+
+// ---------- Voz (speechSynthesis en español, solo si el sistema tiene una voz) ----------
+const voz = { ok: false, v: null };
+function buscarVoz() {
+  if (!("speechSynthesis" in window)) return;
+  const todas = speechSynthesis.getVoices() || [];
+  const es = todas.filter(v => /^es([-_]|$)/i.test(v.lang || ""));
+  const pref = ["es-co", "es-mx", "es-us", "es-419", "es-es"];
+  voz.v = pref.map(p => es.find(v => v.lang.replace("_", "-").toLowerCase() === p)).find(Boolean) || es[0] || null;
+  const antes = voz.ok;
+  voz.ok = !!voz.v;
+  if (antes !== voz.ok) { render(); sincronizar(); }
+}
+function callar() {
+  E.esperaVoz = false;
+  try { if ("speechSynthesis" in window) speechSynthesis.cancel(); } catch (e) {}
+}
+function hablar(texto, alTerminar) {
+  const fin = () => { if (alTerminar) alTerminar(); };
+  if (!E.voz || !voz.ok) { fin(); return; }
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(texto);
+    u.voice = voz.v; u.lang = voz.v.lang; u.rate = 0.92; u.pitch = 1;
+    u.onend = fin; u.onerror = fin;
+    setTimeout(() => speechSynthesis.speak(u), 80);   // Chrome a veces ignora speak() justo después de cancel()
+  } catch (e) { fin(); }
+}
+function leerPregunta() { const q = preguntaActual(E); if (q) hablar(textoParaVoz(q)); }
+function leerRespuesta() {
+  const q = preguntaActual(E);
+  if (!q || !E.voz || !voz.ok) return;
+  E.esperaVoz = true;
+  const partida = E.partida, idx = E.idx;
+  hablar(`La respuesta es: ${q.opciones[q.correcta].replace(/[«»…]/g, "")}. ${q.dato}`, () => {
+    if (E.partida === partida && E.idx === idx) E.esperaVoz = false;
+  });
+}
+
+// ---------- Aviso corto en el Mac ----------
+let avisoTimer = null;
+function aviso(texto) {
+  const a = $("aviso");
+  a.textContent = texto;
+  a.classList.add("on");
+  clearTimeout(avisoTimer);
+  avisoTimer = setTimeout(() => a.classList.remove("on"), 2600);
+}
+
+// ====================================================================================
+// Dibujo de cada pantalla
+// ====================================================================================
+let claveVista = "", ultimoSeg = null;
+function mostrarVista(id) { document.querySelectorAll(".vista").forEach(v => v.classList.toggle("on", v.id === id)); }
+function claseLargo(t) { return t.length <= 40 ? "l1" : t.length <= 58 ? "l2" : "l3"; }
+
+function render() {
+  const enJuego = ["listos", "pregunta", "revelar", "marcador"].includes(E.fase);
+  $("capa-pausa").classList.toggle("on", E.pausado);
+  $("progreso").textContent = ["pregunta", "revelar", "marcador"].includes(E.fase) && E.preguntas.length
+    ? `Pregunta ${E.idx + 1} de ${E.preguntas.length}` : E.fase === "final" ? "¡Fin del juego!" : "";
+  $("b-pausa").hidden = !enJuego;
+  $("b-pausa").textContent = E.pausado ? "▶ Seguir" : "⏸ Pausa";
+  $("b-voz").hidden = !voz.ok;
+  $("b-voz").textContent = E.voz ? "🔊 Voz: sí" : "🔈 Voz: no";
+  $("b-voz").classList.toggle("on", E.voz);
+
+  const clave = (E.fase === "pregunta" || E.fase === "revelar" ? "q" : E.fase) + ":" + E.idx + ":" + E.partida;
+  const nueva = clave !== claveVista;
+  claveVista = clave;
+  switch (E.fase) {
+    case "inicio": mostrarVista("v-inicio"); renderInicio(); break;
+    case "listos": mostrarVista("v-listos"); if (nueva) renderListos(); break;
+    case "pregunta":
+    case "revelar": mostrarVista("v-pregunta"); if (nueva) construirPregunta(); actualizarPregunta(); break;
+    case "marcador": mostrarVista("v-marcador"); if (nueva) renderMarcador(); break;
+    case "final": mostrarVista("v-final"); if (nueva) renderFinal(); break;
+  }
+}
+
+function renderInicio() {
+  $("asientos").innerHTML = [1, 2, 3, 4].map(s => {
+    const j = JUGADORES[s], on = E.conectados.includes(s);
+    return `<div class="asiento${on ? " on" : ""}" style="--c:${j.color}"><div class="av">${j.emo}</div>
+      <div><div class="nm">${esc(j.nombre)}</div><div class="st">${on ? "✅ Conectado" : "📱 Sin celular"}</div></div></div>`;
+  }).join("");
+  const cuenta = contarPorCategoria(BANCO);
+  $("temas").innerHTML = CATEGORIAS.map(c => `<div class="tema${c.id === E.cat ? " sel" : ""}" data-accion="cat:${c.id}" style="--tc:${c.color}">
+      <span class="em">${c.emoji}</span><span class="tx">${esc(c.corto)}<small>${c.id === "mezcla" ? "De todo un poco" : cuenta[c.id] + " preguntas"}</small></span></div>`).join("");
+  $("p10").classList.toggle("sel", E.cantidad === 10);
+  $("p15").classList.toggle("sel", E.cantidad === 15);
+}
+
+function renderListos() {
+  const c = catInfo(E.cat);
+  const t = $("lis-tema");
+  t.style.setProperty("--tc", c.color);
+  t.textContent = `${c.emoji} ${c.nombre}`;
+  $("lis-sub").textContent = `${E.preguntas.length} preguntas · 25 segundos cada una · ${slotsVisibles(E).map(s => JUGADORES[s].emo).join(" ") || "conecten un celular"}`;
+  $("lis-num").textContent = "3";
+}
+
+function construirPregunta() {
+  const q = preguntaActual(E);
+  if (!q) return;
+  const c = catInfo(q.cat);
+  const chip = $("q-cat");
+  chip.style.setProperty("--tc", c.color);
+  chip.textContent = `${c.emoji} ${q.cat === "ref" ? "Completa el refrán" : c.nombre}`;
+  const tx = $("q-texto");
+  tx.textContent = q.texto;
+  tx.className = "q-texto " + claseLargo(q.texto);
+  $("q-opciones").innerHTML = q.opciones.map((o, i) => `<div class="op" style="--oc:${ESTILO_OPCIONES[i].color}">
+      <b class="sim s${i}">${ESTILO_OPCIONES[i].simbolo}</b><span class="tx">${esc(o)}</span><span class="quien"></span></div>`).join("");
+  $("q-barra-i").style.transform = "scaleX(1)";
+  $("q-num").textContent = Math.ceil(TIEMPO_PREGUNTA / 1000);
+  $("q-num").classList.remove("urge");
+  $("q-barra").classList.remove("urge");
+  ultimoSeg = null;
+}
+
+function actualizarPregunta() {
+  const q = preguntaActual(E);
+  if (!q) return;
+  const rev = E.fase === "revelar";
+  $("v-pregunta").classList.toggle("revelar", rev);
+  const ops = $("q-opciones").children;
+  for (let i = 0; i < ops.length; i++) {
+    ops[i].classList.toggle("ok", rev && i === q.correcta);
+    ops[i].classList.toggle("no", rev && i !== q.correcta);
+    const quien = rev && E.resultados ? Object.keys(E.resultados).map(Number).filter(s => E.resultados[s].choice === i).map(s => JUGADORES[s].emo).join("") : "";
+    ops[i].querySelector(".quien").textContent = quien;
+  }
+  if (rev) {
+    $("q-titular").textContent = titularRevelar(E);
+    $("q-dato").innerHTML = `<b>💡 ¿Sabías que…?</b> ${esc(q.dato)}`;
+  }
+  renderJugadoresPregunta();
+}
+
+function renderJugadoresPregunta() {
+  const slots = slotsVisibles(E);
+  const rev = E.fase === "revelar";
+  if (!slots.length) {
+    $("q-jugadores").innerHTML = `<div class="vacio">📱 Nadie está conectado: abran el mando en el celular para responder.</div>`;
+    return;
+  }
+  $("q-jugadores").innerHTML = slots.map(s => {
+    const j = JUGADORES[s], on = E.conectados.includes(s), pts = E.jugadores[s] ? E.jugadores[s].puntos : 0;
+    let cls = "", st;
+    if (rev) {
+      const r = E.resultados && E.resultados[s];
+      if (r && r.acierto) { cls = "bien"; st = `✅ +${r.puntos}`; }
+      else { cls = "mal"; st = r && r.respondio ? "❌ +0" : "⏰ +0"; }
+    } else if (E.respuestas[s]) { cls = "listo"; st = "✅ ¡Listo!"; }
+    else st = on ? "🤔 Pensando…" : "📵 Sin conexión";
+    if (!on) cls += " off";
+    return `<div class="jug ${cls}" style="--c:${j.color}"><span class="av">${j.emo}</span>
+      <div style="min-width:0"><div class="nm">${esc(j.nombre)} <small>${pts} pts</small></div><div class="st">${st}</div></div></div>`;
+  }).join("");
+}
+
+const FILA_ALTO = 116;
+function contar(el, de, a, ms) {
+  const t0 = performance.now();
+  const paso = t => {
+    const k = Math.min(1, (t - t0) / ms);
+    el.textContent = Math.round(de + (a - de) * (1 - Math.pow(1 - k, 3)));
+    if (k < 1) requestAnimationFrame(paso);
+  };
+  requestAnimationFrame(paso);
+}
+function renderMarcador() {
+  const cl = clasificacion(E);
+  $("m-sub").textContent = `Van ${E.idx + 1} de ${E.preguntas.length} preguntas`;
+  const cont = $("m-filas");
+  if (!cl.length) {
+    cont.style.height = "auto";
+    cont.innerHTML = `<div class="vacio" style="text-align:center">📱 Todavía nadie está jugando: conecten un celular.</div>`;
+    return;
+  }
+  const max = Math.max(1, ...cl.map(x => x.puntos));
+  const antes = x => x.puntos - x.ultimo;
+  const previo = cl.slice().sort((a, b) => antes(b) - antes(a) || a.slot - b.slot).map(x => x.slot);
+  cont.style.height = cl.length * FILA_ALTO + "px";
+  cont.innerHTML = cl.map(x => {
+    const j = JUGADORES[x.slot];
+    return `<div class="fila" data-s="${x.slot}" style="--c:${j.color};transform:translateY(${previo.indexOf(x.slot) * FILA_ALTO}px)">
+      <span class="pu">${MEDALLA[x.puesto]}</span><span class="av">${j.emo}</span><span class="nm">${esc(j.nombre)}</span>
+      <span class="barra"><i style="width:${(antes(x) / max * 100).toFixed(1)}%"></i></span>
+      <span class="pt">${antes(x)}</span><span class="dl${x.ultimo ? "" : " cero"}">${x.ultimo ? "+" + x.ultimo : "+0"}</span></div>`;
+  }).join("");
+  setTimeout(() => {
+    cl.forEach((x, i) => {
+      const f = cont.querySelector(`[data-s="${x.slot}"]`);
+      if (!f) return;
+      f.style.transform = `translateY(${i * FILA_ALTO}px)`;
+      f.querySelector(".barra i").style.width = (x.puntos / max * 100).toFixed(1) + "%";
+      contar(f.querySelector(".pt"), antes(x), x.puntos, 1200);
+    });
+  }, 450);
+}
+
+function renderFinal() {
+  const cl = clasificacion(E);
+  $("f-tit").textContent = tituloFinal(cl);
+  const total = E.jugadas;
+  const orden = [cl[1], cl[0], cl[2], cl[3]].filter(Boolean);
+  const alto = { 1: 210, 2: 160, 3: 124, 4: 100 };
+  $("podio").innerHTML = orden.length ? orden.map(x => {
+    const j = JUGADORES[x.slot];
+    return `<div class="col-podio${x.puesto === 1 ? " gana" : ""}" style="--c:${j.color}">
+      <div class="av">${j.emo}</div><div class="nm">${esc(j.nombre)}</div>
+      <div class="pt">${x.puntos} puntos</div><div class="ac">${x.aciertos} de ${total} aciertos</div>
+      <div class="bloque" style="height:${alto[x.puesto]}px">${MEDALLA[x.puesto]}<small>${x.puesto}.º</small></div></div>`;
+  }).join("") : `<div class="vacio">Conecten los celulares y jueguen otra vez 🙂</div>`;
+}
+
+function lanzarConfeti() {
+  const caja = $("confeti");
+  const emojis = ["🎉", "🎊", "⭐", "✨", "🎈"];
+  let html = "";
+  for (let i = 0; i < 34; i++) {
+    html += `<span class="confeti" style="left:${(Math.random() * 100).toFixed(1)}%;animation-duration:${(2.6 + Math.random() * 2.2).toFixed(2)}s;animation-delay:${(Math.random() * 1.2).toFixed(2)}s">${emojis[i % emojis.length]}</span>`;
+  }
+  caja.innerHTML = html;
+  setTimeout(() => { caja.innerHTML = ""; }, 6000);
+}
+
+// Partes que cambian con el tiempo: cuenta regresiva y reloj
+function dinamico(t) {
+  if (E.fase === "pregunta") {
+    const seg = Math.ceil(tiempoRestante(E, t) / 1000);
+    if (seg !== ultimoSeg) {
+      ultimoSeg = seg;
+      $("q-num").textContent = seg;
+      const urge = seg <= 5;
+      $("q-num").classList.toggle("urge", urge);
+      $("q-barra").classList.toggle("urge", urge);
+      if (urge && seg > 0 && !E.pausado) sonar("tic");
+    }
+  } else if (E.fase === "listos") {
+    const seg = Math.max(1, Math.ceil((DURACION.listos - enFase(E, t)) / 1000));
+    if (seg !== ultimoSeg) {
+      ultimoSeg = seg;
+      const n = $("lis-num");
+      n.textContent = seg;
+      n.classList.remove("pop"); void n.offsetWidth; n.classList.add("pop");
+      if (!E.pausado) sonar("tic");
+    }
+  }
+}
+function bucleBarra() {
+  if (E.fase === "pregunta") {
+    const r = tiempoRestante(E, ahora()) / TIEMPO_PREGUNTA;
+    $("q-barra-i").style.transform = `scaleX(${r.toFixed(4)})`;
+  }
+  requestAnimationFrame(bucleBarra);
+}
+// ====================================================================================
+// Cambios de fase y acciones
+// ====================================================================================
+function alCambiarFase() {
+  callar();
+  ultimoSeg = null;
+  switch (E.fase) {
+    case "listos": sonar("nueva"); break;
+    case "pregunta": sonar("nueva"); leerPregunta(); break;
+    case "revelar": {
+      const r = Object.values(E.resultados || {});
+      sonar(r.some(x => x.acierto) ? "bien" : "nadie");
+      leerRespuesta();
+      break;
+    }
+    case "marcador": sonar("marcador"); break;
+    case "final":
+      if (Object.keys(E.jugadores).length) { sonar("fanfarria"); setTimeout(() => sonar("aplausos"), 700); lanzarConfeti(); }
+      break;
+  }
+  render();
+  sincronizar();
+}
+function aplicar(res) {
+  if (!res) return;
+  switch (res) {
+    case "empezar":
+      recientes = registrarRecientes(recientes, E.preguntas);
+      almacen.guardar("preguntas_recientes", recientes);
+      alCambiarFase();
+      break;
+    case "fase": alCambiarFase(); break;
+    case "pausa": callar(); sonar("pausa"); render(); sincronizar(); break;
+    case "seguir": sonar("seguir"); render(); sincronizar(); break;
+    case "ajustes":
+      guardarAjustes();
+      if (!E.voz) callar();
+      render(); sincronizar();
+      break;
+    case "pagina": sincronizar(); break;
+  }
+}
+function accionMac(a) {
+  if (a === "pausa") { aplicar(accionPausa(E, ahora())); return; }
+  if (a.startsWith("cantidad:")) {
+    const n = parseInt(a.slice(9), 10);
+    if (E.fase === "inicio" && CANTIDADES.includes(n)) { E.cantidad = n; aplicar("ajustes"); }
+    return;
+  }
+  const res = manejarBoton(E, 0, a, ahora(), ctx());
+  aplicar(res);
+  if (a === "voz" && E.voz) hablar("Voz activada. Leeré las preguntas en voz alta.");
+}
+
+// ====================================================================================
+// Conexión con los celulares (WebSocket del servidor del hub)
+// ====================================================================================
+let ws = null;
+let enviado = {};   // última interfaz enviada a cada celular (para no repetir)
+function conectar() {
+  if (!location.host) return;   // abierto como archivo: sin servidor
+  const proto = location.protocol === "https:" ? "wss:" : "ws:";
+  try { ws = new WebSocket(`${proto}//${location.host}/ws?role=game&app=preguntas`); }
+  catch (e) { setTimeout(conectar, 1000); return; }
+  ws.onopen = () => { $("conexion").classList.add("ok"); enviado = {}; };
+  ws.onmessage = ev => {
+    let m;
+    try { m = JSON.parse(ev.data); } catch (e) { return; }
+    try { recibir(m); } catch (err) { console.error("[Preguntas] Error con el mensaje", m, err); }
+  };
+  ws.onclose = () => {
+    $("conexion").classList.remove("ok");
+    fijarConectados(E, []);
+    enviado = {};
+    render();
+    setTimeout(conectar, 1000);
+  };
+}
+// El servidor corta la conexión del juego si pasa 45 s sin recibir nada
+setInterval(() => { if (ws && ws.readyState === 1) ws.send('{"t":"ping"}'); }, 15000);
+
+function enviarUI(slot, forzar) {
+  if (!ws || ws.readyState !== 1) return;
+  const d = uiParaSlot(E, slot, ahora(), { vozDisponible: voz.ok });
+  const clave = JSON.stringify(d);
+  if (!forzar && enviado[slot] === clave) return;
+  enviado[slot] = clave;
+  ws.send(JSON.stringify({ t: "to_pad", slot, data: forzar ? sinAvisos(d) : d }));
+}
+function sincronizar() { E.conectados.forEach(s => enviarUI(s, false)); }
+
+function recibir(m) {
+  if (!m || typeof m !== "object") return;
+  const s = Number(m.slot);
+  switch (m.t) {
+    case "hello":
+      fijarConectados(E, (Array.isArray(m.slots) ? m.slots : []).map(Number).filter(slotValido));
+      enviado = {};
+      E.conectados.forEach(x => enviarUI(x, true));
+      render();
+      break;
+    case "join":
+      if (!slotValido(s)) return;
+      if (!E.conectados.includes(s)) { sonar("unir"); aviso(`${JUGADORES[s].emo} ${JUGADORES[s].nombre} entró al juego`); }
+      unirJugador(E, s);
+      enviarUI(s, true);
+      render();
+      break;
+    case "leave":
+      if (!slotValido(s)) return;
+      if (E.conectados.includes(s)) aviso(`📵 ${JUGADORES[s].nombre} se desconectó`);
+      salirJugador(E, s);
+      delete enviado[s];
+      render();
+      break;
+    case "act":
+      if (!m.down) return;
+      if (m.act === "start") aplicar(accionStart(E, ahora(), ctx()));
+      else if (m.act === "select") aplicar(accionPausa(E, ahora()));
+      break;
+    case "custom": {
+      if (!slotValido(s)) return;
+      const d = m.data || {};
+      if (!E.conectados.includes(s)) { unirJugador(E, s); render(); }
+      if (d.kind === "answer") {
+        if (responder(E, s, d.choice, ahora())) { sonar("respuesta"); renderJugadoresPregunta(); enviarUI(s, false); }
+        else enviarUI(s, true);   // respuesta fuera de tiempo: el celular vuelve a lo que corresponde
+      } else if (d.kind === "button") {
+        aplicar(manejarBoton(E, s, String(d.id || ""), ahora(), ctx()));
+      }
+      break;
+    }
+  }
+}
+
+// ====================================================================================
+// Teclado y ratón del Mac (también sirven para probar sin celulares)
+// ====================================================================================
+document.addEventListener("click", ev => {
+  audio();
+  const b = ev.target.closest("[data-accion]");
+  if (b) accionMac(b.dataset.accion);
+});
+document.addEventListener("keydown", ev => {
+  audio();
+  const k = ev.key;
+  if (k === "Enter" || k === " ") { ev.preventDefault(); aplicar(accionStart(E, ahora(), ctx())); }
+  else if (k === "p" || k === "P" || k === "Escape") aplicar(accionPausa(E, ahora()));
+  else if (k === "v" || k === "V") { if (voz.ok) accionMac("voz"); }
+  else if (E.fase === "inicio" && (k === "ArrowRight" || k === "ArrowLeft")) {
+    const i = CATEGORIAS.findIndex(c => c.id === E.cat);
+    const n = (i + (k === "ArrowRight" ? 1 : -1) + CATEGORIAS.length) % CATEGORIAS.length;
+    accionMac("cat:" + CATEGORIAS[n].id);
+  } else if (E.fase === "inicio" && (k === "ArrowUp" || k === "ArrowDown")) accionMac("cantidad");
+});
+// El puntero se esconde si no se mueve el ratón
+let cursorTimer = null;
+document.addEventListener("mousemove", () => {
+  document.body.classList.remove("sin-cursor");
+  clearTimeout(cursorTimer);
+  cursorTimer = setTimeout(() => document.body.classList.add("sin-cursor"), 3000);
+});
+
+// ====================================================================================
+// Arranque
+// ====================================================================================
+if ("speechSynthesis" in window) {
+  speechSynthesis.onvoiceschanged = buscarVoz;
+  buscarVoz();
+  setTimeout(buscarVoz, 1500);
+}
+setInterval(() => {
+  const t = ahora();
+  if (avanzar(E, t)) alCambiarFase();
+  dinamico(t);
+}, 200);
+requestAnimationFrame(bucleBarra);
+render();
+conectar();
+window.Preguntas = { E, recibir, LOGICA };   // para depurar desde la consola
+
+</script>
+</body>
+</html>

@@ -2,3 +2,5 @@ __pycache__/
 *.pyc
 *.bak
 *.tmp
+# Capturas de las pruebas (muestran el QR con el PIN)
+pruebas/**/*.png

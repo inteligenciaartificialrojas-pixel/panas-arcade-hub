@@ -1,0 +1,1237 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bingo familiar</title>
+<style>
+  @font-face {
+    font-family: "Outfit";
+    src: url("/assets/fonts/outfit-latin-wght.woff2") format("woff2");
+    font-weight: 100 900;
+    font-display: swap;
+  }
+  :root {
+    --bg: #04060c;
+    --text: #f5f7ff;
+    --muted: #a3aec8;
+    --dim: #6b7694;
+    --line: rgba(255,255,255,0.14);
+    --gold: #fde047;
+    /* Colores de las letras (distintos de los colores de los jugadores) */
+    --lB: #8b5cf6; --lI: #ec4899; --lN: #f97316; --lG: #14b8a6; --lO: #0ea5e9;
+    --k: 1;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; }
+  body {
+    font-family: "Outfit", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: var(--text);
+    background:
+      radial-gradient(1100px 620px at 8% -12%, rgba(37,99,235,0.22), transparent 62%),
+      radial-gradient(1000px 620px at 108% 112%, rgba(124,58,237,0.22), transparent 62%),
+      var(--bg);
+    user-select: none;
+    cursor: default;
+  }
+  button { font-family: inherit; }
+
+  /* Escenario fijo de 1366×768 que se escala a la ventana */
+  #stage {
+    position: absolute; left: 50%; top: 50%;
+    width: 1366px; height: 768px;
+    transform: translate(-50%, -50%) scale(var(--k));
+    transform-origin: center;
+  }
+  .screen { position: absolute; inset: 0; display: none; }
+
+  /* ================= INICIO ================= */
+  #scr-setup { padding: 30px 48px 24px; flex-direction: column; align-items: center; }
+  #scr-setup.show { display: flex; }
+  .title { display: flex; align-items: center; gap: 14px; }
+  .tball {
+    width: 104px; height: 104px; border-radius: 50%;
+    display: grid; place-items: center;
+    font-size: 60px; font-weight: 900; color: #0b1020;
+    background: radial-gradient(circle at 35% 30%, #fff 0 12%, #e2e8f0 45%, #94a3b8 100%);
+    box-shadow: inset 0 0 0 9px var(--lc), 0 10px 24px rgba(0,0,0,0.5);
+  }
+  .tball:nth-child(even) { transform: translateY(10px); }
+  .title .fam { font-size: 88px; font-weight: 800; margin-left: 22px; color: var(--gold); line-height: 1; }
+  .tag { font-size: 36px; font-weight: 600; color: var(--muted); margin-top: 14px; }
+  .seats-row { display: flex; gap: 18px; margin-top: 24px; }
+  .seat {
+    width: 232px; height: 208px; border-radius: 26px;
+    border: 3px dashed rgba(255,255,255,0.18); background: rgba(255,255,255,0.03);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  }
+  .seat .av { width: 96px; height: 96px; border-radius: 50%; display: grid; place-items: center; font-size: 60px; background: rgba(255,255,255,0.06); opacity: 0.35; }
+  .seat .who { font-size: 40px; font-weight: 800; line-height: 1.1; }
+  .seat .st { font-size: 24px; font-weight: 700; color: var(--dim); }
+  .seat.on { border-style: solid; border-color: var(--c); background: color-mix(in srgb, var(--c) 16%, transparent); }
+  .seat.on .av { opacity: 1; background: color-mix(in srgb, var(--c) 38%, transparent); }
+  .seat.on .st { color: #86efac; }
+  .qrbox {
+    width: 232px; height: 208px; border-radius: 26px;
+    background: rgba(255,255,255,0.06); border: 1px solid var(--line);
+    display: none; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  }
+  .qrbox.show { display: flex; }
+  .qr { background: #fff; border-radius: 12px; padding: 6px; }
+  .qr svg { width: 100%; height: 100%; display: block; }
+  .qrbox .qr { width: 136px; height: 136px; }
+  .qrbox .qt { font-size: 24px; font-weight: 800; }
+  .qrbox .pin { font-size: 19px; font-weight: 700; color: var(--gold); letter-spacing: 0.12em; }
+  .opts { display: flex; gap: 18px; margin-top: 22px; }
+  .opt {
+    width: 408px; padding: 12px 22px 14px; border-radius: 22px;
+    background: rgba(255,255,255,0.06); border: 2px solid var(--line); cursor: pointer;
+  }
+  .opt .k { font-size: 22px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+  .opt .v { font-size: 46px; font-weight: 800; line-height: 1.15; }
+  .opt .d { font-size: 22px; font-weight: 500; color: #cbd5e1; }
+  .cta { margin-top: auto; font-size: 44px; font-weight: 800; color: var(--gold); cursor: pointer; animation: breathe 2.6s ease-in-out infinite; }
+  @keyframes breathe { 50% { opacity: 0.55; } }
+  .keys { position: absolute; right: 24px; top: 8px; font-size: 18px; color: var(--dim); }
+
+  /* ================= JUEGO ================= */
+  #scr-game { padding: 14px 22px 18px; flex-direction: column; gap: 12px; }
+  #scr-game.show { display: flex; }
+  .bar { height: 58px; flex-shrink: 0; display: flex; align-items: center; gap: 12px; }
+  .brand { font-size: 30px; font-weight: 800; white-space: nowrap; margin-right: 6px; }
+  .chip { font-size: 24px; font-weight: 700; padding: 6px 16px; border-radius: 999px; background: rgba(255,255,255,0.08); border: 1px solid var(--line); white-space: nowrap; }
+  .spacer { flex: 1; }
+  .hint { font-size: 22px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+  .main { height: 404px; flex-shrink: 0; display: flex; gap: 22px; }
+  .ballbox { width: 392px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; }
+  .ball {
+    --lc: #64748b;
+    width: 272px; height: 272px; border-radius: 50%; flex-shrink: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    color: #0b1020;
+    background: radial-gradient(circle at 34% 28%, #fff 0 10%, #f1f5f9 34%, #cbd5e1 76%, #94a3b8 100%);
+    box-shadow: inset 0 0 0 18px var(--lc), 0 18px 40px rgba(0,0,0,0.55);
+  }
+  .ball .bl { font-size: 62px; font-weight: 900; line-height: 1; color: var(--lc); min-height: 62px; }
+  .ball .bn { font-size: 136px; font-weight: 900; line-height: 0.92; letter-spacing: -0.02em; }
+  .ball.roll { animation: roll 0.95s cubic-bezier(0.2, 0.8, 0.25, 1); }
+  @keyframes roll {
+    0% { transform: translateX(-330px) rotate(-420deg) scale(0.55); opacity: 0; }
+    65% { transform: translateX(14px) rotate(12deg) scale(1.06); opacity: 1; }
+    100% { transform: none; }
+  }
+  .count { font-size: 32px; font-weight: 700; margin-top: 14px; }
+  .prev { display: flex; gap: 10px; margin-top: 12px; height: 66px; }
+  .pb {
+    width: 64px; height: 64px; border-radius: 50%;
+    display: grid; place-items: center;
+    font-size: 27px; font-weight: 800; color: #0b1020;
+    background: #e2e8f0; box-shadow: inset 0 0 0 5px var(--lc);
+  }
+  .pb:nth-child(n+3) { opacity: 0.7; }
+  .board { flex: 1; display: grid; grid-template-columns: 66px repeat(15, 1fr); grid-template-rows: repeat(5, 1fr); gap: 7px; }
+  .bh { border-radius: 14px; display: grid; place-items: center; font-size: 46px; font-weight: 900; background: var(--lc); color: #fff; }
+  .c { border-radius: 12px; display: grid; place-items: center; font-size: 28px; font-weight: 800; color: rgba(255,255,255,0.3); background: rgba(255,255,255,0.045); }
+  .c.on { background: var(--lc); color: #fff; }
+  .c.new { background: #fff; color: #0b1020; box-shadow: 0 0 0 4px var(--lc); animation: pop 0.55s ease-out 2; }
+  @keyframes pop { 50% { transform: scale(1.2); } }
+
+  .players { flex: 1; display: flex; gap: 16px; justify-content: center; min-height: 0; }
+  .pl {
+    width: 318px; border-radius: 24px; padding: 12px 16px;
+    display: flex; flex-direction: column; gap: 8px;
+    border: 3px solid var(--c); background: color-mix(in srgb, var(--c) 14%, #070b16);
+  }
+  .pl.off { opacity: 0.45; }
+  .pl.hot { border-color: var(--gold); }
+  .pl-top { display: flex; align-items: center; gap: 10px; }
+  .pl-av { width: 62px; height: 62px; border-radius: 50%; flex-shrink: 0; display: grid; place-items: center; font-size: 40px; background: color-mix(in srgb, var(--c) 40%, transparent); }
+  .pl-name { font-size: 36px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pl-bot { flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .pl-left span { display: block; font-size: 26px; font-weight: 700; color: #cbd5e1; line-height: 1.1; }
+  .pl-left b { display: block; font-size: 64px; font-weight: 900; line-height: 1; }
+  .pl-left.bingo { font-size: 44px; font-weight: 900; color: var(--gold); line-height: 1.05; animation: beat 1s ease-in-out infinite; transform-origin: left center; }
+  .mini { display: grid; grid-template-columns: repeat(5, 20px); grid-auto-rows: 20px; gap: 4px; flex-shrink: 0; }
+  .mini i { border-radius: 5px; background: rgba(255,255,255,0.13); }
+  .mini i.on { background: var(--c); }
+  .mini i.w { background: var(--gold); }
+  .pl.join { border: 3px dashed rgba(255,255,255,0.22); background: rgba(255,255,255,0.03); flex-direction: row; align-items: center; justify-content: center; gap: 16px; }
+  .pl.join .qr { width: 132px; height: 132px; flex-shrink: 0; }
+  .pl.join .jt { font-size: 28px; font-weight: 700; line-height: 1.2; color: #cbd5e1; }
+  .pl.join .jt b { color: var(--text); font-size: 34px; }
+
+  /* ================= AVISOS ================= */
+  .banner {
+    position: absolute; left: 50%; top: 120px; transform: translateX(-50%); z-index: 20;
+    width: 1000px; padding: 22px 34px 28px; border-radius: 32px; text-align: center;
+    background: #0b1020; border: 6px solid var(--c);
+    box-shadow: 0 30px 80px rgba(0,0,0,0.75);
+    display: none;
+  }
+  .banner.show { display: block; }
+  .banner .avs { font-size: 92px; line-height: 1.1; display: inline-block; animation: hop 0.9s ease-in-out infinite; }
+  .banner .t { font-size: 68px; font-weight: 900; line-height: 1.1; color: var(--gold); }
+  .banner .s { font-size: 42px; font-weight: 700; margin-top: 10px; }
+  .banner .s b { color: #fb7185; }
+  .note {
+    position: absolute; left: 0; right: 0; top: 78px; z-index: 25;
+    width: fit-content; max-width: 1240px; margin: 0 auto;
+    padding: 14px 32px; border-radius: 22px; text-align: center;
+    background: rgba(15,23,42,0.97); border: 2px solid rgba(255,255,255,0.28);
+    box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+    font-size: 42px; font-weight: 800; line-height: 1.2; white-space: pre-line;
+    opacity: 0; transform: translateY(-24px); transition: opacity 0.3s, transform 0.3s;
+    pointer-events: none;
+  }
+  .note.show { opacity: 1; transform: none; }
+  .net {
+    position: absolute; right: 22px; top: 18px; z-index: 40;
+    padding: 8px 18px; border-radius: 14px; font-size: 24px; font-weight: 800;
+    background: #7f1d1d; border: 1px solid #fca5a5; display: none;
+  }
+  .net.show { display: block; }
+
+  .pause {
+    position: absolute; inset: 0; z-index: 28; display: none;
+    flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+    background: rgba(4,6,12,0.88); cursor: pointer; text-align: center;
+  }
+  .pause.show { display: flex; }
+  .pause .i { font-size: 120px; line-height: 1; }
+  .pause .t { font-size: 100px; font-weight: 900; line-height: 1.05; }
+  .pause .s { font-size: 46px; font-weight: 700; color: #e2e8f0; }
+  .pause .h { font-size: 28px; color: var(--muted); margin-top: 18px; }
+
+  /* ================= GANADOR ================= */
+  .win {
+    position: absolute; inset: 0; z-index: 30; display: none;
+    flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+    background: rgba(4,6,12,0.92); text-align: center;
+  }
+  .win.show { display: flex; }
+  .win h2 { font-size: 128px; font-weight: 900; line-height: 1; color: var(--gold); animation: beat 1.1s ease-in-out infinite; }
+  .win .who { font-size: 64px; font-weight: 800; line-height: 1.1; }
+  .wlist { display: flex; gap: 46px; align-items: center; justify-content: center; margin: 14px 0 10px; }
+  .wb { display: flex; align-items: center; gap: 24px; }
+  .wb.stack { flex-direction: column; gap: 6px; }
+  .wb.stack .wside { flex-direction: row; gap: 12px; }
+  .wav {
+    width: calc(var(--avs) * 1.5); height: calc(var(--avs) * 1.5); border-radius: 50%; flex-shrink: 0;
+    display: grid; place-items: center; font-size: var(--avs);
+    background: color-mix(in srgb, var(--c) 35%, transparent); border: 5px solid var(--c);
+    animation: hop 0.9s ease-in-out infinite;
+  }
+  .wside { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .wname { font-size: 40px; font-weight: 800; color: var(--c); }
+  .wcard { display: grid; grid-template-columns: repeat(5, var(--cs)); gap: 5px; }
+  .wcard .h { text-align: center; font-weight: 900; font-size: calc(var(--cs) * 0.55); line-height: 1.2; }
+  .wcard .x { height: var(--cs); border-radius: 10px; display: grid; place-items: center; font-weight: 800; font-size: calc(var(--cs) * 0.46); background: #334155; color: #cbd5e1; }
+  .wcard .x.on { background: var(--c); color: #fff; }
+  .wcard .x.w { background: var(--gold); color: #0b1020; }
+  .again-row { display: flex; align-items: center; gap: 24px; margin-top: 6px; }
+  .again {
+    font-size: 38px; font-weight: 800; color: #fff; cursor: pointer;
+    padding: 12px 34px; border-radius: 22px; border: none;
+    background: #16a34a; box-shadow: 0 7px 0 #14532d;
+  }
+  .again-txt { font-size: 32px; font-weight: 700; color: #cbd5e1; }
+  @keyframes beat { 50% { transform: scale(1.07); } }
+  @keyframes hop { 50% { transform: translateY(-14px); } }
+
+  #fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 50; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <!-- Pantalla de inicio -->
+  <section class="screen" id="scr-setup">
+    <div class="title">
+      <div class="tball" style="--lc:var(--lB)">B</div>
+      <div class="tball" style="--lc:var(--lI)">I</div>
+      <div class="tball" style="--lc:var(--lN)">N</div>
+      <div class="tball" style="--lc:var(--lG)">G</div>
+      <div class="tball" style="--lc:var(--lO)">O</div>
+      <div class="fam">familiar</div>
+    </div>
+    <div class="tag">Cada celular es un cartón de bingo. ¡Sin prisa!</div>
+    <div class="seats-row">
+      <div id="seats" style="display:contents"></div>
+      <div class="qrbox" id="qrbox"><div class="qr" id="qr-setup"></div><div class="qt">📱 Escanea y juega</div><div class="pin" id="pin"></div></div>
+    </div>
+    <div class="opts">
+      <div class="opt" id="opt-mode" data-id="modo"><div class="k">Modo</div><div class="v"></div><div class="d"></div></div>
+      <div class="opt" id="opt-speed" data-id="vel"><div class="k">Velocidad</div><div class="v"></div><div class="d"></div></div>
+      <div class="opt" id="opt-help" data-id="ayuda"><div class="k">Ayuda</div><div class="v"></div><div class="d"></div></div>
+    </div>
+    <div class="cta" id="setup-cta"></div>
+    <div class="keys">Teclado: Enter = empezar · Espacio = pausa</div>
+  </section>
+
+  <!-- Pantalla de juego -->
+  <section class="screen" id="scr-game">
+    <header class="bar">
+      <div class="brand">Bingo familiar</div>
+      <div class="chip" id="g-mode"></div>
+      <div class="chip" id="g-speed"></div>
+      <div class="chip" id="g-help"></div>
+      <div class="spacer"></div>
+      <div class="hint">⏸ PAUSA = descansar</div>
+    </header>
+    <div class="main">
+      <div class="ballbox">
+        <div class="ball" id="ball"><span class="bl" id="ball-l"></span><span class="bn" id="ball-n">?</span></div>
+        <div class="count" id="count"></div>
+        <div class="prev" id="prev"></div>
+      </div>
+      <div class="board" id="board"></div>
+    </div>
+    <div class="players" id="players"></div>
+  </section>
+
+  <div class="banner" id="banner"></div>
+  <div class="note" id="note"></div>
+  <div class="pause" id="pause">
+    <div class="i">⏸</div>
+    <div class="t">En pausa</div>
+    <div class="s">Descansen tranquilos 😊</div>
+    <div class="h">Para seguir: PAUSA en el celular, la barra espaciadora o un clic aquí</div>
+  </div>
+  <section class="win" id="win">
+    <h2>¡BINGO!</h2>
+    <div class="who" id="win-who"></div>
+    <div class="wlist" id="win-list"></div>
+    <div class="again-row"><button class="again" id="win-again">🔁 Otra partida</button><span class="again-txt">o tócalo en tu celular</span></div>
+  </section>
+  <div class="net" id="net">🔌 Reconectando con el Mac…</div>
+</div>
+<canvas id="fx"></canvas>
+
+<script>
+"use strict";
+// <logica>
+// Lógica pura del bingo (sin DOM ni temporizadores): se prueba con node:test en pruebas/bingo.test.mjs
+const LETTERS = ["B", "I", "N", "G", "O"];
+const FREE = 12;                                    // casilla libre: centro del cartón
+const SPEEDS = { tranquila: 12000, normal: 8000 };  // ms entre balotas
+const PLAYERS = {
+  1: { name: "Oso", emo: "🐻", color: "#3b82f6" },
+  2: { name: "Ardilla", emo: "🐿️", color: "#ef4444" },
+  3: { name: "Ratón", emo: "🐭", color: "#22c55e" },
+  4: { name: "Burro", emo: "🫏", color: "#eab308" },
+};
+const FIRST_CALL_MS = 4000;    // de «¡Empezamos!» a la primera balota
+const RESUME_MS = 2500;        // al quitar la pausa la balota no sale de golpe
+const REMIND_MS = 12000;       // cada cuánto se le recuerda al que tiene BINGO
+const AUTO_CLAIM_MS = 45000;   // si no toca el botón, el juego canta BINGO por él (nadie se queda atrás)
+const END_LOCK_MS = 2500;      // tras ganar se ignoran los toques un momento (evita saltar sin querer)
+const LATE_WIN_MS = 5000;      // un BINGO válido que llega justo después también gana
+const RESEND_MS = [800, 3000]; // reenvíos de la interfaz tras entrar: el celular puede estar cambiando de pantalla
+const SYNC_MS = 10000;         // si a un celular no se le ha mandado nada en este tiempo, se le reenvía su interfaz
+const MARK_RACE_MS = 1500;     // sin ayuda: si una balota se cruzó con una marca, se reenvía el cartón
+const BUZZ_BINGO = [300, 120, 300, 120, 500];
+const BUZZ_WIN = [120, 60, 120, 60, 400];
+const ALL_CELLS = Array.from({ length: 25 }, (_, i) => i);
+// 12 líneas: 5 filas, 5 columnas y las 2 diagonales (índices por filas)
+const LINES = (() => {
+  const L = [];
+  for (let r = 0; r < 5; r++) L.push([0, 1, 2, 3, 4].map(c => r * 5 + c));
+  for (let c = 0; c < 5; c++) L.push([0, 1, 2, 3, 4].map(r => r * 5 + c));
+  L.push([0, 6, 12, 18, 24], [4, 8, 12, 16, 20]);
+  return L;
+})();
+
+function letterOf(n) { return LETTERS[Math.floor((n - 1) / 15)]; }
+function ballLabel(n) { return `${letterOf(n)}-${n}`; }
+function joinNames(names) {
+  if (names.length <= 1) return names[0] || "";
+  return names.slice(0, -1).join(", ") + " y " + names[names.length - 1];
+}
+
+// Generador con semilla (mulberry32): solo para pruebas repetibles
+function makeRng(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function shuffle(arr, rng) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    const tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+  }
+  return a;
+}
+
+// Cartón: 25 números por filas (columnas B I N G O); índice 12 = 0 (casilla libre).
+// Cada columna va ordenada de menor a mayor: así es más fácil encontrar el número.
+function makeCard(rng) {
+  const card = new Array(25).fill(0);
+  for (let c = 0; c < 5; c++) {
+    const pool = [];
+    for (let n = c * 15 + 1; n <= c * 15 + 15; n++) pool.push(n);
+    const pick = shuffle(pool, rng).slice(0, c === 2 ? 4 : 5).sort((x, y) => x - y);
+    let k = 0;
+    for (let r = 0; r < 5; r++) {
+      const i = r * 5 + c;
+      card[i] = i === FREE ? 0 : pick[k++];
+    }
+  }
+  return card;
+}
+
+function isValidCard(card) {
+  if (!Array.isArray(card) || card.length !== 25 || card[FREE] !== 0) return false;
+  const seen = new Set();
+  for (let i = 0; i < 25; i++) {
+    if (i === FREE) continue;
+    const n = card[i], c = i % 5;
+    if (!Number.isInteger(n) || n < c * 15 + 1 || n > c * 15 + 15 || seen.has(n)) return false;
+    seen.add(n);
+  }
+  return seen.size === 24;
+}
+
+const isCovered = (card, called, i) => i === FREE || called.has(card[i]);
+const patternsFor = mode => (mode === "lleno" ? [ALL_CELLS] : LINES);
+// Casillas del cartón cubiertas por las balotas que ya salieron (incluye la libre)
+function coveredIdx(card, called) { return ALL_CELLS.filter(i => isCovered(card, called, i)); }
+// Devuelve la línea ganadora (índices) o null. «lleno» = las 25 casillas.
+function winningLine(card, called, mode) {
+  for (const line of patternsFor(mode)) if (line.every(i => isCovered(card, called, i))) return line.slice();
+  return null;
+}
+// Cuántas casillas le faltan para ganar (la mejor línea en modo «linea»)
+function missing(card, called, mode) {
+  let best = 25;
+  for (const line of patternsFor(mode)) {
+    let m = 0;
+    for (const i of line) if (!isCovered(card, called, i)) m++;
+    if (m < best) best = m;
+  }
+  return best;
+}
+
+/*
+  Motor del juego. No toca la pantalla: avisa con emit(tipo, datos) y habla con los celulares con send(slot, data).
+  opts: { send, emit, now, rng, interval }  (interval: ms fijos entre balotas, solo para pruebas)
+  Fases: "setup" (elegir opciones) → "playing" → "won" → otra partida / opciones.
+*/
+function createBingo(opts) {
+  const send = opts.send || (() => {});
+  const emit = opts.emit || (() => {});
+  const now = opts.now || (() => Date.now());
+  const rng = opts.rng || Math.random;
+  const SLOTS = [1, 2, 3, 4];
+  const st = {
+    phase: "setup", mode: "linea", speed: "tranquila", help: true,
+    paused: false, offline: false, frozenAt: 0, round: 0,
+    interval: opts.interval || 0,
+    players: {},
+    deck: [], called: [], calledSet: new Set(),
+    nextAt: Infinity, lastCallAt: -Infinity, exhausted: false,
+    waiting: null,                 // { slots, since, remindAt }: alguien tiene BINGO y aún no toca el botón
+    winners: [], winLines: {}, wonAt: 0, auto: false,
+  };
+  for (const s of SLOTS) st.players[s] = { slot: s, online: false, card: null, marks: new Set([FREE]), told: false, resends: [], lastSent: -Infinity };
+
+  const P = s => st.players[s];
+  const isSlot = s => SLOTS.includes(s);
+  const intervalMs = () => st.interval || SPEEDS[st.speed] || SPEEDS.tranquila;
+  const wins = p => (p && p.card ? winningLine(p.card, st.calledSet, st.mode) : null);
+  const lastBall = () => (st.called.length ? st.called[st.called.length - 1] : 0);
+
+  // ---------- Interfaces del celular ----------
+  function markedOf(p) {
+    if (st.help) return coveredIdx(p.card, st.calledSet);     // con ayuda: el juego marca todo lo que salió
+    return [...p.marks].sort((a, b) => a - b);                 // sin ayuda: lo que marcó el jugador
+  }
+  function bingoUI(p) {
+    const d = { ui: "bingo", card: p.card.slice(), marked: markedOf(p) };
+    const n = lastBall();
+    if (n) { d.last = n; d.lastLabel = ballLabel(n); }
+    return d;
+  }
+  function setupUI() {
+    const on = "#2563eb", off = "#475569";
+    const sel = (cond, label) => (cond ? "✅ " : "") + label;
+    return {
+      ui: "buttons",
+      title: "Elige cómo jugar y toca «¡Empezar!»",
+      buttons: [
+        { id: "modo_linea", label: sel(st.mode === "linea", "Línea"), emoji: "➖", color: st.mode === "linea" ? on : off },
+        { id: "modo_lleno", label: sel(st.mode === "lleno", "Cartón lleno"), emoji: "🟩", color: st.mode === "lleno" ? on : off },
+        { id: "vel_tranquila", label: sel(st.speed === "tranquila", "Tranquila"), emoji: "🐢", color: st.speed === "tranquila" ? on : off },
+        { id: "vel_normal", label: sel(st.speed === "normal", "Normal"), emoji: "🐇", color: st.speed === "normal" ? on : off },
+        { id: "ayuda", label: st.help ? "Ayuda: Sí" : "Ayuda: No", emoji: st.help ? "🤝" : "✋", color: st.help ? "#0d9488" : off },
+        { id: "empezar", label: "¡Empezar!", emoji: "▶️", color: "#16a34a" },
+      ],
+    };
+  }
+  function endUI(slot) {
+    const names = st.winners.map(s => PLAYERS[s].name);
+    let title;
+    if (st.winners.includes(slot)) {
+      const others = st.winners.filter(s => s !== slot).map(s => PLAYERS[s].name);
+      title = others.length ? `🎉 ¡Ganaste junto con ${joinNames(others)}!` : "🎉 ¡Ganaste! ¡Felicitaciones!";
+    } else {
+      title = `🎉 ¡${names.length > 1 ? "Ganaron" : "Ganó"} ${joinNames(names)}!`;
+    }
+    return {
+      ui: "buttons", title, sub: "¿Jugamos otra?",
+      buttons: [
+        { id: "otra", label: "Otra partida", emoji: "🔁", color: "#16a34a" },
+        { id: "opciones", label: "Cambiar opciones", emoji: "⚙️", color: "#475569" },
+      ],
+    };
+  }
+  function uiFor(slot) {
+    const p = P(slot);
+    if (st.phase === "won") return endUI(slot);
+    if (st.phase === "playing" && p.card) return bingoUI(p);
+    return setupUI();
+  }
+  function sendUI(slot, extra) {
+    const p = P(slot);
+    if (!p.online) return;
+    send(slot, Object.assign(uiFor(slot), extra || {}));
+    p.lastSent = now();
+  }
+  function sendAll(extraFor) {
+    for (const s of SLOTS) if (P(s).online) sendUI(s, extraFor ? extraFor(s) : null);
+  }
+  function toastAll(text) {
+    for (const s of SLOTS) if (P(s).online) send(s, { toast: text });
+  }
+  function remindBingo(slot) {
+    if (P(slot).online) send(slot, { toast: "¡Tienes BINGO! Toca el botón", buzz: BUZZ_BINGO });
+  }
+
+  // Pausa y desconexión «congelan» el reloj del juego: al volver se corre todo lo que estuvo detenido
+  function freeze(fn) {
+    const t = now();
+    const was = st.paused || st.offline;
+    fn();
+    const is = st.paused || st.offline;
+    if (!was && is) st.frozenAt = t;
+    else if (was && !is && st.phase === "playing") {
+      const d = t - st.frozenAt;
+      st.nextAt = Math.max(st.nextAt + d, t + RESUME_MS);
+      if (st.waiting) { st.waiting.since += d; st.waiting.remindAt += d; }
+    }
+  }
+
+  function deal(p) {
+    p.card = makeCard(rng);
+    p.marks = new Set([FREE]);
+    p.told = false;
+  }
+
+  // Con ayuda: avisa a quien acaba de completar y detiene las balotas hasta que toque ¡BINGO!
+  function checkPending() {
+    if (!st.help || st.phase !== "playing") return;
+    const fresh = SLOTS.filter(s => P(s).card && !P(s).told && wins(P(s)));
+    if (!fresh.length) return;
+    const t = now();
+    if (!st.waiting) st.waiting = { slots: [], since: t, remindAt: t + REMIND_MS };
+    for (const s of fresh) {
+      P(s).told = true;
+      st.waiting.slots.push(s);
+      remindBingo(s);
+    }
+    emit("pending", { slots: fresh });
+  }
+
+  function callNext() {
+    const t = now();
+    if (st.called.length >= st.deck.length) {
+      st.nextAt = Infinity;
+      if (!st.exhausted) { st.exhausted = true; emit("exhausted", {}); }
+      return;
+    }
+    const n = st.deck[st.called.length];
+    st.called.push(n);
+    st.calledSet.add(n);
+    st.lastCallAt = t;
+    st.nextAt = t + intervalMs();
+    const label = ballLabel(n);
+    for (const s of SLOTS) {
+      const p = P(s);
+      if (!p.card || !p.online) continue;
+      const has = p.card.indexOf(n) >= 0;
+      sendUI(s, st.help && has ? { buzz: 70, toast: `✅ Tienes el ${label}` } : null);
+    }
+    emit("call", { n, label });
+    checkPending();
+  }
+
+  function start() {
+    if (st.phase === "playing") return false;
+    const online = SLOTS.filter(s => P(s).online);
+    if (!online.length) { emit("need-players", {}); return false; }
+    freeze(() => { st.paused = false; });
+    st.round += 1;
+    st.deck = shuffle(Array.from({ length: 75 }, (_, i) => i + 1), rng);
+    st.called = [];
+    st.calledSet = new Set();
+    st.waiting = null; st.exhausted = false; st.winners = []; st.winLines = {}; st.auto = false;
+    st.lastCallAt = -Infinity;
+    for (const s of SLOTS) {
+      const p = P(s);
+      p.card = null; p.marks = new Set([FREE]); p.told = false;
+      if (p.online) deal(p);
+    }
+    st.phase = "playing";
+    st.nextAt = now() + FIRST_CALL_MS;
+    sendAll(() => ({ buzz: 80 }));
+    emit("start", { round: st.round });
+    return true;
+  }
+
+  function toSetup() {
+    st.phase = "setup";
+    st.waiting = null; st.nextAt = Infinity; st.winners = []; st.winLines = {};
+    for (const s of SLOTS) { P(s).card = null; P(s).marks = new Set([FREE]); P(s).told = false; }
+    sendAll();
+    emit("setup", {});
+  }
+
+  function declareWin(slots, auto) {
+    freeze(() => { st.paused = false; });
+    st.phase = "won";
+    st.wonAt = now();
+    st.waiting = null;
+    st.nextAt = Infinity;
+    st.auto = !!auto;
+    st.winners = slots.slice();
+    st.winLines = {};
+    for (const s of slots) st.winLines[s] = wins(P(s));
+    sendAll(s => ({ buzz: slots.includes(s) ? BUZZ_WIN : 80 }));
+    emit("win", { slots: slots.slice(), auto: !!auto });
+  }
+
+  function claim(slot) {
+    const p = P(slot);
+    const t = now();
+    if (st.phase === "won") {
+      if (!st.winners.includes(slot) && t - st.wonAt <= LATE_WIN_MS && wins(p)) {
+        st.winners.push(slot);
+        st.winLines[slot] = wins(p);
+        sendAll(s => (s === slot ? { buzz: BUZZ_WIN } : null));
+        emit("win", { slots: st.winners.slice(), late: slot });
+      }
+      return;
+    }
+    if (st.phase !== "playing" || !p.card) {
+      if (p.online) send(slot, { toast: "La partida todavía no empieza" });
+      return;
+    }
+    if (!wins(p)) {
+      // Sin castigo: solo un aviso amable
+      send(slot, { toast: "Todavía no, revisa tu cartón", buzz: [40, 80, 40] });
+      emit("wrong", { slot, missing: missing(p.card, st.calledSet, st.mode) });
+      return;
+    }
+    const slots = [slot];
+    // Con ayuda, todos los que ya tenían BINGO ganan juntos (se les avisó a todos a la vez)
+    if (st.help) for (const s of SLOTS) if (s !== slot && wins(P(s))) slots.push(s);
+    declareWin(slots, false);
+  }
+
+  function togglePause() {
+    if (st.phase !== "playing") return;
+    freeze(() => { st.paused = !st.paused; });
+    toastAll(st.paused ? "⏸ Pausa: descansamos un momento" : "▶ ¡Seguimos!");
+    emit("pause", { paused: st.paused });
+  }
+
+  function button(slot, id) {
+    if (st.phase === "setup") {
+      if (id === "modo_linea") st.mode = "linea";
+      else if (id === "modo_lleno") st.mode = "lleno";
+      else if (id === "vel_tranquila") st.speed = "tranquila";
+      else if (id === "vel_normal") st.speed = "normal";
+      else if (id === "ayuda") st.help = !st.help;
+      else if (id === "empezar") { start(); return; }
+      else return;
+      sendAll();
+      emit("options", { slot, id });
+    } else if (st.phase === "won") {
+      if (now() - st.wonAt < END_LOCK_MS) return;
+      if (id === "otra") start();
+      else if (id === "opciones") toSetup();
+    }
+  }
+
+  function mark(slot, idx, on) {
+    const p = P(slot);
+    const i = Number(idx);
+    if (st.phase !== "playing" || !p.card || !Number.isInteger(i) || i < 0 || i > 24 || i === FREE) return;
+    const n = p.card[i];
+    if (st.help) {
+      // Con ayuda el cartón siempre refleja las balotas: un toque equivocado se corrige solo
+      const called = st.calledSet.has(n);
+      if (on && !called) sendUI(slot, { toast: `El ${ballLabel(n)} todavía no ha salido` });
+      else if (!on && called) sendUI(slot, { toast: `El ${ballLabel(n)} ya salió: queda marcado` });
+      return;
+    }
+    if (on) p.marks.add(i); else p.marks.delete(i);
+    if (now() - st.lastCallAt < MARK_RACE_MS) sendUI(slot);
+  }
+
+  // ---------- Entradas (mensajes del servidor) ----------
+  function hello(slots) {
+    const on = new Set((Array.isArray(slots) ? slots : []).map(Number));
+    freeze(() => { st.offline = false; });
+    const t = now();
+    let dealt = false;
+    for (const s of SLOTS) {
+      const p = P(s);
+      p.online = on.has(s);
+      p.resends = [];
+      if (!p.online) continue;
+      if (st.phase === "playing" && !p.card) { deal(p); dealt = true; }
+      sendUI(s);
+      p.resends = RESEND_MS.map(d => t + d);
+      if (st.waiting && st.waiting.slots.includes(s)) remindBingo(s);
+    }
+    emit("players", {});
+    if (dealt) checkPending();
+  }
+
+  function join(slot) {
+    if (!isSlot(slot)) return;
+    const p = P(slot);
+    p.online = true;
+    let dealt = false;
+    if (st.phase === "playing" && !p.card) { deal(p); dealt = true; }   // entra a mitad: cartón al instante
+    sendUI(slot);                                                        // reconexión: su mismo cartón
+    const t = now();
+    p.resends = RESEND_MS.map(d => t + d);
+    if (st.waiting && st.waiting.slots.includes(slot)) remindBingo(slot);
+    emit("join", { slot, dealt });
+    if (dealt) checkPending();
+  }
+
+  function leave(slot) {
+    if (!isSlot(slot)) return;
+    P(slot).online = false;
+    P(slot).resends = [];
+    emit("leave", { slot });
+  }
+
+  function setOffline() {
+    freeze(() => { st.offline = true; });
+    for (const s of SLOTS) { P(s).online = false; P(s).resends = []; }
+    emit("offline", {});
+  }
+
+  function act(slot, a, down) {
+    if (!down) return;
+    if (a === "start") {
+      if (st.phase === "setup") start();
+      else if (st.phase === "won") { if (now() - st.wonAt >= END_LOCK_MS) start(); }
+      else if (st.paused) togglePause();
+    } else if (a === "select") {
+      togglePause();
+    }
+  }
+
+  function custom(slot, data) {
+    if (!isSlot(slot) || !data || typeof data !== "object") return;
+    if (data.kind === "button") button(slot, String(data.id ?? ""));
+    else if (data.kind === "mark") mark(slot, data.idx, !!data.on);
+    else if (data.kind === "bingo") claim(slot);
+  }
+
+  function tick() {
+    const t = now();
+    for (const s of SLOTS) {
+      const p = P(s);
+      if (!p.online) continue;
+      if (p.resends.length && t >= p.resends[0]) { p.resends.shift(); sendUI(s); }
+      else if (t - p.lastSent >= SYNC_MS) sendUI(s);
+    }
+    if (st.phase !== "playing" || st.paused || st.offline) return;
+    if (st.waiting) {
+      if (t - st.waiting.since >= AUTO_CLAIM_MS) { declareWin(st.waiting.slots.slice(), true); return; }
+      if (t >= st.waiting.remindAt) {
+        st.waiting.remindAt = t + REMIND_MS;
+        for (const s of st.waiting.slots) remindBingo(s);
+        emit("remind", { slots: st.waiting.slots.slice() });
+      }
+      return;
+    }
+    if (t >= st.nextAt) callNext();
+  }
+
+  return { st, hello, join, leave, setOffline, act, custom, tick, start, togglePause, button, claim, uiFor };
+}
+// </logica>
+
+// =====================================================================================
+// Pantalla del Mac
+// =====================================================================================
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function setHTML(el, html) { if (el._h !== html) { el._h = html; el.innerHTML = html; } }
+const qs = new URLSearchParams(location.search);
+// Solo para probar sin celulares: ?demo=3 simula 3 jugadores conectados (teclas 1-4 = tocar ¡BINGO!), ?ms=2000 acelera
+const DEMO = Math.max(0, Math.min(4, parseInt(qs.get("demo") || "0", 10) || 0));
+const TEST_MS = Math.max(0, parseInt(qs.get("ms") || "0", 10) || 0);
+
+// 🫏 es de Unicode 15 (2022): si el sistema no lo dibuja en color se usa 🐴
+function emojiOk(ch) {
+  try {
+    const c = document.createElement("canvas");
+    c.width = c.height = 24;
+    const g = c.getContext("2d", { willReadFrequently: true });
+    g.font = "20px 'Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji', sans-serif";
+    g.textBaseline = "top";
+    g.fillText(ch, 0, 0);
+    const d = g.getImageData(0, 0, 24, 24).data;
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] > 0 && (Math.abs(d[i] - d[i + 1]) > 24 || Math.abs(d[i + 1] - d[i + 2]) > 24)) return true;
+    }
+    return false;
+  } catch (e) { return true; }
+}
+if (!emojiOk("🫏")) PLAYERS[4].emo = "🐴";
+
+function fit() {
+  const k = Math.min(window.innerWidth / 1366, window.innerHeight / 768) || 1;
+  document.documentElement.style.setProperty("--k", k.toFixed(4));
+}
+window.addEventListener("resize", fit);
+fit();
+
+// ---------- Voz (solo si hay una voz en español) ----------
+const LETTER_SAY = { B: "be", I: "i", N: "ene", G: "ge", O: "o" };
+const talk = { voice: null, q: [], busy: false, gen: 0 };
+function pickVoice() {
+  try {
+    const order = ["es-co", "es-419", "es-mx", "es-us", "es-es"];
+    const rank = v => { const i = order.indexOf(v.lang.toLowerCase().replace("_", "-")); return (i < 0 ? 9 : i) + (v.localService ? 0 : 0.5); };
+    const list = speechSynthesis.getVoices().filter(v => /^es([-_]|$)/i.test(v.lang)).sort((a, b) => rank(a) - rank(b));
+    talk.voice = list[0] || null;
+  } catch (e) { talk.voice = null; }
+}
+if ("speechSynthesis" in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+function say(text, opt) {
+  opt = opt || {};
+  if (!talk.voice || !text) return;
+  if (opt.flush) {
+    talk.gen++; talk.q.length = 0; talk.busy = false;
+    try { speechSynthesis.cancel(); } catch (e) {}
+  }
+  talk.q.push({ text, delay: opt.delay || 0 });
+  pumpTalk();
+}
+function pumpTalk() {
+  if (talk.busy || !talk.q.length) return;
+  const item = talk.q.shift(), gen = talk.gen;
+  talk.busy = true;
+  let finished = false;
+  const done = () => { if (finished) return; finished = true; if (gen === talk.gen) { talk.busy = false; pumpTalk(); } };
+  setTimeout(() => {
+    if (gen !== talk.gen) return;
+    try {
+      const u = new SpeechSynthesisUtterance(item.text);
+      u.voice = talk.voice; u.lang = talk.voice.lang; u.rate = 0.88; u.pitch = 1.05;
+      u.onend = done; u.onerror = done;
+      speechSynthesis.speak(u);
+      setTimeout(done, 1500 + item.text.length * 110);  // respaldo si el motor no avisa que terminó
+    } catch (e) { done(); }
+  }, item.delay);
+}
+const callPhrase = n => `${LETTER_SAY[letterOf(n)]}, ${n}. ¡El ${n}!`;
+const namesOf = slots => joinNames(slots.map(s => PLAYERS[s].name));
+
+// ---------- Sonidos (WebAudio, sintetizados) ----------
+const sfx = (() => {
+  let ac = null, master = null;
+  function ctx() {
+    try {
+      if (!ac) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        ac = new AC();
+        master = ac.createGain();
+        master.gain.value = 0.9;
+        master.connect(ac.destination);
+      }
+      if (ac.state === "suspended") ac.resume();
+      return ac;
+    } catch (e) { return null; }
+  }
+  function tone(freq, at, dur, o) {
+    o = o || {};
+    const a = ctx();
+    if (!a) return;
+    const t = a.currentTime + at;
+    const osc = a.createOscillator(), g = a.createGain();
+    osc.type = o.type || "sine";
+    osc.frequency.setValueAtTime(freq, t);
+    if (o.slide) osc.frequency.exponentialRampToValueAtTime(freq * o.slide, t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(o.vol || 0.15, t + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(g);
+    g.connect(master);
+    osc.start(t);
+    osc.stop(t + dur + 0.05);
+  }
+  return {
+    call() { tone(1318.5, 0, 0.55, { vol: 0.16 }); tone(2637, 0, 0.2, { vol: 0.03 }); tone(1046.5, 0.2, 0.8, { vol: 0.16 }); },
+    start() { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, i * 0.13, 0.4, { type: "triangle", vol: 0.15 })); },
+    bell() { [1568, 1318.5, 1568, 1318.5, 1568].forEach((f, i) => tone(f, i * 0.11, 0.3, { vol: 0.12 })); },
+    soft() { tone(523.25, 0, 0.3, { type: "triangle", vol: 0.1 }); tone(440, 0.22, 0.5, { type: "triangle", vol: 0.1 }); },
+    tick() { tone(880, 0, 0.09, { type: "triangle", vol: 0.08 }); },
+    pause() { tone(659.25, 0, 0.25, { type: "triangle", vol: 0.1 }); tone(523.25, 0.16, 0.35, { type: "triangle", vol: 0.1 }); },
+    win() {
+      [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5].forEach((f, i) => tone(f, i * 0.12, 0.32, { type: "triangle", vol: 0.16 }));
+      [523.25, 659.25, 783.99, 1046.5].forEach(f => tone(f, 0.78, 1.4, { type: "triangle", vol: 0.09 }));
+    },
+  };
+})();
+
+// ---------- Confeti en Canvas (solo mientras se celebra) ----------
+const fx = $("fx"), fxg = fx.getContext("2d");
+const conf = { parts: [], until: 0, raf: 0, colors: ["#fde047"] };
+function confettiPiece(burst) {
+  const W = fx.width, H = fx.height;
+  conf.parts.push({
+    x: burst ? W / 2 + (Math.random() - 0.5) * W * 0.35 : Math.random() * W,
+    y: burst ? H * 0.42 : -20,
+    vx: burst ? (Math.random() - 0.5) * 20 : (Math.random() - 0.5) * 2,
+    vy: burst ? -Math.random() * 15 - 5 : Math.random() * 2 + 1,
+    r: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.3,
+    w: 9 + Math.random() * 8, h: 13 + Math.random() * 10,
+    c: conf.colors[(Math.random() * conf.colors.length) | 0],
+    wob: Math.random() * 6.28,
+  });
+}
+function confetti(colors, ms) {
+  fx.width = window.innerWidth; fx.height = window.innerHeight;
+  conf.colors = colors;
+  conf.until = performance.now() + ms;
+  for (let i = 0; i < 140; i++) confettiPiece(true);
+  if (!conf.raf) conf.raf = requestAnimationFrame(stepConfetti);
+}
+function stepConfetti(t) {
+  const W = fx.width, H = fx.height, P = conf.parts;
+  fxg.setTransform(1, 0, 0, 1, 0, 0);
+  fxg.clearRect(0, 0, W, H);
+  if (t < conf.until && P.length < 260) for (let i = 0; i < 3; i++) confettiPiece(false);
+  for (let i = P.length - 1; i >= 0; i--) {
+    const p = P[i];
+    p.vy = Math.min(p.vy + 0.32, 6.5); p.vx *= 0.985;
+    p.x += p.vx; p.y += p.vy; p.r += p.vr; p.wob += 0.12;
+    if (p.y > H + 30) { P[i] = P[P.length - 1]; P.pop(); continue; }
+    const c = Math.cos(p.r), s = Math.sin(p.r), f = Math.abs(Math.cos(p.wob));
+    fxg.setTransform(c, s, -s, c, p.x, p.y);
+    fxg.fillStyle = p.c;
+    fxg.fillRect(-p.w / 2, -p.h * f / 2, p.w, p.h * f);
+  }
+  if (P.length || t < conf.until) conf.raf = requestAnimationFrame(stepConfetti);
+  else { conf.raf = 0; fxg.setTransform(1, 0, 0, 1, 0, 0); fxg.clearRect(0, 0, W, H); }
+}
+function stopConfetti() { conf.until = 0; conf.parts.length = 0; }
+
+// ---------- Avisos ----------
+let noteTimer = 0;
+function note(text, ms) {
+  const el = $("note");
+  el.textContent = text;
+  el.classList.add("show");
+  clearTimeout(noteTimer);
+  if (ms !== 0) noteTimer = setTimeout(() => el.classList.remove("show"), ms || 4500);
+}
+function hideNote() { clearTimeout(noteTimer); $("note").classList.remove("show"); }
+
+// ---------- Tablero y balota ----------
+let lastNew = 0;
+function buildBoard() {
+  let h = "";
+  LETTERS.forEach((L, r) => {
+    h += `<div class="bh" style="--lc:var(--l${L})">${L}</div>`;
+    for (let k = 1; k <= 15; k++) {
+      const n = r * 15 + k;
+      h += `<div class="c" id="c${n}" style="--lc:var(--l${L})">${n}</div>`;
+    }
+  });
+  setHTML($("board"), h);
+  document.querySelectorAll("#board .c").forEach(el => { el.className = "c"; });
+  for (const n of core.st.called) $("c" + n).classList.add("on");
+  lastNew = 0;
+}
+function markBoard(n) {
+  if (lastNew) $("c" + lastNew).classList.remove("new");
+  $("c" + n).classList.add("on", "new");
+  lastNew = n;
+}
+function showBall(n, animate) {
+  const ball = $("ball");
+  if (!n) {
+    ball.style.setProperty("--lc", "#64748b");
+    $("ball-l").textContent = "";
+    $("ball-n").textContent = "?";
+    return;
+  }
+  const L = letterOf(n);
+  ball.style.setProperty("--lc", `var(--l${L})`);
+  $("ball-l").textContent = L;
+  $("ball-n").textContent = n;
+  if (animate) { ball.classList.remove("roll"); void ball.offsetWidth; ball.classList.add("roll"); }
+}
+
+// ---------- Pintar el estado ----------
+const MODE_TXT = {
+  linea: { v: "➖ Línea", d: "5 en fila: de lado, de arriba abajo o en diagonal", chip: "➖ Línea: 5 en fila" },
+  lleno: { v: "🟩 Cartón lleno", d: "Hay que llenar todo el cartón", chip: "🟩 Cartón lleno" },
+};
+const secs = () => Math.round((TEST_MS || SPEEDS[core.st.speed]) / 1000);
+let qrSvg = "", qrPin = "";
+
+function render() {
+  const st = core.st;
+  $("scr-setup").classList.toggle("show", st.phase === "setup");
+  $("scr-game").classList.toggle("show", st.phase !== "setup");
+  if (st.phase === "setup") renderSetup(); else renderGame();
+  renderBanner();
+  $("pause").classList.toggle("show", st.phase === "playing" && st.paused);
+  $("win").classList.toggle("show", st.phase === "won");
+  $("net").classList.toggle("show", st.offline);
+}
+
+function renderSetup() {
+  const st = core.st;
+  setHTML($("seats"), [1, 2, 3, 4].map(s => {
+    const p = PLAYERS[s], on = st.players[s].online;
+    return `<div class="seat${on ? " on" : ""}" style="--c:${p.color}"><div class="av">${p.emo}</div><div class="who">${p.name}</div><div class="st">${on ? "✅ ¡Listo!" : "Sin celular"}</div></div>`;
+  }).join(""));
+  const online = [1, 2, 3, 4].filter(s => st.players[s].online).length;
+  $("qrbox").classList.toggle("show", !!qrSvg && online < 4);
+  setHTML($("qr-setup"), qrSvg);
+  $("pin").textContent = qrPin ? `Código: ${qrPin}` : "";
+  const m = MODE_TXT[st.mode];
+  $("opt-mode").querySelector(".v").textContent = m.v;
+  $("opt-mode").querySelector(".d").textContent = m.d;
+  $("opt-speed").querySelector(".v").textContent = st.speed === "normal" ? "🐇 Normal" : "🐢 Tranquila";
+  $("opt-speed").querySelector(".d").textContent = `Una balota cada ${secs()} segundos`;
+  $("opt-help").querySelector(".v").textContent = st.help ? "🤝 Sí" : "✋ No";
+  $("opt-help").querySelector(".d").textContent = st.help ? "El juego marca tu cartón y te avisa" : "Cada quien marca su cartón";
+  $("setup-cta").textContent = online ? "📱 Elige en tu celular y toca «¡Empezar!»" : "📱 Conecta un celular para jugar";
+}
+
+function renderGame() {
+  const st = core.st;
+  $("g-mode").textContent = MODE_TXT[st.mode].chip;
+  $("g-speed").textContent = st.speed === "normal" ? "🐇 Normal" : "🐢 Tranquila";
+  $("g-help").textContent = st.help ? "🤝 Marcamos por ti" : "✋ Cada quien marca";
+  $("count").textContent = st.called.length ? `Balota ${st.called.length} de 75` : "¡Atentos! Ya empieza…";
+  const prev = st.called.slice(-6, -1).reverse();
+  setHTML($("prev"), prev.map(n => `<div class="pb" style="--lc:var(--l${letterOf(n)})">${n}</div>`).join(""));
+  const list = [1, 2, 3, 4].filter(s => st.players[s].card);
+  let h = list.map(playerPanel).join("");
+  if (list.length < 4 && qrSvg && st.phase === "playing") {
+    h += `<div class="pl join"><div class="qr">${qrSvg}</div><div class="jt">¿Quieres jugar?<br><b>Escanea</b></div></div>`;
+  }
+  setHTML($("players"), h);
+}
+
+function playerPanel(s) {
+  const st = core.st, p = st.players[s], info = PLAYERS[s];
+  const left = missing(p.card, st.calledSet, st.mode);
+  const cov = new Set(coveredIdx(p.card, st.calledSet));
+  const line = st.phase === "won" && st.winLines[s] ? new Set(st.winLines[s]) : null;
+  const mini = p.card.map((n, i) => `<i class="${line && line.has(i) ? "w" : cov.has(i) ? "on" : ""}"></i>`).join("");
+  const leftHtml = left === 0
+    ? `<div class="pl-left bingo">¡BINGO!<br>🎉</div>`
+    : `<div class="pl-left"><span>${left === 1 ? "Le falta" : "Le faltan"}</span><b>${left}</b></div>`;
+  return `<div class="pl${p.online ? "" : " off"}${left === 0 ? " hot" : ""}" style="--c:${info.color}">
+    <div class="pl-top"><div class="pl-av">${info.emo}</div><div class="pl-name">${info.name}${p.online ? "" : " 📵"}</div></div>
+    <div class="pl-bot">${leftHtml}<div class="mini">${mini}</div></div></div>`;
+}
+
+function renderBanner() {
+  const st = core.st, w = st.phase === "playing" ? st.waiting : null, el = $("banner");
+  el.classList.toggle("show", !!w);
+  if (!w) return;
+  const many = w.slots.length > 1;
+  el.style.setProperty("--c", PLAYERS[w.slots[0]].color);
+  setHTML(el, `<div class="avs">${w.slots.map(s => PLAYERS[s].emo).join(" ")}</div>
+    <div class="t">¡${esc(namesOf(w.slots))} ${many ? "tienen" : "tiene"} BINGO!</div>
+    <div class="s">${many ? "Toquen" : "Toca"} el botón rojo <b>¡BINGO!</b> en ${many ? "su" : "tu"} celular 📱</div>`);
+}
+
+function showWin() {
+  const st = core.st, ws = st.winners;
+  const n = ws.length;
+  const cs = n === 1 ? 58 : n === 2 ? 46 : 34;
+  const avs = n === 1 ? 120 : n === 2 ? 76 : 52;
+  $("win-who").textContent = n > 1 ? `¡Ganaron ${namesOf(ws)}!` : `¡Ganó ${namesOf(ws)}!`;
+  setHTML($("win-list"), ws.map(s => {
+    const p = st.players[s], info = PLAYERS[s];
+    const line = new Set(st.winLines[s] || []);
+    const cells = p.card.map((num, i) => {
+      const cls = line.has(i) ? " w" : (i === FREE || st.calledSet.has(num)) ? " on" : "";
+      return `<div class="x${cls}">${i === FREE ? "★" : num}</div>`;
+    }).join("");
+    const head = LETTERS.map(L => `<div class="h" style="color:var(--l${L})">${L}</div>`).join("");
+    return `<div class="wb${n >= 3 ? " stack" : ""}" style="--c:${info.color};--cs:${cs}px;--avs:${avs}px">
+      <div class="wside"><div class="wav">${info.emo}</div>${n > 1 ? `<div class="wname">${info.name}</div>` : ""}</div>
+      <div class="wcard">${head}${cells}</div></div>`;
+  }).join(""));
+}
+
+// ---------- Eventos del motor → pantalla, voz y sonido ----------
+function onEvent(type, d) {
+  const st = core.st;
+  switch (type) {
+    case "options":
+      sfx.tick();
+      break;
+    case "start":
+      stopConfetti(); hideNote();
+      buildBoard(); showBall(0, false);
+      sfx.start();
+      say("¡Empezamos! Mucha suerte a todos.", { flush: true, delay: 500 });
+      break;
+    case "setup":
+      stopConfetti(); hideNote();
+      say("Elijan cómo jugar y toquen empezar.", { flush: true });
+      break;
+    case "call":
+      showBall(d.n, true); markBoard(d.n);
+      sfx.call();
+      say(callPhrase(d.n), { flush: true, delay: 450 });
+      break;
+    case "pending":
+      sfx.bell();
+      say(d.slots.length > 1
+        ? `¡${namesOf(d.slots)} tienen bingo! Toquen el botón rojo de su celular.`
+        : `¡${namesOf(d.slots)} tiene bingo! ${namesOf(d.slots)}, toca el botón rojo de tu celular.`);
+      break;
+    case "remind":
+      sfx.bell();
+      say(`${namesOf(d.slots)}, toca el botón rojo que dice bingo.`, { flush: true });
+      break;
+    case "wrong": {
+      const p = PLAYERS[d.slot];
+      sfx.soft();
+      note(`${p.emo} Todavía no, ${p.name} 😊\n${st.help ? "Te avisamos cuando tengas BINGO" : "Revisa tu cartón con calma"}`, 5000);
+      say(`Todavía no, ${p.name}. Revisa tu cartón con calma.`, { flush: true });
+      break;
+    }
+    case "win": {
+      hideNote();
+      showWin();
+      const ws = st.winners;
+      confetti([...ws.map(s => PLAYERS[s].color), "#fde047", "#f472b6", "#a78bfa", "#ffffff", "#fb923c"], d.late ? 2500 : 6000);
+      sfx.win();
+      if (d.late) say(`¡También ganó ${PLAYERS[d.late].name}!`, { flush: true });
+      else say(`¡Bingo! ${ws.length > 1 ? "Ganaron" : "Ganó"} ${namesOf(ws)}. ¡Felicitaciones!`, { flush: true, delay: 300 });
+      break;
+    }
+    case "pause":
+      sfx.pause();
+      say(d.paused ? "Pausa. Descansemos un momento." : "¡Seguimos!", { flush: true });
+      break;
+    case "need-players":
+      note("📱 Primero conecta un celular para jugar", 4000);
+      say("Primero conecta un celular para jugar.", { flush: true });
+      break;
+    case "exhausted":
+      note("Ya salieron las 75 balotas: ¡toquen BINGO en el celular!", 0);
+      say("Ya salieron todas las balotas. Toquen bingo.");
+      break;
+    case "join":
+      if (st.phase === "playing" && d.dealt) {
+        const p = PLAYERS[d.slot];
+        note(`${p.emo} ¡Llegó ${p.name}! Ya tiene su cartón`, 3500);
+        sfx.tick();
+      }
+      break;
+  }
+  render();
+}
+
+// ---------- Conexión con el servidor (WebSocket del juego) ----------
+let ws = null, wsEver = false;
+function sendPad(slot, data) {
+  if (ws && ws.readyState === 1) ws.send(JSON.stringify({ t: "to_pad", slot, data }));
+  else if (DEMO) console.debug("[Bingo → celular]", slot, data);
+}
+const core = createBingo({
+  send: sendPad,
+  emit: onEvent,
+  now: () => performance.now(),
+  interval: TEST_MS ? Math.max(1000, TEST_MS) : 0,
+});
+
+function handleServer(m) {
+  switch (m.t) {
+    case "hello": core.hello(m.slots); break;
+    case "join": core.join(m.slot); break;
+    case "leave": core.leave(m.slot); break;
+    case "act": core.act(m.slot, m.act, m.down); break;
+    case "custom": core.custom(m.slot, m.data); break;
+  }
+}
+function connect() {
+  const proto = location.protocol === "https:" ? "wss:" : "ws:";
+  try { ws = new WebSocket(`${proto}//${location.host}/ws?role=game&app=bingo`); }
+  catch (e) { setTimeout(connect, 1000); return; }
+  ws.onopen = () => { wsEver = true; };
+  ws.onmessage = ev => {
+    let m;
+    try { m = JSON.parse(ev.data); } catch (e) { return; }
+    try { handleServer(m); } catch (e) { console.error("[Bingo] Error con el mensaje", m, e); }
+  };
+  ws.onclose = () => {
+    ws = null;
+    if (wsEver && !core.st.offline) core.setOffline();
+    setTimeout(connect, 1000);
+  };
+}
+setInterval(() => { if (ws && ws.readyState === 1) ws.send('{"t":"ping"}'); }, 15000);
+
+async function loadQR() {
+  try {
+    const d = await (await fetch("/api/qr", { cache: "no-store" })).json();
+    if (d && d.svg) { qrSvg = d.svg; qrPin = d.pin || ""; render(); return; }
+  } catch (e) {}
+  setTimeout(loadQR, 30000);
+}
+
+// ---------- Teclado y clics en el Mac ----------
+window.addEventListener("keydown", e => {
+  if (e.repeat) return;
+  const k = e.key.toLowerCase();
+  if (k === "enter") core.act(0, "start", true);
+  else if (k === " " || k === "p") { e.preventDefault(); core.act(0, "select", true); }
+  else if (DEMO && /^[1-4]$/.test(k)) core.custom(+k, { kind: "bingo" });
+});
+$("opt-mode").onclick = () => core.button(0, core.st.mode === "linea" ? "modo_lleno" : "modo_linea");
+$("opt-speed").onclick = () => core.button(0, core.st.speed === "tranquila" ? "vel_normal" : "vel_tranquila");
+$("opt-help").onclick = () => core.button(0, "ayuda");
+$("setup-cta").onclick = () => core.button(0, "empezar");
+$("pause").onclick = () => core.togglePause();
+$("win-again").onclick = () => core.button(0, "otra");
+
+// ---------- Arranque ----------
+buildBoard();
+showBall(0, false);
+render();
+setInterval(() => core.tick(), 250);
+if (DEMO) core.hello(Array.from({ length: DEMO }, (_, i) => i + 1));
+else { connect(); loadQR(); }
+</script>
+</body>
+</html>

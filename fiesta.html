@@ -1,0 +1,3042 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fiesta 4J · Minijuegos en familia</title>
+<style>
+  @font-face {
+    font-family: "Outfit";
+    src: url("/assets/fonts/outfit-latin-wght.woff2") format("woff2");
+    font-weight: 100 900;
+    font-display: swap;
+  }
+  :root {
+    --bg: #120a2e;
+    --text: #ffffff;
+    --muted: #ddd8f7;
+    --panel: rgba(22, 12, 56, 0.9);
+    --borde: rgba(255, 255, 255, 0.2);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--text);
+    font-family: "Outfit", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.2;
+    user-select: none; -webkit-user-select: none;
+  }
+  body.sin-cursor, body.sin-cursor * { cursor: none !important; }
+
+  /* Escenario lógico de 1366×768 (la pantalla del MacBook Air); se escala si la ventana es otra */
+  #stage { position: absolute; left: 0; top: 0; width: 1366px; height: 768px; transform-origin: 0 0; overflow: hidden; background: var(--bg); }
+  #cv, #fx { position: absolute; left: 0; top: 0; width: 1366px; height: 768px; display: block; }
+  #fx { pointer-events: none; z-index: 40; }
+  .capa { position: absolute; inset: 0; display: none; z-index: 10; }
+  .capa.ver { display: flex; }
+  .centro { align-items: center; justify-content: center; }
+  .panel { background: var(--panel); border: 2px solid var(--borde); border-radius: 32px; box-shadow: 0 24px 60px rgba(4, 2, 20, 0.5); }
+  .av { border-radius: 50%; display: grid; place-items: center; background: var(--c); border: 4px solid #fff; flex-shrink: 0; }
+  .boton-cel { display: inline-block; padding: 2px 20px 6px; margin: 0 4px; border-radius: 18px; background: #16a34a; box-shadow: 0 6px 0 #14532d; font-weight: 900; color: #fff; cursor: pointer; }
+  .barra { height: 14px; border-radius: 999px; background: rgba(255, 255, 255, 0.16); overflow: hidden; }
+  .barra i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #fde68a, #f472b6); transform-origin: left center; }
+  @keyframes flota { 50% { transform: translateY(-10px) rotate(3deg); } }
+  @keyframes late { 50% { transform: scale(1.05); } }
+  @keyframes entra { from { opacity: 0; transform: translateY(40px) scale(0.9); } }
+
+  /* ---------- TÍTULO ---------- */
+  #titulo { flex-direction: column; align-items: center; padding: 18px 40px 16px; gap: 14px; }
+  .tit-cab { text-align: center; }
+  .titulo { font-size: 112px; font-weight: 900; line-height: 1; letter-spacing: 2px; }
+  .titulo span { display: inline-block; text-shadow: 0 6px 0 rgba(0, 0, 0, 0.35), 0 14px 30px rgba(0, 0, 0, 0.45); animation: flota 3.2s ease-in-out infinite; }
+  .subt { margin-top: 6px; font-size: 38px; font-weight: 700; color: #fde68a; }
+  .asientos { display: flex; gap: 22px; }
+  .asiento { width: 272px; padding: 14px 12px 16px; border-radius: 28px; text-align: center; background: rgba(14, 8, 40, 0.8); border: 4px solid var(--c); }
+  .asiento .av { width: 104px; height: 104px; margin: 0 auto 6px; font-size: 64px; }
+  .asiento b { display: block; font-size: 40px; font-weight: 900; }
+  .asiento span { display: block; font-size: 28px; font-weight: 700; color: #86efac; }
+  .asiento.off { border-color: rgba(255, 255, 255, 0.22); }
+  .asiento.off .av { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.3); filter: grayscale(1); opacity: 0.55; }
+  .asiento.off b { opacity: 0.6; }
+  .asiento.off span { color: var(--muted); font-size: 26px; }
+  .catalogo { text-align: center; }
+  .catalogo p { font-size: 30px; font-weight: 700; color: var(--muted); margin-bottom: 8px; }
+  .cat { display: flex; gap: 12px; justify-content: center; }
+  .mj { width: 146px; padding: 8px 4px 10px; border-radius: 22px; background: color-mix(in srgb, var(--c) 32%, rgba(14, 8, 40, 0.9)); border: 3px solid color-mix(in srgb, var(--c) 70%, white); }
+  .mj i { display: block; font-style: normal; font-size: 50px; line-height: 1.1; }
+  .mj span { display: block; font-size: 21px; font-weight: 700; line-height: 1.1; min-height: 46px; }
+  .cta { font-size: 42px; font-weight: 900; padding: 8px 34px; border-radius: 999px; background: #16a34a; box-shadow: 0 8px 0 #14532d; animation: late 1.6s ease-in-out infinite; cursor: pointer; }
+  .cta.esperar { background: #4c1d95; box-shadow: 0 8px 0 #2e1065; animation: none; }
+  .teclas { font-size: 22px; font-weight: 600; color: rgba(221, 216, 247, 0.75); }
+
+  /* ---------- INSTRUCCIÓN ---------- */
+  #intro { justify-content: center; align-items: center; }
+  .tarjeta-intro { width: 1250px; padding: 22px 38px 26px; text-align: center; animation: entra 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+  .intro-cab { display: flex; justify-content: center; align-items: center; gap: 18px; }
+  .chip { font-size: 30px; font-weight: 800; padding: 4px 22px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); }
+  .puntos-mj { display: flex; gap: 10px; }
+  .puntos-mj i { width: 20px; height: 20px; border-radius: 50%; background: rgba(255, 255, 255, 0.22); }
+  .puntos-mj i.hecho { background: #a78bfa; }
+  .puntos-mj i.ahora { background: #fde047; box-shadow: 0 0 0 4px rgba(253, 224, 71, 0.35); }
+  .tarjeta-intro h2 { font-size: 78px; font-weight: 900; line-height: 1.05; margin-top: 8px; }
+  .frase { font-size: 42px; font-weight: 700; color: #fef3c7; margin-top: 6px; }
+  .intro-cuerpo { display: flex; gap: 30px; align-items: center; justify-content: center; margin-top: 16px; }
+  #demo { width: 600px; height: 320px; border-radius: 26px; background: #0b0720; border: 3px solid rgba(255, 255, 255, 0.2); flex-shrink: 0; }
+  .intro-lado { width: 540px; display: flex; flex-direction: column; gap: 14px; align-items: center; }
+  .intro-cel { font-size: 32px; font-weight: 600; line-height: 1.25; }
+  .intro-cel b { color: #fde68a; font-weight: 900; }
+  .intro-mac { font-size: 24px; font-weight: 600; color: rgba(221, 216, 247, 0.75); }
+  .intro-jug { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  .cj { display: flex; align-items: center; gap: 6px; padding: 4px 14px 4px 4px; border-radius: 999px; background: rgba(12, 8, 34, 0.85); border: 3px solid var(--c); font-size: 30px; font-weight: 800; }
+  .cj .av { width: 52px; height: 52px; font-size: 32px; border-width: 3px; }
+  .cj.si { background: color-mix(in srgb, var(--c) 45%, rgba(12, 8, 34, 0.85)); }
+  .intro-pide { font-size: 30px; font-weight: 800; color: #fff; }
+  .tarjeta-intro .barra { margin-top: 18px; }
+
+  /* ---------- DURANTE EL MINIJUEGO ---------- */
+  #hud { position: absolute; left: 14px; right: 14px; top: 10px; display: none; justify-content: space-between; align-items: flex-start; gap: 12px; pointer-events: none; z-index: 8; }
+  #hud.ver { display: flex; }
+  .hud-mini { display: flex; align-items: center; gap: 10px; padding: 6px 24px 6px 12px; border-radius: 999px; background: rgba(12, 8, 34, 0.8); border: 3px solid rgba(255, 255, 255, 0.25); font-size: 32px; font-weight: 800; white-space: nowrap; }
+  .hud-mini i { font-style: normal; font-size: 38px; }
+  .hud-centro { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .reloj { padding: 4px 24px; border-radius: 999px; background: rgba(12, 8, 34, 0.8); border: 3px solid rgba(255, 255, 255, 0.3); font-size: 42px; font-weight: 900; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .reloj.texto { font-size: 36px; padding: 7px 24px; }
+  .reloj.casi { background: #c2410c; border-color: #fdba74; }
+  .metas { padding: 2px 20px; border-radius: 999px; background: rgba(12, 8, 34, 0.75); font-size: 28px; font-weight: 800; color: #fde68a; white-space: nowrap; }
+  .metas:empty { display: none; }
+  .hud-jug { display: flex; gap: 8px; }
+  .hj { display: flex; align-items: center; gap: 6px; padding: 3px 14px 3px 3px; border-radius: 999px; background: rgba(12, 8, 34, 0.8); border: 3px solid var(--c); }
+  .hj .av { width: 48px; height: 48px; font-size: 30px; border-width: 3px; }
+  .hj b { font-size: 34px; font-weight: 900; min-width: 1.6ch; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .hj.fuera { opacity: 0.45; }
+  #cuenta {
+    position: absolute; left: 0; right: 0; top: 220px; text-align: center; z-index: 20;
+    font-size: 200px; font-weight: 900; line-height: 1; color: #fff; white-space: nowrap;
+    text-shadow: 0 8px 0 #7c3aed, 0 20px 50px rgba(20, 6, 50, 0.7);
+    opacity: 0; pointer-events: none;
+  }
+  #aviso {
+    position: absolute; left: 50%; top: 110px; transform: translateX(-50%); z-index: 25;
+    padding: 12px 40px; border-radius: 30px; background: rgba(22, 12, 56, 0.92); border: 3px solid #fde68a;
+    font-size: 42px; font-weight: 900; white-space: nowrap; opacity: 0; pointer-events: none;
+  }
+  #aviso.grande { font-size: 96px; top: 250px; padding: 18px 60px; }
+
+  /* ---------- RESULTADOS DE LA RONDA ---------- */
+  #resultado { justify-content: center; align-items: center; }
+  .res { width: 1220px; padding: 20px 36px 24px; animation: entra 0.45s ease-out both; }
+  .res h2 { font-size: 56px; font-weight: 900; text-align: center; line-height: 1.1; }
+  .res-filas { display: flex; flex-direction: column; gap: 12px; margin: 16px 0 14px; }
+  .fila { display: grid; grid-template-columns: 96px 1fr 140px 330px; align-items: center; gap: 18px; padding: 8px 22px 8px 10px; border-radius: 26px; background: color-mix(in srgb, var(--c) 22%, rgba(14, 8, 40, 0.92)); border: 3px solid var(--c); animation: entra 0.5s ease-out both; }
+  .fila .av { width: 88px; height: 88px; font-size: 54px; }
+  .fila .quien b { display: block; font-size: 42px; font-weight: 900; line-height: 1.05; }
+  .fila .quien span { display: block; font-size: 30px; font-weight: 700; color: #fde68a; }
+  .fila .mas { font-size: 54px; font-weight: 900; color: #86efac; text-align: center; }
+  .fila .tot { display: flex; align-items: center; gap: 14px; }
+  .fila .tot .barra { flex: 1; height: 22px; }
+  .fila .tot .barra i { width: 0; transition: width 1.4s cubic-bezier(0.3, 0.8, 0.3, 1); background: var(--c); }
+  .fila .tot b { font-size: 48px; font-weight: 900; min-width: 3ch; text-align: right; font-variant-numeric: tabular-nums; }
+  .fila.nuevo { opacity: 0.7; }
+  .res-pie { display: flex; align-items: center; gap: 22px; font-size: 34px; font-weight: 800; }
+  .res-pie .barra { flex: 1; }
+  .res-pie small { font-size: 26px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+
+  /* ---------- PODIO ---------- */
+  #podio { flex-direction: column; align-items: center; padding: 24px 30px 22px; }
+  .podio-titulo { font-size: 72px; font-weight: 900; text-shadow: 0 6px 0 #7c3aed, 0 16px 34px rgba(0, 0, 0, 0.5); }
+  .podio-cols { flex: 1; display: flex; align-items: flex-end; justify-content: center; gap: 26px; width: 100%; }
+  .col { width: 250px; display: flex; flex-direction: column; align-items: center; animation: entra 0.8s cubic-bezier(0.2, 0.9, 0.3, 1.25) both; }
+  .col .corona { height: 64px; font-size: 60px; line-height: 64px; }
+  .col .corona span { display: inline-block; animation: flota 2.2s ease-in-out infinite; }
+  .col .av { width: 120px; height: 120px; font-size: 74px; }
+  .col .nom { font-size: 40px; font-weight: 900; margin-top: 6px; }
+  .col .pts { font-size: 30px; font-weight: 700; margin-bottom: 8px; }
+  .col .pts b { font-size: 54px; font-weight: 900; font-variant-numeric: tabular-nums; }
+  .escalon { width: 100%; height: var(--alto); border-radius: 22px 22px 0 0; display: grid; place-items: start center; padding-top: 6px;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--c) 85%, white), color-mix(in srgb, var(--c) 55%, #120a2e));
+    font-size: 72px; font-weight: 900; color: rgba(255, 255, 255, 0.92); text-shadow: 0 4px 0 rgba(0, 0, 0, 0.3); }
+  .podio-otra { font-size: 38px; font-weight: 800; margin-top: 18px; }
+
+  /* ---------- PAUSA ---------- */
+  #pausa { background: rgba(8, 4, 24, 0.62); z-index: 30; }
+  .pausa { padding: 40px 80px 46px; text-align: center; }
+  .pausa h2 { font-size: 100px; font-weight: 900; line-height: 1; }
+  .pausa p { font-size: 40px; font-weight: 700; margin-top: 22px; }
+  .pausa p.quien { font-size: 36px; color: var(--muted); margin-top: 14px; }
+  .pausa p.quien:empty { display: none; }
+  .pausa p.tenue { font-size: 28px; color: var(--muted); margin-top: 16px; }
+
+  #conexion {
+    position: absolute; left: 50%; top: 84px; transform: translateX(-50%); z-index: 35; white-space: nowrap; padding: 8px 24px; border-radius: 999px;
+    background: rgba(127, 29, 29, 0.92); border: 2px solid #fca5a5; font-size: 30px; font-weight: 700; display: none;
+  }
+  #conexion.ver { display: block; }
+</style>
+</head>
+<body class="sin-cursor">
+<div id="stage">
+  <canvas id="cv" width="1366" height="768"></canvas>
+
+  <!-- ===== DURANTE EL MINIJUEGO: nombre, reloj y puntos de la ronda ===== -->
+  <div id="hud">
+    <div class="hud-mini" id="hud-mini"></div>
+    <div class="hud-centro"><div class="reloj" id="hud-reloj"></div><div class="metas" id="hud-metas"></div></div>
+    <div class="hud-jug" id="hud-jug"></div>
+  </div>
+
+  <!-- ===== TÍTULO: quién está y qué minijuegos pueden salir ===== -->
+  <div id="titulo" class="capa">
+    <div class="tit-cab">
+      <h1 class="titulo" id="titulo-letras">Fiesta 4J</h1>
+      <p class="subt">🎉 Minijuegos rapiditos para toda la familia 🎉</p>
+    </div>
+    <div class="asientos" id="asientos"></div>
+    <div class="catalogo"><p>Hoy pueden salir:</p><div class="cat" id="catalogo"></div></div>
+    <p class="cta" id="cta"></p>
+    <p class="teclas">⌨️ En el Mac: 🐻 flechas, Espacio y 1-4 · 🐿️ W A S D, E y Z X C V · Enter = empezar · P = pausa · M = sonido</p>
+  </div>
+
+  <!-- ===== INSTRUCCIÓN: una frase, un dibujo y quién ya entendió ===== -->
+  <div id="intro" class="capa">
+    <div class="panel tarjeta-intro" id="tarjeta-intro">
+      <div class="intro-cab"><span class="chip" id="intro-num"></span><span class="puntos-mj" id="intro-puntos"></span></div>
+      <h2 id="intro-nombre"></h2>
+      <p class="frase" id="intro-frase"></p>
+      <div class="intro-cuerpo">
+        <canvas id="demo" width="600" height="320"></canvas>
+        <div class="intro-lado">
+          <p class="intro-cel" id="intro-cel"></p>
+          <div class="intro-jug" id="intro-jug"></div>
+          <p class="intro-pide" id="intro-pide"></p>
+          <p class="intro-mac" id="intro-mac"></p>
+        </div>
+      </div>
+      <div class="barra"><i id="intro-barra"></i></div>
+    </div>
+  </div>
+
+  <!-- ===== RESULTADOS DE LA RONDA Y TABLA GENERAL ===== -->
+  <div id="resultado" class="capa">
+    <div class="panel res" id="res-panel">
+      <h2 id="res-titulo"></h2>
+      <div class="res-filas" id="res-filas"></div>
+      <div class="res-pie"><span id="res-sig"></span><div class="barra"><i id="res-barra"></i></div><small>▶ START para seguir</small></div>
+    </div>
+  </div>
+
+  <!-- ===== PODIO FINAL ===== -->
+  <div id="podio" class="capa">
+    <h2 class="podio-titulo" id="podio-titulo">🏆 ¡Terminó la fiesta!</h2>
+    <div class="podio-cols" id="podio-cols"></div>
+    <p class="podio-otra">¿Otra fiesta? Toquen <span class="boton-cel" data-accion="otra">🔁 Otra fiesta</span> en el celular</p>
+  </div>
+
+  <!-- ===== PAUSA ===== -->
+  <div id="pausa" class="capa centro">
+    <div class="panel pausa">
+      <h2>⏸ Pausa</h2>
+      <p class="quien" id="pausa-quien"></p>
+      <p>Para seguir, toquen <span class="boton-cel" data-accion="seguir">▶️ Seguir</span> en el celular</p>
+      <p class="tenue">También sirve ▶ START (o Enter en el Mac)</p>
+    </div>
+  </div>
+
+  <div id="cuenta"></div>
+  <div id="aviso"></div>
+  <div id="conexion">📡 Conectando con los celulares…</div>
+  <canvas id="fx" width="1366" height="768"></canvas>
+</div>
+
+<script>
+"use strict";
+// <logica>
+// ====================================================================================
+// LÓGICA PURA de «Fiesta 4J» (sin DOM, sin sonido, sin reloj ni azar globales).
+// El motor avanza solo con paso(dt) y habla con los celulares con enviar(slot, data).
+// Las pruebas (pruebas/fiesta.test.mjs) extraen este bloque y lo ejecutan en un vm de Node.
+// ====================================================================================
+const Fiesta = (() => {
+  const W = 1366, H = 768;
+  const SLOTS = [1, 2, 3, 4];
+  const JUGADORES = {
+    1: { nombre: "Oso", emoji: "🐻", color: "#3b82f6" },
+    2: { nombre: "Ardilla", emoji: "🐿️", color: "#ef4444" },
+    3: { nombre: "Ratón", emoji: "🐭", color: "#22c55e" },
+    4: { nombre: "Burro", emoji: "🫏", color: "#eab308" },
+  };
+
+  const AJUSTES = {
+    porFiesta: 5,          // minijuegos por fiesta
+    intro: 10,             // segundos para leer la instrucción (se salta si todos tocan «¡Entendí!»)
+    cuenta: 3,             // 3-2-1 antes de cada minijuego
+    tiempo: 1.8,           // «¡Tiempo!» al terminar
+    resultado: 9,          // puntos de la ronda y tabla general
+    saltarResultado: 2.5,  // START puede pasar a lo siguiente después de esto
+    bloqueoPodio: 3,       // en el podio, «Otra fiesta» espera un momento (evita toques sin querer)
+    reanudar: 3,           // cuenta al volver de la pausa
+    reenvios: [1, 3],      // reenvío de la interfaz tras entrar (el celular puede estar cambiando de pantalla)
+    sync: 15,              // si a un celular no se le manda nada en este tiempo, se le reenvía su interfaz
+    antirrebote: 0.6,      // dos toques seguidos de PAUSA no pausan y despausan
+    sinNadie: 4,           // s sin participantes conectados antes de cerrar el minijuego
+    participar: 2,         // puntos por jugar cada minijuego (nadie se va en blanco)
+    puesto: [8, 5, 3, 2],  // extra por puesto (1.º a 4.º) cuando hay 2 o más jugadores
+    estrellas: [0, 3, 5, 8], // extra por estrellas (0-3) cuando se juega solo, contra el reloj
+    latencia: 0.07,        // s que tarda un toque del celular en llegar al Mac (se descuenta en el ritmo)
+  };
+
+  const limitar = (v, a, b) => (v < a ? a : v > b ? b : v);
+  const numero = v => { v = Number(v); return Number.isFinite(v) ? v : 0; };
+
+  // Números al azar reproducibles (mulberry32): la misma semilla da la misma fiesta
+  function crearAzar(semilla) {
+    let a = semilla >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const entre = (azar, a, b) => a + azar() * (b - a);
+  const entero = (azar, a, b) => a + Math.floor(azar() * (b - a + 1));
+  function barajar(lista, azar) {
+    const a = lista.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const k = Math.floor(azar() * (i + 1));
+      const x = a[i]; a[i] = a[k]; a[k] = x;
+    }
+    return a;
+  }
+  // Zona muerta con reescalado: inclinaciones pequeñas no mueven y ±1 sigue siendo ±1
+  function zonaMuerta(v, z) {
+    v = limitar(numero(v), -1, 1);
+    const a = Math.abs(v);
+    return a <= z ? 0 : Math.sign(v) * (a - z) / (1 - z);
+  }
+  function unirNombres(nombres) {
+    if (nombres.length <= 1) return nombres[0] || "";
+    return nombres.slice(0, -1).join(", ") + " y " + nombres[nombres.length - 1];
+  }
+  const ORDINAL = ["", "primer", "segundo", "tercer", "cuarto"];
+  const ordinal = n => ORDINAL[n] || `${n}.º`;
+  const puntosTxt = n => `${n} ${n === 1 ? "punto" : "puntos"}`;
+  const mapa = (m, fn) => { const r = {}; for (const s of m.orden) r[s] = fn(m.j[s], s); return r; };
+  // «Toque» genérico: botón grande del celular o botón de acción (teclado del Mac, mando)
+  const esToque = e => e.tipo === "boton" || (e.tipo === "act" && !!e.down && (e.act === "fire" || e.act === "jump"));
+  const puntajeCarrera = (j, meta, dur) => (j.llegada != null ? meta + Math.round(Math.max(0, dur - j.llegada) * 2) : Math.floor(j.pos));
+  const textoCarrera = j => (j.llegada != null ? `🏁 ${j.puesto}º` : `${Math.floor(j.pos)}%`);
+
+  // ==================================================================================
+  // 1) ¡Pum, pum, tambor! — ritmo con un botón grande (ui «buttons»)
+  // ==================================================================================
+  const TAMBOR = { dur: 32, inicio: 2.2, intervalo: [1.15, 0.82], perfecto: 0.2, bien: 0.38, pts: { perfecto: 3, bien: 1 } };
+  function golpear(m, s, t) {
+    const j = m.j[s];
+    let i = -1, d = Infinity;
+    m.golpes.forEach((g, k) => { const x = Math.abs(g - t); if (x < d) { d = x; i = k; } });
+    j.tUltimo = m.t;
+    if (i < 0 || d > TAMBOR.bien) { j.racha = 0; j.ultimo = "fuera"; return { tipo: "toque", slot: s, calif: "fuera" }; }
+    if (j.calif[i]) return { tipo: "toque", slot: s, calif: "repetido", i };  // ese golpe ya tenía nota
+    const calif = d <= TAMBOR.perfecto ? "perfecto" : "bien";
+    j.calif[i] = calif;
+    j.ultimo = calif;
+    j.puntos += TAMBOR.pts[calif];
+    if (calif === "perfecto") j.perfectos++; else j.bien++;
+    j.racha++;
+    j.mejorRacha = Math.max(j.mejorRacha, j.racha);
+    return { tipo: "toque", slot: s, calif, i, puntos: TAMBOR.pts[calif], racha: j.racha };
+  }
+  const tambor = {
+    id: "tambor", nombre: "¡Pum, pum, tambor!", emoji: "🥁", color: "#f97316",
+    frase: "Toca tu botón justo cuando el tambor suene", interfaz: "buttons",
+    duracion: TAMBOR.dur, metas: [30, 55, 80],
+    crear() {
+      const golpes = [];
+      let t = TAMBOR.inicio;
+      while (t < TAMBOR.dur - 0.6) {
+        golpes.push(Math.round(t * 1000) / 1000);
+        t += TAMBOR.intervalo[0] + (TAMBOR.intervalo[1] - TAMBOR.intervalo[0]) * (t / TAMBOR.dur);  // se acelera poquito
+      }
+      return { golpes, sonados: 0, revisados: 0 };
+    },
+    jugador: () => ({ puntos: 0, perfectos: 0, bien: 0, racha: 0, mejorRacha: 0, calif: {}, ultimo: null, tUltimo: -9 }),
+    paso(m) {
+      const ev = [];
+      while (m.sonados < m.golpes.length && m.t >= m.golpes[m.sonados]) ev.push({ tipo: "pum", i: m.sonados++ });
+      // golpe que ya pasó sin que el jugador tocara: se corta la racha (sin quitar puntos)
+      while (m.revisados < m.golpes.length && m.t - AJUSTES.latencia > m.golpes[m.revisados] + TAMBOR.bien) {
+        for (const s of m.orden) if (!m.j[s].calif[m.revisados]) m.j[s].racha = 0;
+        m.revisados++;
+      }
+      return ev;
+    },
+    entrada: (m, s, e) => (esToque(e) ? [golpear(m, s, m.t - AJUSTES.latencia)] : []),
+    marcador: m => mapa(m, j => j.puntos),
+    texto: (m, s) => String(m.j[s].puntos),
+    ui: (m, s) => ({ ui: "buttons", title: "Toca cuando suene el tambor", sub: "¡Pum! Sigue el ritmo",
+      buttons: [{ id: "pum", label: "¡PUM!", emoji: "🥁", color: JUGADORES[s].color }] }),
+  };
+
+  // ==================================================================================
+  // 2) El búho dormilón — mantener apretado para caminar, quieto cuando despierta (ui «pad»)
+  // ==================================================================================
+  const BUHO = { dur: 45, meta: 100, vel: 6, retro: 10, congelado: 1.1, gracia: 0.45, primero: 3.2,
+    dormido: [2.6, 4.6], aviso: 0.9, despierto: [1.8, 2.8], umbral: 0.5 };
+  const quiereCaminar = e => !!(e && (e.fire || e.jump || Math.hypot(numero(e.lx), numero(e.ly)) > BUHO.umbral));
+  const buho = {
+    id: "buho", nombre: "El búho dormilón", emoji: "🦉", color: "#16a34a",
+    frase: "Camina si el búho duerme y quédate quieto si despierta", interfaz: "pad",
+    duracion: BUHO.dur, metas: [50, 100, 125],
+    crear: () => ({ estado: "dormido", tEstado: 0, durEstado: BUHO.primero, ciclo: 0, llegados: 0 }),
+    jugador: () => ({ pos: 0, llegada: null, puesto: 0, congelado: 0, pillado: -1, pilladas: 0, caminando: false }),
+    paso(m, dt, c) {
+      const ev = [];
+      m.tEstado += dt;
+      if (m.tEstado >= m.durEstado) {
+        m.tEstado = 0;
+        if (m.estado === "dormido") { m.estado = "aviso"; m.durEstado = BUHO.aviso; ev.push({ tipo: "aviso" }); }
+        else if (m.estado === "aviso") {
+          m.estado = "despierto"; m.durEstado = entre(c.azar, BUHO.despierto[0], BUHO.despierto[1]);
+          ev.push({ tipo: "despierta", celular: { slot: 0, buzz: [160, 60, 160] } });
+        } else {
+          m.estado = "dormido"; m.durEstado = entre(c.azar, BUHO.dormido[0], BUHO.dormido[1]); m.ciclo++;
+          ev.push({ tipo: "duerme" });
+        }
+      }
+      for (const s of m.orden) {
+        const j = m.j[s];
+        if (j.llegada != null) { j.caminando = false; continue; }
+        const quiere = c.conectado(s) && quiereCaminar(c.entrada[s]);
+        if (j.congelado > 0) { j.congelado = Math.max(0, j.congelado - dt); j.caminando = false; continue; }
+        if (m.estado === "despierto") {
+          j.caminando = false;
+          // un momentito de gracia para soltar; después, si se mueve, el búho lo ve (una vez por despertar)
+          if (quiere && m.tEstado > BUHO.gracia && j.pillado !== m.ciclo) {
+            j.pillado = m.ciclo;
+            j.pilladas++;
+            j.pos = Math.max(0, j.pos - BUHO.retro);
+            j.congelado = BUHO.congelado;
+            ev.push({ tipo: "pillado", slot: s, celular: { slot: s, buzz: [400] } });
+          }
+          continue;
+        }
+        j.caminando = quiere;
+        if (!quiere) continue;
+        j.pos = Math.min(BUHO.meta, j.pos + BUHO.vel * dt);
+        if (j.pos >= BUHO.meta) {
+          j.llegada = m.t;
+          j.puesto = ++m.llegados;
+          ev.push({ tipo: "llega", slot: s, puesto: j.puesto, celular: { slot: s, buzz: [80, 40, 80, 40, 200] } });
+        }
+      }
+      return ev;
+    },
+    terminado: m => m.orden.length > 0 && m.orden.every(s => m.j[s].llegada != null),
+    marcador: m => mapa(m, j => puntajeCarrera(j, BUHO.meta, BUHO.dur)),
+    texto: (m, s) => textoCarrera(m.j[s]),
+    ui: (m, s) => (m.j[s].llegada != null
+      ? { ui: "message", emoji: "🍰", text: `¡Llegaste en ${ordinal(m.j[s].puesto)} lugar!`, sub: "Espera a los demás y mira la pantalla" }
+      : { ui: "pad", title: "Mantén 👣 mientras el búho duerme", buttons: [{ act: "fire", label: "Caminar", emoji: "👣" }] }),
+  };
+
+  // ==================================================================================
+  // 3) Lluvia de frutas — inclinar el celular para mover la canasta (ui «tilt»)
+  // ==================================================================================
+  const CANASTA = { dur: 35, y: 652, alcance: 74, vel: 760, zona: 0.12, respuesta: 12, caida: [180, 235],
+    cada: 1.0, estrella: 0.1, margen: 70, frutas: 10 };
+  function moverCanastas(m, dt, c) {
+    const k = 1 - Math.exp(-CANASTA.respuesta * dt);
+    for (const s of m.orden) {
+      const j = m.j[s], e = c.entrada[s] || {};
+      const lx = c.conectado(s) ? zonaMuerta(e.lx, CANASTA.zona) : 0;
+      j.vx += (lx * CANASTA.vel - j.vx) * k;
+      j.x += j.vx * dt;
+      if (j.x < CANASTA.margen) { j.x = CANASTA.margen; if (j.vx < 0) j.vx = 0; }
+      if (j.x > W - CANASTA.margen) { j.x = W - CANASTA.margen; if (j.vx > 0) j.vx = 0; }
+    }
+  }
+  const canasta = {
+    id: "canasta", nombre: "Lluvia de frutas", emoji: "🧺", color: "#0ea5e9",
+    frase: "Inclina el celular y atrapa frutas con tu canasta", interfaz: "tilt",
+    duracion: CANASTA.dur, metas: [10, 18, 26],
+    crear: () => ({ objs: [], prox: 0.5, sigId: 1 }),
+    jugador: (m, s) => ({ x: Math.round(W * s / 5), vx: 0, puntos: 0, frutas: 0, estrellas: 0 }),
+    previo: moverCanastas,  // en la cuenta 3-2-1 ya se puede mover la canasta
+    paso(m, dt, c) {
+      const ev = [];
+      moverCanastas(m, dt, c);
+      const n = Math.max(1, m.orden.length);
+      m.prox -= dt;
+      while (m.prox <= 0) {
+        const estrella = c.azar() < CANASTA.estrella;
+        const acel = 1 + 0.25 * Math.min(1, m.t / CANASTA.dur);
+        m.objs.push({ id: m.sigId++, tipo: estrella ? "estrella" : "fruta", variante: Math.floor(c.azar() * CANASTA.frutas),
+          x: Math.round(90 + c.azar() * (W - 180)), y: -40, vy: entre(c.azar, CANASTA.caida[0], CANASTA.caida[1]) * acel,
+          giro: (c.azar() - 0.5) * 2, vivo: true, revisado: false });
+        m.prox += CANASTA.cada / (0.65 + 0.35 * n);  // con más jugadores llueven más frutas
+      }
+      for (const o of m.objs) {
+        o.y += o.vy * dt;
+        if (o.revisado || o.y < CANASTA.y - 18) continue;
+        o.revisado = true;  // se revisa una sola vez, al llegar al borde de las canastas
+        let mejor = null, md = Infinity;
+        for (const s of m.orden) {
+          if (!c.conectado(s)) continue;
+          const d = Math.abs(m.j[s].x - o.x);
+          if (d <= CANASTA.alcance && d < md) { md = d; mejor = s; }
+        }
+        if (mejor == null) continue;
+        const j = m.j[mejor], pts = o.tipo === "estrella" ? 3 : 1;
+        j.puntos += pts;
+        if (o.tipo === "estrella") j.estrellas++; else j.frutas++;
+        o.vivo = false;
+        ev.push({ tipo: "atrapa", slot: mejor, objeto: { tipo: o.tipo, variante: o.variante, x: o.x, y: o.y }, puntos: pts });
+      }
+      m.objs = m.objs.filter(o => o.vivo && o.y < H + 60);
+      return ev;
+    },
+    marcador: m => mapa(m, j => j.puntos),
+    texto: (m, s) => String(m.j[s].puntos),
+    ui: () => ({ ui: "tilt", title: "🧺 ¡Atrapa las frutas!", hint: "Inclina el celular a los lados para mover tu canasta" }),
+    uiIntro: (s, listo) => (listo
+      ? { ui: "tilt", title: "👍 ¡Listo! Practica un poquito", hint: "Inclina el celular a los lados para mover tu canasta" }
+      : { ui: "tilt", title: "🧺 Prepárate", hint: "Inclina el celular a los lados para mover tu canasta", button: "👍 ¡Listo!" }),
+  };
+
+  // ==================================================================================
+  // 4) ¡Pop! Globos al aire — deslizar hacia arriba para lanzar dardos (ui «swipe»)
+  // ==================================================================================
+  const GLOBOS = { dur: 35, y: 700, vel: 1150, enfriar: 0.45, radio: 46, ayuda: 0.32, maxAng: 1.05,
+    cada: 0.85, subida: [55, 85], dorado: 0.12, colores: 6, iniciales: 5 };
+  const lanzadorX = s => Math.round(W * s / 5);
+  function nuevoGlobo(m, azar, y) {
+    const x0 = Math.round(110 + azar() * (W - 220));
+    const g = { id: m.sigId++, x: x0, x0, y, vy: -entre(azar, GLOBOS.subida[0], GLOBOS.subida[1]), fase: azar() * 6.283,
+      dorado: azar() < GLOBOS.dorado, color: Math.floor(azar() * GLOBOS.colores), vivo: true };
+    m.globos.push(g);
+    return g;
+  }
+  // Ayuda para apuntar: si el dedo va más o menos hacia un globo, el dardo va a ese globo
+  function apuntar(m, x0, ang) {
+    let mejor = ang, md = GLOBOS.ayuda;
+    for (const g of m.globos) {
+      if (!g.vivo || g.y > GLOBOS.y - 60 || g.y < -40) continue;
+      const T = Math.hypot(g.x - x0, GLOBOS.y - g.y) / GLOBOS.vel;
+      const a = Math.atan2(g.x - x0, GLOBOS.y - (g.y + g.vy * T));
+      const d = Math.abs(a - ang);
+      if (d < md) { md = d; mejor = a; }
+    }
+    return limitar(mejor, -GLOBOS.maxAng, GLOBOS.maxAng);
+  }
+  function lanzar(m, s, dx, dy) {
+    const j = m.j[s];
+    if (m.t - j.ultimo < GLOBOS.enfriar) return null;
+    dx = numero(dx); dy = numero(dy);
+    if (dy > -0.01) { dx = 0; dy = -1; }
+    const ang = apuntar(m, j.x, limitar(Math.atan2(dx, -dy), -GLOBOS.maxAng, GLOBOS.maxAng));
+    j.ultimo = m.t;
+    j.lanzados++;
+    m.dardos.push({ slot: s, x: j.x, y: GLOBOS.y, vx: Math.sin(ang) * GLOBOS.vel, vy: -Math.cos(ang) * GLOBOS.vel, ang, vivo: true });
+    return { tipo: "lanza", slot: s, ang };
+  }
+  const globos = {
+    id: "globos", nombre: "¡Pop! Globos al aire", emoji: "🎈", color: "#ec4899",
+    frase: "Desliza el dedo hacia arriba para reventar globos", interfaz: "swipe",
+    duracion: GLOBOS.dur, metas: [10, 20, 30],
+    crear(azar) {
+      const m = { globos: [], dardos: [], prox: 0.6, sigId: 1 };
+      for (let i = 0; i < GLOBOS.iniciales; i++) nuevoGlobo(m, azar, 200 + azar() * 380);
+      return m;
+    },
+    jugador: (m, s) => ({ x: lanzadorX(s), puntos: 0, reventados: 0, dorados: 0, lanzados: 0, ultimo: -9 }),
+    paso(m, dt, c) {
+      const ev = [];
+      const n = Math.max(1, m.orden.length);
+      m.prox -= dt;
+      while (m.prox <= 0) { nuevoGlobo(m, c.azar, H + 70); m.prox += GLOBOS.cada / (0.65 + 0.35 * n); }
+      for (const g of m.globos) { g.y += g.vy * dt; g.x = g.x0 + Math.sin(g.fase + m.t * 1.1) * 16; }
+      for (const d of m.dardos) {
+        // en pasitos cortos: un dardo rápido no atraviesa un globo sin reventarlo
+        const pasos = Math.max(1, Math.ceil(Math.hypot(d.vx, d.vy) * dt / 24));
+        for (let k = 0; k < pasos && d.vivo; k++) {
+          d.x += d.vx * dt / pasos;
+          d.y += d.vy * dt / pasos;
+          for (const g of m.globos) {
+            if (!g.vivo) continue;
+            const ex = d.x - g.x, ey = d.y - g.y;
+            if (ex * ex + ey * ey >= GLOBOS.radio * GLOBOS.radio) continue;
+            g.vivo = false;
+            d.vivo = false;
+            const j = m.j[d.slot], pts = g.dorado ? 3 : 1;
+            if (j) { j.puntos += pts; j.reventados++; if (g.dorado) j.dorados++; }
+            ev.push({ tipo: "pop", slot: d.slot, globo: { x: g.x, y: g.y, color: g.color, dorado: g.dorado }, puntos: pts });
+            break;
+          }
+        }
+        if (d.y < -60 || d.x < -60 || d.x > W + 60) d.vivo = false;
+      }
+      m.globos = m.globos.filter(g => g.vivo && g.y > -90);
+      m.dardos = m.dardos.filter(d => d.vivo);
+      return ev;
+    },
+    entrada(m, s, e) {
+      const r = e.tipo === "lanzar" ? lanzar(m, s, e.dx, e.dy) : esToque(e) ? lanzar(m, s, numero(e.dx), -1) : null;
+      return r ? [r] : [];
+    },
+    marcador: m => mapa(m, j => j.puntos),
+    texto: (m, s) => String(m.j[s].puntos),
+    ui: () => ({ ui: "swipe", emoji: "🎯", hint: "Desliza el dedo hacia arriba para lanzar tu dardo" }),
+  };
+
+  // ==================================================================================
+  // 5) Campanitas mágicas — memoria de una secuencia que crece (ui «buttons», 4 botones)
+  // ==================================================================================
+  const CAMPANAS = { dur: 48, inicial: 3, luz: 0.55, hueco: 0.2, antes: 0.9, base: 3, porNota: 1.1, feedback: 1.7, ultimaRonda: 33 };
+  const NOTAS = [
+    { id: "c0", nombre: "Flor", emoji: "🌸", color: "#db2777" },
+    { id: "c1", nombre: "Gota", emoji: "💧", color: "#0284c7" },
+    { id: "c2", nombre: "Trébol", emoji: "🍀", color: "#16a34a" },
+    { id: "c3", nombre: "Estrella", emoji: "⭐", color: "#d97706" },
+  ];
+  function agregarNota(m, azar) {
+    let n = Math.floor(azar() * 4);
+    const L = m.sec.length;
+    if (L >= 2 && m.sec[L - 1] === n && m.sec[L - 2] === n) n = (n + 1 + Math.floor(azar() * 3)) % 4;  // nunca 3 iguales seguidas
+    m.sec.push(n);
+  }
+  const duracionMostrar = L => CAMPANAS.antes + L * (CAMPANAS.luz + CAMPANAS.hueco);
+  const limiteRepetir = L => CAMPANAS.base + CAMPANAS.porNota * L;
+  function notaSonando(m) {
+    if (m.sub !== "mostrar") return -1;
+    const x = m.tSub - CAMPANAS.antes, p = CAMPANAS.luz + CAMPANAS.hueco;
+    if (x < 0) return -1;
+    const k = Math.floor(x / p);
+    return k < m.sec.length && x - k * p < CAMPANAS.luz ? k : -1;
+  }
+  const campanas = {
+    id: "campanas", nombre: "Campanitas mágicas", emoji: "🔔", color: "#a855f7",
+    frase: "Mira en qué orden suenan y repítelo en tu celular", interfaz: "buttons",
+    duracion: CAMPANAS.dur, metas: [7, 12, 18],
+    crear(azar) {
+      const m = { sec: [], ronda: 0, sub: "mostrar", tSub: 0, sonando: -1, fin: false };
+      for (let i = 0; i < CAMPANAS.inicial; i++) agregarNota(m, azar);
+      return m;
+    },
+    jugador: () => ({ puntos: 0, bien: 0, prog: 0, estado: "mira" }),
+    paso(m, dt, c) {
+      const ev = [];
+      m.tSub += dt;
+      const L = m.sec.length;
+      if (m.sub === "mostrar") {
+        const k = notaSonando(m);
+        if (k !== m.sonando) { m.sonando = k; if (k >= 0) ev.push({ tipo: "campana", nota: m.sec[k], i: k }); }
+        if (m.tSub >= duracionMostrar(L)) {
+          m.sub = "repetir"; m.tSub = 0; m.sonando = -1;
+          for (const s of m.orden) { m.j[s].estado = "toca"; m.j[s].prog = 0; }
+          ev.push({ tipo: "repetir", largo: L, celular: { slot: 0, buzz: 60 } });
+        }
+      } else if (m.sub === "repetir") {
+        const faltan = m.orden.filter(s => m.j[s].estado === "toca" && c.conectado(s));
+        if (m.tSub >= limiteRepetir(L) || !faltan.length) {
+          for (const s of m.orden) if (m.j[s].estado === "toca") m.j[s].estado = "tarde";
+          m.sub = "feedback"; m.tSub = 0;
+          ev.push({ tipo: "finRonda", ronda: m.ronda, bien: m.orden.filter(s => m.j[s].estado === "bien") });
+        }
+      } else if (m.sub === "feedback" && m.tSub >= CAMPANAS.feedback) {
+        if (m.t >= CAMPANAS.ultimaRonda) m.fin = true;
+        else {
+          m.ronda++;
+          agregarNota(m, c.azar);
+          m.sub = "mostrar"; m.tSub = 0; m.sonando = -1;
+          for (const s of m.orden) { m.j[s].estado = "mira"; m.j[s].prog = 0; }  // todos vuelven a jugar
+          ev.push({ tipo: "nuevaRonda", ronda: m.ronda, largo: m.sec.length });
+        }
+      }
+      return ev;
+    },
+    entrada(m, s, e) {
+      if (m.sub !== "repetir" || e.tipo !== "boton") return [];
+      const j = m.j[s];
+      const nota = NOTAS.findIndex(n => n.id === e.id);
+      if (j.estado !== "toca" || nota < 0) return [];
+      if (nota !== m.sec[j.prog]) {
+        j.estado = "ups";
+        return [{ tipo: "ups", slot: s, nota, celular: { slot: s, buzz: [220] } }];
+      }
+      j.prog++;
+      const ev = [{ tipo: "nota", slot: s, nota, prog: j.prog }];
+      if (j.prog === m.sec.length) {
+        j.estado = "bien"; j.bien++; j.puntos += m.sec.length;
+        ev.push({ tipo: "bien", slot: s, puntos: m.sec.length, celular: { slot: s, buzz: [40, 40, 40] } });
+      }
+      return ev;
+    },
+    terminado: m => m.fin,
+    marcador: m => mapa(m, j => j.puntos),
+    texto: (m, s) => String(m.j[s].puntos),
+    ui(m, s) {
+      const j = m.j[s], L = m.sec.length;
+      if (m.sub === "repetir" && j.estado === "toca") {
+        return { ui: "buttons", title: `Repite las ${L} campanitas`, sub: "Tócalas en el mismo orden",
+          buttons: NOTAS.map(n => ({ id: n.id, label: n.nombre, emoji: n.emoji, color: n.color })) };
+      }
+      if (j.estado === "bien") return { ui: "message", emoji: "🎉", text: "¡Muy bien!", sub: `+${puntosTxt(L)}. Espera la siguiente ronda` };
+      if (j.estado === "ups") return { ui: "message", emoji: "🙈", text: "¡Casi! No pasa nada", sub: "En la próxima ronda vuelves a jugar" };
+      if (j.estado === "tarde") return { ui: "message", emoji: "⏰", text: "¡Se acabó el tiempo!", sub: "En la próxima ronda vuelves a jugar" };
+      return { ui: "message", emoji: "👀", text: "Mira y escucha", sub: `Ronda ${m.ronda + 1}: ${L} campanitas. Luego las repites aquí` };
+    },
+  };
+
+  // ==================================================================================
+  // 6) ¿Cuántos hay? — contar animalitos y elegir el número (ui «quiz»)
+  // ==================================================================================
+  const GRANJA = { dur: 48, preguntas: 4, limite: 8.5, revelar: 2.4, entre: 0.6, rangos: [[3, 5], [4, 6], [5, 8], [6, 9]],
+    distractores: [2, 4], area: { x0: 150, x1: 1216, y0: 268, y1: 650 }, sep: 104 };
+  const ANIMALES = [
+    { e: "🐑", n: "ovejitas", f: true }, { e: "🐥", n: "pollitos", f: false }, { e: "🐷", n: "cerditos", f: false },
+    { e: "🐰", n: "conejitos", f: false }, { e: "🦆", n: "patos", f: false }, { e: "🐄", n: "vacas", f: true },
+    { e: "🐢", n: "tortugas", f: true }, { e: "🐞", n: "mariquitas", f: true },
+  ];
+  function opcionesNumero(n, azar) {
+    const cerca = barajar([n - 2, n - 1, n + 1, n + 2].filter(v => v >= 1), azar);
+    const lejos = barajar([n - 3, n + 3].filter(v => v >= 1), azar);
+    return [n, ...cerca.concat(lejos).slice(0, 3)].sort((a, b) => a - b);
+  }
+  function colocar(azar, k) {
+    const A = GRANJA.area;
+    for (let sep = GRANJA.sep; sep > 40; sep -= 8) {
+      const pts = [];
+      for (let intento = 0; intento < 600 && pts.length < k; intento++) {
+        const p = { x: Math.round(entre(azar, A.x0, A.x1)), y: Math.round(entre(azar, A.y0, A.y1)) };
+        if (pts.every(q => Math.hypot(q.x - p.x, q.y - p.y) >= sep)) pts.push(p);
+      }
+      if (pts.length === k) return pts;
+    }
+    return Array.from({ length: k }, (_, i) => ({ x: A.x0 + (i % 6) * 180, y: A.y0 + Math.floor(i / 6) * 120 }));
+  }
+  const preguntaTxt = a => `¿${a.f ? "Cuántas" : "Cuántos"} ${a.e} ${a.n} hay?`;
+  const granja = {
+    id: "granja", nombre: "¿Cuántos hay?", emoji: "🐑", color: "#65a30d",
+    frase: "Cuenta los animalitos y toca el número en tu celular", interfaz: "quiz",
+    duracion: GRANJA.dur, metas: [4, 8, 12],
+    crear(azar) {
+      const tipos = barajar(ANIMALES.map((_, i) => i), azar);
+      const preguntas = [];
+      for (let q = 0; q < GRANJA.preguntas; q++) {
+        const animal = tipos[q], distractor = tipos[q + GRANJA.preguntas];
+        const n = entero(azar, GRANJA.rangos[q][0], GRANJA.rangos[q][1]);
+        const d = entero(azar, GRANJA.distractores[0], GRANJA.distractores[1]);
+        const animales = colocar(azar, n + d).map((p, i) => ({ x: p.x, y: p.y, a: i < n ? animal : distractor, objetivo: i < n, fase: azar() * 6.283 }));
+        // los objetivos se numeran de izquierda a derecha al revelar la respuesta
+        let k = 0;
+        animales.filter(a => a.objetivo).sort((a, b) => a.x - b.x).forEach(a => { a.orden = ++k; });
+        const opciones = opcionesNumero(n, azar);
+        preguntas.push({ animal, distractor, n, animales, opciones, correcta: opciones.indexOf(n) });
+      }
+      return { preguntas, q: 0, sub: "pregunta", tSub: 0, fin: false };
+    },
+    jugador: () => ({ puntos: 0, aciertos: 0, resp: null, res: null }),
+    paso(m, dt, c) {
+      const ev = [];
+      m.tSub += dt;
+      const p = m.preguntas[m.q];
+      if (m.sub === "pregunta") {
+        const todos = m.orden.every(s => !c.conectado(s) || m.j[s].resp);
+        if (m.tSub >= GRANJA.limite || todos) {
+          for (const s of m.orden) {
+            const j = m.j[s], r = j.resp;
+            const ok = !!r && r.choice === p.correcta;
+            const pts = ok ? 2 + Math.round(2 * Math.max(0, 1 - r.t / GRANJA.limite)) : 0;  // 2 a 4 puntos: más si es rápido
+            j.puntos += pts;
+            if (ok) j.aciertos++;
+            j.res = { ok, pts, choice: r ? r.choice : null };
+          }
+          m.sub = "revelar"; m.tSub = 0;
+          ev.push({ tipo: "revela", q: m.q, n: p.n });
+        }
+      } else if (m.sub === "revelar") {
+        if (m.tSub >= GRANJA.revelar) { m.sub = "entre"; m.tSub = 0; }
+      } else if (m.sub === "entre" && m.tSub >= GRANJA.entre) {
+        if (m.q + 1 >= m.preguntas.length) m.fin = true;
+        else {
+          m.q++; m.sub = "pregunta"; m.tSub = 0;
+          for (const s of m.orden) { m.j[s].resp = null; m.j[s].res = null; }
+          ev.push({ tipo: "pregunta", q: m.q });
+        }
+      }
+      return ev;
+    },
+    entrada(m, s, e) {
+      const j = m.j[s];
+      const ch = Math.trunc(numero(e.choice));
+      if (e.tipo !== "respuesta" || m.sub !== "pregunta" || j.resp || ch < 0 || ch > 3) return [];
+      j.resp = { choice: ch, t: m.tSub };  // solo cuenta la primera respuesta
+      return [{ tipo: "responde", slot: s }];
+    },
+    terminado: m => m.fin,
+    marcador: m => mapa(m, j => j.puntos),
+    texto: (m, s) => String(m.j[s].puntos),
+    ui(m, s, info) {
+      const j = m.j[s], p = m.preguntas[m.q], A = ANIMALES[p.animal], opciones = p.opciones.map(String);
+      if (info && info.fase === "cuenta") return { ui: "message", emoji: "👀", text: "¡Mira la pantalla!", sub: "Ya viene la primera pregunta" };
+      if (m.sub === "pregunta") {
+        const d = { ui: "quiz", question: preguntaTxt(A), options: opciones, locked: !!j.resp };
+        if (j.resp) d.chosen = j.resp.choice;
+        return d;
+      }
+      if (m.sub === "revelar" && j.res) {
+        const d = { ui: "quiz", question: `Había ${p.n} ${A.n} ${A.e}`, options: opciones, locked: true, result: j.res.ok ? "correct" : "wrong", points: j.res.pts };
+        if (j.res.choice != null) d.chosen = j.res.choice;
+        return d;
+      }
+      return { ui: "message", emoji: "👀", text: "¡Otra pregunta!", sub: "Mira la pantalla" };
+    },
+  };
+
+  // ==================================================================================
+  // 7) Carrera de patitas — tocar un pie y luego el otro (ui «buttons», 2 botones)
+  // ==================================================================================
+  const CARRERA = { dur: 40, meta: 100, paso: 1, minIntervalo: 0.2 };
+  const carrera = {
+    id: "carrera", nombre: "Carrera de patitas", emoji: "🏁", color: "#f59e0b",
+    frase: "Toca un pie y luego el otro para llegar a la meta", interfaz: "buttons",
+    duracion: CARRERA.dur, metas: [60, 100, 125],
+    crear: () => ({ llegados: 0 }),
+    jugador: () => ({ pos: 0, pie: null, tPie: -9, llegada: null, puesto: 0, pasos: 0, tropiezos: 0 }),
+    paso: () => [],
+    entrada(m, s, e) {
+      const pie = e.tipo === "boton" ? e.id : e.tipo === "act" && e.down ? (e.act === "fire" ? "izq" : e.act === "jump" ? "der" : null) : null;
+      const j = m.j[s];
+      if ((pie !== "izq" && pie !== "der") || j.llegada != null) return [];
+      if (pie === j.pie) { j.tropiezos++; return [{ tipo: "tropieza", slot: s }]; }  // mismo pie: no avanza, sin castigo
+      j.pie = pie;
+      if (m.t - j.tPie < CARRERA.minIntervalo) return [];  // tope de velocidad: tocar rapidísimo no sirve de más
+      j.tPie = m.t;
+      j.pasos++;
+      j.pos = Math.min(CARRERA.meta, j.pos + CARRERA.paso);
+      const ev = [{ tipo: "paso", slot: s, pie }];
+      if (j.pos >= CARRERA.meta) {
+        j.llegada = m.t;
+        j.puesto = ++m.llegados;
+        ev.push({ tipo: "llega", slot: s, puesto: j.puesto, celular: { slot: s, buzz: [80, 40, 80, 40, 200] } });
+      }
+      return ev;
+    },
+    terminado: m => m.orden.length > 0 && m.orden.every(s => m.j[s].llegada != null),
+    marcador: m => mapa(m, j => puntajeCarrera(j, CARRERA.meta, CARRERA.dur)),
+    texto: (m, s) => textoCarrera(m.j[s]),
+    ui: (m, s) => (m.j[s].llegada != null
+      ? { ui: "message", emoji: "🏁", text: `¡Llegaste en ${ordinal(m.j[s].puesto)} lugar!`, sub: "Espera a los demás y mira la pantalla" }
+      : { ui: "buttons", title: "Toca un pie y luego el otro", sub: "Izquierda, derecha, izquierda…",
+        buttons: [{ id: "izq", label: "Izquierda", emoji: "🦶", color: "#0284c7" }, { id: "der", label: "Derecha", emoji: "🦶", color: "#ea580c" }] }),
+  };
+
+  // ==================================================================================
+  // 8) Pinta tu color — moverse con la cruceta y pintar el piso (ui «pad»)
+  // ==================================================================================
+  const PINTA = { dur: 30, cols: 20, filas: 10, celda: 56, x0: 123, y0: 176, vel: 290, zona: 0.15, respuesta: 10, enfriar: 4 };
+  const ESQUINAS = { 1: [0, 0], 2: [19, 9], 3: [19, 0], 4: [0, 9] };
+  function celdaEn(x, y) {
+    const c = Math.floor((x - PINTA.x0) / PINTA.celda), f = Math.floor((y - PINTA.y0) / PINTA.celda);
+    return c >= 0 && c < PINTA.cols && f >= 0 && f < PINTA.filas ? f * PINTA.cols + c : -1;
+  }
+  function pintar(m, s, idx) {
+    if (idx < 0 || m.celdas[idx] === s) return false;
+    m.celdas[idx] = s;
+    return true;
+  }
+  const pinta = {
+    id: "pinta", nombre: "Pinta tu color", emoji: "🎨", color: "#8b5cf6",
+    frase: "Muévete con la cruceta y pinta el piso de tu color", interfaz: "pad",
+    duracion: PINTA.dur, metas: [45, 85, 125],
+    crear: () => ({ celdas: new Array(PINTA.cols * PINTA.filas).fill(0) }),
+    jugador(m, s) {
+      const [c, f] = ESQUINAS[s];
+      return { x: PINTA.x0 + (c + 0.5) * PINTA.celda, y: PINTA.y0 + (f + 0.5) * PINTA.celda, vx: 0, vy: 0, ultimo: -9, manchas: 0 };
+    },
+    paso(m, dt, c) {
+      const k = 1 - Math.exp(-PINTA.respuesta * dt);
+      const x1 = PINTA.x0 + PINTA.cols * PINTA.celda, y1 = PINTA.y0 + PINTA.filas * PINTA.celda;
+      for (const s of m.orden) {
+        const j = m.j[s], e = c.entrada[s] || {}, on = c.conectado(s);
+        let lx = on ? zonaMuerta(e.lx, PINTA.zona) : 0, ly = on ? zonaMuerta(e.ly, PINTA.zona) : 0;
+        const mag = Math.hypot(lx, ly);
+        if (mag > 1) { lx /= mag; ly /= mag; }
+        j.vx += (lx * PINTA.vel - j.vx) * k;
+        j.vy += (ly * PINTA.vel - j.vy) * k;
+        j.x = limitar(j.x + j.vx * dt, PINTA.x0 + 10, x1 - 10);
+        j.y = limitar(j.y + j.vy * dt, PINTA.y0 + 10, y1 - 10);
+        pintar(m, s, celdaEn(j.x, j.y));
+      }
+      return [];
+    },
+    entrada(m, s, e) {
+      if (!esToque(e)) return [];
+      const j = m.j[s];
+      if (m.t - j.ultimo < PINTA.enfriar) return [];
+      j.ultimo = m.t;
+      j.manchas++;
+      const c0 = Math.floor((j.x - PINTA.x0) / PINTA.celda), f0 = Math.floor((j.y - PINTA.y0) / PINTA.celda);
+      let n = 0;
+      for (let f = f0 - 1; f <= f0 + 1; f++) {
+        for (let c = c0 - 1; c <= c0 + 1; c++) {
+          if (c >= 0 && c < PINTA.cols && f >= 0 && f < PINTA.filas && pintar(m, s, f * PINTA.cols + c)) n++;
+        }
+      }
+      return [{ tipo: "mancha", slot: s, x: j.x, y: j.y, celdas: n }];
+    },
+    marcador(m) {
+      const r = mapa(m, () => 0);
+      for (const v of m.celdas) if (r[v] != null) r[v]++;
+      return r;
+    },
+    texto(m, s) { let n = 0; for (const v of m.celdas) if (v === s) n++; return String(n); },
+    ui: () => ({ ui: "pad", title: "Muévete para pintar · 💦 = mancha grande", buttons: [{ act: "fire", label: "Mancha", emoji: "💦" }] }),
+  };
+
+  const MINIJUEGOS = { tambor, buho, canasta, globos, campanas, granja, carrera, pinta };
+  const IDS = Object.keys(MINIJUEGOS);
+
+  // Estado de un minijuego con sus participantes (lo usa el motor y las pruebas)
+  function crearMini(id, slots, azar) {
+    const d = MINIJUEGOS[id];
+    const m = Object.assign({ id, t: 0, orden: [], j: {} }, d.crear(azar));
+    for (const s of slots || []) agregarAMini(m, s);
+    return m;
+  }
+  function agregarAMini(m, s) {
+    if (m.j[s] || !JUGADORES[s]) return false;
+    m.j[s] = MINIJUEGOS[m.id].jugador(m, s);
+    m.orden.push(s);
+    m.orden.sort((a, b) => a - b);
+    return true;
+  }
+  function avanzarMini(m, dt, c) {
+    const d = MINIJUEGOS[m.id];
+    m.t += dt;
+    const ev = d.paso(m, dt, c) || [];
+    const fin = (d.terminado ? d.terminado(m) : false) || m.t >= d.duracion - 1e-9;
+    return { ev, fin };
+  }
+
+  // ---------- Sorteo: minijuegos sin repetir (los que no salieron la vez pasada van primero) ----------
+  function sortear(azar, n = AJUSTES.porFiesta, anteriores = []) {
+    const nuevos = barajar(IDS.filter(id => !anteriores.includes(id)), azar);
+    const viejos = barajar(IDS.filter(id => anteriores.includes(id)), azar);
+    const elegidos = nuevos.concat(viejos).slice(0, Math.min(n, IDS.length));
+    return barajar(elegidos, azar);
+  }
+
+  // ---------- Puntos ----------
+  function estrellasDe(crudo, metas) { let e = 0; for (const x of metas || []) if (crudo >= x) e++; return e; }
+  // marcador: {slot: puntaje del minijuego}. Varios jugadores: por puesto. Uno solo: por estrellas (contra el reloj).
+  function puntosRonda(marcador, metas) {
+    const slots = Object.keys(marcador).map(Number).sort((a, b) => a - b);
+    const solo = slots.length === 1;
+    const out = {};
+    for (const s of slots) {
+      const crudo = numero(marcador[s]);
+      const estrellas = estrellasDe(crudo, metas);
+      let puesto = null, extra = 0;
+      if (solo) extra = AJUSTES.estrellas[estrellas];
+      else if (crudo > 0) {
+        puesto = 1 + slots.filter(o => numero(marcador[o]) > crudo).length;  // empates comparten puesto
+        extra = AJUSTES.puesto[Math.min(puesto, AJUSTES.puesto.length) - 1];
+      }
+      out[s] = { slot: s, crudo, puesto, estrellas, solo, puntos: AJUSTES.participar + extra };
+    }
+    return out;
+  }
+  // Tabla con puestos de competencia: 1, 1, 3… (empate = mismo puesto)
+  function clasificar(filas) {
+    const o = filas.map(f => Object.assign({}, f)).sort((a, b) => b.total - a.total || a.slot - b.slot);
+    for (const f of o) f.puesto = 1 + o.filter(x => x.total > f.total).length;
+    return o;
+  }
+
+  // ==================================================================================
+  // MOTOR DE LA FIESTA
+  // Fases: titulo → intro → cuenta → jugando → tiempo → resultado → (intro…) → podio
+  // opciones: { enviar(slot, data), emitir(tipo, datos), semilla, lista }
+  // ==================================================================================
+  function crearFiesta(opciones = {}) {
+    const enviar = opciones.enviar || (() => {});
+    const emitir = opciones.emitir || (() => {});
+    const azar = crearAzar(opciones.semilla == null ? 1 : opciones.semilla);
+    const forzada = Array.isArray(opciones.lista) ? opciones.lista.filter(id => MINIJUEGOS[id]) : [];
+    const st = {
+      fase: "titulo", tFase: 0, reloj: 0,
+      pausa: null, tPausa: -9, reanudar: 0, sinNadie: 0,
+      lista: [], indice: -1, id: null, mini: null, listos: [],
+      jug: {}, entrada: {}, resultados: null, podio: null, fiestas: 0, anteriores: [],
+    };
+    for (const s of SLOTS) {
+      st.jug[s] = { slot: s, conectado: false, local: false, total: 0, rondas: [], ui: "", reenvios: [], tEnvio: -Infinity };
+      st.entrada[s] = { lx: 0, ly: 0, fire: false, jump: false };
+    }
+    const esSlot = s => SLOTS.includes(s);
+    const def = () => (st.id ? MINIJUEGOS[st.id] : null);
+    const conectados = () => SLOTS.filter(s => st.jug[s].conectado);
+    const participa = s => !!(st.mini && st.mini.j[s]);
+    const ctx = () => ({ azar, entrada: st.entrada, conectado: s => !!(st.jug[s] && st.jug[s].conectado) });
+    const cumplido = x => st.tFase >= x - 1e-6;  // tolera el redondeo de sumar muchos dt
+
+    function irA(fase) {
+      const anterior = st.fase;
+      st.fase = fase;
+      st.tFase = 0;
+      st.sinNadie = 0;
+      emitir("fase", { fase, anterior });
+      sincronizar();
+    }
+
+    // ---------- Lo que ve cada celular ----------
+    function uiPara(s) {
+      const P = JUGADORES[s], j = st.jug[s];
+      if (!P) return null;
+      if (st.pausa) {
+        const por = JUGADORES[st.pausa.por];
+        return { ui: "buttons", title: "⏸ Pausa", sub: por ? `La pidió ${por.nombre}. Cuando estén listos, toquen «Seguir»` : "Cuando estén listos, toquen «Seguir»",
+          buttons: [{ id: "seguir", label: "Seguir", emoji: "▶️", color: "#16a34a" }] };
+      }
+      const d = def(), m = st.mini;
+      const espera = { ui: "message", emoji: P.emoji, text: `¡Hola, ${P.nombre}! Ya casi te toca`, sub: "Entras en el próximo minijuego. Mira la pantalla 📺" };
+      switch (st.fase) {
+        case "titulo":
+          return { ui: "buttons", title: `¡Hola, ${P.nombre}! ${P.emoji}`, sub: "Cuando estén todos, toquen «¡A jugar!»",
+            buttons: [{ id: "empezar", label: "¡A jugar!", emoji: "🎉", color: "#16a34a" }] };
+        case "intro": {
+          if (!participa(s)) return espera;
+          const listo = st.listos.includes(s);
+          if (d.uiIntro) return d.uiIntro(s, listo);
+          return listo
+            ? { ui: "message", emoji: "👍", text: `¡Listo, ${P.nombre}!`, sub: "Esperando a los demás… mira la pantalla" }
+            : { ui: "buttons", title: `${d.emoji} ${d.nombre}`, sub: d.frase, buttons: [{ id: "listo", label: "¡Entendí!", emoji: "👍", color: "#2563eb" }] };
+        }
+        case "cuenta":
+        case "jugando":
+          return participa(s) ? d.ui(m, s, { fase: st.fase }) : espera;
+        case "tiempo":
+          return participa(s) ? { ui: "message", emoji: "⏰", text: "¡Tiempo!", sub: "Miren los puntos en la pantalla" } : espera;
+        case "resultado": {
+          const r = st.resultados && st.resultados.res[s];
+          if (!r) return espera;
+          const fila = tabla().find(f => f.slot === s);
+          const ultimo = st.indice >= st.lista.length - 1;
+          const emoji = r.solo ? (r.estrellas ? "⭐".repeat(r.estrellas) : "🙌") : ["🙌", "🥇", "🥈", "🥉", "🏅"][r.puesto || 0];
+          return { ui: "message", emoji, text: `¡+${puntosTxt(r.puntos)}!`,
+            sub: `Llevas ${puntosTxt(j.total)} y vas en ${ordinal(fila ? fila.puesto : 1)} lugar.${ultimo ? " ¡Ahora viene el podio!" : ""}` };
+        }
+        case "podio": {
+          const lista = st.podio || [];
+          const f = lista.find(x => x.slot === s);
+          const boton = [{ id: "otra", label: "Otra fiesta", emoji: "🔁", color: "#16a34a" }];
+          if (!f) return { ui: "buttons", title: `¡Hola, ${P.nombre}! ${P.emoji}`, sub: "Toca «Otra fiesta» para jugar", buttons: boton };
+          const otros = lista.filter(x => x.puesto === 1 && x.slot !== s).map(x => JUGADORES[x.slot].nombre);
+          const title = f.puesto === 1
+            ? (otros.length ? `👑 ¡Ganaste la fiesta junto con ${unirNombres(otros)}!` : `👑 ¡Ganaste la fiesta, ${P.nombre}!`)
+            : `¡Muy bien, ${P.nombre}! Quedaste en ${ordinal(f.puesto)} lugar`;
+          return { ui: "buttons", title, sub: `Hiciste ${puntosTxt(f.total)} 🎉 ¿Otra?`, buttons: boton };
+        }
+      }
+      return { ui: "message", emoji: P.emoji, text: "Fiesta 4J", sub: "Mira la pantalla del Mac" };
+    }
+    function enviarUI(s, forzar) {
+      const j = st.jug[s];
+      if (!j || !j.conectado) return;
+      const data = uiPara(s);
+      const json = JSON.stringify(data);
+      if (!forzar && json === j.ui) return;  // misma interfaz: no se redibuja el celular
+      j.ui = json;
+      j.tEnvio = st.reloj;
+      enviar(s, data);
+    }
+    function sincronizar(forzar) { for (const s of SLOTS) if (st.jug[s].conectado) enviarUI(s, forzar); }
+    // Vibración o aviso corto (sin cambiar la interfaz). slot 0 = todos los que juegan el minijuego
+    function avisar(slot, data) {
+      const destino = slot ? [slot] : st.mini ? st.mini.orden : conectados();
+      for (const s of destino) if (st.jug[s] && st.jug[s].conectado) enviar(s, data);
+    }
+    function procesar(eventos) {
+      for (const ev of eventos) {
+        if (ev.celular) {
+          const data = {};
+          if (ev.celular.buzz != null) data.buzz = ev.celular.buzz;
+          if (ev.celular.toast) data.toast = ev.celular.toast;
+          avisar(ev.celular.slot, data);
+        }
+        emitir("mini", ev);
+      }
+    }
+
+    // ---------- Partida ----------
+    function empezar() {
+      if (!conectados().length) { emitir("faltan", {}); return false; }
+      st.fiestas++;
+      st.lista = forzada.length ? forzada.slice() : sortear(azar, AJUSTES.porFiesta, st.anteriores);
+      st.anteriores = st.lista.slice();
+      st.indice = -1;
+      st.resultados = null;
+      st.podio = null;
+      st.pausa = null;
+      st.reanudar = 0;
+      for (const s of SLOTS) { st.jug[s].total = 0; st.jug[s].rondas = []; }
+      emitir("fiesta", { lista: st.lista.slice(), numero: st.fiestas });
+      siguiente();
+      return true;
+    }
+    function siguiente() {
+      st.indice++;
+      if (st.indice >= st.lista.length) { terminarFiesta(); return; }
+      st.id = st.lista[st.indice];
+      st.mini = crearMini(st.id, conectados(), azar);
+      st.listos = [];
+      st.reanudar = 0;
+      irA("intro");
+    }
+    function marcarListo(s) {
+      if (st.fase !== "intro" || !participa(s) || st.listos.includes(s)) return;
+      st.listos.push(s);
+      emitir("listo", { slot: s });
+      revisarListos();
+    }
+    function revisarListos() {
+      if (st.fase !== "intro" || !st.mini) return;
+      const presentes = st.mini.orden.filter(x => st.jug[x].conectado);
+      if (presentes.length && presentes.every(x => st.listos.includes(x))) irA("cuenta");
+      else sincronizar();
+    }
+    function terminarMini() {
+      const m = st.mini, d = def();
+      const res = puntosRonda(d.marcador(m), d.metas);
+      for (const s of m.orden) {
+        const r = res[s], j = st.jug[s];
+        r.antes = j.total;
+        j.total += r.puntos;
+        r.despues = j.total;
+        j.rondas.push({ id: st.id, indice: st.indice, crudo: r.crudo, puntos: r.puntos, puesto: r.puesto, estrellas: r.estrellas });
+      }
+      st.resultados = { id: st.id, indice: st.indice, res, orden: m.orden.slice() };
+      st.reanudar = 0;
+      emitir("ronda", { resultados: st.resultados });
+      irA("tiempo");
+      for (const s of m.orden) if (res[s].puesto === 1 || (res[s].solo && res[s].estrellas === 3)) avisar(s, { buzz: [80, 40, 80] });
+    }
+    function terminarFiesta() {
+      st.podio = podio();
+      st.mini = null;
+      st.id = null;
+      irA("podio");
+      for (const f of st.podio) if (f.puesto === 1) avisar(f.slot, { buzz: [120, 60, 120, 60, 400] });
+    }
+    function tabla() {
+      return clasificar(SLOTS.filter(s => st.jug[s].rondas.length || st.jug[s].conectado)
+        .map(s => ({ slot: s, total: st.jug[s].total, rondas: st.jug[s].rondas.length, conectado: st.jug[s].conectado })));
+    }
+    function podio() {
+      return clasificar(SLOTS.filter(s => st.jug[s].rondas.length)
+        .map(s => ({ slot: s, total: st.jug[s].total, rondas: st.jug[s].rondas.map(r => Object.assign({}, r)) })));
+    }
+
+    // ---------- Pausa ----------
+    function pausar(por, auto) {
+      if (st.pausa || !["intro", "cuenta", "jugando", "tiempo", "resultado"].includes(st.fase)) return false;
+      if (!auto && st.reloj - st.tPausa < AJUSTES.antirrebote) return false;
+      st.pausa = { por: esSlot(por) ? por : 0, auto: !!auto };
+      st.tPausa = st.reloj;
+      emitir("pausa", { pausado: true, por: st.pausa.por, auto: !!auto });
+      sincronizar();
+      return true;
+    }
+    function seguir() {
+      if (!st.pausa || st.reloj - st.tPausa < AJUSTES.antirrebote) return false;
+      st.pausa = null;
+      st.tPausa = st.reloj;
+      if (st.fase === "jugando") st.reanudar = AJUSTES.reanudar;  // 3-2-1 antes de seguir jugando
+      emitir("pausa", { pausado: false });
+      sincronizar();
+      return true;
+    }
+
+    // ---------- Entradas ----------
+    function botonGlobal(a, s) {
+      if (a === "select") { if (st.pausa) seguir(); else pausar(s); return; }
+      if (st.pausa) { seguir(); return; }  // START también quita la pausa
+      switch (st.fase) {
+        case "titulo": empezar(); break;
+        case "intro": irA("cuenta"); break;
+        case "resultado": if (cumplido(AJUSTES.saltarResultado)) siguiente(); break;
+        case "podio": if (cumplido(AJUSTES.bloqueoPodio)) empezar(); break;
+      }
+    }
+    function haciaMini(s, e) {
+      if (st.fase !== "jugando" || st.pausa || st.reanudar > 0 || !participa(s)) return;
+      const d = def();
+      if (!d.entrada) return;
+      procesar(d.entrada(st.mini, s, e, ctx()) || []);
+      sincronizar();
+    }
+    function act(s, a, down) {
+      a = String(a || "");
+      down = !!down;
+      if (a === "start" || a === "select") { if (down) botonGlobal(a, s); return; }
+      if (!esSlot(s)) return;
+      if (a === "fire" || a === "jump") st.entrada[s][a] = down;
+      if (st.pausa) return;
+      if (st.fase === "intro") { if (down && (a === "fire" || a === "jump")) marcarListo(s); return; }
+      haciaMini(s, { tipo: "act", act: a, down });
+    }
+    function stick(s, lx, ly) {
+      if (!esSlot(s)) return;
+      st.entrada[s].lx = limitar(numero(lx), -1, 1);
+      st.entrada[s].ly = limitar(numero(ly), -1, 1);
+    }
+    function custom(s, data) {
+      if (!esSlot(s) || !data || typeof data !== "object") return;
+      const kind = String(data.kind || "");
+      if (kind === "button") {
+        const id = String(data.id == null ? "" : data.id);
+        if (st.pausa) { if (id === "seguir") seguir(); return; }
+        if (st.fase === "titulo") { if (id === "empezar") empezar(); return; }
+        if (st.fase === "intro") { if (id === "listo") marcarListo(s); return; }
+        if (st.fase === "podio") { if (id === "otra" && cumplido(AJUSTES.bloqueoPodio)) empezar(); return; }
+        haciaMini(s, { tipo: "boton", id });
+      } else if (kind === "answer") haciaMini(s, { tipo: "respuesta", choice: data.choice });
+      else if (kind === "throw") haciaMini(s, { tipo: "lanzar", dx: limitar(numero(data.dx), -3, 3), dy: limitar(numero(data.dy), -3, 3), speed: limitar(numero(data.speed), 0, 3) });
+    }
+
+    // ---------- Celulares que entran y salen ----------
+    function join(s, local) {
+      if (!esSlot(s)) return;
+      const j = st.jug[s], nuevo = !j.conectado;
+      j.conectado = true;
+      if (local) j.local = true;
+      j.reenvios = AJUSTES.reenvios.map(d => st.reloj + d);
+      // entra antes de que empiece el minijuego: juega este; si ya empezó, espera al siguiente
+      if (st.mini && (st.fase === "intro" || st.fase === "cuenta") && agregarAMini(st.mini, s) && st.fase === "intro") revisarListos();
+      if (nuevo) emitir("hola", { slot: s, espera: st.fase === "jugando" && !participa(s), vuelve: participa(s) && st.fase === "jugando" });
+      enviarUI(s, true);
+    }
+    function leave(s, forzar) {
+      if (!esSlot(s)) return;
+      const j = st.jug[s];
+      if (!j.conectado || (j.local && !forzar)) return;
+      j.conectado = false;
+      j.local = false;
+      j.reenvios = [];
+      j.ui = "";
+      Object.assign(st.entrada[s], { lx: 0, ly: 0, fire: false, jump: false });  // suelta lo que tenía apretado
+      if (st.fase === "intro" && st.mini && st.mini.j[s]) {
+        delete st.mini.j[s];
+        st.mini.orden = st.mini.orden.filter(x => x !== s);
+        st.listos = st.listos.filter(x => x !== s);
+      }
+      emitir("adios", { slot: s });
+      revisarListos();
+    }
+    function hello(slots) {
+      const lista = new Set((Array.isArray(slots) ? slots : []).map(Number).filter(esSlot));
+      for (const s of SLOTS) { if (lista.has(s)) join(s); else leave(s); }
+    }
+    function mensaje(msg) {
+      if (!msg || typeof msg !== "object") return;
+      const s = Number(msg.slot);
+      switch (msg.t) {
+        case "hello": hello(msg.slots); break;
+        case "join": join(s); break;
+        case "leave": leave(s); break;
+        case "stick": stick(s, msg.lx, msg.ly); break;
+        case "act": act(esSlot(s) ? s : 0, msg.act, msg.down); break;
+        case "custom": custom(s, msg.data); break;
+      }
+    }
+
+    // ---------- Reloj ----------
+    function avanzar(dt) {
+      const vivos = conectados().length;
+      if (!vivos && ["intro", "cuenta", "jugando"].includes(st.fase)) { pausar(0, true); return; }
+      st.tFase += dt;
+      const d = def(), m = st.mini;
+      switch (st.fase) {
+        case "intro":
+          if (cumplido(AJUSTES.intro)) irA("cuenta");
+          break;
+        case "cuenta":
+          if (d.previo) d.previo(m, dt, ctx());
+          if (cumplido(AJUSTES.cuenta)) { irA("jugando"); avisar(0, { buzz: 60 }); }
+          break;
+        case "jugando": {
+          // nadie del minijuego conectado (y otros esperando): se cierra para que los demás jueguen el siguiente
+          if (!m.orden.some(s => st.jug[s].conectado)) {
+            st.sinNadie += dt;
+            if (st.sinNadie >= AJUSTES.sinNadie) { terminarMini(); return; }
+          } else st.sinNadie = 0;
+          if (st.reanudar > 0) {
+            st.reanudar = Math.max(0, st.reanudar - dt);
+            if (d.previo) d.previo(m, dt, ctx());
+            break;
+          }
+          const r = avanzarMini(m, dt, ctx());
+          procesar(r.ev);
+          if (r.fin) terminarMini();
+          break;
+        }
+        case "tiempo":
+          if (cumplido(AJUSTES.tiempo)) irA("resultado");
+          break;
+        case "resultado":
+          if (cumplido(AJUSTES.resultado)) siguiente();
+          break;
+      }
+    }
+    function paso(dt) {
+      dt = limitar(numero(dt), 0, 0.1);
+      st.reloj += dt;
+      if (!st.pausa) avanzar(dt);
+      for (const s of SLOTS) {
+        const j = st.jug[s];
+        if (!j.conectado) continue;
+        if (j.reenvios.length && st.reloj >= j.reenvios[0] - 1e-9) { j.reenvios.shift(); enviarUI(s, true); }
+        else if (st.reloj - j.tEnvio >= AJUSTES.sync) enviarUI(s, true);
+      }
+      sincronizar();
+    }
+
+    return {
+      st, paso, mensaje, hello, join, leave, act, stick, custom,
+      empezar, pausar: s => pausar(s, false), seguir, uiPara, tabla, podio, def, conectados,
+      saltar: () => botonGlobal("start", 0),
+    };
+  }
+
+  // ==================================================================================
+  // JUGADORES SIMULADOS (?demo=3 y pruebas): juegan solos, con algo de torpeza
+  // ==================================================================================
+  function crearBots(slots, semilla = 7) {
+    const azar = crearAzar(semilla);
+    const bots = {};
+    for (const s of slots) {
+      bots[s] = { slot: s, hab: 0.5 + azar() * 0.45, clave: "", espera: 0, fire: false, cambio: 0, lag: 0.3, lx: 0, ly: 0,
+        tStick: 0, prox: null, ciclo: -1, prudente: true, ronda: -1, q: -1, meta: null, tMeta: 0 };
+    }
+    function paso(motor, dt) {
+      const st = motor.st;
+      for (const b of Object.values(bots)) {
+        if (!st.jug[b.slot].conectado || st.pausa) continue;
+        const clave = `${st.fiestas}:${st.fase}:${st.indice}`;
+        if (clave !== b.clave) {
+          b.clave = clave; b.espera = 0.8 + azar() * 1.6; b.prox = null; b.ronda = -1; b.q = -1; b.meta = null;
+          if (b.fire) { b.fire = false; motor.act(b.slot, "fire", false); }
+          if (b.lx || b.ly) { b.lx = b.ly = 0; motor.stick(b.slot, 0, 0); }
+        }
+        if (st.fase === "intro" && st.mini && st.mini.j[b.slot] && !st.listos.includes(b.slot)) {
+          b.espera -= dt;
+          if (b.espera <= 0) {
+            const ui = motor.uiPara(b.slot);
+            if (ui && ui.ui === "buttons") motor.custom(b.slot, { kind: "button", id: "listo" });
+            else { motor.act(b.slot, "fire", true); motor.act(b.slot, "fire", false); }
+            b.espera = 99;
+          }
+        } else if (st.fase === "jugando" && st.reanudar <= 0 && st.mini && st.mini.j[b.slot]) jugar(b, motor, dt);
+      }
+    }
+    function jugar(b, motor, dt) {
+      const st = motor.st, m = st.mini, s = b.slot, j = m.j[s];
+      const boton = id => motor.custom(s, { kind: "button", id });
+      const palanca = (lx, ly) => {
+        b.tStick += dt;
+        if (b.tStick < 0.05) return;
+        b.tStick = 0;
+        if (Math.abs(lx - b.lx) > 0.04 || Math.abs(ly - b.ly) > 0.04) { b.lx = lx; b.ly = ly; motor.stick(s, lx, ly); }
+      };
+      const sostener = on => { if (on !== b.fire) { b.fire = on; motor.act(s, "fire", on); } };
+      switch (m.id) {
+        case "tambor": {
+          if (b.prox == null) {
+            let k = m.golpes.findIndex(g => g + AJUSTES.latencia > m.t + 0.12);
+            if (k >= 0 && azar() < 0.08) k++;  // a veces se le pasa uno
+            const amp = 0.04 + 0.32 * (1 - b.hab);
+            b.prox = k >= 0 && k < m.golpes.length ? m.golpes[k] + AJUSTES.latencia + (azar() * 2 - 1) * amp : Infinity;
+          }
+          if (m.t >= b.prox) { boton("pum"); b.prox = null; }
+          break;
+        }
+        case "buho": {
+          if (m.ciclo !== b.ciclo) { b.ciclo = m.ciclo; b.prudente = azar() < b.hab + 0.25; }
+          const quiere = j.llegada == null && (m.estado === "dormido" || (m.estado === "aviso" && !b.prudente));
+          if (quiere !== b.fire) {
+            b.cambio += dt;
+            if (b.cambio >= b.lag) { sostener(quiere); b.cambio = 0; b.lag = 0.12 + azar() * 0.5 * (1.3 - b.hab); }
+          } else b.cambio = 0;
+          break;
+        }
+        case "canasta": {
+          let mejor = null, mt = Infinity;
+          for (const o of m.objs) {
+            if (o.revisado) continue;
+            const t = (CANASTA.y - 18 - o.y) / o.vy;
+            if (t < 0 || Math.abs(o.x - j.x) / (CANASTA.vel * 0.75) > t + 0.1) continue;
+            const v = t - (o.tipo === "estrella" ? 0.8 : 0);
+            if (v < mt) { mt = v; mejor = o; }
+          }
+          const tx = mejor ? mejor.x : j.x;
+          palanca(Math.abs(tx - j.x) < 14 ? 0 : limitar((tx - j.x) / 110, -1, 1) * (0.6 + 0.4 * b.hab), 0);
+          break;
+        }
+        case "globos": {
+          b.espera -= dt;
+          if (b.espera > 0) break;
+          b.espera = 0.75 + azar() * 0.9;
+          const vivos = m.globos.filter(g => g.vivo && g.y < GLOBOS.y - 100 && g.y > 60);
+          if (!vivos.length) break;
+          const g = vivos[Math.floor(azar() * vivos.length)];
+          const a = Math.atan2(g.x - j.x, GLOBOS.y - g.y) + (azar() * 2 - 1) * 0.25 * (1 - b.hab);
+          motor.custom(s, { kind: "throw", dx: Math.sin(a), dy: -Math.cos(a), speed: 1.4 });
+          break;
+        }
+        case "campanas": {
+          if (m.sub !== "repetir" || j.estado !== "toca") break;
+          if (b.ronda !== m.ronda) { b.ronda = m.ronda; b.espera = 0.6 + azar() * 0.8; }
+          b.espera -= dt;
+          if (b.espera > 0) break;
+          b.espera = 0.35 + azar() * 0.5;
+          const bien = azar() < 0.86 + 0.12 * b.hab;
+          const nota = bien ? m.sec[j.prog] : (m.sec[j.prog] + 1 + Math.floor(azar() * 3)) % 4;
+          boton(NOTAS[nota].id);
+          break;
+        }
+        case "granja": {
+          if (m.sub !== "pregunta" || j.resp) break;
+          if (b.q !== m.q) { b.q = m.q; b.espera = 1.2 + azar() * 2.5 + (1 - b.hab) * 3; }
+          b.espera -= dt;
+          if (b.espera > 0) break;
+          const p = m.preguntas[m.q];
+          const choice = azar() < 0.5 + 0.45 * b.hab ? p.correcta : (p.correcta + 1 + Math.floor(azar() * 3)) % 4;
+          motor.custom(s, { kind: "answer", choice });
+          break;
+        }
+        case "carrera": {
+          if (j.llegada != null) break;
+          b.espera -= dt;
+          if (b.espera > 0) break;
+          b.espera = (0.85 + azar() * 0.3) / (2.8 + 3 * b.hab);
+          boton(azar() < 0.04 ? (j.pie || "izq") : j.pie === "izq" ? "der" : "izq");
+          break;
+        }
+        case "pinta": {
+          b.tMeta -= dt;
+          const llegó = b.meta && Math.hypot(b.meta.x - j.x, b.meta.y - j.y) < 22;
+          if (!b.meta || llegó || b.tMeta <= 0) {
+            let mejor = null, md = Infinity;
+            for (let i = 0; i < 8; i++) {
+              const idx = Math.floor(azar() * m.celdas.length);
+              if (m.celdas[idx] === s) continue;
+              const x = PINTA.x0 + (idx % PINTA.cols + 0.5) * PINTA.celda, y = PINTA.y0 + (Math.floor(idx / PINTA.cols) + 0.5) * PINTA.celda;
+              const d = Math.hypot(x - j.x, y - j.y);
+              if (d < md) { md = d; mejor = { x, y }; }
+            }
+            b.meta = mejor || { x: j.x, y: j.y };
+            b.tMeta = 3;
+          }
+          const dx = b.meta.x - j.x, dy = b.meta.y - j.y, d = Math.hypot(dx, dy) || 1;
+          palanca(dx / d * (0.7 + 0.3 * b.hab), dy / d * (0.7 + 0.3 * b.hab));
+          if (m.t - j.ultimo >= PINTA.enfriar && azar() < dt * 0.6) { motor.act(s, "fire", true); motor.act(s, "fire", false); }
+          break;
+        }
+      }
+    }
+    return { bots, paso, quitar: s => { delete bots[s]; }, tiene: s => !!bots[s] };
+  }
+
+  return {
+    W, H, SLOTS, JUGADORES, AJUSTES, MINIJUEGOS, IDS, NOTAS, ANIMALES,
+    TAMBOR, BUHO, CANASTA, GLOBOS, CAMPANAS, GRANJA, CARRERA, PINTA,
+    crearAzar, barajar, zonaMuerta, unirNombres, ordinal, puntosTxt,
+    crearMini, agregarAMini, avanzarMini, sortear, estrellasDe, puntosRonda, clasificar,
+    golpear, apuntar, lanzar, notaSonando, duracionMostrar, limiteRepetir, opcionesNumero, preguntaTxt, celdaEn, lanzadorX,
+    crearFiesta, crearBots,
+  };
+})();
+// </logica>
+
+// ====================================================================================
+// A partir de aquí: dibujo, sonido, voz, teclado y conexión con los celulares.
+// ====================================================================================
+const F = Fiesta;
+const { W, H } = F;
+const JUG = F.JUGADORES, MJ = F.MINIJUEGOS;
+const $ = id => document.getElementById(id);
+const limitar = (v, a, b) => (v < a ? a : v > b ? b : v);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const qs = new URLSearchParams(location.search);
+// Solo para probar sin celulares: ?demo=3 simula 3 jugadores; ?mini=globos,tambor fija los minijuegos; ?semilla=7
+const DEMO = limitar(parseInt(qs.get("demo") || "0", 10) || 0, 0, 4);
+const LISTA = (qs.get("mini") || "").split(",").map(x => x.trim()).filter(id => MJ[id]);
+const SEMILLA_QS = parseInt(qs.get("semilla") || "", 10);
+const SEMILLA = Number.isFinite(SEMILLA_QS) ? SEMILLA_QS : (Math.random() * 4294967296) >>> 0;
+
+// 🫏 es de Unicode 15 (2022): si el sistema no lo dibuja a color se usa 🐴 (igual que el mando)
+(function burro() {
+  try {
+    const c = document.createElement("canvas");
+    c.width = c.height = 32;
+    const g = c.getContext("2d", { willReadFrequently: true });
+    g.font = "26px 'Noto Color Emoji','Apple Color Emoji','Segoe UI Emoji',sans-serif";
+    g.textBaseline = "top";
+    g.fillText("🫏", 2, 2);
+    const px = g.getImageData(0, 0, 32, 32).data;
+    let color = 0;
+    for (let i = 0; i < px.length; i += 4) {
+      if (px[i + 3] > 0 && (Math.abs(px[i] - px[i + 1]) > 20 || Math.abs(px[i + 1] - px[i + 2]) > 20)) color++;
+    }
+    if (color < 12) JUG[4].emoji = "🐴";
+  } catch (e) { JUG[4].emoji = "🐴"; }
+})();
+
+// Lo que se explica de cada minijuego en la pantalla de instrucciones
+const INFO = {
+  tambor: { cel: "Un botón grande: <b>🥁 ¡PUM!</b>", mac: "Espacio / E", crudo: c => `🥁 ${c}` },
+  buho: { cel: "Mantén apretado <b>👣 Caminar</b> (o la cruceta)", mac: "mantén Espacio / E", crudo: c => (c >= 100 ? "🍰 ¡Llegó!" : `👣 ${c}%`) },
+  canasta: { cel: "<b>Inclina</b> el celular a los lados (o usa la cruceta)", mac: "flechas / A D", crudo: c => `🧺 ${c}` },
+  globos: { cel: "<b>Desliza</b> el dedo hacia arriba", mac: "Espacio / E (con ← →)", crudo: c => `🎈 ${c}` },
+  campanas: { cel: "Cuatro botones de colores: <b>🌸 💧 🍀 ⭐</b>", mac: "1 2 3 4 / Z X C V", crudo: c => `🔔 ${c}` },
+  granja: { cel: "Toca el <b>número</b> que contaste", mac: "1 2 3 4 / Z X C V", crudo: c => `✅ ${c}` },
+  carrera: { cel: "Dos botones: <b>🦶 Izquierda</b> y <b>🦶 Derecha</b>", mac: "1 y 2 / Z y X", crudo: c => (c >= 100 ? "🏁 ¡Llegó!" : `🦶 ${c}%`) },
+  pinta: { cel: "<b>Cruceta</b> para moverte y <b>💦</b> para la mancha", mac: "flechas + Espacio", crudo: c => `🎨 ${c} casillas` },
+};
+
+// ---------- Lienzo y escala ----------
+const stage = $("stage"), cv = $("cv");
+const ctx = cv.getContext("2d", { alpha: false });
+let escala = 1;
+function ajustar() {
+  const s = Math.min(innerWidth / W, innerHeight / H) || 1;
+  stage.style.transform = `translate(${(innerWidth - W * s) / 2}px, ${(innerHeight - H * s) / 2}px) scale(${s})`;
+  const k = Math.min(2, Math.max(1, s * (window.devicePixelRatio || 1)));
+  if (Math.abs(k - escala) > 0.01 || cv.width !== Math.round(W * k)) {
+    escala = k;
+    cv.width = Math.round(W * k);
+    cv.height = Math.round(H * k);
+  }
+}
+ajustar();
+addEventListener("resize", ajustar);
+const RES = escala > 1.01 ? 2 : 1;
+
+// ---------- Ayudas de dibujo ----------
+const EMOJI = '"Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji","Twemoji Mozilla",sans-serif';
+const LETRA = "Outfit, system-ui, sans-serif";
+function lienzo(w, h, fn) {
+  const c = document.createElement("canvas");
+  c.width = Math.ceil(w * RES);
+  c.height = Math.ceil(h * RES);
+  const g = c.getContext("2d");
+  g.scale(RES, RES);
+  fn(g, w, h);
+  c._w = w; c._h = h;
+  return c;
+}
+function redondo(g, x, y, w, h, r) {
+  r = Math.min(r, w / 2, h / 2);
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r);
+  g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r);
+  g.arcTo(x, y, x + w, y, r);
+  g.closePath();
+}
+function circulo(g, x, y, r) { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); }
+function elipse(g, x, y, rx, ry) { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); g.fill(); }
+function rgb(hex) { const n = parseInt(hex.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+function mezcla(a, b, k) { const x = rgb(a), y = rgb(b); return `rgb(${x.map((v, i) => Math.round(v + (y[i] - v) * k)).join(",")})`; }
+const cacheEmoji = new Map();
+function sprEmoji(e, px) {
+  px = Math.round(px);
+  const k = e + "|" + px;
+  let c = cacheEmoji.get(k);
+  if (!c) {
+    const s = Math.ceil(px * 1.3);
+    c = lienzo(s, s, g => { g.font = `${px}px ${EMOJI}`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(e, s / 2, s / 2 + px * 0.05); });
+    cacheEmoji.set(k, c);
+  }
+  return c;
+}
+function emo(g, e, x, y, px) { const c = sprEmoji(e, px); g.drawImage(c, x - c._w / 2, y - c._h / 2, c._w, c._h); }
+function texto(g, s, x, y, px, color = "#fff", o = {}) {
+  g.font = `${o.peso || 800} ${px}px ${LETRA}`;
+  g.textAlign = o.alinear || "center";
+  g.textBaseline = "middle";
+  if (o.sombra !== false) { g.fillStyle = o.sombra || "rgba(0,0,0,0.5)"; g.fillText(s, x, y + Math.max(2, px * 0.07)); }
+  g.fillStyle = color;
+  g.fillText(s, x, y);
+}
+function pastilla(g, x, y, w, h, color, borde) {
+  redondo(g, x - w / 2, y - h / 2, w, h, h / 2);
+  g.fillStyle = color;
+  g.fill();
+  if (borde) { g.strokeStyle = borde; g.lineWidth = 4; g.stroke(); }
+}
+function brillo(g, x, y, r, color) {
+  const rg = g.createRadialGradient(x, y, 0, x, y, r);
+  rg.addColorStop(0, color);
+  rg.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = rg;
+  g.fillRect(x - r, y - r, r * 2, r * 2);
+}
+const puestosX = (n, paso) => i => W / 2 + (i - (n - 1) / 2) * paso;
+function carril(m, s, arriba, abajo) {
+  const n = Math.max(1, m.orden.length), i = Math.max(0, m.orden.indexOf(s));
+  const h = Math.min(118, (abajo - arriba) / n);
+  const y0 = (arriba + abajo) / 2 - (h * n) / 2;
+  return { y: y0 + h * (i + 0.5), h };
+}
+const MEDALLA = ["", "🥇", "🥈", "🥉", "🏅"];
+const FRUTAS = ["🍎", "🍐", "🍊", "🍋", "🍌", "🍉", "🍇", "🍓", "🍒", "🍑"];
+const COLORES_GLOBO = ["#ef4444", "#3b82f6", "#22c55e", "#a855f7", "#f97316", "#ec4899"];
+
+// ---------- Fondos (se dibujan una sola vez) ----------
+const FONDOS = {};
+function fondo(id) { return FONDOS[id] || (FONDOS[id] = lienzo(W, H, PINTA_FONDO[id] || PINTA_FONDO.fiesta)); }
+function degradado(g, c0, c1, y0 = 0, y1 = H) {
+  const lg = g.createLinearGradient(0, y0, 0, y1);
+  lg.addColorStop(0, c0);
+  lg.addColorStop(1, c1);
+  g.fillStyle = lg;
+  g.fillRect(0, y0, W, y1 - y0);
+}
+function estrellitas(g, n, semilla, y1 = H) {
+  const az = F.crearAzar(semilla);
+  for (let i = 0; i < n; i++) { g.fillStyle = `rgba(255,255,255,${(0.2 + az() * 0.6).toFixed(2)})`; circulo(g, az() * W, az() * y1, 0.8 + az() * 2); }
+}
+function nube(g, x, y, k, color = "rgba(255,255,255,0.92)") {
+  g.fillStyle = color;
+  for (const [dx, dy, r] of [[-60, 8, 34], [-20, -14, 46], [30, -8, 40], [70, 10, 30], [0, 16, 36]]) circulo(g, x + dx * k, y + dy * k, r * k);
+}
+const PINTA_FONDO = {
+  fiesta(g) {
+    degradado(g, "#2b1166", "#100926");
+    estrellitas(g, 90, 3);
+    const az = F.crearAzar(11), cols = ["#f472b6", "#fbbf24", "#34d399", "#60a5fa", "#a78bfa", "#fb923c"];
+    g.lineWidth = 6; g.lineCap = "round";
+    for (let i = 0; i < 16; i++) {  // serpentinas
+      const x = az() * W, y = az() * H;
+      g.strokeStyle = cols[i % cols.length] + "40";
+      g.beginPath(); g.moveTo(x, y);
+      g.bezierCurveTo(x + 60, y + 40, x - 40, y + 90, x + 30, y + 140);
+      g.stroke();
+    }
+    for (let i = 0; i < 36; i++) {  // papelitos
+      g.save(); g.translate(az() * W, az() * H); g.rotate(az() * 6);
+      g.fillStyle = cols[i % cols.length] + "66"; g.fillRect(-8, -4, 16, 8);
+      g.restore();
+    }
+  },
+  tambor(g) {
+    degradado(g, "#26124f", "#0d2219");
+    estrellitas(g, 50, 5, 260);
+    const hoja = (x, y, r, a, c) => { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = c; elipse(g, 0, 0, r, r * 0.32); g.restore(); };
+    for (let i = 0; i < 8; i++) {
+      hoja(30 + i * 18, 40 + i * 14, 120, 0.5 + i * 0.22, i % 2 ? "#14532d" : "#166534");
+      hoja(W - 30 - i * 18, 40 + i * 14, 120, -0.5 - i * 0.22, i % 2 ? "#14532d" : "#166534");
+    }
+    g.strokeStyle = "#3f2a14"; g.lineWidth = 3;  // guirnalda de luces
+    g.beginPath(); g.moveTo(140, 96); g.quadraticCurveTo(W / 2, 190, W - 140, 96); g.stroke();
+    const luces = ["#f87171", "#fbbf24", "#4ade80", "#60a5fa", "#c084fc"];
+    for (let i = 0; i <= 20; i++) {
+      const t = i / 20, x = 140 + (W - 280) * t, y = 96 + 2 * t * (1 - t) * 94;
+      brillo(g, x, y + 8, 18, luces[i % 5] + "88");
+      g.fillStyle = luces[i % 5]; circulo(g, x, y + 8, 7);
+    }
+    g.fillStyle = "rgba(0,0,0,0.35)"; redondo(g, 150, 255, W - 170, 150, 75); g.fill();
+    g.strokeStyle = "rgba(255,255,255,0.16)"; g.lineWidth = 3; g.stroke();
+    g.fillStyle = "#3b2416"; elipse(g, W / 2, H + 70, W * 0.64, 250);
+    g.fillStyle = "#4a2e1b"; elipse(g, W / 2, H + 80, W * 0.6, 230);
+  },
+  buho(g) {
+    degradado(g, "#0a0f2c", "#1c3354", 0, 330);
+    estrellitas(g, 110, 9, 300);
+    g.fillStyle = "#fef9c3"; circulo(g, 130, 120, 52);
+    g.fillStyle = "#0a0f2c"; circulo(g, 152, 108, 46);
+    const az = F.crearAzar(4);
+    for (let i = 0; i < 22; i++) {  // pinos de fondo
+      const x = az() * W, h = 120 + az() * 120;
+      g.fillStyle = i % 2 ? "#13263b" : "#172f47";
+      g.beginPath(); g.moveTo(x, 330 - h); g.lineTo(x - 50, 330); g.lineTo(x + 50, 330); g.closePath(); g.fill();
+    }
+    degradado(g, "#1f3d2a", "#13281b", 320, H);
+    g.fillStyle = "#4a3020"; g.fillRect(1195, 120, 80, H - 120);
+    g.fillStyle = "#3b2618"; g.fillRect(1250, 120, 20, H - 120);
+    g.fillStyle = "#14532d"; for (const [x, y, r] of [[1180, 90, 90], [1290, 70, 100], [1240, 30, 80], [1350, 140, 70]]) circulo(g, x, y, r);
+  },
+  canasta(g) {
+    degradado(g, "#7dd3fc", "#e0f2fe", 0, 700);
+    g.fillStyle = "#fde047"; circulo(g, 1250, 110, 54);
+    brillo(g, 1250, 110, 130, "rgba(253,224,71,0.5)");
+    nube(g, 260, 180, 1); nube(g, 820, 120, 0.8); nube(g, 560, 300, 0.6, "rgba(255,255,255,0.7)");
+    for (let i = 0; i < 9; i++) {  // copas de árboles arriba
+      const x = i * 170 + 20;
+      g.fillStyle = i % 2 ? "#16a34a" : "#15803d"; circulo(g, x, -10, 90);
+      g.fillStyle = "#ef4444"; circulo(g, x + 30, 40, 9); circulo(g, x - 40, 25, 8);
+    }
+    degradado(g, "#4ade80", "#15803d", 700, H);
+    const az = F.crearAzar(8);
+    for (let i = 0; i < 40; i++) { g.fillStyle = ["#fde047", "#f9a8d4", "#fff"][i % 3]; circulo(g, az() * W, 712 + az() * 50, 4); }
+  },
+  globos(g) {
+    degradado(g, "#38bdf8", "#e0f2fe", 0, 720);
+    nube(g, 200, 140, 1.1); nube(g, 700, 90, 0.9); nube(g, 1150, 180, 1.2); nube(g, 450, 330, 0.7, "rgba(255,255,255,0.65)");
+    g.fillStyle = "#86efac"; for (let i = 0; i < 12; i++) circulo(g, i * 125, 735, 60);
+    degradado(g, "#4ade80", "#16a34a", 730, H);
+  },
+  campanas(g) {
+    degradado(g, "#3b0764", "#1e1b4b");
+    estrellitas(g, 140, 13);
+    const az = F.crearAzar(21);
+    for (let i = 0; i < 28; i++) { brillo(g, az() * W, az() * H, 20 + az() * 30, "rgba(244,114,182,0.25)"); }
+    g.fillStyle = "#1a2e1f"; for (let i = 0; i < 16; i++) circulo(g, i * 92, H + 20, 70);
+  },
+  granja(g) {
+    degradado(g, "#93c5fd", "#e0f2fe", 0, 240);
+    nube(g, 1150, 70, 0.6);
+    g.fillStyle = "#65a30d"; elipse(g, 300, 250, 420, 70); elipse(g, 1000, 255, 500, 60);
+    degradado(g, "#86efac", "#22c55e", 240, H);
+    g.strokeStyle = "#92400e"; g.lineWidth = 8;  // cerca
+    g.beginPath(); g.moveTo(0, 246); g.lineTo(W, 246); g.moveTo(0, 268); g.lineTo(W, 268); g.stroke();
+    g.fillStyle = "#b45309"; for (let x = 10; x < W; x += 70) g.fillRect(x, 226, 12, 56);
+    const az = F.crearAzar(5);
+    for (let i = 0; i < 70; i++) { g.fillStyle = i % 4 ? "rgba(21,128,61,0.5)" : "#fef08a"; circulo(g, az() * W, 290 + az() * 470, i % 4 ? 3 : 4); }
+    g.fillStyle = "rgba(0,0,0,0.12)"; g.fillRect(0, 680, W, 88);
+  },
+  carrera(g) {
+    degradado(g, "#7dd3fc", "#dbeafe", 0, 300);
+    nube(g, 300, 120, 0.9); nube(g, 980, 90, 1);
+    const cols = ["#f87171", "#fbbf24", "#4ade80", "#60a5fa", "#c084fc"];
+    for (let i = 0; i < 28; i++) {  // banderines
+      const x = 30 + i * 48;
+      g.fillStyle = cols[i % 5];
+      g.beginPath(); g.moveTo(x, 214); g.lineTo(x + 40, 214); g.lineTo(x + 20, 248); g.closePath(); g.fill();
+    }
+    g.strokeStyle = "#475569"; g.lineWidth = 3; g.beginPath(); g.moveTo(0, 214); g.lineTo(W, 214); g.stroke();
+    degradado(g, "#4ade80", "#16a34a", 300, H);
+  },
+  pinta(g) {
+    degradado(g, "#fde68a", "#fbbf24", 0, 176);
+    const az = F.crearAzar(3);
+    const cols = ["#ef4444", "#3b82f6", "#22c55e", "#a855f7", "#f97316"];
+    for (let i = 0; i < 20; i++) { g.fillStyle = cols[i % 5] + "55"; circulo(g, az() * W, 90 + az() * 80, 8 + az() * 16); }
+    degradado(g, "#7c5a3a", "#5b3a1e", 160, H);
+    const P = F.PINTA;
+    for (let f = 0; f < P.filas; f++) {
+      for (let c = 0; c < P.cols; c++) {
+        g.fillStyle = (f + c) % 2 ? "#e2e8f0" : "#f8fafc";
+        g.fillRect(P.x0 + c * P.celda, P.y0 + f * P.celda, P.celda, P.celda);
+      }
+    }
+    g.strokeStyle = "#3b2618"; g.lineWidth = 8;
+    g.strokeRect(P.x0 - 4, P.y0 - 4, P.cols * P.celda + 8, P.filas * P.celda + 8);
+  },
+};
+
+// ---------- Dibujos pre-renderizados (rápidos en la Intel HD 6000) ----------
+const SPR = {};
+function construirSprites() {
+  SPR.tambor = lienzo(220, 220, g => {
+    g.fillStyle = "#7f1d1d"; elipse(g, 110, 176, 92, 26);
+    const lg = g.createLinearGradient(18, 0, 202, 0);
+    lg.addColorStop(0, "#991b1b"); lg.addColorStop(0.45, "#ef4444"); lg.addColorStop(1, "#7f1d1d");
+    g.fillStyle = lg; g.fillRect(18, 70, 184, 106);
+    g.strokeStyle = "#fbbf24"; g.lineWidth = 5; g.beginPath();
+    for (let i = 0; i <= 8; i++) { const x = 18 + i * 23; g.lineTo(x, i % 2 ? 168 : 80); }
+    g.stroke();
+    g.fillStyle = "#f59e0b"; g.fillRect(14, 160, 192, 16); g.fillRect(14, 64, 192, 14);
+    g.fillStyle = "#fde7c7"; elipse(g, 110, 66, 96, 28);
+    g.strokeStyle = "#d97706"; g.lineWidth = 6; g.beginPath(); g.ellipse(110, 66, 96, 28, 0, 0, Math.PI * 2); g.stroke();
+    g.fillStyle = "rgba(255,255,255,0.5)"; elipse(g, 84, 60, 34, 8);
+  });
+  SPR.nota = lienzo(100, 100, g => {
+    brillo(g, 50, 50, 50, "rgba(251,146,60,0.55)");
+    const rg = g.createRadialGradient(40, 36, 6, 50, 50, 42);
+    rg.addColorStop(0, "#fed7aa"); rg.addColorStop(1, "#ea580c");
+    g.fillStyle = rg; circulo(g, 50, 50, 38);
+    g.strokeStyle = "#fff"; g.lineWidth = 4; g.beginPath(); g.arc(50, 50, 38, 0, Math.PI * 2); g.stroke();
+    g.font = `40px ${EMOJI}`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("🎵", 50, 52);
+  });
+  SPR.brillo = lienzo(100, 100, g => brillo(g, 50, 50, 50, "rgba(253,224,71,0.8)"));
+  SPR.canasta = {};
+  SPR.globo = [];
+  for (let s = 1; s <= 4; s++) {
+    const c = JUG[s].color;
+    SPR.canasta[s] = lienzo(150, 76, g => {
+      g.beginPath(); g.moveTo(6, 12); g.lineTo(144, 12); g.lineTo(124, 72); g.lineTo(26, 72); g.closePath();
+      const lg = g.createLinearGradient(0, 12, 0, 72);
+      lg.addColorStop(0, "#d6a15b"); lg.addColorStop(1, "#8a5a2b");
+      g.fillStyle = lg; g.fill();
+      g.save(); g.clip();
+      g.strokeStyle = "rgba(80,45,15,0.5)"; g.lineWidth = 2;
+      for (let y = 24; y < 72; y += 12) { g.beginPath(); g.moveTo(0, y); g.lineTo(150, y); g.stroke(); }
+      for (let x = 10; x < 150; x += 14) { g.beginPath(); g.moveTo(x, 12); g.lineTo(x + 6, 72); g.stroke(); }
+      g.fillStyle = c; g.fillRect(0, 36, 150, 14);
+      g.restore();
+      g.fillStyle = "#6b4423"; redondo(g, 0, 4, 150, 14, 7); g.fill();
+    });
+  }
+  for (const c of [...COLORES_GLOBO, "#facc15"]) {
+    SPR.globo.push(lienzo(110, 196, g => {
+      g.strokeStyle = "rgba(60,60,60,0.7)"; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(55, 116); g.bezierCurveTo(40, 140, 70, 160, 55, 194); g.stroke();
+      const rg = g.createRadialGradient(40, 40, 6, 55, 60, 64);
+      rg.addColorStop(0, mezcla(c, "#ffffff", 0.55)); rg.addColorStop(0.5, c); rg.addColorStop(1, mezcla(c, "#000000", 0.35));
+      g.fillStyle = rg; elipse(g, 55, 60, 46, 56);
+      g.fillStyle = mezcla(c, "#000000", 0.3);
+      g.beginPath(); g.moveTo(55, 113); g.lineTo(47, 124); g.lineTo(63, 124); g.closePath(); g.fill();
+      g.fillStyle = "rgba(255,255,255,0.55)"; g.save(); g.translate(36, 36); g.rotate(-0.5); elipse(g, 0, 0, 9, 17); g.restore();
+    }));
+  }
+  SPR.campana = []; SPR.campanaOn = [];
+  for (let i = 0; i < 4; i++) {
+    const c = F.NOTAS[i].color;
+    const disco = on => lienzo(260, 260, g => {
+      if (on) brillo(g, 130, 130, 130, mezcla(c, "#ffffff", 0.3).replace("rgb", "rgba").replace(")", ",0.85)"));
+      const rg = g.createRadialGradient(110, 100, 10, 130, 130, 112);
+      rg.addColorStop(0, mezcla(c, "#ffffff", on ? 0.75 : 0.35)); rg.addColorStop(1, on ? c : mezcla(c, "#000000", 0.45));
+      g.fillStyle = rg; circulo(g, 130, 130, 106);
+      g.strokeStyle = on ? "#ffffff" : "rgba(255,255,255,0.35)"; g.lineWidth = on ? 10 : 5;
+      g.beginPath(); g.arc(130, 130, 106, 0, Math.PI * 2); g.stroke();
+    });
+    SPR.campana.push(disco(false));
+    SPR.campanaOn.push(disco(true));
+  }
+  SPR.rejilla = lienzo(F.PINTA.cols * F.PINTA.celda, F.PINTA.filas * F.PINTA.celda, g => {
+    const P = F.PINTA;
+    g.strokeStyle = "rgba(60,40,20,0.18)"; g.lineWidth = 1.5;
+    g.beginPath();
+    for (let c = 1; c < P.cols; c++) { g.moveTo(c * P.celda, 0); g.lineTo(c * P.celda, P.filas * P.celda); }
+    for (let f = 1; f < P.filas; f++) { g.moveTo(0, f * P.celda); g.lineTo(P.cols * P.celda, f * P.celda); }
+    g.stroke();
+  });
+  SPR.bokeh = ["#f472b6", "#fbbf24", "#34d399", "#60a5fa", "#a78bfa"].map(c => lienzo(120, 120, g => brillo(g, 60, 60, 60, c + "70")));
+}
+const COLOR_PINTA = { 1: mezcla(JUG[1].color, "#ffffff", 0.18), 2: mezcla(JUG[2].color, "#ffffff", 0.18), 3: mezcla(JUG[3].color, "#ffffff", 0.18), 4: mezcla(JUG[4].color, "#ffffff", 0.18) };
+
+// ---------- Efectos: chispas, textos que flotan, anillos ----------
+let reloj = 0;
+const FX = { parts: [], textos: [], anillos: [], toque: {}, campana: [-9, -9, -9, -9], ultimoPum: -9, contados: -1, contadosQ: -1 };
+function limpiarFX() { FX.parts.length = 0; FX.textos.length = 0; FX.anillos.length = 0; FX.toque = {}; FX.ultimoPum = -9; FX.contados = -1; FX.contadosQ = -1; }
+function chispas(x, y, colores, n = 14, vel = 260) {
+  for (let i = 0; i < n && FX.parts.length < 400; i++) {
+    const a = Math.random() * Math.PI * 2, v = vel * (0.4 + Math.random() * 0.8);
+    FX.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 80, vida: 0.6 + Math.random() * 0.5, t: 0, c: colores[i % colores.length], r: 4 + Math.random() * 5 });
+  }
+}
+function flotante(x, y, s, color = "#fff", px = 40) { if (FX.textos.length < 40) FX.textos.push({ x, y, s, color, px, t: 0, dur: 1.1 }); }
+function anillo(x, y, color, r0, r1, dur = 0.5) { FX.anillos.push({ x, y, color, r0, r1, dur, t: 0 }); }
+function moverFX(dt) {
+  for (const p of FX.parts) { p.t += dt; p.vy += 520 * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
+  FX.parts = FX.parts.filter(p => p.t < p.vida);
+  for (const t of FX.textos) t.t += dt;
+  FX.textos = FX.textos.filter(t => t.t < t.dur);
+  for (const a of FX.anillos) a.t += dt;
+  FX.anillos = FX.anillos.filter(a => a.t < a.dur);
+}
+function dibujarFX(g) {
+  for (const a of FX.anillos) {
+    const k = a.t / a.dur;
+    g.globalAlpha = 1 - k;
+    g.strokeStyle = a.color; g.lineWidth = 8 * (1 - k) + 2;
+    g.beginPath(); g.arc(a.x, a.y, a.r0 + (a.r1 - a.r0) * k, 0, Math.PI * 2); g.stroke();
+  }
+  for (const p of FX.parts) { g.globalAlpha = Math.max(0, 1 - p.t / p.vida); g.fillStyle = p.c; g.fillRect(p.x - p.r / 2, p.y - p.r / 2, p.r, p.r); }
+  g.globalAlpha = 1;
+  for (const t of FX.textos) {
+    const k = t.t / t.dur;
+    g.globalAlpha = k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3;
+    texto(g, t.s, t.x, t.y - k * 60, t.px * (k < 0.12 ? 0.7 + k * 2.5 : 1), t.color);
+  }
+  g.globalAlpha = 1;
+}
+
+// ====================================================================================
+// Dibujo de cada minijuego (lienzo principal)
+// ====================================================================================
+const TB = { aroX: 390, y: 330, vel: 400, fila: 600 };
+function dibujarTambor(g, m, t) {
+  g.drawImage(fondo("tambor"), 0, 0, W, H);
+  const pulso = Math.exp(-(reloj - FX.ultimoPum) * 7);
+  g.strokeStyle = `rgba(253,224,71,${(0.55 + 0.45 * pulso).toFixed(3)})`;
+  g.lineWidth = 8 + 6 * pulso;
+  g.beginPath(); g.arc(TB.aroX, TB.y, 58 + 10 * pulso, 0, Math.PI * 2); g.stroke();
+  for (let i = Math.max(0, m.sonados - 2); i < m.golpes.length; i++) {
+    const x = TB.aroX + (m.golpes[i] - m.t) * TB.vel;
+    if (x > W + 60) break;
+    if (x < TB.aroX - 70) continue;
+    g.globalAlpha = x < TB.aroX ? Math.max(0, 1 - (TB.aroX - x) / 70) : 1;
+    g.drawImage(SPR.nota, x - 50, TB.y - 50, 100, 100);
+  }
+  g.globalAlpha = 1;
+  const k = 1 + 0.12 * pulso;
+  g.drawImage(SPR.tambor, 200 - 110 * k, TB.y - 110 * k, 220 * k, 220 * k);
+  if (pulso > 0.3) texto(g, "¡PUM!", 200, TB.y - 140, 44 * (0.8 + 0.3 * pulso), "#fde047");
+  const n = m.orden.length, px = puestosX(n, n > 3 ? 280 : 320);
+  m.orden.forEach((s, i) => {
+    const P = JUG[s], j = m.j[s], x = px(i), y = TB.fila;
+    const tq = FX.toque[s], d = tq ? reloj - tq.t : 9;
+    const salto = Math.exp(-d * 9) * 24;
+    g.globalAlpha = motor.st.jug[s].conectado ? 1 : 0.4;
+    g.fillStyle = "rgba(0,0,0,0.35)"; elipse(g, x, y + 70, 66, 14);
+    g.fillStyle = P.color; circulo(g, x, y - salto, 62);
+    g.strokeStyle = "#fff"; g.lineWidth = 5; g.beginPath(); g.arc(x, y - salto, 62, 0, Math.PI * 2); g.stroke();
+    emo(g, P.emoji, x, y - salto, 74);
+    g.globalAlpha = 1;
+    if (tq && d < 0.9 && tq.calif !== "repetido") {
+      const txt = { perfecto: "¡Perfecto!", bien: "¡Bien!", fuera: "Fuera de ritmo" }[tq.calif];
+      const col = { perfecto: "#fde047", bien: "#86efac", fuera: "#cbd5e1" }[tq.calif];
+      texto(g, txt, x, y - 104 - d * 24, tq.calif === "fuera" ? 30 : 38, col);
+    }
+    texto(g, String(j.puntos), x, y + 104, 42);
+    if (j.racha >= 3) texto(g, `🔥 ${j.racha} seguidos`, x, y + 146, 28, "#fdba74");
+  });
+  if (m.t < 7) texto(g, "Toca «¡PUM!» cuando la nota llegue al círculo amarillo", W / 2 + 120, 200, 34, "#fef3c7");
+}
+
+function dibujarAve(g, x, y, estado, t, k = 1) {
+  g.save();
+  g.translate(x + (estado === "aviso" ? Math.sin(t * 40) * 3 : 0), y);
+  g.scale(k, k);
+  g.fillStyle = "#7c5a3a";
+  g.beginPath(); g.moveTo(-62, -48); g.lineTo(-40, -96); g.lineTo(-18, -66); g.closePath(); g.fill();
+  g.beginPath(); g.moveTo(62, -48); g.lineTo(40, -96); g.lineTo(18, -66); g.closePath(); g.fill();
+  g.fillStyle = "#8b6542"; elipse(g, 0, 0, 78, 92);
+  g.fillStyle = "#6f4e31"; elipse(g, -66, 18, 22, 52); elipse(g, 66, 18, 22, 52);
+  g.fillStyle = "#e3c79d"; elipse(g, 0, 30, 50, 56);
+  const abre = estado === "dormido" ? 0 : estado === "aviso" ? 0.45 : 1;
+  const mira = estado === "despierto" ? Math.sin(t * 2.6) * 8 : 0;
+  for (const ox of [-30, 30]) {
+    g.fillStyle = "#f6e7c8"; circulo(g, ox, -22, 28);
+    if (!abre) {
+      g.strokeStyle = "#3b2a1a"; g.lineWidth = 5; g.lineCap = "round";
+      g.beginPath(); g.arc(ox, -26, 15, 0.15 * Math.PI, 0.85 * Math.PI); g.stroke();
+    } else {
+      g.save();
+      g.beginPath(); g.ellipse(ox, -22, 28, 28 * abre, 0, 0, Math.PI * 2); g.clip();
+      g.fillStyle = "#facc15"; circulo(g, ox + mira, -22, 18);
+      g.fillStyle = "#111827"; circulo(g, ox + mira, -22, 9);
+      g.fillStyle = "#fff"; circulo(g, ox + mira - 4, -27, 3.5);
+      g.restore();
+      g.strokeStyle = "#5b3a1e"; g.lineWidth = 4;
+      g.beginPath(); g.ellipse(ox, -22, 28, 28 * abre, 0, Math.PI, Math.PI * 2); g.stroke();
+    }
+  }
+  g.fillStyle = "#f59e0b";
+  g.beginPath(); g.moveTo(0, -2); g.lineTo(-11, 12); g.lineTo(11, 12); g.closePath(); g.fill();
+  g.fillStyle = "#f59e0b"; elipse(g, -24, 90, 14, 7); elipse(g, 24, 90, 14, 7);
+  g.restore();
+  if (estado === "dormido") {
+    for (let i = 0; i < 3; i++) {
+      const f = (t * 0.55 + i / 3) % 1;
+      g.globalAlpha = 1 - f;
+      texto(g, "z", x + 62 * k + f * 50 * k, y - 70 * k - f * 80 * k, (26 + 16 * f) * k + 4, "#e0e7ff");
+    }
+    g.globalAlpha = 1;
+  }
+}
+const COLOR_BUHO = { dormido: "#16a34a", aviso: "#d97706", despierto: "#dc2626" };
+const TEXTO_BUHO = { dormido: "😴 ¡Caminen!", aviso: "👁️ ¡Ojo, se despierta!", despierto: "👀 ¡Quietos!" };
+function dibujarCorredores(g, m, t, x0, x1, meta, carrera) {
+  for (const s of m.orden) {
+    const { y, h } = carril(m, s, 330, 736), j = m.j[s], P = JUG[s];
+    if (carrera) {
+      g.fillStyle = "#c2410c"; g.fillRect(x0 - 70, y - h / 2 + 3, x1 - x0 + 160, h - 6);
+      g.fillStyle = "rgba(255,255,255,0.75)"; g.fillRect(x0 - 70, y + h / 2 - 5, x1 - x0 + 160, 3);
+    } else {
+      g.fillStyle = "rgba(122, 86, 50, 0.6)"; redondo(g, x0 - 60, y - h * 0.32, x1 - x0 + 150, h * 0.64, h * 0.3); g.fill();
+    }
+    emo(g, meta, x1 + 54, y, Math.min(58, h * 0.62));
+  }
+  if (carrera) {
+    const { y: ya, h: ha } = carril(m, m.orden[0], 330, 736), { y: yb, h: hb } = carril(m, m.orden[m.orden.length - 1], 330, 736);
+    const top = ya - ha / 2, bot = yb + hb / 2;
+    for (let yy = top, k = 0; yy < bot; yy += 14, k++) {  // meta a cuadros
+      g.fillStyle = k % 2 ? "#111" : "#fff"; g.fillRect(x1 + 14, yy, 14, 14);
+      g.fillStyle = k % 2 ? "#fff" : "#111"; g.fillRect(x1 + 28, yy, 14, 14);
+    }
+    g.fillStyle = "#fff"; g.fillRect(x0 - 6, top, 6, bot - top);
+  }
+  for (const s of m.orden) {
+    const { y, h } = carril(m, s, 330, 736), j = m.j[s], P = JUG[s];
+    let x = x0 + (x1 - x0) * Math.min(1, j.pos / 100), yy = y;
+    const r = Math.min(40, h * 0.4);
+    if (carrera) yy -= Math.abs(Math.sin(j.pasos * Math.PI / 2 + (reloj - (FX.toque[s] ? FX.toque[s].t : -9) < 0.2 ? 0.5 : 0))) * 9;
+    else if (j.caminando) yy -= Math.abs(Math.sin(t * 11)) * 8;
+    if (j.congelado > 0) x += Math.sin(t * 60) * 5;
+    g.globalAlpha = motor.st.jug[s].conectado ? 1 : 0.45;
+    g.fillStyle = "rgba(0,0,0,0.3)"; elipse(g, x, y + r * 0.9, r * 0.9, r * 0.25);
+    g.fillStyle = P.color; circulo(g, x, yy, r);
+    g.strokeStyle = "#fff"; g.lineWidth = 4; g.beginPath(); g.arc(x, yy, r, 0, Math.PI * 2); g.stroke();
+    emo(g, P.emoji, x, yy, r * 1.3);
+    g.globalAlpha = 1;
+    if (j.congelado > 0) texto(g, "¡Te vi! 👀", x, yy - r - 20, 30, "#fecaca");
+    if (j.llegada != null) emo(g, MEDALLA[j.puesto] || "🏅", x + r + 22, yy - r * 0.4, 44);
+  }
+}
+function dibujarBuho(g, m, t) {
+  g.drawImage(fondo("buho"), 0, 0, W, H);
+  dibujarCorredores(g, m, t, 170, 1070, "🍰", false);
+  dibujarAve(g, 1236, 220, m.estado, t);
+  g.fillStyle = "#5b3a1e"; redondo(g, 1100, 304, 266, 24, 12); g.fill();
+  const col = COLOR_BUHO[m.estado];
+  pastilla(g, 610, 190, 640, 94, col, "#fff");
+  texto(g, TEXTO_BUHO[m.estado], 610, 192, 52);
+  g.globalAlpha = 0.85; g.strokeStyle = col; g.lineWidth = 14; g.strokeRect(7, 7, W - 14, H - 14); g.globalAlpha = 1;
+}
+
+function dibujarCanasta(g, m) {
+  g.drawImage(fondo("canasta"), 0, 0, W, H);
+  for (const o of m.objs) {
+    if (o.tipo === "estrella") { g.drawImage(SPR.brillo, o.x - 55, o.y - 55, 110, 110); emo(g, "⭐", o.x, o.y, 62); continue; }
+    g.save(); g.translate(o.x, o.y); g.rotate(Math.sin(m.t * 2 + o.id) * 0.3 * o.giro);
+    emo(g, FRUTAS[o.variante % FRUTAS.length], 0, 0, 60);
+    g.restore();
+  }
+  for (const s of m.orden) {
+    const j = m.j[s];
+    g.globalAlpha = motor.st.jug[s].conectado ? 1 : 0.4;
+    emo(g, JUG[s].emoji, j.x, F.CANASTA.y - 30, 56);
+    g.drawImage(SPR.canasta[s], j.x - 75, F.CANASTA.y - 22, 150, 76);
+    g.globalAlpha = 1;
+  }
+  if (m.t < 6) texto(g, "Pongan la canasta debajo de las frutas 🍎   ·   ⭐ vale 3", W / 2, 520, 34, "#0c4a6e", { sombra: "rgba(255,255,255,0.7)" });
+}
+
+function dibujarGlobos(g, m) {
+  g.drawImage(fondo("globos"), 0, 0, W, H);
+  for (const b of m.globos) {
+    const spr = SPR.globo[b.dorado ? 6 : b.color % 6];
+    g.drawImage(spr, b.x - 55, b.y - 60, 110, 196);
+    if (b.dorado) emo(g, "⭐", b.x, b.y, 34);
+  }
+  for (const d of m.dardos) {
+    const v = Math.hypot(d.vx, d.vy) || 1, ux = d.vx / v, uy = d.vy / v;
+    g.strokeStyle = "#f8fafc"; g.lineWidth = 6; g.lineCap = "round";
+    g.beginPath(); g.moveTo(d.x - ux * 46, d.y - uy * 46); g.lineTo(d.x, d.y); g.stroke();
+    g.fillStyle = JUG[d.slot].color; circulo(g, d.x, d.y, 8);
+    g.beginPath(); g.moveTo(d.x - ux * 46, d.y - uy * 46);
+    g.lineTo(d.x - ux * 62 - uy * 12, d.y - uy * 62 + ux * 12); g.lineTo(d.x - ux * 62 + uy * 12, d.y - uy * 62 - ux * 12); g.closePath(); g.fill();
+  }
+  for (const s of m.orden) {
+    const x = F.lanzadorX(s), P = JUG[s], j = m.j[s];
+    g.globalAlpha = motor.st.jug[s].conectado ? 1 : 0.4;
+    g.fillStyle = mezcla(P.color, "#000000", 0.25); redondo(g, x - 66, 718, 132, 40, 18); g.fill();
+    g.fillStyle = P.color; circulo(g, x, 704, 40);
+    g.strokeStyle = "#fff"; g.lineWidth = 4; g.beginPath(); g.arc(x, 704, 40, 0, Math.PI * 2); g.stroke();
+    emo(g, P.emoji, x, 702, 52);
+    const listo = m.t - j.ultimo >= F.GLOBOS.enfriar;
+    if (listo) emo(g, "🎯", x + 44, 672, 30);
+    g.globalAlpha = 1;
+  }
+  if (m.t < 6) texto(g, "Deslicen hacia arriba en el celular para lanzar 🎯  ·  ⭐ dorado = 3", W / 2, 120, 32, "#0c4a6e", { sombra: "rgba(255,255,255,0.7)" });
+}
+
+function campanaX(i) { return W / 2 + (i - 1.5) * 300; }
+function dibujarCampanas(g, m) {
+  g.drawImage(fondo("campanas"), 0, 0, W, H);
+  const k = F.notaSonando(m), lit = k >= 0 ? m.sec[k] : -1;
+  for (let i = 0; i < 4; i++) {
+    const x = campanaX(i), y = 372;
+    const on = lit === i || reloj - FX.campana[i] < 0.22;
+    const e = on ? 1.1 : 1;
+    g.drawImage(on ? SPR.campanaOn[i] : SPR.campana[i], x - 130 * e, y - 130 * e, 260 * e, 260 * e);
+    emo(g, F.NOTAS[i].emoji, x, y, 104 * e);
+    texto(g, F.NOTAS[i].nombre, x, y + 148, 34, on ? "#ffffff" : "#e9d5ff");
+  }
+  let txt, col;
+  if (m.sub === "mostrar") { txt = "👀 Miren y escuchen"; col = "#7c3aed"; }
+  else if (m.sub === "repetir") { txt = "📱 ¡Ahora repitan en el celular!"; col = "#db2777"; }
+  else {
+    const bien = m.orden.filter(s => m.j[s].estado === "bien").length;
+    txt = bien ? "🎉 ¡Muy bien!" : "🙈 ¡Casi! Viene otra ronda"; col = bien ? "#16a34a" : "#9333ea";
+  }
+  pastilla(g, W / 2, 158, 780, 88, col, "#fff");
+  texto(g, txt, W / 2, 160, 46);
+  const L = m.sec.length;
+  if (m.sub === "mostrar") {
+    const p = F.CAMPANAS.luz + F.CAMPANAS.hueco;
+    const sonadas = m.tSub < F.CAMPANAS.antes ? 0 : Math.min(L, Math.floor((m.tSub - F.CAMPANAS.antes) / p) + 1);
+    for (let i = 0; i < L; i++) { g.fillStyle = i < sonadas ? "#fde047" : "rgba(255,255,255,0.3)"; circulo(g, W / 2 + (i - (L - 1) / 2) * 38, 226, 11); }
+  } else if (m.sub === "repetir") {
+    const f = limitar(1 - m.tSub / F.limiteRepetir(L), 0, 1);
+    g.fillStyle = "rgba(255,255,255,0.2)"; redondo(g, W / 2 - 300, 218, 600, 18, 9); g.fill();
+    g.fillStyle = "#fde047"; redondo(g, W / 2 - 300, 218, Math.max(18, 600 * f), 18, 9); g.fill();
+  }
+  const n = m.orden.length, px = puestosX(n, 310);
+  m.orden.forEach((s, i) => {
+    const j = m.j[s], P = JUG[s], x = px(i), y = 668;
+    g.globalAlpha = motor.st.jug[s].conectado ? 1 : 0.45;
+    g.fillStyle = "rgba(10,6,30,0.7)"; redondo(g, x - 140, y - 52, 280, 104, 30); g.fill();
+    g.strokeStyle = P.color; g.lineWidth = 4; g.stroke();
+    g.fillStyle = P.color; circulo(g, x - 92, y, 38);
+    emo(g, P.emoji, x - 92, y, 48);
+    const est = { mira: "👀", toca: "🤔", bien: "✅", ups: "🙈", tarde: "⏰" }[j.estado] || "";
+    emo(g, est, x - 22, y - 18, 36);
+    texto(g, String(j.puntos), x + 70, y - 18, 38);
+    if (m.sub !== "mostrar") {
+      for (let k2 = 0; k2 < L; k2++) {
+        const cx = x - 40 + k2 * (Math.min(22, 170 / L));
+        g.fillStyle = k2 < j.prog ? P.color : "rgba(255,255,255,0.25)";
+        circulo(g, cx, y + 28, 7);
+      }
+    }
+    g.globalAlpha = 1;
+  });
+}
+
+function dibujarGranja(g, m, t) {
+  g.drawImage(fondo("granja"), 0, 0, W, H);
+  const p = m.preguntas[m.q], A = F.ANIMALES[p.animal];
+  const rev = m.sub !== "pregunta";
+  const contados = rev ? (m.sub === "entre" ? 99 : Math.floor(m.tSub / 0.22)) : 0;
+  for (const a of p.animales) {
+    const yy = a.y + Math.sin(t * 3 + a.fase) * 5;
+    g.globalAlpha = rev && !a.objetivo ? 0.25 : 1;
+    emo(g, F.ANIMALES[a.a].e, a.x, yy, 80);
+    g.globalAlpha = 1;
+    if (rev && a.objetivo && a.orden <= contados) {
+      g.fillStyle = "#facc15"; circulo(g, a.x + 32, yy - 36, 25);
+      g.strokeStyle = "#78350f"; g.lineWidth = 3; g.beginPath(); g.arc(a.x + 32, yy - 36, 25, 0, Math.PI * 2); g.stroke();
+      texto(g, String(a.orden), a.x + 32, yy - 35, 30, "#422006", { sombra: false });
+    }
+  }
+  const listo = rev && contados >= p.n;
+  const txt = !rev ? F.preguntaTxt(A) : listo ? `¡Había ${p.n} ${A.n}! ${A.e}` : `Contemos… ${Math.min(contados, p.n)}`;
+  redondo(g, W / 2 - 470, 108, 940, 100, 50);
+  g.fillStyle = listo ? "#16a34a" : "rgba(255,255,255,0.95)"; g.fill();
+  g.strokeStyle = listo ? "#fff" : "#65a30d"; g.lineWidth = 5; g.stroke();
+  texto(g, txt, W / 2, 160, 52, listo ? "#fff" : "#14532d", { sombra: listo ? "rgba(0,0,0,0.35)" : false });
+  if (!rev) {
+    const f = limitar(1 - m.tSub / F.GRANJA.limite, 0, 1);
+    g.fillStyle = "rgba(0,0,0,0.2)"; redondo(g, W / 2 - 300, 220, 600, 16, 8); g.fill();
+    g.fillStyle = f < 0.3 ? "#ef4444" : "#facc15"; redondo(g, W / 2 - 300, 220, Math.max(16, 600 * f), 16, 8); g.fill();
+  }
+  const n = m.orden.length, px = puestosX(n, 250);
+  m.orden.forEach((s, i) => {
+    const j = m.j[s], P = JUG[s], x = px(i), y = 724;
+    g.globalAlpha = motor.st.jug[s].conectado ? 1 : 0.45;
+    g.fillStyle = "rgba(10,30,10,0.65)"; redondo(g, x - 112, y - 34, 224, 68, 34); g.fill();
+    g.strokeStyle = P.color; g.lineWidth = 4; g.stroke();
+    g.fillStyle = P.color; circulo(g, x - 76, y, 28);
+    emo(g, P.emoji, x - 76, y, 38);
+    let est = j.resp ? "✅ ¡Listo!" : "🤔 …";
+    if (rev && j.res) est = j.res.ok ? `🎉 +${j.res.pts}` : j.res.choice == null ? "⏰" : "❌";
+    texto(g, est, x + 22, y + 1, 30);
+    g.globalAlpha = 1;
+  });
+}
+
+function dibujarCarrera(g, m, t) {
+  g.drawImage(fondo("carrera"), 0, 0, W, H);
+  dibujarCorredores(g, m, t, 150, 1150, "🏆", true);
+  if (m.t < 6) texto(g, "Izquierda, derecha, izquierda… ¡a correr!", W / 2, 290, 34, "#14532d", { sombra: "rgba(255,255,255,0.7)" });
+}
+
+function dibujarPinta(g, m) {
+  g.drawImage(fondo("pinta"), 0, 0, W, H);
+  const P = F.PINTA, cs = P.celda;
+  const cuenta = { 1: 0, 2: 0, 3: 0, 4: 0 };
+  for (let i = 0; i < m.celdas.length; i++) {
+    const v = m.celdas[i];
+    if (!v) continue;
+    cuenta[v]++;
+    g.fillStyle = COLOR_PINTA[v];
+    g.fillRect(P.x0 + (i % P.cols) * cs, P.y0 + ((i / P.cols) | 0) * cs, cs, cs);
+  }
+  g.drawImage(SPR.rejilla, P.x0, P.y0, P.cols * cs, P.filas * cs);
+  // barra de cuánto piso tiene cada color
+  const total = m.celdas.length;
+  let x = 283;
+  g.fillStyle = "rgba(0,0,0,0.25)"; redondo(g, 279, 112, 808, 38, 19); g.fill();
+  for (const s of m.orden) {
+    const w = (800 * cuenta[s]) / total;
+    if (w > 0) { g.fillStyle = JUG[s].color; g.fillRect(x, 116, w, 30); x += w; }
+  }
+  for (const s of m.orden) {
+    const j = m.j[s], Pj = JUG[s];
+    g.globalAlpha = motor.st.jug[s].conectado ? 1 : 0.45;
+    g.fillStyle = "rgba(0,0,0,0.3)"; elipse(g, j.x, j.y + 26, 28, 9);
+    g.fillStyle = Pj.color; circulo(g, j.x, j.y, 30);
+    g.strokeStyle = "#fff"; g.lineWidth = 4; g.beginPath(); g.arc(j.x, j.y, 30, 0, Math.PI * 2); g.stroke();
+    emo(g, Pj.emoji, j.x, j.y - 2, 40);
+    const listo = m.t - j.ultimo >= P.enfriar;
+    if (listo) emo(g, "💦", j.x + 28, j.y - 26, 26);
+    g.globalAlpha = 1;
+  }
+}
+
+const DIBUJAR = { tambor: dibujarTambor, buho: dibujarBuho, canasta: dibujarCanasta, globos: dibujarGlobos, campanas: dibujarCampanas, granja: dibujarGranja, carrera: dibujarCarrera, pinta: dibujarPinta };
+
+// Fondo de fiesta con luces suaves (título, resultados y podio)
+const BOKEH = Array.from({ length: 14 }, (_, i) => ({ x: Math.random() * W, y: Math.random() * H, r: 60 + Math.random() * 90, v: 8 + Math.random() * 16, k: i % 5, f: Math.random() * 6 }));
+function dibujarFiesta(g, dt) {
+  g.drawImage(fondo("fiesta"), 0, 0, W, H);
+  for (const b of BOKEH) {
+    b.y -= b.v * dt;
+    if (b.y < -b.r) { b.y = H + b.r; b.x = Math.random() * W; }
+    const x = b.x + Math.sin(reloj * 0.4 + b.f) * 30;
+    g.drawImage(SPR.bokeh[b.k], x - b.r, b.y - b.r, b.r * 2, b.r * 2);
+  }
+}
+
+// ====================================================================================
+// Dibujito animado de la instrucción (lienzo #demo, 600×320)
+// ====================================================================================
+const demo = $("demo"), dg = demo.getContext("2d");
+function telefono(g, x, y, w, h, ang = 0) {
+  g.save();
+  g.translate(x, y);
+  g.rotate(ang);
+  g.fillStyle = "#0f172a"; redondo(g, -w / 2, -h / 2, w, h, 20); g.fill();
+  g.strokeStyle = "#94a3b8"; g.lineWidth = 4; g.stroke();
+  g.fillStyle = "#1e293b"; redondo(g, -w / 2 + 10, -h / 2 + 10, w - 20, h - 20, 12); g.fill();
+}
+function botonDemo(g, x, y, w, h, color, label, apretado, px = 26) {
+  redondo(g, x - w / 2, y - h / 2 + (apretado ? 4 : 0), w, h, 16);
+  g.fillStyle = color; g.fill();
+  if (!apretado) { g.fillStyle = "rgba(0,0,0,0.3)"; g.fillRect(x - w / 2 + 10, y + h / 2, w - 20, 5); }
+  texto(g, label, x, y + (apretado ? 5 : 1), px, "#fff", { sombra: false });
+}
+const DEMOS = {
+  tambor(g, t) {
+    const f = t % 1, golpe = f < 0.14;
+    telefono(g, 160, 170, 250, 160);
+    botonDemo(g, 0, 0, 180, 92, "#2563eb", "🥁 ¡PUM!", golpe, 34);
+    g.restore();
+    emo(g, "👆", 186, golpe ? 232 : 252, 58);
+    const k = 1 + (golpe ? 0.14 : 0);
+    g.drawImage(SPR.tambor, 430 - 90 * k, 175 - 90 * k, 180 * k, 180 * k);
+    if (f < 0.35) texto(g, "¡PUM!", 430, 58, 40, "#fde047");
+    g.drawImage(SPR.nota, 300 + (1 - f) * 120 - 30, 145, 60, 60);
+  },
+  buho(g, t) {
+    const f = t % 4, duerme = f < 2.4;
+    g.fillStyle = "#3f2d1d"; redondo(g, 260, 262, 300, 26, 13); g.fill();
+    dibujarAve(g, 500, 100, duerme ? "dormido" : "despierto", t, 0.62);
+    const x = 280 + ((Math.floor(t / 4) * 2.4 + Math.min(f, 2.4)) * 34) % 200;
+    emo(g, "🐻", x, 238 - (duerme ? Math.abs(Math.sin(t * 10)) * 8 : 0), 54);
+    texto(g, duerme ? "😴 ¡Camina!" : "👀 ¡Quieto!", 330, 40, 36, duerme ? "#86efac" : "#fca5a5");
+    telefono(g, 130, 200, 220, 140);
+    botonDemo(g, 0, 0, 150, 80, "#16a34a", "👣 Caminar", duerme, 28);
+    g.restore();
+    emo(g, "👆", 150, duerme ? 252 : 272, 54);
+  },
+  canasta(g, t) {
+    const ang = Math.sin(t * 1.7) * 0.35;
+    telefono(g, 150, 170, 230, 140, ang);
+    g.fillStyle = "#60a5fa"; circulo(g, Math.sin(t * 1.7) * 60, 0, 22);
+    g.restore();
+    texto(g, "↔", 150, 282, 40, "#fde68a");
+    const bx = 430 + Math.sin(t * 1.7) * 110, fy = 30 + ((t * 170) % 240);
+    emo(g, "🍎", 470, fy, 46);
+    emo(g, "🐻", bx, 236, 40);
+    g.drawImage(SPR.canasta[1], bx - 60, 246, 120, 60);
+  },
+  globos(g, t) {
+    const f = t % 1.6;
+    telefono(g, 140, 180, 220, 150);
+    texto(g, "⬆ Desliza", 0, -44, 26, "#fde68a", { sombra: false });
+    g.restore();
+    const sube = f < 0.45 ? f / 0.45 : 1;
+    emo(g, "👆", 140, 236 - sube * 90, 56);
+    if (f < 0.45) { g.strokeStyle = "rgba(253,230,138,0.7)"; g.lineWidth = 6; g.beginPath(); g.moveTo(140, 246); g.lineTo(140, 236 - sube * 90 + 20); g.stroke(); }
+    const vuela = f > 0.45 ? Math.min(1, (f - 0.45) / 0.5) : 0;
+    const roto = vuela >= 1;
+    if (!roto) g.drawImage(SPR.globo[0], 430 - 40, 30, 80, 142);
+    else { emo(g, "💥", 430, 72, 70); texto(g, "+1", 500, 50, 36, "#fde047"); }
+    if (f > 0.45 && !roto) { const y = 290 - vuela * 210; g.strokeStyle = "#f8fafc"; g.lineWidth = 6; g.beginPath(); g.moveTo(430, y + 40); g.lineTo(430, y); g.stroke(); g.fillStyle = "#3b82f6"; circulo(g, 430, y, 8); }
+  },
+  campanas(g, t) {
+    const sec = [0, 2, 1, 3], f = t % 5.6, muestra = f < 2.8;
+    const i = Math.floor((muestra ? f : f - 2.8) / 0.7);
+    for (let k = 0; k < 4; k++) {
+      const on = i < 4 && sec[i] === k;
+      g.drawImage(on ? SPR.campanaOn[k] : SPR.campana[k], 80 + k * 140 - 50, 20, 100, 100);
+      emo(g, F.NOTAS[k].emoji, 80 + k * 140, 70, 46);
+    }
+    texto(g, muestra ? "👀 Mira el orden…" : "📱 …y repítelo", 300, 150, 34, "#fde68a");
+    telefono(g, 300, 245, 380, 110);
+    for (let k = 0; k < 4; k++) botonDemo(g, -135 + k * 90, 0, 78, 60, F.NOTAS[k].color, F.NOTAS[k].emoji, !muestra && i < 4 && sec[i] === k, 30);
+    g.restore();
+    if (!muestra && i < 4) emo(g, "👆", 300 - 135 + sec[i] * 90, 296, 44);
+  },
+  granja(g, t) {
+    g.fillStyle = "#4ade80"; redondo(g, 10, 10, 340, 300, 20); g.fill();
+    for (const [x, y] of [[70, 110], [190, 80], [140, 200], [280, 170]]) emo(g, "🐑", x, y + Math.sin(t * 3 + x) * 4, 62);
+    emo(g, "🐷", 290, 260, 50);
+    texto(g, "¿Cuántas 🐑?", 175, 40, 32, "#14532d", { sombra: false });
+    const f = t % 3;
+    telefono(g, 475, 160, 220, 250);
+    ["2", "3", "4", "5"].forEach((n, k) => botonDemo(g, k % 2 ? 45 : -45, k < 2 ? -50 : 50, 80, 80, ["#e11d48", "#2563eb", "#ca8a04", "#16a34a"][k], n, f > 1.4 && n === "4", 40));
+    g.restore();
+    if (f > 1) emo(g, "👆", 440, f > 1.4 ? 238 : 258, 50);
+    if (f > 1.6) emo(g, "✅", 560, 70, 50);
+  },
+  carrera(g, t) {
+    const pie = Math.floor(t * 3) % 2;
+    telefono(g, 160, 200, 260, 140);
+    botonDemo(g, -55, 0, 100, 84, "#0284c7", "🦶", pie === 0, 40);
+    botonDemo(g, 55, 0, 100, 84, "#ea580c", "🦶", pie === 1, 40);
+    g.restore();
+    emo(g, "👆", pie ? 215 : 105, 260, 50);
+    g.fillStyle = "#c2410c"; g.fillRect(320, 70, 260, 80);
+    g.fillStyle = "#111"; for (let y = 70; y < 150; y += 20) g.fillRect(560, y, 10, 10);
+    const x = 340 + ((t * 70) % 220);
+    emo(g, "🐿️", x, 108 - Math.abs(Math.sin(t * 3 * Math.PI)) * 10, 52);
+    texto(g, "Izquierda, derecha…", 450, 200, 30, "#fde68a");
+  },
+  pinta(g, t) {
+    telefono(g, 140, 180, 220, 160);
+    g.fillStyle = "#475569";
+    redondo(g, -22, -62, 44, 124, 10); g.fill(); redondo(g, -62, -22, 124, 44, 10); g.fill();
+    g.restore();
+    const f = (t % 6) / 6, cs = 34, x0 = 300, y0 = 60;
+    const ruta = [[0, 0], [6, 0], [6, 4], [1, 4], [1, 1], [5, 1], [5, 3], [2, 3]];
+    const lados = []; let largo = 0;
+    for (let i = 1; i < ruta.length; i++) { const d = Math.abs(ruta[i][0] - ruta[i - 1][0]) + Math.abs(ruta[i][1] - ruta[i - 1][1]); lados.push(d); largo += d; }
+    let resta = f * largo, pos = ruta[0];
+    const pintadas = new Set(["0,0"]);
+    for (let i = 1; i < ruta.length; i++) {
+      const a = ruta[i - 1], b = ruta[i], d = lados[i - 1];
+      const k = Math.min(1, resta / d);
+      const steps = Math.floor(d * k + 1e-9);
+      for (let s = 0; s <= steps; s++) pintadas.add(`${a[0] + Math.sign(b[0] - a[0]) * s},${a[1] + Math.sign(b[1] - a[1]) * s}`);
+      pos = [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
+      resta -= d;
+      if (resta <= 0) break;
+    }
+    for (let fy = 0; fy < 5; fy++) for (let cx = 0; cx < 7; cx++) {
+      g.fillStyle = pintadas.has(`${cx},${fy}`) ? COLOR_PINTA[1] : (cx + fy) % 2 ? "#e2e8f0" : "#f8fafc";
+      g.fillRect(x0 + cx * cs, y0 + fy * cs, cs, cs);
+    }
+    g.fillStyle = JUG[1].color; circulo(g, x0 + (pos[0] + 0.5) * cs, y0 + (pos[1] + 0.5) * cs, 18);
+    emo(g, "🐻", x0 + (pos[0] + 0.5) * cs, y0 + (pos[1] + 0.5) * cs, 26);
+    emo(g, "👆", 170, 230, 46);
+    texto(g, "¡Pinta el piso!", 420, 270, 32, "#fde68a");
+  },
+};
+function dibujarDemo(id) {
+  dg.setTransform(1, 0, 0, 1, 0, 0);
+  dg.fillStyle = "#0b0720"; dg.fillRect(0, 0, 600, 320);
+  try { (DEMOS[id] || (() => {}))(dg, reloj); } catch (e) { console.error("[Fiesta] demo", e); }
+}
+
+// ====================================================================================
+// Sonidos sintetizados con WebAudio (sin archivos) y voz en español si existe
+// ====================================================================================
+const Sonido = (() => {
+  let ac = null, sal = null, ruido = null, mudo = false;
+  function iniciar() {
+    try {
+      if (!ac) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return false;
+        ac = new AC();
+        sal = ac.createGain();
+        sal.gain.value = 0.85;
+        sal.connect(ac.destination);
+        const n = ac.sampleRate;
+        ruido = ac.createBuffer(1, n, n);
+        const d = ruido.getChannelData(0);
+        for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+      }
+      if (ac.state === "suspended") ac.resume();
+      return true;
+    } catch (e) { return false; }
+  }
+  const ok = () => !!ac && ac.state === "running" && !mudo;
+  function tono(f, t, dur, tipo = "sine", vol = 0.12, f2) {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = tipo;
+    o.frequency.setValueAtTime(f, t);
+    if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(sal);
+    o.start(t); o.stop(t + dur + 0.05);
+  }
+  function soplo(t, dur, vol, frec, tipo = "bandpass", q = 1) {
+    const s = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain();
+    s.buffer = ruido;
+    fl.type = tipo; fl.frequency.value = frec; fl.Q.value = q;
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(fl); fl.connect(g); g.connect(sal);
+    s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.05);
+  }
+  const notas = (lista, paso, dur, tipo = "triangle", vol = 0.1) => { const t = ac.currentTime; lista.forEach((f, i) => tono(f, t + i * paso, dur, tipo, vol)); };
+  const S = {
+    iniciar,
+    alternar() { mudo = !mudo; return !mudo; },
+    get mudo() { return mudo; },
+  };
+  const sonidos = {
+    pum() { const t = ac.currentTime; tono(120, t, 0.38, "sine", 0.55, 48); soplo(t, 0.07, 0.3, 900, "lowpass"); },
+    toque(c) {
+      const t = ac.currentTime;
+      if (c === "perfecto") { tono(880, t, 0.16, "triangle", 0.12); tono(1318.5, t + 0.04, 0.2, "sine", 0.07); }
+      else if (c === "bien") tono(659.25, t, 0.15, "triangle", 0.1);
+      else if (c === "fuera") soplo(t, 0.05, 0.1, 2400, "highpass");
+    },
+    tic() { const t = ac.currentTime; tono(660, t, 0.18, "sine", 0.16); tono(1320, t, 0.08, "sine", 0.04); },
+    ya() { notas([523.25, 783.99, 1046.5], 0.07, 0.35, "triangle", 0.13); },
+    tiempo() { const t = ac.currentTime; tono(1760, t, 0.2, "sine", 0.1); tono(1760, t + 0.26, 0.5, "sine", 0.1, 1500); },
+    pop() { const t = ac.currentTime; soplo(t, 0.12, 0.55, 1700, "bandpass", 0.7); tono(520, t, 0.07, "square", 0.04, 180); },
+    lanza() { soplo(ac.currentTime, 0.16, 0.14, 3200, "bandpass", 2.5); },
+    atrapa(estrella) { estrella ? notas([1046.5, 1318.5, 1568], 0.06, 0.3, "sine", 0.12) : notas([784, 1046.5], 0.05, 0.18, "sine", 0.11); },
+    campana(i, suave) { const t = ac.currentTime, f = [523.25, 659.25, 783.99, 1046.5][i] || 523.25, v = suave ? 0.07 : 0.2; tono(f, t, 0.9, "sine", v); tono(f * 2, t, 0.4, "sine", v * 0.3); tono(f * 3.01, t, 0.22, "sine", v * 0.12); },
+    ups() { tono(330, ac.currentTime, 0.28, "triangle", 0.1, 220); },
+    bien() { notas([784, 987.77, 1174.66], 0.08, 0.26, "triangle", 0.1); },
+    hoo() { const t = ac.currentTime; tono(392, t, 0.32, "sine", 0.22, 370); tono(370, t + 0.42, 0.5, "sine", 0.22, 330); },
+    shh() { soplo(ac.currentTime, 0.5, 0.06, 3000, "highpass"); },
+    pillado() { tono(300, ac.currentTime, 0.4, "sawtooth", 0.05, 120); },
+    llega() { notas([659.25, 783.99, 1046.5, 1318.5], 0.09, 0.3, "triangle", 0.11); },
+    paso(pie) { soplo(ac.currentTime, 0.05, 0.14, pie === "izq" ? 500 : 750, "bandpass", 3); },
+    tropieza() { tono(220, ac.currentTime, 0.14, "triangle", 0.07, 160); },
+    mancha() { const t = ac.currentTime; soplo(t, 0.32, 0.32, 650, "lowpass"); tono(320, t, 0.22, "sine", 0.1, 110); },
+    responde() { tono(740, ac.currentTime, 0.12, "sine", 0.09); },
+    cuenta(k) { tono(520 + k * 60, ac.currentTime, 0.14, "triangle", 0.1); },
+    hola() { const t = ac.currentTime; tono(659.25, t, 0.3, "sine", 0.1); tono(987.77, t + 0.12, 0.45, "sine", 0.1); },
+    listo() { tono(880, ac.currentTime, 0.14, "triangle", 0.08); },
+    pausa() { const t = ac.currentTime; tono(783.99, t, 0.28, "triangle", 0.1); tono(523.25, t + 0.15, 0.45, "triangle", 0.1); },
+    ronda() { notas([523.25, 659.25, 783.99, 659.25, 1046.5], 0.11, 0.3, "triangle", 0.09); },
+    aplausos() { const t = ac.currentTime; for (let i = 0; i < 26; i++) soplo(t + Math.random() * 1.4, 0.05, 0.12 + Math.random() * 0.1, 1800 + Math.random() * 1500, "bandpass", 1.2); },
+    fanfarria() {
+      const t = ac.currentTime;
+      [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5].forEach((f, i) => tono(f, t + i * 0.14, 0.4, "triangle", 0.14));
+      [523.25, 659.25, 783.99, 1046.5].forEach(f => tono(f, t + 0.9, 1.6, "triangle", 0.07));
+    },
+  };
+  for (const [k, fn] of Object.entries(sonidos)) S[k] = (...a) => { if (ok()) { try { fn(...a); } catch (e) {} } };
+  return S;
+})();
+function despertarSonido() { Sonido.iniciar(); }
+
+const Voz = (() => {
+  let voz = null;
+  function elegir() {
+    try {
+      const orden = ["es-co", "es-419", "es-mx", "es-us", "es-es"];
+      const rango = v => { const i = orden.indexOf(v.lang.toLowerCase().replace("_", "-")); return (i < 0 ? 9 : i) + (v.localService ? 0 : 0.5); };
+      voz = speechSynthesis.getVoices().filter(v => /^es([-_]|$)/i.test(v.lang)).sort((a, b) => rango(a) - rango(b))[0] || null;
+    } catch (e) { voz = null; }
+  }
+  if ("speechSynthesis" in window) { elegir(); speechSynthesis.onvoiceschanged = elegir; }
+  return {
+    decir(txt) {
+      if (!voz || !txt || Sonido.mudo) return;
+      try {
+        speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(txt);
+        u.voice = voz; u.lang = voz.lang; u.rate = 0.95; u.pitch = 1.05; u.volume = 0.9;
+        speechSynthesis.speak(u);
+      } catch (e) {}
+    },
+  };
+})();
+
+// ---------- Confeti (lienzo #fx, solo mientras se celebra) ----------
+const fx = $("fx"), fxg = fx.getContext("2d");
+const conf = { parts: [], hasta: 0, colores: ["#fde047"] };
+function papelito(estallido) {
+  conf.parts.push({
+    x: estallido ? W / 2 + (Math.random() - 0.5) * W * 0.4 : Math.random() * W,
+    y: estallido ? H * 0.45 : -20,
+    vx: estallido ? (Math.random() - 0.5) * 20 : (Math.random() - 0.5) * 2,
+    vy: estallido ? -Math.random() * 15 - 5 : Math.random() * 2 + 1,
+    r: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.3,
+    w: 10 + Math.random() * 8, h: 14 + Math.random() * 10,
+    c: conf.colores[(Math.random() * conf.colores.length) | 0], o: Math.random() * 6.28,
+  });
+}
+function confeti(colores, ms) {
+  conf.colores = colores;
+  conf.hasta = performance.now() + ms;
+  for (let i = 0; i < 140; i++) papelito(true);
+}
+function pasoConfeti() {
+  const P = conf.parts, ahora = performance.now();
+  if (!P.length && ahora > conf.hasta) { if (fx._sucio) { fxg.setTransform(1, 0, 0, 1, 0, 0); fxg.clearRect(0, 0, W, H); fx._sucio = false; } return; }
+  fx._sucio = true;
+  fxg.setTransform(1, 0, 0, 1, 0, 0);
+  fxg.clearRect(0, 0, W, H);
+  if (ahora < conf.hasta && P.length < 260) for (let i = 0; i < 3; i++) papelito(false);
+  for (let i = P.length - 1; i >= 0; i--) {
+    const p = P[i];
+    p.vy = Math.min(p.vy + 0.32, 6.5); p.vx *= 0.985;
+    p.x += p.vx; p.y += p.vy; p.r += p.vr; p.o += 0.12;
+    if (p.y > H + 30) { P[i] = P[P.length - 1]; P.pop(); continue; }
+    const c = Math.cos(p.r), s = Math.sin(p.r), f = Math.abs(Math.cos(p.o));
+    fxg.setTransform(c, s, -s, c, p.x, p.y);
+    fxg.fillStyle = p.c;
+    fxg.fillRect(-p.w / 2, (-p.h * f) / 2, p.w, p.h * f);
+  }
+}
+function pararConfeti() { conf.hasta = 0; conf.parts.length = 0; }
+
+// ====================================================================================
+// El motor de la fiesta (lógica pura) y su conexión con la pantalla
+// ====================================================================================
+let ws = null;
+function enviarPad(slot, data) {
+  if (ws && ws.readyState === 1) { try { ws.send(JSON.stringify({ t: "to_pad", slot, data })); } catch (e) {} }
+  else if (DEMO) console.debug("[Fiesta → celular]", slot, data);
+}
+const motor = F.crearFiesta({ enviar: enviarPad, emitir: alEvento, semilla: SEMILLA, lista: LISTA.length ? LISTA : null });
+const bots = DEMO ? F.crearBots(Array.from({ length: DEMO }, (_, i) => i + 1), SEMILLA ^ 0x5eed) : null;
+
+// ---------- Pantallas en HTML ----------
+function avatar(s, clase = "") { const P = JUG[s]; return `<div class="av ${clase}" style="--c:${P.color}">${P.emoji}</div>`; }
+function mostrarCapas() {
+  const st = motor.st, f = st.fase;
+  $("titulo").classList.toggle("ver", f === "titulo");
+  $("intro").classList.toggle("ver", f === "intro");
+  $("resultado").classList.toggle("ver", f === "resultado");
+  $("podio").classList.toggle("ver", f === "podio");
+  $("pausa").classList.toggle("ver", !!st.pausa);
+  $("hud").classList.toggle("ver", f === "cuenta" || f === "jugando" || f === "tiempo");
+}
+
+const COLORES_LETRAS = ["#fb923c", "#f472b6", "#fde047", "#4ade80", "#60a5fa", "#c084fc", "#ffffff", "#fb7185", "#fbbf24"];
+(function letrasTitulo() {
+  const el = $("titulo-letras"), txt = el.textContent;
+  el.innerHTML = [...txt].map((c, i) => c === " " ? " " : `<span style="color:${COLORES_LETRAS[i % COLORES_LETRAS.length]};animation-delay:${(i * 0.12).toFixed(2)}s">${esc(c)}</span>`).join("");
+  $("catalogo").innerHTML = F.IDS.map(id => `<div class="mj" style="--c:${MJ[id].color}"><i>${MJ[id].emoji}</i><span>${esc(MJ[id].nombre)}</span></div>`).join("");
+})();
+function pintarTitulo() {
+  const st = motor.st;
+  $("asientos").innerHTML = F.SLOTS.map(s => {
+    const P = JUG[s], on = st.jug[s].conectado;
+    return `<div class="asiento ${on ? "" : "off"}" style="--c:${P.color}">${avatar(s)}<b>${P.nombre}</b><span>${on ? (bots && bots.tiene(s) ? "🤖 Simulado" : st.jug[s].local ? "⌨️ Teclado" : "✅ ¡Listo!") : "📱 Escanea el QR"}</span></div>`;
+  }).join("");
+  const n = motor.conectados().length;
+  const cta = $("cta");
+  cta.textContent = n ? "📱 Toquen «🎉 ¡A jugar!» en el celular (o ▶ START)" : "📱 Escaneen el QR del hub para jugar";
+  cta.classList.toggle("esperar", !n);
+}
+
+function pintarIntro() {
+  const st = motor.st, d = motor.def();
+  if (!d) return;
+  $("intro-num").textContent = `Minijuego ${st.indice + 1} de ${st.lista.length}`;
+  $("intro-puntos").innerHTML = st.lista.map((_, i) => `<i class="${i < st.indice ? "hecho" : i === st.indice ? "ahora" : ""}"></i>`).join("");
+  $("intro-nombre").textContent = `${d.emoji} ${d.nombre}`;
+  $("intro-frase").textContent = d.frase;
+  $("intro-cel").innerHTML = `📱 En tu celular: ${INFO[d.id].cel}`;
+  $("intro-mac").textContent = `⌨️ Teclado del Mac: ${INFO[d.id].mac}`;
+  $("tarjeta-intro").style.borderColor = d.color;
+  pintarListos();
+}
+function pintarListos() {
+  const st = motor.st;
+  if (!st.mini) return;
+  $("intro-jug").innerHTML = st.mini.orden.map(s => {
+    const P = JUG[s], si = st.listos.includes(s);
+    return `<div class="cj ${si ? "si" : ""}" style="--c:${P.color}">${avatar(s)}<span>${si ? "👍" : "…"}</span></div>`;
+  }).join("");
+  const id = st.id;
+  $("intro-pide").textContent = id === "canasta" ? "Inclinen el celular para practicar y toquen 👍 ¡Listo!" : "Cuando entiendan, toquen 👍 «¡Entendí!»";
+}
+
+let hudChips = {}, hudTexto = "", hudMetasTxt = "";
+function construirHUD() {
+  const st = motor.st, d = motor.def(), m = st.mini;
+  if (!d || !m) return;
+  $("hud-mini").innerHTML = `<i>${d.emoji}</i>${esc(d.nombre)}`;
+  const cont = $("hud-jug");
+  cont.innerHTML = "";
+  hudChips = {};
+  for (const s of m.orden) {
+    const el = document.createElement("div");
+    el.className = "hj";
+    el.style.setProperty("--c", JUG[s].color);
+    el.innerHTML = `${avatar(s)}<b></b>`;
+    el._b = el.querySelector("b"); el._v = null; el._f = null;
+    cont.appendChild(el);
+    hudChips[s] = el;
+  }
+  const solo = m.orden.length === 1;
+  hudMetasTxt = solo ? d.metas.map((x, i) => `${"⭐".repeat(i + 1)} ${x}`).join("  ·  ") : "";
+  $("hud-metas").textContent = hudMetasTxt;
+  hudTexto = "";
+}
+function actualizarHUD() {
+  const st = motor.st, d = motor.def(), m = st.mini;
+  if (!d || !m) return;
+  for (const s of m.orden) {
+    const el = hudChips[s];
+    if (!el) { construirHUD(); return; }
+    const v = d.texto(m, s);
+    if (el._v !== v) { el._v = v; el._b.textContent = v; }
+    const fuera = !st.jug[s].conectado;
+    if (el._f !== fuera) { el._f = fuera; el.classList.toggle("fuera", fuera); }
+  }
+  let txt;
+  if (st.fase === "cuenta") txt = "¡Listos!";
+  else if (d.id === "campanas") txt = `🔔 Ronda ${m.ronda + 1}`;
+  else if (d.id === "granja") txt = `❓ ${m.q + 1} de ${m.preguntas.length}`;
+  else txt = `⏱ ${Math.max(0, Math.ceil(d.duracion - m.t - 1e-9))}`;
+  if (txt !== hudTexto) {
+    hudTexto = txt;
+    $("hud-reloj").textContent = txt;
+    $("hud-reloj").classList.toggle("texto", !txt.startsWith("⏱"));
+    const resta = d.duracion - m.t;
+    $("hud-reloj").classList.toggle("casi", d.id !== "campanas" && d.id !== "granja" && st.fase === "jugando" && resta <= 5);
+  }
+}
+
+let resNums = [], resSig = "";
+function pintarResultado() {
+  const st = motor.st, R = st.resultados;
+  if (!R) return;
+  const d = MJ[R.id];
+  $("res-titulo").textContent = `${d.emoji} ${d.nombre}: ¡puntos!`;
+  const tabla = motor.tabla();
+  const max = Math.max(10, ...tabla.map(f => f.total));
+  $("res-filas").innerHTML = tabla.map((f, i) => {
+    const s = f.slot, P = JUG[s], r = R.res[s];
+    let det, mas = "";
+    if (!r) det = "🎈 Entra en el próximo minijuego";
+    else {
+      const cr = INFO[R.id].crudo(r.crudo);
+      det = r.solo ? `${r.estrellas ? "⭐".repeat(r.estrellas) : "🙌 ¡Gracias por jugar!"} · ${cr}`
+        : r.puesto ? `${MEDALLA[r.puesto] || "🏅"} ${F.ordinal(r.puesto)[0].toUpperCase() + F.ordinal(r.puesto).slice(1)} lugar · ${cr}`
+        : `🙌 ¡Gracias por jugar! · ${cr}`;
+      mas = `+${r.puntos}`;
+    }
+    const antes = r ? r.antes : f.total;
+    return `<div class="fila ${r ? "" : "nuevo"}" style="--c:${P.color};animation-delay:${(i * 0.08).toFixed(2)}s">
+      ${avatar(s)}<div class="quien"><b>${f.puesto}.º ${P.nombre}</b><span>${esc(det)}</span></div>
+      <div class="mas">${mas}</div>
+      <div class="tot"><div class="barra"><i data-ancho="${((100 * f.total) / max).toFixed(1)}" style="width:${((100 * antes) / max).toFixed(1)}%"></i></div><b data-de="${antes}" data-a="${f.total}">${antes}</b></div></div>`;
+  }).join("");
+  resNums = [...document.querySelectorAll("#res-filas b[data-a]")].map(el => ({ el, de: +el.dataset.de, a: +el.dataset.a, v: null }));
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    document.querySelectorAll("#res-filas i[data-ancho]").forEach(el => { el.style.width = el.dataset.ancho + "%"; });
+  }));
+  const sig = st.lista[st.indice + 1];
+  resSig = sig ? `Siguiente: ${MJ[sig].emoji} ${MJ[sig].nombre}` : "¡Ahora viene el podio! 🏆";
+  $("res-sig").textContent = resSig;
+}
+function animarResultado() {
+  const k = limitar((motor.st.tFase - 0.5) / 1.4, 0, 1);
+  for (const n of resNums) {
+    const v = Math.round(n.de + (n.a - n.de) * k);
+    if (n.v !== v) { n.v = v; n.el.textContent = v; }
+  }
+  $("res-barra").style.transform = `scaleX(${(1 - limitar(motor.st.tFase / F.AJUSTES.resultado, 0, 1)).toFixed(3)})`;
+}
+
+function pintarPodio() {
+  const lista = motor.st.podio || [];
+  let orden = lista.slice();
+  if (orden.length >= 2 && orden[1].puesto > 1) orden = [orden[1], orden[0], ...orden.slice(2)];
+  const alto = { 1: 230, 2: 165, 3: 115, 4: 80 };
+  $("podio-cols").innerHTML = orden.map((f, i) => {
+    const P = JUG[f.slot];
+    return `<div class="col" style="--c:${P.color};--alto:${alto[f.puesto] || 70}px;animation-delay:${(0.3 + (4 - f.puesto) * 0.35).toFixed(2)}s">
+      <div class="corona">${f.puesto === 1 ? "<span>👑</span>" : ""}</div>${avatar(f.slot)}
+      <div class="nom">${P.nombre}</div><div class="pts"><b>${f.total}</b> ${f.total === 1 ? "punto" : "puntos"}</div>
+      <div class="escalon">${f.puesto}</div></div>`;
+  }).join("");
+  const ganadores = lista.filter(f => f.puesto === 1).map(f => JUG[f.slot].nombre);
+  $("podio-titulo").textContent = ganadores.length ? `🏆 ¡${ganadores.length > 1 ? "Ganaron" : "Ganó"} ${F.unirNombres(ganadores)}!` : "🏆 ¡Terminó la fiesta!";
+}
+
+let avisoAnim = null;
+function aviso(txt, ms = 2600, grande = false) {
+  const el = $("aviso");
+  el.textContent = txt;
+  el.classList.toggle("grande", grande);
+  if (!el.animate) return;
+  if (avisoAnim) avisoAnim.cancel();
+  avisoAnim = el.animate([
+    { opacity: 0, transform: "translate(-50%, -14px) scale(0.92)" },
+    { opacity: 1, transform: "translate(-50%, 0) scale(1)", offset: 0.12 },
+    { opacity: 1, transform: "translate(-50%, 0) scale(1)", offset: 0.85 },
+    { opacity: 0, transform: "translate(-50%, -8px) scale(0.98)" },
+  ], { duration: ms, easing: "ease-out" });
+}
+function mostrarCuenta(txt) {
+  const el = $("cuenta");
+  el.textContent = txt;
+  if (!el.animate) return;
+  el.animate([
+    { opacity: 0, transform: "scale(1.7)" },
+    { opacity: 1, transform: "scale(1)", offset: 0.25 },
+    { opacity: 1, transform: "scale(1)", offset: 0.75 },
+    { opacity: 0, transform: "scale(0.92)" },
+  ], { duration: txt.length > 2 ? 1200 : 900, easing: "ease-out" });
+}
+
+// ---------- Eventos del motor → pantalla, sonido y voz ----------
+function posEfecto(m, s) {
+  switch (m.id) {
+    case "tambor": { const i = m.orden.indexOf(s); return { x: puestosX(m.orden.length, m.orden.length > 3 ? 280 : 320)(i), y: TB.fila }; }
+    case "buho": case "carrera": {
+      const { y } = carril(m, s, 330, 736);
+      const x0 = m.id === "buho" ? 170 : 150, x1 = m.id === "buho" ? 1070 : 1150;
+      return { x: x0 + (x1 - x0) * Math.min(1, m.j[s].pos / 100), y };
+    }
+    case "canasta": return { x: m.j[s].x, y: F.CANASTA.y - 20 };
+    case "globos": return { x: F.lanzadorX(s), y: 700 };
+    case "pinta": return { x: m.j[s].x, y: m.j[s].y };
+    default: { const i = m.orden.indexOf(s); return { x: puestosX(m.orden.length, 310)(i), y: 640 }; }
+  }
+}
+function efectoMini(ev) {
+  const m = motor.st.mini;
+  if (!m) return;
+  const P = ev.slot ? JUG[ev.slot] : null;
+  switch (ev.tipo) {
+    case "pum": FX.ultimoPum = reloj; Sonido.pum(); break;
+    case "toque": {
+      FX.toque[ev.slot] = { t: reloj, calif: ev.calif };
+      Sonido.toque(ev.calif);
+      if (ev.calif === "perfecto") { const p = posEfecto(m, ev.slot); chispas(p.x, p.y - 40, ["#fde047", P.color, "#fff"], 14); }
+      break;
+    }
+    case "aviso": Sonido.shh(); break;
+    case "despierta": Sonido.hoo(); break;
+    case "duerme": Sonido.shh(); break;
+    case "pillado": { Sonido.pillado(); break; }
+    case "llega": {
+      Sonido.llega();
+      const p = posEfecto(m, ev.slot);
+      chispas(p.x, p.y, ["#fde047", P.color, "#fff", "#f472b6"], 24, 320);
+      flotante(p.x, p.y - 60, `${MEDALLA[ev.puesto] || "🏅"} ¡Llegó ${P.nombre}!`, "#fff", 34);
+      break;
+    }
+    case "atrapa": {
+      Sonido.atrapa(ev.objeto.tipo === "estrella");
+      chispas(ev.objeto.x, F.CANASTA.y - 10, ev.objeto.tipo === "estrella" ? ["#fde047", "#fff"] : [P.color, "#fff"], 10, 200);
+      flotante(ev.objeto.x, F.CANASTA.y - 70, `+${ev.puntos}`, ev.puntos > 1 ? "#fde047" : "#fff", 40);
+      break;
+    }
+    case "lanza": Sonido.lanza(); break;
+    case "pop": {
+      Sonido.pop();
+      const c = ev.globo.dorado ? "#facc15" : COLORES_GLOBO[ev.globo.color % 6];
+      chispas(ev.globo.x, ev.globo.y, [c, "#fff", P.color], 18, 300);
+      anillo(ev.globo.x, ev.globo.y, c, 20, 80, 0.4);
+      flotante(ev.globo.x, ev.globo.y - 30, `+${ev.puntos}`, ev.puntos > 1 ? "#fde047" : "#fff", 42);
+      break;
+    }
+    case "campana": FX.campana[ev.nota] = reloj; Sonido.campana(ev.nota); break;
+    case "repetir": Sonido.tic(); Voz.decir("¡Ahora ustedes!"); break;
+    case "nota": FX.campana[ev.nota] = reloj; Sonido.campana(ev.nota, true); break;
+    case "ups": { Sonido.ups(); const p = posEfecto(m, ev.slot); flotante(p.x, p.y - 70, "🙈 ¡Casi!", "#fbcfe8", 34); break; }
+    case "bien": { Sonido.bien(); const p = posEfecto(m, ev.slot); chispas(p.x, p.y - 40, ["#fde047", P.color, "#fff"], 16); flotante(p.x, p.y - 70, `+${ev.puntos}`, "#fde047", 42); break; }
+    case "responde": Sonido.responde(); break;
+    case "revela": FX.contados = 0; FX.contadosQ = m.q; break;
+    case "pregunta": Sonido.tic(); break;
+    case "paso": {
+      Sonido.paso(ev.pie);
+      FX.toque[ev.slot] = { t: reloj };
+      if (Math.random() < 0.35) { const p = posEfecto(m, ev.slot); chispas(p.x - 30, p.y + 26, ["#fed7aa", "#d6d3d1"], 3, 90); }
+      break;
+    }
+    case "tropieza": { Sonido.tropieza(); const p = posEfecto(m, ev.slot); flotante(p.x, p.y - 56, "¡El otro pie! 🦶", "#fff", 30); break; }
+    case "mancha": {
+      Sonido.mancha();
+      anillo(ev.x, ev.y, P.color, 20, 110, 0.5);
+      chispas(ev.x, ev.y, [P.color, COLOR_PINTA[ev.slot], "#fff"], 22, 280);
+      break;
+    }
+  }
+}
+function vozResultado() {
+  const R = motor.st.resultados;
+  if (!R) return;
+  const filas = Object.values(R.res);
+  if (filas.length === 1) {
+    const r = filas[0];
+    Voz.decir(r.estrellas === 3 ? "¡Tres estrellas! ¡Excelente!" : r.estrellas ? `¡${r.estrellas === 1 ? "Una estrella" : "Dos estrellas"}! ¡Muy bien!` : "¡Gracias por jugar!");
+    return;
+  }
+  const g = filas.filter(r => r.puesto === 1).map(r => JUG[r.slot].nombre);
+  Voz.decir(g.length ? `¡${g.length > 1 ? "Ganaron" : "Ganó"} ${F.unirNombres(g)}!` : "¡Gracias por jugar!");
+}
+function alEvento(tipo, d) {
+  switch (tipo) {
+    case "fase": alCambiarFase(d.fase); break;
+    case "pausa":
+      mostrarCapas();
+      if (d.pausado) {
+        const P = JUG[d.por];
+        $("pausa-quien").textContent = P ? `La pidió ${P.nombre} ${P.emoji}` : d.auto ? "No hay celulares conectados" : "";
+        Sonido.pausa();
+      } else Sonido.hola();
+      break;
+    case "hola": {
+      const P = JUG[d.slot];
+      aviso(d.espera ? `¡Hola, ${P.nombre}! ${P.emoji} Entras en el próximo minijuego` : `¡Hola, ${P.nombre}! ${P.emoji}`, 2800);
+      Sonido.hola();
+      refrescarJugadores();
+      break;
+    }
+    case "adios": refrescarJugadores(); break;
+    case "listo": Sonido.listo(); pintarListos(); break;
+    case "mini": efectoMini(d); break;
+    case "faltan": aviso("📱 Primero conecten un celular (o usen el teclado del Mac)", 3200); break;
+    case "fiesta": pararConfeti(); break;
+  }
+}
+function refrescarJugadores() {
+  const f = motor.st.fase;
+  if (f === "titulo") pintarTitulo();
+  else if (f === "intro") pintarListos();
+  else if (f === "cuenta" || f === "jugando") construirHUD();
+}
+let ultimaCuenta = -1;
+function alCambiarFase(fase) {
+  const st = motor.st, d = motor.def();
+  mostrarCapas();
+  ultimaCuenta = -1;
+  switch (fase) {
+    case "titulo": pintarTitulo(); break;
+    case "intro":
+      limpiarFX();
+      pararConfeti();
+      pintarIntro();
+      Sonido.ronda();
+      Voz.decir(`${d.nombre}${/[!?]$/.test(d.nombre) ? "" : "."} ${d.frase}.`);
+      break;
+    case "cuenta": construirHUD(); break;
+    case "jugando": mostrarCuenta("¡Ya!"); Sonido.ya(); break;
+    case "tiempo": aviso("⏰ ¡Tiempo!", 1700, true); Sonido.tiempo(); break;
+    case "resultado":
+      pintarResultado();
+      Sonido.aplausos();
+      vozResultado();
+      break;
+    case "podio": {
+      pintarPodio();
+      Sonido.fanfarria();
+      const g = (st.podio || []).filter(f => f.puesto === 1);
+      confeti([...g.map(f => JUG[f.slot].color), "#fde047", "#f472b6", "#a78bfa", "#ffffff", "#fb923c"], 6000);
+      Voz.decir(g.length ? `¡Felicitaciones, ${F.unirNombres(g.map(f => JUG[f.slot].nombre))}! ¡Qué gran fiesta!` : "¡Qué gran fiesta!");
+      break;
+    }
+  }
+}
+
+// ====================================================================================
+// Bucle principal
+// ====================================================================================
+function actualizar(dt) {
+  reloj += dt;
+  const st = motor.st;
+  if (DEMO) {
+    if (st.fase === "titulo" && st.tFase > 4) motor.empezar();  // la demo arranca sola…
+    if (st.fase === "podio" && st.tFase > 15) motor.saltar();   // …y vuelve a empezar
+  }
+  if (bots) bots.paso(motor, dt);
+  motor.paso(dt);
+  // 3, 2, 1 antes del minijuego y al volver de la pausa
+  let n = 0;
+  if (st.fase === "cuenta" && !st.pausa) n = Math.ceil(F.AJUSTES.cuenta - st.tFase - 1e-6);
+  else if (st.fase === "jugando" && st.reanudar > 0 && !st.pausa) n = Math.ceil(st.reanudar - 1e-6);
+  if (n !== ultimaCuenta) {
+    if (n > 0) { mostrarCuenta(String(n)); Sonido.tic(); }
+    else if (ultimaCuenta > 0 && st.fase === "jugando" && !st.pausa && motor.st.mini && motor.st.mini.t > 0) { mostrarCuenta("¡Sigan!"); Sonido.ya(); }
+    ultimaCuenta = n;
+  }
+  if (st.fase === "intro") {
+    $("intro-barra").style.transform = `scaleX(${(1 - limitar(st.tFase / F.AJUSTES.intro, 0, 1)).toFixed(3)})`;
+    dibujarDemo(st.id);
+  }
+  if (st.fase === "cuenta" || st.fase === "jugando" || st.fase === "tiempo") actualizarHUD();
+  if (st.fase === "resultado") animarResultado();
+  // granja: se cuentan los animalitos en voz alta (con un tic cada uno)
+  if (st.id === "granja" && st.mini && st.mini.sub === "revelar" && FX.contadosQ === st.mini.q) {
+    const p = st.mini.preguntas[st.mini.q], k = Math.min(p.n, Math.floor(st.mini.tSub / 0.22));
+    if (k > FX.contados) { FX.contados = k; Sonido.cuenta(k); if (k === p.n) { Sonido.bien(); Voz.decir(`¡${p.n}!`); } }
+  }
+  moverFX(dt);
+  // aviso si se cae la conexión con el servidor del Mac
+  const caido = HAY_SERVIDOR && !DEMO && (!ws || ws.readyState !== 1);
+  if (!caido) wsCaidoDesde = 0;
+  else if (!wsCaidoDesde) wsCaidoDesde = reloj;
+  const verCon = caido && reloj - wsCaidoDesde > 3;
+  if (verCon !== conVisible) { conVisible = verCon; $("conexion").classList.toggle("ver", verCon); }
+}
+
+function dibujar(dt) {
+  const st = motor.st, m = st.mini, g = ctx;
+  g.setTransform(escala, 0, 0, escala, 0, 0);
+  const enJuego = m && (st.fase === "cuenta" || st.fase === "jugando" || st.fase === "tiempo");
+  if (enJuego) {
+    DIBUJAR[m.id](g, m, reloj);
+    dibujarFX(g);
+  } else if (st.fase === "intro" && m) {
+    g.drawImage(fondo(m.id), 0, 0, W, H);
+    g.fillStyle = "rgba(12,6,32,0.6)";
+    g.fillRect(0, 0, W, H);
+  } else dibujarFiesta(g, dt);
+  pasoConfeti();
+}
+
+let anterior = performance.now();
+function bucle(ahora) {
+  const dt = Math.min(0.1, Math.max(0, (ahora - anterior) / 1000));
+  anterior = ahora;
+  try { actualizar(dt); dibujar(dt); } catch (e) { console.error("[Fiesta]", e); }
+  requestAnimationFrame(bucle);
+}
+
+// ====================================================================================
+// Conexión con los celulares (WebSocket del servidor del Mac, docs/protocolo-juegos.md)
+// ====================================================================================
+const HAY_SERVIDOR = !!location.host;
+let wsCaidoDesde = 0, conVisible = false;
+function enviarFoco() {
+  if (ws && ws.readyState === 1) { try { ws.send(JSON.stringify({ t: "focus", focused: document.visibilityState === "visible" && document.hasFocus() })); } catch (e) {} }
+}
+function conectar() {
+  if (!HAY_SERVIDOR || DEMO) return;  // abierto como archivo o en demo: solo teclado y simulados
+  const proto = location.protocol === "https:" ? "wss:" : "ws:";
+  try { ws = new WebSocket(`${proto}//${location.host}/ws?role=game&app=fiesta`); }
+  catch (e) { ws = null; setTimeout(conectar, 1000); return; }
+  ws.onopen = enviarFoco;
+  ws.onmessage = ev => {
+    let m;
+    try { m = JSON.parse(ev.data); } catch (e) { return; }
+    if (m && m.t !== "stick") despertarSonido();
+    try { motor.mensaje(m); } catch (e) { console.error("[Fiesta] mensaje", m, e); }
+  };
+  ws.onclose = () => {
+    ws = null;
+    motor.hello([]);  // los celulares se reconectan solos; los del teclado se quedan
+    setTimeout(conectar, 1000);  // reconectar cada 1 s
+  };
+}
+setInterval(() => { if (ws && ws.readyState === 1) { try { ws.send('{"t":"ping"}'); } catch (e) {} } }, 15000);
+addEventListener("focus", enviarFoco);
+addEventListener("blur", () => { enviarFoco(); soltarTeclas(); });
+document.addEventListener("visibilitychange", () => {
+  enviarFoco();
+  if (document.visibilityState !== "visible" && motor.st.fase === "jugando") motor.pausar(0);
+});
+
+// ====================================================================================
+// Teclado y ratón del Mac (para probar sin celulares)
+//   Oso: flechas, Espacio y 1 2 3 4 · Ardilla: W A S D, E y Z X C V · Enter = START · P/Esc = PAUSA
+// ====================================================================================
+const TECLADO = {
+  1: { mov: { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }, accion: " ", botones: ["1", "2", "3", "4"] },
+  2: { mov: { a: [-1, 0], d: [1, 0], w: [0, -1], s: [0, 1] }, accion: "e", botones: ["z", "x", "c", "v"] },
+};
+const teclas = new Set();
+const alterno = { 1: 0, 2: 0 };
+function teclaDe(k) {
+  for (const s of [1, 2]) {
+    const T = TECLADO[s];
+    if (T.mov[k]) return { s, tipo: "mov" };
+    if (T.accion === k) return { s, tipo: "accion" };
+    const i = T.botones.indexOf(k);
+    if (i >= 0) return { s, tipo: "boton", i };
+  }
+  return null;
+}
+function palancaTeclado(s) {
+  let lx = 0, ly = 0;
+  for (const [k, [x, y]] of Object.entries(TECLADO[s].mov)) if (teclas.has(k)) { lx += x; ly += y; }
+  return { lx: limitar(lx, -1, 1), ly: limitar(ly, -1, 1) };
+}
+function asegurarTeclado(s) {
+  if (bots && bots.tiene(s)) bots.quitar(s);  // en la demo, tocar el teclado le quita ese jugador al simulado
+  if (!motor.st.jug[s].conectado || !motor.st.jug[s].local) motor.join(s, true);
+}
+function accionTeclado(s, down) {
+  const ui = motor.uiPara(s) || {};
+  if (ui.ui === "buttons") {
+    if (!down) return;
+    const bs = ui.buttons || [];
+    if (!bs.length) return;
+    let b = bs[0];
+    if (bs.length === 2 && bs[0].id === "izq") { b = bs[alterno[s] % 2]; alterno[s]++; }
+    motor.custom(s, { kind: "button", id: b.id });
+  } else if (ui.ui === "swipe") {
+    if (!down) return;
+    const { lx } = palancaTeclado(s);
+    motor.custom(s, { kind: "throw", dx: lx * 0.6, dy: -1, speed: 1.5 });
+  } else motor.act(s, "fire", down);
+}
+function botonTeclado(s, i) {
+  const ui = motor.uiPara(s) || {};
+  if (ui.ui === "buttons" && ui.buttons && ui.buttons[i]) motor.custom(s, { kind: "button", id: ui.buttons[i].id });
+  else if (ui.ui === "quiz" && !ui.locked && ui.options && i < ui.options.length) motor.custom(s, { kind: "answer", choice: i });
+}
+function soltarTeclas() {
+  for (const s of [1, 2]) {
+    if (!motor.st.jug[s].local) continue;
+    motor.stick(s, 0, 0);
+    if (motor.st.entrada[s].fire) motor.act(s, "fire", false);
+  }
+  teclas.clear();
+}
+addEventListener("keydown", e => {
+  despertarSonido();
+  const k = e.key.toLowerCase();
+  const t = teclaDe(k);
+  if (t || k === " " || k.startsWith("arrow")) e.preventDefault();
+  if (e.repeat) return;
+  teclas.add(k);
+  if (k === "enter") {
+    if (!motor.conectados().length) asegurarTeclado(1);
+    motor.act(0, "start", true);
+    return;
+  }
+  if (k === "escape" || k === "p") { motor.act(0, "select", true); return; }
+  if (k === "m") { aviso(Sonido.alternar() ? "🔊 Sonido encendido" : "🔇 Sonido apagado", 1600); return; }
+  if (!t) return;
+  asegurarTeclado(t.s);
+  if (t.tipo === "mov") { const p = palancaTeclado(t.s); motor.stick(t.s, p.lx, p.ly); }
+  else if (t.tipo === "accion") accionTeclado(t.s, true);
+  else botonTeclado(t.s, t.i);
+});
+addEventListener("keyup", e => {
+  const k = e.key.toLowerCase();
+  teclas.delete(k);
+  const t = teclaDe(k);
+  if (!t || !motor.st.jug[t.s].local) return;
+  if (t.tipo === "mov") { const p = palancaTeclado(t.s); motor.stick(t.s, p.lx, p.ly); }
+  else if (t.tipo === "accion") accionTeclado(t.s, false);
+});
+$("cta").addEventListener("click", () => { despertarSonido(); if (!motor.conectados().length) asegurarTeclado(1); motor.empezar(); });
+document.querySelectorAll("[data-accion]").forEach(el => el.addEventListener("click", () => {
+  despertarSonido();
+  if (el.dataset.accion === "seguir") motor.seguir();
+  else if (el.dataset.accion === "otra") motor.saltar();
+}));
+let cursorT = 0;
+addEventListener("mousemove", () => {
+  document.body.classList.remove("sin-cursor");
+  clearTimeout(cursorT);
+  cursorT = setTimeout(() => document.body.classList.add("sin-cursor"), 2500);
+});
+addEventListener("pointerdown", despertarSonido);
+
+// Ayuda para depurar desde la consola del navegador
+window.fiesta = { motor, bots, F };
+
+// ---------- Arranque ----------
+construirSprites();
+if (document.fonts && document.fonts.load) document.fonts.load("800 40px Outfit").catch(() => {});
+if (DEMO) for (let s = 1; s <= DEMO; s++) motor.join(s, true);
+alCambiarFase("titulo");
+despertarSonido();
+conectar();
+requestAnimationFrame(bucle);
+</script>
+</body>
+</html>
