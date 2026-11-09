@@ -206,3 +206,8 @@ Selección ⭐: C1 (mandos virtuales), C2 (SuperTuxKart), G2 (menú de Cyber Are
 ### Nota de pruebas
 - Dos sesiones probando a la vez en el Mac se pisan: cada `/api/launch` cierra lo que esté abierto (un juego a la vez).
 - `classify_window` solo usa el título en ventanas del navegador (una terminal titulada «…SuperTuxKart…» no es el juego).
+
+### Cyber Arena 4J nuevo (G2 + G3, hecho por la sesión «Cyber Arena 4J»)
+- Pantalla de título manejada desde los celulares: jugadores conectados (🐬🦊🐸🐥), modo (Todos contra todos / 2 contra 2 / Familia contra bots) y bots en puestos libres con la cruceta; 🔥 o START empieza (cuenta 3-2-1). Menú de pausa (PAUSA): Continuar / Reiniciar / Cambiar modo. Pantalla final con marcador (bajas, muertes, MVP), START = revancha.
+- Render: cada vista se dibuja en un búfer `Uint32Array` de ~340×190 y se escala sin suavizado; texturas procedurales 64×64, niebla, rejilla neón, cielo, sprites de jugador con oclusión por zbuffer, partículas reutilizadas, rayo del railgun. Contador de fps con la tecla F del Mac. Medido: 60 fps estables con 4 vistas en el Mac.
+- Los puestos sin jugador muestran un minimapa y «J3 libre · escanea el QR del hub».
