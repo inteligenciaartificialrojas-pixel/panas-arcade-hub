@@ -14,7 +14,9 @@ import logging
 import os
 import re
 import secrets
+import signal
 import socket
+from collections import deque
 import struct
 import subprocess
 import sys
@@ -240,8 +242,10 @@ def move_x11_mouse_rel(dx: float, dy: float):
 
 
 def poke_idle():
-    """Evita que la pantalla se apague mientras se juega solo con los celulares (p.ej. Cyber Arena)."""
+    """Evita que la pantalla se apague o el Mac se suspenda mientras se juega solo con los celulares.
+    Un movimiento de ratón de 1 px ida y vuelta cuenta como actividad para todos los temporizadores."""
     now = time.time()
+    LAST_INPUT[0] = now
     if now - LAST_IDLE_POKE[0] < 20:
         return
     LAST_IDLE_POKE[0] = now
@@ -250,7 +254,12 @@ def poke_idle():
             init_x11()
         if X11_DISPLAY:
             X11_LIB.XResetScreenSaver(X11_DISPLAY)
+            XTST_LIB.XTestFakeRelativeMotionEvent(X11_DISPLAY, 1, 0, 0)
+            XTST_LIB.XTestFakeRelativeMotionEvent(X11_DISPLAY, -1, 0, 0)
             X11_LIB.XFlush(X11_DISPLAY)
+
+
+LAST_INPUT = [0.0]  # último uso de un celular (para saber si el hub está en reposo)
 
 
 # Pulsos cortos de tecla (giros de OpenArena J2-J4 al deslizar la mira) con un solo hilo
@@ -757,6 +766,163 @@ def go_home():
     CURRENT_APP = "hub"
     LOG.info("Inicio: de vuelta al hub")
     notify_pads_app()
+
+
+# =====================================================================
+# Guardián: el hub siempre disponible (se recupera solo)
+# =====================================================================
+HUB_CMD = ["brave-browser", "--autoplay-policy=no-user-gesture-required",
+           "--app=http://127.0.0.1:19870", "--start-maximized"]
+BRAVE_BIN = Path("/opt/brave.com/brave/brave")
+HEALTH = {
+    "started": time.time(), "hub_poll": 0.0, "hub_missing_since": None,
+    "last_reload": 0.0, "last_restart": 0.0, "battery_level_warned": None,
+    "events": deque(maxlen=40),
+}
+BRAVE_RESTART_MB = 800      # memoria real (PSS); con solo el hub abierto, Brave usa ~450 MB
+HUB_STALE_RELOAD = 40       # s sin noticias del hub (estando en pantalla) -> recargar
+HUB_STALE_RESTART = 150     # s -> reiniciar Brave
+
+
+def health_event(msg: str):
+    LOG.info("Guardián: %s", msg)
+    HEALTH["events"].append((time.strftime("%H:%M:%S"), msg))
+
+
+def brave_processes():
+    """[(pid, es_principal, pss_kb, inicio_epoch)] de Brave."""
+    procs = []
+    clk = os.sysconf("SC_CLK_TCK")
+    try:
+        boot = time.time() - float(Path("/proc/uptime").read_text().split()[0])
+    except OSError:
+        boot = 0.0
+    for d in Path("/proc").iterdir():
+        if not d.name.isdigit():
+            continue
+        try:
+            # Chromium reescribe su línea de comandos con espacios en vez de \0: se separa por ambos
+            cmd = (d / "cmdline").read_bytes().replace(b"\0", b" ").split()
+            if not cmd or not cmd[0].endswith(b"/brave"):
+                continue
+            main = not any(a.startswith(b"--type=") for a in cmd)
+            rss = 0  # memoria real (PSS): no cuenta varias veces lo compartido entre procesos
+            for line in (d / "smaps_rollup").read_text().splitlines():
+                if line.startswith("Pss:"):
+                    rss = int(line.split()[1])
+                    break
+            start = boot + int((d / "stat").read_text().rsplit(")", 1)[1].split()[19]) / clk
+            procs.append((int(d.name), main, rss, start))
+        except (OSError, ValueError, IndexError):
+            continue
+    return procs
+
+
+def launch_hub():
+    subprocess.Popen(HUB_CMD, env=_desktop_env(), stdout=subprocess.DEVNULL,
+                     stderr=subprocess.DEVNULL, start_new_session=True)
+
+
+def restart_hub_brave(reason: str):
+    """Cierra Brave con cortesía y vuelve a abrir el hub (solo se usa con el hub en reposo o colgado)."""
+    health_event(f"reiniciando Brave ({reason})")
+    HEALTH["last_restart"] = time.time()
+    mains = [p for p, main, _, _ in brave_processes() if main]
+    for pid in mains:
+        try:
+            os.kill(pid, signal.SIGTERM)
+        except OSError:
+            pass
+    for _ in range(40):
+        if not brave_processes():
+            break
+        time.sleep(0.25)
+    for pid, *_ in brave_processes():
+        try:
+            os.kill(pid, signal.SIGKILL)
+        except OSError:
+            pass
+    time.sleep(0.5)
+    launch_hub()
+
+
+def hub_idle(now: float) -> bool:
+    """Hub en pantalla, sin sala abierta y sin celulares usados en los últimos 10 minutos."""
+    return current_app() == "hub" and now - LAST_INPUT[0] > 600
+
+
+class Guardian(threading.Thread):
+    def __init__(self):
+        super().__init__(daemon=True, name="guardian")
+
+    def run(self):
+        time.sleep(30)  # dar tiempo al escritorio y al hub a abrir
+        while True:
+            try:
+                self.check()
+            except Exception:
+                LOG.exception("Error en el guardián")
+            time.sleep(10)
+
+    def check(self):
+        now = time.time()
+        wins = list_windows()
+        hubs = [w for w, _, c, t in wins if classify_window(c, t) == "hub"]
+        # 1. El hub tiene que existir
+        if not hubs:
+            if HEALTH["hub_missing_since"] is None:
+                HEALTH["hub_missing_since"] = now
+            elif now - HEALTH["hub_missing_since"] > 20 and now - HEALTH["last_restart"] > 60:
+                health_event("el hub no estaba abierto: se vuelve a abrir")
+                HEALTH["last_restart"] = now
+                launch_hub()
+        else:
+            HEALTH["hub_missing_since"] = None
+        # 2. Si está en pantalla, tiene que estar respondiendo
+        if hubs and current_app() == "hub":
+            stale = now - HEALTH["hub_poll"]
+            if stale > HUB_STALE_RESTART and now - HEALTH["last_restart"] > 300:
+                restart_hub_brave(f"el hub no respondía hace {int(stale)} s")
+            elif stale > HUB_STALE_RELOAD and now - HEALTH["last_reload"] > 60:
+                health_event(f"el hub no respondía hace {int(stale)} s: se recarga")
+                HEALTH["last_reload"] = now
+                wm("-i", "-a", hex(hubs[0]))
+                time.sleep(0.3)
+                subprocess.run(["xdotool", "key", "--clearmodifiers", "F5"], env=_desktop_env(),
+                               timeout=5, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        # 3. En reposo: liberar memoria y aplicar actualizaciones de Brave
+        if hubs and hub_idle(now) and now - HEALTH["last_restart"] > 1800:
+            procs = brave_processes()
+            rss_mb = sum(r for _, _, r, _ in procs) // 1024
+            main_start = min((s for _, m, _, s in procs if m), default=now)
+            try:
+                updated = BRAVE_BIN.stat().st_mtime > main_start + 60
+            except OSError:
+                updated = False
+            if rss_mb > BRAVE_RESTART_MB:
+                restart_hub_brave(f"usaba {rss_mb} MB")
+            elif updated:
+                restart_hub_brave("Brave se actualizó")
+        # 4. Batería baja: aviso en los celulares (el hub lo muestra con /api/status)
+        self.check_battery()
+
+    def check_battery(self):
+        bat = Path("/sys/class/power_supply/BAT0")
+        try:
+            level = int((bat / "capacity").read_text())
+            charging = (bat / "status").read_text().strip().lower() in ("charging", "full")
+        except (OSError, ValueError):
+            return
+        if charging or level > 20:
+            HEALTH["battery_level_warned"] = None
+            return
+        mark = 10 if level <= 10 else 20
+        if HEALTH["battery_level_warned"] != mark:
+            HEALTH["battery_level_warned"] = mark
+            text = (f"🪫 Batería muy baja ({level} %): conecta el cargador ya" if mark == 10
+                    else f"🔋 Batería baja ({level} %): conecta el cargador")
+            health_event(text)
+            broadcast_to_pads({"t": "notice", "text": text, "level": "warn"})
 
 
 # =====================================================================
@@ -1583,7 +1749,7 @@ class HubHandler(SimpleHTTPRequestHandler):
                         LOG.info("Mando %s cambió de J%d a J%d", cid, old_slot, slot)
                     ws_send_json(sock, {"t": "welcome", "slot": slot, "taken": taken, **pad_state(slot)})
                 elif msg.get("t") == "ping":
-                    ws_send_json(sock, {"t": "pong", "slot": slot, **pad_state(slot)})
+                    ws_send_json(sock, {"t": "pong", "slot": slot, "ts": msg.get("ts"), **pad_state(slot)})
                 elif msg.get("t") == "home":
                     threading.Thread(target=go_home, daemon=True, name="inicio").start()
                 elif msg.get("t") == "vol":
@@ -1613,6 +1779,8 @@ class HubHandler(SimpleHTTPRequestHandler):
         if path == "/ws" and self.headers.get("Upgrade", "").lower() == "websocket":
             return self._handle_websocket(parsed)
         if path == "/api/status":
+            if self.is_local and "hub=1" in parsed.query:
+                HEALTH["hub_poll"] = time.time()  # latido del hub: el guardián sabe que responde
             return self._send_json(get_system_status())
         if path == "/api/qr":
             if not self.is_local:
@@ -1734,6 +1902,7 @@ if __name__ == "__main__":
     init_vpads()
     threading.Thread(target=_pulse_loop, daemon=True, name="pulsos").start()
     ActiveWindowWatcher().start()
+    Guardian().start()
     server = DaemonHTTPServer(("0.0.0.0", PORT), HubHandler)
     LOG.info("Centro Multimedia escuchando en el puerto %d (PIN de mandos: %s)", PORT, PIN)
     server.serve_forever()

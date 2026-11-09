@@ -67,7 +67,21 @@
   .vol { display: flex; align-items: center; gap: 4px; }
   .vol .lvl { min-width: 42px; text-align: center; font-size: 13px; font-weight: 700; color: #e2e8f0; }
   .dot { width: 10px; height: 10px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 8px #4ade80; flex-shrink: 0; }
+  .dot.slow { background: #facc15; box-shadow: 0 0 8px #facc15; }
   .dot.off { background: #f87171; box-shadow: 0 0 8px #f87171; }
+  .rtt { font-size: 11px; font-weight: 700; color: #94a3b8; min-width: 34px; }
+  .reconnect {
+    position: absolute; left: 50%; top: 56px; z-index: 45;
+    transform: translateX(-50%);
+    display: none; align-items: center; gap: 10px;
+    padding: 10px 18px; border-radius: 14px;
+    background: rgba(127, 29, 29, 0.95); border: 1px solid #fca5a5;
+    font-size: 15px; font-weight: 800; white-space: nowrap;
+  }
+  .reconnect.show { display: flex; }
+  .reconnect .spin { width: 16px; height: 16px; border-radius: 50%; border: 3px solid rgba(255,255,255,0.3); border-top-color: #fff; animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #nosleep { position: fixed; left: 0; bottom: 0; width: 2px; height: 2px; opacity: 0.01; pointer-events: none; }
 
   /* ---------- ZONA DE CONTROLES ---------- */
   #deck { flex: 1; position: relative; display: flex; }
@@ -177,8 +191,15 @@
     </div>
     <div class="tb" id="b-home">🏠</div>
     <div class="tb" id="b-fs">⛶</div>
-    <span class="dot off" id="dot"></span>
+    <span class="dot off" id="dot"></span><span class="rtt" id="rtt"></span>
   </div>
+
+  <div class="reconnect" id="reconnect"><span class="spin"></span>Reconectando con el Mac…</div>
+  <!-- Video invisible en bucle: mantiene la pantalla del celular encendida mientras se juega -->
+  <video id="nosleep" muted playsinline loop preload="auto" aria-hidden="true">
+    <source src="/assets/nosleep.webm" type="video/webm">
+    <source src="/assets/nosleep.mp4" type="video/mp4">
+  </video>
 
   <div id="deck"></div>
 
@@ -298,15 +319,42 @@ function toast(text) {
 }
 function buzz(ms) { if (navigator.vibrate) navigator.vibrate(ms); }
 
+// ---------- Conexión estable: reconexión, aviso visible y retraso ----------
+let lastPong = 0, everConnected = false, reconnectTimer = null;
+function showReconnect(on) {
+  clearTimeout(reconnectTimer);
+  if (on) reconnectTimer = setTimeout(() => $("reconnect").classList.add("show"), 1500);
+  else $("reconnect").classList.remove("show");
+}
 function connect() {
   if (blocked || (ws && ws.readyState <= 1)) return;
   const proto = location.protocol === "https:" ? "wss:" : "ws:";
   ws = new WebSocket(`${proto}//${location.host}/ws?role=pad&cid=${encodeURIComponent(CLIENT_ID)}&slot=${mySlot}&pin=${encodeURIComponent(PIN)}`);
-  ws.onopen = () => $("dot").classList.remove("off");
-  ws.onclose = () => { $("dot").classList.add("off"); if (!blocked) setTimeout(connect, 1000); };
+  ws.onopen = () => {
+    $("dot").classList.remove("off");
+    lastPong = performance.now();
+    if (everConnected && $("reconnect").classList.contains("show")) toast("✅ Conectado de nuevo");
+    everConnected = true;
+    showReconnect(false);
+    send({ t: "ping", ts: performance.now() });
+  };
+  ws.onclose = () => {
+    $("dot").classList.add("off");
+    $("rtt").textContent = "";
+    if (!blocked) { showReconnect(true); setTimeout(connect, 1000); }
+  };
   ws.onmessage = ev => {
     let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+    if (m.t === "pong") {
+      lastPong = performance.now();
+      if (typeof m.ts === "number") {
+        const rtt = Math.round(performance.now() - m.ts);
+        $("rtt").textContent = `${rtt} ms`;
+        $("dot").classList.toggle("slow", rtt > 150);
+      }
+    }
     switch (m.t) {
+      case "notice": toast(m.text); buzz([80, 60, 80]); break;
       case "needpin": blocked = true; releaseAll(); showPin(m.wait || 0); break;
       case "full": blocked = true; releaseAll(); $("ov-full").classList.add("show"); break;
       case "welcome":
@@ -322,7 +370,26 @@ function connect() {
   };
 }
 function send(obj) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); }
-setInterval(() => send({ t: "ping" }), 12000);
+// Latido cada 4 s; si el Mac no contesta en 10 s la conexión está muerta (p. ej. el celular cambió de Wi-Fi)
+setInterval(() => {
+  if (!ws || ws.readyState !== 1) return;
+  if (performance.now() - lastPong > 10000) { try { ws.close(); } catch (e) {} return; }
+  send({ t: "ping", ts: performance.now() });
+}, 4000);
+
+// ---------- Pantalla siempre encendida mientras el mando está abierto ----------
+let wakeLock = null;
+async function keepAwake() {
+  try {
+    if ("wakeLock" in navigator && window.isSecureContext) {
+      if (!wakeLock) { wakeLock = await navigator.wakeLock.request("screen"); wakeLock.addEventListener("release", () => { wakeLock = null; }); }
+      return;
+    }
+  } catch (e) {}
+  const v = $("nosleep");
+  if (v.paused) v.play().catch(() => {});
+}
+["touchend", "click"].forEach(ev => document.addEventListener(ev, keepAwake, { passive: true }));
 
 function showPin(wait) {
   $("pin-msg").textContent = wait > 0 ? `Demasiados intentos. Espera ${wait} segundos.` : (PIN ? "Ese código no es correcto." : "");
@@ -736,7 +803,10 @@ function releaseAll() {
 }
 window.addEventListener("blur", releaseAll);
 window.addEventListener("pagehide", releaseAll);
-document.addEventListener("visibilitychange", () => { if (document.visibilityState !== "visible") releaseAll(); else connect(); });
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState !== "visible") releaseAll();
+  else { connect(); keepAwake(); }
+});
 
 applySlot(mySlot || 1);
 setState({ app: "hub", profile: "hub", active: true });

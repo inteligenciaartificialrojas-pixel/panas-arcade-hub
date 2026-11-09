@@ -234,6 +234,19 @@
     transition: all 0.3s ease;
   }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .bat-banner {
+    position: fixed; left: 50%; top: 4.6rem; z-index: 35;
+    transform: translateX(-50%);
+    display: none;
+    padding: 0.55rem 1.3rem;
+    border-radius: 999px;
+    background: #b45309; color: #fff;
+    font-family: "Outfit", sans-serif; font-weight: 700; font-size: 1.05rem;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+  }
+  .bat-banner.show { display: block; }
+  .bat-banner.crit { background: #b91c1c; animation: pulse 1.4s ease-in-out infinite; }
+  @keyframes pulse { 50% { transform: translateX(-50%) scale(1.05); } }
   .spinner { width: 1.3rem; height: 1.3rem; border-radius: 50%; border: 3px solid rgba(255,255,255,0.25); border-top-color: #fff; animation: spin 0.8s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
 
@@ -309,6 +322,7 @@
 </div>
 
 <div class="toast" id="toast"><span class="spinner"></span><span id="toast-txt">Abriendo…</span></div>
+<div class="bat-banner" id="bat-banner"></div>
 
 <!-- Sala de jugadores (y QR grande) -->
 <div class="overlay" id="lobby">
@@ -707,7 +721,7 @@ function renderPlayers(slots, online) {
 let prevOnline = [];
 async function updateStatus() {
   try {
-    const st = await (await fetch("/api/status")).json();
+    const st = await (await fetch("/api/status?hub=1")).json();  // hub=1: latido para el guardián
     const online = st.online || [];
     renderPlayers(st.slots || [], online);
     online.filter(s => !prevOnline.includes(s)).forEach(s => {
@@ -716,7 +730,16 @@ async function updateStatus() {
       if (!lobby.open) SFX.join();
     });
     prevOnline = online;
-    if (st.battery !== null && st.battery !== undefined) $("bat-pill").textContent = `${st.charging ? "⚡" : st.battery < 20 ? "🪫" : "🔋"} ${st.battery}%`;
+    if (st.battery !== null && st.battery !== undefined) {
+      $("bat-pill").textContent = `${st.charging ? "⚡" : st.battery < 20 ? "🪫" : "🔋"} ${st.battery}%`;
+      const low = !st.charging && st.battery <= 20;
+      const banner = $("bat-banner");
+      banner.classList.toggle("show", low);
+      banner.classList.toggle("crit", low && st.battery <= 10);
+      if (low) banner.textContent = st.battery <= 10
+        ? `🪫 Batería muy baja (${st.battery} %): conecta el cargador ya`
+        : `🔋 Batería baja (${st.battery} %): conecta el cargador`;
+    }
     if (st.volume && st.volume.level !== null) $("vol-pill").textContent = `${st.volume.muted ? "🔇" : "🔊"} ${st.volume.level}%`;
     if (lobby.open) lobbyTick(st);
   } catch (e) {}
