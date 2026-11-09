@@ -340,10 +340,10 @@
 // Catálogo
 // ====================================================================================
 const PLAYERS = [
-  { slot: 1, name: "J1", emo: "🐬", c: "#3b82f6" },
-  { slot: 2, name: "J2", emo: "🦊", c: "#ef4444" },
-  { slot: 3, name: "J3", emo: "🐸", c: "#22c55e" },
-  { slot: 4, name: "J4", emo: "🐥", c: "#eab308" },
+  { slot: 1, name: "Oso", emo: "🐻", c: "#3b82f6" },
+  { slot: 2, name: "Ardilla", emo: "🐿️", c: "#ef4444" },
+  { slot: 3, name: "Ratón", emo: "🐭", c: "#22c55e" },
+  { slot: 4, name: "Burro", emo: "🫏", c: "#eab308" },
 ];
 
 const COVERS = new Set(["airconsole","supertuxkart","basketrandom","bombsquad","colonist","cyberarena4p","deadshot","fireboy",
@@ -371,9 +371,9 @@ const ITEMS = [
   { id: "supertuxkart", cat: "family", group: G.local4, icon: "🏎️", title: "SuperTuxKart", chips: ["2-4 jugadores", "Sin internet", "Pantalla dividida"], desc: "Carreras de karts con objetos y nitro. Cada celular es un mando: en el menú del juego, cada jugador pulsa ACELERAR para unirse.", grad: "linear-gradient(135deg,#0ea5e9,#f59e0b)", lobby: 4 },
   { id: "bombsquad", cat: "family", group: G.local4, icon: "💣", title: "BombSquad", chips: ["2-4 jugadores", "Sin internet", "Hasta 8 con su app"], desc: "Batallas, capturas y deportes 3D. Cada celular es un mando: pulsa cualquier botón dentro del juego para unirte.", grad: "linear-gradient(135deg,#ef4444,#f59e0b)", lobby: 4 },
 
-  { id: "tanktrouble", cat: "family", group: G.local2, icon: "🛡️", title: "Tank Trouble", chips: ["Hasta 3 jugadores", "Internet"], desc: "Tanques en un laberinto con balas que rebotan. El J3 apunta deslizando el dedo.", grad: "linear-gradient(135deg,#16a34a,#0f766e)", lobby: 3 },
-  { id: "fireboy", cat: "family", group: G.local2, icon: "🔥", title: "Fuego y Agua", chips: ["2 jugadores", "Cooperativo", "Internet"], desc: "Cooperativo clásico: J1 es Agua y J2 es Fuego.", grad: "linear-gradient(135deg,#ea580c,#2563eb)", lobby: 2 },
-  { id: "basketrandom", cat: "family", group: G.local2, icon: "🏀", title: "Basket Random", chips: ["2 jugadores", "1 botón", "Internet"], desc: "Básquet loco de un solo botón: J1 contra J2.", grad: "linear-gradient(135deg,#f97316,#7c3aed)", lobby: 2 },
+  { id: "tanktrouble", cat: "family", group: G.local2, icon: "🛡️", title: "Tank Trouble", chips: ["Hasta 3 jugadores", "Internet"], desc: "Tanques en un laberinto con balas que rebotan. Ratón 🐭 apunta deslizando el dedo.", grad: "linear-gradient(135deg,#16a34a,#0f766e)", lobby: 3 },
+  { id: "fireboy", cat: "family", group: G.local2, icon: "🔥", title: "Fuego y Agua", chips: ["2 jugadores", "Cooperativo", "Internet"], desc: "Cooperativo clásico: Oso 🐻 es Agua y Ardilla 🐿️ es Fuego.", grad: "linear-gradient(135deg,#ea580c,#2563eb)", lobby: 2 },
+  { id: "basketrandom", cat: "family", group: G.local2, icon: "🏀", title: "Basket Random", chips: ["2 jugadores", "1 botón", "Internet"], desc: "Básquet loco de un solo botón: Oso 🐻 contra Ardilla 🐿️.", grad: "linear-gradient(135deg,#f97316,#7c3aed)", lobby: 2 },
 
   { id: "gamingcouch", cat: "family", group: G.phones, icon: "🛋️", title: "Gaming Couch", chips: ["Hasta 8", "Gratis (beta)"], desc: "Juegos de fiesta: cada quien escanea el QR que muestra el juego.", grad: "linear-gradient(135deg,#8b5cf6,#ec4899)" },
   { id: "padconsole", cat: "family", group: G.phones, icon: "📱", title: "PadConsole", chips: ["4 gratis", "12 con Premium"], desc: "Impostor, trivias y cooperativos. Gratis: 4 jugadores y 5 juegos por semana.", grad: "linear-gradient(135deg,#2563eb,#06b6d4)" },
@@ -383,13 +383,13 @@ const ITEMS = [
   { id: "colonist", cat: "family", group: G.phones, icon: "🏝️", title: "Colonist.io", chips: ["4 jugadores", "Cada celular"], desc: "Juego de mesa estilo Catan, cada quien desde su celular.", grad: "linear-gradient(135deg,#d97706,#b45309)" },
   { id: "rocketcrab", cat: "family", group: G.phones, icon: "🦀", title: "Rocketcrab", chips: ["4+ jugadores", "En inglés"], desc: "Juegos de deducción y palabras: se abren en cada celular.", grad: "linear-gradient(135deg,#f43f5e,#fb923c)" },
 
-  { id: "krunker", cat: "games", group: G.fps, icon: "🎯", title: "Krunker.io", chips: ["1 jugador (J1)", "Internet"], desc: "Shooter 3D rápido. Toca 🔥 una vez para entrar y desliza el pulgar para apuntar.", grad: "linear-gradient(135deg,#3b82f6,#1d4ed8)" },
-  { id: "deadshot", cat: "games", group: G.fps, icon: "🔫", title: "Deadshot.io", chips: ["1 jugador (J1)", "Internet"], desc: "Combate táctico. Desliza el pulgar para apuntar; ARMA cambia de arma.", grad: "linear-gradient(135deg,#ef4444,#7c3aed)" },
-  { id: "shellshockers", cat: "games", group: G.fps, icon: "🥚", title: "Shell Shockers", chips: ["1 jugador (J1)", "Internet"], desc: "Shooter ligero de huevos con rifles, escopetas y francotiradores.", grad: "linear-gradient(135deg,#f97316,#eab308)" },
-  { id: "smashkarts", cat: "games", group: G.arcade, icon: "🏎️", title: "Smash Karts", chips: ["1 jugador (J1)", "Internet"], desc: "Batalla en karts con misiles y minas contra gente de todo el mundo.", grad: "linear-gradient(135deg,#f59e0b,#ef4444)" },
-  { id: "haxball", cat: "games", group: G.arcade, icon: "⚽", title: "HaxBall", chips: ["1 jugador (J1)", "Internet"], desc: "Fútbol 2D en salas online.", grad: "linear-gradient(135deg,#10b981,#047857)" },
-  { id: "tetrio", cat: "games", group: G.arcade, icon: "🧱", title: "TETR.IO", chips: ["1 jugador (J1)", "Internet"], desc: "Tetris competitivo online.", grad: "linear-gradient(135deg,#8b5cf6,#ec4899)" },
-  { id: "poki", cat: "games", group: G.catalog, icon: "👾", title: "Poki: 2 jugadores", chips: ["Catálogo", "2 jugadores"], desc: "Juegos para 2 en la misma pantalla (J1 usa WASD, J2 las flechas).", grad: "linear-gradient(135deg,#14b8a6,#3b82f6)" },
+  { id: "krunker", cat: "games", group: G.fps, icon: "🎯", title: "Krunker.io", chips: ["1 jugador (Oso 🐻)", "Internet"], desc: "Shooter 3D rápido. Toca 🔥 una vez para entrar y desliza el pulgar para apuntar.", grad: "linear-gradient(135deg,#3b82f6,#1d4ed8)" },
+  { id: "deadshot", cat: "games", group: G.fps, icon: "🔫", title: "Deadshot.io", chips: ["1 jugador (Oso 🐻)", "Internet"], desc: "Combate táctico. Desliza el pulgar para apuntar; ARMA cambia de arma.", grad: "linear-gradient(135deg,#ef4444,#7c3aed)" },
+  { id: "shellshockers", cat: "games", group: G.fps, icon: "🥚", title: "Shell Shockers", chips: ["1 jugador (Oso 🐻)", "Internet"], desc: "Shooter ligero de huevos con rifles, escopetas y francotiradores.", grad: "linear-gradient(135deg,#f97316,#eab308)" },
+  { id: "smashkarts", cat: "games", group: G.arcade, icon: "🏎️", title: "Smash Karts", chips: ["1 jugador (Oso 🐻)", "Internet"], desc: "Batalla en karts con misiles y minas contra gente de todo el mundo.", grad: "linear-gradient(135deg,#f59e0b,#ef4444)" },
+  { id: "haxball", cat: "games", group: G.arcade, icon: "⚽", title: "HaxBall", chips: ["1 jugador (Oso 🐻)", "Internet"], desc: "Fútbol 2D en salas online.", grad: "linear-gradient(135deg,#10b981,#047857)" },
+  { id: "tetrio", cat: "games", group: G.arcade, icon: "🧱", title: "TETR.IO", chips: ["1 jugador (Oso 🐻)", "Internet"], desc: "Tetris competitivo online.", grad: "linear-gradient(135deg,#8b5cf6,#ec4899)" },
+  { id: "poki", cat: "games", group: G.catalog, icon: "👾", title: "Poki: 2 jugadores", chips: ["Catálogo", "2 jugadores"], desc: "Juegos para 2 en la misma pantalla (Oso usa WASD, Ardilla las flechas).", grad: "linear-gradient(135deg,#14b8a6,#3b82f6)" },
   { id: "crazygames", cat: "games", group: G.catalog, icon: "🕹️", title: "CrazyGames: 2 jugadores", chips: ["Catálogo", "2 jugadores"], desc: "Más juegos para 2 en la misma pantalla.", grad: "linear-gradient(135deg,#6366f1,#a855f7)" },
 
   { id: "stremio", cat: "tv", group: G.tv, icon: "🍿", title: "Stremio", chips: ["Series y cine"], desc: "Tu catálogo de series, películas y addons. El celular sirve de control remoto.", grad: "linear-gradient(135deg,#7c3aed,#ec4899)" },
@@ -638,7 +638,7 @@ function renderSeats(online, ready) {
     const on = online.includes(p.slot), rd = ready.includes(p.slot), off = p.slot > max;
     const st = off ? "No juega aquí" : rd ? "¡Listo! ✅" : on ? "Conectado · toca un botón" : "Esperando celular…";
     return `<div class="seat${on ? " on" : ""}${rd ? " ready" : ""}${off ? " off" : ""}" style="--c:${p.c}">
-      <div class="av">${p.emo}</div><div class="who">${p.name}</div><div class="st">${st}</div></div>`;
+      <div class="av">${p.emo}</div><div class="who">${p.name} <small style="font-size:0.75rem;opacity:0.6">J${p.slot}</small></div><div class="st">${st}</div></div>`;
   }).join("");
 }
 

@@ -166,7 +166,7 @@
 <body>
 <div id="app">
   <div class="top">
-    <div class="me" id="me" data-ui><span class="av" id="me-av">🐬</span><span id="me-name">J1</span></div>
+    <div class="me" id="me" data-ui><span class="av" id="me-av">🐻</span><span id="me-name">Oso</span></div>
     <div class="game" id="game">Conectando…</div>
     <div class="tb small" id="b-start" data-sys="start">▶ START</div>
     <div class="tb small" id="b-pause" data-sys="select">⏸ PAUSA</div>
@@ -234,11 +234,28 @@
 // Identidad, PIN y conexión
 // ====================================================================================
 const PLAYERS = {
-  1: { emo: "🐬", c: "#3b82f6", c2: "#bfdbfe" },
-  2: { emo: "🦊", c: "#ef4444", c2: "#fecaca" },
-  3: { emo: "🐸", c: "#22c55e", c2: "#bbf7d0" },
-  4: { emo: "🐥", c: "#eab308", c2: "#fef08a" },
+  1: { name: "Oso", emo: "🐻", c: "#3b82f6", c2: "#bfdbfe" },
+  2: { name: "Ardilla", emo: "🐿️", c: "#ef4444", c2: "#fecaca" },
+  3: { name: "Ratón", emo: "🐭", c: "#22c55e", c2: "#bbf7d0" },
+  4: { name: "Burro", emo: "🫏", c: "#eab308", c2: "#fef08a" },
 };
+// 🫏 es de Unicode 15 (2022): en celulares viejos se ve un cuadrito; entonces se usa 🐴
+(function donkeyFallback() {
+  try {
+    const cv = document.createElement("canvas");
+    cv.width = cv.height = 32;
+    const g = cv.getContext("2d", { willReadFrequently: true });
+    g.font = "26px sans-serif";
+    g.textBaseline = "top";
+    g.fillText("🫏", 2, 2);
+    const px = g.getImageData(0, 0, 32, 32).data;
+    let colored = 0;
+    for (let i = 0; i < px.length; i += 4) {
+      if (px[i + 3] > 0 && (Math.abs(px[i] - px[i + 1]) > 20 || Math.abs(px[i + 1] - px[i + 2]) > 20)) colored++;
+    }
+    if (colored < 12) PLAYERS[4].emo = "🐴";  // sin emoji a color: el sistema no lo conoce
+  } catch (e) { PLAYERS[4].emo = "🐴"; }
+})();
 const NAMES = {
   hub: "Menú principal", lobby: "Sala de jugadores", media: "Control remoto", browser: "Juego del navegador",
   blocked: "App del Mac", cyberarena4p: "Cyber Arena 4J", openarena4p: "OpenArena 4J", gunmayhem2: "Gun Mayhem 2",
@@ -269,7 +286,8 @@ function applySlot(slot) {
   document.documentElement.style.setProperty("--c", p.c);
   document.documentElement.style.setProperty("--c2", p.c2);
   $("me-av").textContent = p.emo;
-  $("me-name").textContent = "J" + slot;
+  $("me-name").textContent = p.name;
+  $("me").title = "J" + slot;
 }
 
 let toastTimer = null;
@@ -293,7 +311,7 @@ function connect() {
       case "full": blocked = true; releaseAll(); $("ov-full").classList.add("show"); break;
       case "welcome":
         applySlot(m.slot);
-        if (m.taken && m.taken !== m.slot) toast(`J${m.taken} ya tiene dueño: sigues como J${m.slot}`);
+        if (m.taken && m.taken !== m.slot) toast(`${PLAYERS[m.taken]?.name || "Ese jugador"} ya tiene dueño: sigues como ${PLAYERS[m.slot]?.name || "J" + m.slot}`);
         setState(m); break;
       case "pong": if (m.slot && m.slot !== mySlot) applySlot(m.slot); setState(m); break;
       case "app": setState(m); break;
@@ -351,7 +369,7 @@ $("b-fs").onclick = async () => {
 };
 $("me").onclick = () => {
   $("slot-list").innerHTML = [1, 2, 3, 4].map(s =>
-    `<div class="slot${s === mySlot ? " mine" : ""}" data-s="${s}" style="--sc:${PLAYERS[s].c}"><b>${PLAYERS[s].emo}</b>J${s}</div>`).join("");
+    `<div class="slot${s === mySlot ? " mine" : ""}" data-s="${s}" style="--sc:${PLAYERS[s].c}"><b>${PLAYERS[s].emo}</b>${PLAYERS[s].name}</div>`).join("");
   $("slot-list").querySelectorAll(".slot").forEach(el => el.onclick = () => {
     const s = parseInt(el.dataset.s, 10);
     $("ov-slot").classList.remove("show");
@@ -421,9 +439,9 @@ function layoutFor(s) {
 function inactiveText() {
   if (st.app === "bombsquad") return ["BombSquad se juega con la app «BombSquad Remote»", "Descárgala gratis en tu celular y conéctate al Mac desde ella."];
   if (st.profile === "blocked") return ["Esta app se usa con el teclado del Mac", "Toca 🏠 para volver al menú."];
-  if (st.profile === "fps1p" || st.profile === "arcade1p") return ["Este juego es de 1 jugador", `Lo controla el J1 ${PLAYERS[1].emo}. ¡Espera tu turno!`];
-  if (st.profile === "tanktrouble") return ["Tank Trouble es para 3 jugadores", "Esta ronda la juegan J1, J2 y J3."];
-  if (st.profile === "basketrandom") return ["Basket Random es para 2 jugadores", "Esta ronda la juegan J1 y J2."];
+  if (st.profile === "fps1p" || st.profile === "arcade1p") return ["Este juego es de 1 jugador", `Lo controla ${PLAYERS[1].name} ${PLAYERS[1].emo} (J1). ¡Espera tu turno!`];
+  if (st.profile === "tanktrouble") return ["Tank Trouble es para 3 jugadores", "Esta ronda la juegan Oso, Ardilla y Ratón."];
+  if (st.profile === "basketrandom") return ["Basket Random es para 2 jugadores", "Esta ronda la juegan Oso y Ardilla."];
   return ["Tu jugador no participa en este juego", "Toca 🏠 para volver al menú."];
 }
 

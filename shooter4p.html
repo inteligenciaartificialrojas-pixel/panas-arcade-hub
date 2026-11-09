@@ -448,8 +448,28 @@ PICKUPS.forEach((pk, i) => {
 });
 
 const PLAYER_COLORS = ["#3b82f6", "#ef4444", "#22c55e", "#eab308", "#a855f7", "#ec4899"];
-const PLAYER_AVATARS = ["🐬", "🦊", "🐸", "🐥", "🤖", "🤖"];
-const PLAYER_NAMES = ["J1", "J2", "J3", "J4", "CyberBot Alfa", "CyberBot Beta"];
+// ¿El sistema dibuja este emoji en color? (🫏 es de 2022: si falta, se usa 🐴)
+function emojiOk(ch) {
+  try {
+    const c = document.createElement("canvas");
+    c.width = c.height = 24;
+    const g = c.getContext("2d");
+    g.font = "20px 'Noto Color Emoji', 'Apple Color Emoji', sans-serif";
+    g.textBaseline = "top";
+    g.fillText(ch, 0, 0);
+    const d = g.getImageData(0, 0, 24, 24).data;
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] > 0 && (Math.abs(d[i] - d[i + 1]) > 24 || Math.abs(d[i + 1] - d[i + 2]) > 24)) return true;
+    }
+    return false;
+  } catch (e) {
+    return true;
+  }
+}
+// Los 4 jugadores son animales: J1 Oso, J2 Ardilla, J3 Ratón, J4 Burro. Los CyberBots siguen siendo robots.
+const PLAYER_KINDS = ["oso", "ardilla", "raton", "burro"];
+const PLAYER_AVATARS = ["🐻", "🐿️", "🐭", emojiOk("🫏") ? "🫏" : "🐴", "🤖", "🤖"];
+const PLAYER_NAMES = ["Oso", "Ardilla", "Ratón", "Burro", "CyberBot Alfa", "CyberBot Beta"];
 
 const SPAWN_INVULN = 2.0;     // segundos de protección al aparecer
 const ROCKET_RADIUS = 2.4;    // radio de la explosión del cohete (daño y alcance usan el mismo)
@@ -461,7 +481,7 @@ const COUNTDOWN_SECONDS = 3;
 
 const MODES = [
   { id: "ffa", icon: "🏆", name: "Todos contra todos", desc: `Cada uno por su cuenta: gana quien llegue primero a ${FFA_GOAL} bajas.` },
-  { id: "tdm", icon: "🤝", name: "2 contra 2", desc: `Equipo Azul (🐬 J1 + 🐸 J3) contra Equipo Rojo (🦊 J2 + 🐥 J4): gana el que sume ${TDM_GOAL} bajas.` },
+  { id: "tdm", icon: "🤝", name: "2 contra 2", desc: `Equipo Azul (${PLAYER_AVATARS[0]} Oso + ${PLAYER_AVATARS[2]} Ratón) contra Equipo Rojo (${PLAYER_AVATARS[1]} Ardilla + ${PLAYER_AVATARS[3]} Burro): gana el que sume ${TDM_GOAL} bajas.` },
   { id: "coop", icon: "🤖", name: "Familia contra bots", desc: `Todos juntos contra 2 CyberBots: la familia necesita ${COOP_FAMILY_GOAL} bajas y los bots, ${COOP_BOTS_GOAL}.` },
 ];
 
@@ -667,7 +687,7 @@ function renderTitle() {
     if (mode === "tdm") team = p.idx % 2 === 0 ? '<div class="team a">Equipo Azul</div>' : '<div class="team b">Equipo Rojo</div>';
     else if (mode === "coop") team = '<div class="team f">Familia</div>';
     const cls = p.human ? " on" : (botsEnabled ? " bot" : "");
-    return `<div class="seat${cls}" style="--c:${p.color}"><div class="av">${p.avatar}</div><div class="nm">${p.name}</div><div class="st">${st}</div>${team}</div>`;
+    return `<div class="seat${cls}" style="--c:${p.color}"><div class="av">${p.avatar}</div><div class="nm">${p.name}</div><div class="st">J${p.slot} · ${st}</div>${team}</div>`;
   }).join("");
   $("t-modes").innerHTML = MODES.map((m, i) =>
     `<div class="mode${i === modeIdx ? " sel" : ""}"><div class="ic">${m.icon}</div><div class="mn">${m.name}</div></div>`).join("");
@@ -731,7 +751,7 @@ function renderEnd(title, col) {
   }
   let html = "<tr><th>Jugador</th><th>Bajas</th><th>Muertes</th><th>Puntería</th><th>Racha</th><th>Medallas</th></tr>";
   for (const p of ranked) {
-    const tag = p.human ? "📱 celular" : "🤖 bot";
+    const tag = `J${p.slot} · ${p.human ? "📱 celular" : "🤖 bot"}`;
     const m = medals.get(p);
     html += `<tr class="${p === mvp ? "mvp" : ""}"><td><div class="who"><span class="av">${p.avatar}</span><div><div class="nm" style="color:${p.color}">${p.name}</div><div class="tag">${tag}</div></div></div></td>` +
       `<td>${p.kills}</td><td>${p.deaths}</td><td>${p.shots ? Math.round(accuracy(p) * 100) + "%" : "–"}</td><td>${p.bestStreak}</td>` +
@@ -1221,8 +1241,8 @@ function checkWinCondition() {
   } else if (gameMode === "tdm") {
     const tA = players[0].kills + players[2].kills;
     const tB = players[1].kills + players[3].kills;
-    if (tA >= TDM_GOAL) finishMatch("🏆 ¡Gana el Equipo Azul (🐬 + 🐸)!", "#60a5fa");
-    else if (tB >= TDM_GOAL) finishMatch("🏆 ¡Gana el Equipo Rojo (🦊 + 🐥)!", "#f87171");
+    if (tA >= TDM_GOAL) finishMatch(`🏆 ¡Gana el Equipo Azul (${PLAYER_AVATARS[0]} + ${PLAYER_AVATARS[2]})!`, "#60a5fa");
+    else if (tB >= TDM_GOAL) finishMatch(`🏆 ¡Gana el Equipo Rojo (${PLAYER_AVATARS[1]} + ${PLAYER_AVATARS[3]})!`, "#f87171");
   } else if (gameMode === "coop") {
     const famKills = players.reduce((s, p) => s + p.kills, 0);
     const botKills = extraBots.reduce((s, b) => s + b.kills, 0);
@@ -2157,6 +2177,136 @@ function drawRobot(g, rgb, avatar, frame, evil) {
   g.restore();
 }
 
+// Personajes de los jugadores (52x84 con 2 texels de margen): pelaje del animal + chaleco del color del jugador.
+const FUR = {
+  oso: { fur: [139, 90, 50], light: [214, 170, 120], dark: [92, 58, 32] },
+  ardilla: { fur: [200, 112, 48], light: [246, 218, 176], dark: [132, 68, 26] },
+  raton: { fur: [160, 166, 178], light: [228, 232, 240], dark: [104, 110, 124] },
+  burro: { fur: [143, 131, 114], light: [224, 216, 202], dark: [82, 72, 62] },
+};
+
+function drawAnimal(g, kind, rgb, frame) {
+  const F = FUR[kind] || FUR.oso;
+  const fur = cssRgb(F.fur), furL = cssRgb(F.light), furD = cssRgb(F.dark);
+  const vestL = mix(rgb, [255, 255, 255], 0.4), vestD = mix(rgb, [0, 0, 0], 0.45);
+  const ell = (x, y, rx, ry, rot) => { g.beginPath(); g.ellipse(x, y, rx, ry, rot || 0, 0, Math.PI * 2); g.fill(); };
+  const tri = (a, b, c, d, e, f) => { g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.lineTo(e, f); g.closePath(); g.fill(); };
+  const eyes = (y, r) => {
+    g.fillStyle = "#0b0f1a"; ell(19.5, y, r, r); ell(28.5, y, r, r);
+    g.fillStyle = "#ffffff"; ell(19, y - 0.7, r * 0.35, r * 0.35); ell(28, y - 0.7, r * 0.35, r * 0.35);
+  };
+  g.save();
+  g.translate(2, 2);
+
+  // Colas (detrás del cuerpo)
+  if (kind === "ardilla") {
+    g.fillStyle = fur;
+    g.beginPath();
+    g.moveTo(15, 60);
+    g.bezierCurveTo(-2, 56, -3, 24, 6, 12);
+    g.bezierCurveTo(10, 6, 19, 7, 17, 15);
+    g.bezierCurveTo(11, 22, 10, 42, 21, 53);
+    g.closePath();
+    g.fill();
+    g.fillStyle = furL;
+    g.beginPath();
+    g.moveTo(13, 56);
+    g.bezierCurveTo(3, 50, 2, 28, 8, 17);
+    g.bezierCurveTo(6, 30, 8, 46, 15, 54);
+    g.closePath();
+    g.fill();
+  } else if (kind === "raton") {
+    g.strokeStyle = "#f9a8d4";
+    g.lineWidth = 2;
+    g.beginPath(); g.moveTo(32, 60); g.bezierCurveTo(45, 61, 49, 70, 41, 78); g.stroke();
+  } else if (kind === "burro") {
+    g.strokeStyle = furD;
+    g.lineWidth = 2.5;
+    g.beginPath(); g.moveTo(34, 57); g.quadraticCurveTo(43, 63, 41, 71); g.stroke();
+    g.fillStyle = "#3b332b"; ell(41, 73, 2.6, 3.6);
+  }
+
+  // Piernas y botas (0 quieto, 1-2 caminando)
+  const legs = frame === 0 ? [[14, 60, 20], [26, 60, 20]] : (frame === 1 ? [[12, 58, 19], [28, 61, 19]] : [[16, 61, 19], [24, 58, 19]]);
+  for (const [lx, ly, lh] of legs) {
+    g.fillStyle = furD;
+    g.fillRect(lx, ly, 8, lh - 3);
+    g.fillStyle = "#1f2937";
+    rrPath(g, lx - 1, ly + lh - 5, 10, 5, 2);
+    g.fill();
+  }
+
+  // Cuerpo: pelaje, barriga clara y chaleco del jugador con ribete de neón
+  g.fillStyle = fur;
+  rrPath(g, 10, 31, 28, 30, 10);
+  g.fill();
+  g.fillStyle = furL;
+  ell(24, 46, 6, 10);
+  const vg = g.createLinearGradient(11, 0, 37, 0);
+  vg.addColorStop(0, cssRgb(vestL));
+  vg.addColorStop(0.5, cssRgb(rgb));
+  vg.addColorStop(1, cssRgb(vestD));
+  g.fillStyle = vg;
+  rrPath(g, 11, 34, 9, 22, 4); g.fill();
+  rrPath(g, 28, 34, 9, 22, 4); g.fill();
+  g.fillStyle = cssRgb(vestL);
+  g.fillRect(11, 54, 26, 2);
+  g.fillStyle = "#1e293b";
+  g.fillRect(12, 57, 24, 4);
+
+  // Brazos, patas y bláster
+  g.fillStyle = fur;
+  rrPath(g, 4, 35, 7, 19, 3); g.fill();
+  rrPath(g, 37, 35, 7, 16, 3); g.fill();
+  g.fillStyle = furL;
+  ell(7.5, 54, 3.4, 3); ell(40.5, 51, 3.4, 3);
+  g.fillStyle = "#0f172a";
+  g.fillRect(35, 46, 13, 6);
+  g.fillStyle = cssRgb(vestL);
+  g.fillRect(45, 47, 3, 4);
+
+  // Cabezas
+  if (kind === "oso") {
+    g.fillStyle = fur; ell(13, 11, 5.5, 5.5); ell(35, 11, 5.5, 5.5);
+    g.fillStyle = furL; ell(13, 11, 2.8, 2.8); ell(35, 11, 2.8, 2.8);
+    g.fillStyle = fur; ell(24, 21, 12, 11);
+    g.fillStyle = furL; ell(24, 26.5, 6.5, 4.8);
+    g.fillStyle = "#111827"; ell(24, 24.4, 2.7, 1.9);
+    eyes(19.5, 1.8);
+  } else if (kind === "ardilla") {
+    g.fillStyle = fur; tri(14, 17, 15, 3, 21, 13); tri(34, 17, 33, 3, 27, 13);
+    g.fillStyle = furD; tri(14, 7, 15, 2, 17, 7); tri(34, 7, 33, 2, 31, 7);
+    g.fillStyle = fur; ell(24, 22, 10, 9.5);
+    g.fillStyle = furL; ell(18, 26, 4, 3); ell(30, 26, 4, 3); ell(24, 27, 4, 3);
+    g.fillStyle = "#7c2d12"; ell(24, 25, 1.7, 1.3);
+    g.fillStyle = "#ffffff"; g.fillRect(23, 28, 2, 2.5);
+    eyes(20.5, 2.2);
+  } else if (kind === "raton") {
+    g.fillStyle = fur; ell(12.5, 13, 8, 8); ell(35.5, 13, 8, 8);
+    g.fillStyle = "#f9a8d4"; ell(12.5, 13, 5, 5); ell(35.5, 13, 5, 5);
+    g.fillStyle = fur; ell(24, 23, 10, 9.5);
+    g.fillStyle = furL; ell(24, 28, 5, 3.6);
+    g.fillStyle = "#ec4899"; ell(24, 27, 1.9, 1.5);
+    g.strokeStyle = "#e5e7eb";
+    g.lineWidth = 0.8;
+    g.beginPath();
+    g.moveTo(19, 28); g.lineTo(10, 26); g.moveTo(19, 29); g.lineTo(10, 30);
+    g.moveTo(29, 28); g.lineTo(38, 26); g.moveTo(29, 29); g.lineTo(38, 30);
+    g.stroke();
+    eyes(21, 1.9);
+  } else {
+    g.fillStyle = fur; ell(16.5, 9, 3.4, 9, -0.3); ell(31.5, 9, 3.4, 9, 0.3);
+    g.fillStyle = furL; ell(16.5, 10, 1.6, 6, -0.3); ell(31.5, 10, 1.6, 6, 0.3);
+    g.fillStyle = "#2a241e"; ell(14.4, 2.2, 2.3, 2.6, -0.3); ell(33.6, 2.2, 2.3, 2.6, 0.3);
+    g.fillStyle = fur; ell(24, 21, 9, 11);
+    g.fillStyle = furD; ell(24, 11, 4, 3);
+    g.fillStyle = furL; ell(24, 28.5, 7.5, 5.5);
+    g.fillStyle = "#3b332b"; ell(21.3, 29, 1.3, 1.1); ell(26.7, 29, 1.3, 1.1);
+    eyes(18.5, 1.8);
+  }
+  g.restore();
+}
+
 function drawPickupIcon(g, type, wid) {
   const c = type === "health" ? [74, 222, 128] : (type === "shield" ? [56, 189, 248] : WEAPONS[wid].rgb);
   const halo = g.createRadialGradient(17, 17, 4, 17, 17, 17);
@@ -2197,7 +2347,10 @@ function buildSprites() {
     const frames = [];
     for (let f = 0; f < 3; f++) {
       const c = makeCanvas(52, 84);
-      try { drawRobot(c.getContext("2d"), rgb, PLAYER_AVATARS[i], f, i >= 4); } catch (e) {}
+      try {
+        if (i < PLAYER_KINDS.length) drawAnimal(c.getContext("2d"), PLAYER_KINDS[i], rgb, f);
+        else drawRobot(c.getContext("2d"), rgb, PLAYER_AVATARS[i], f, true);
+      } catch (e) {}
       frames.push(outlineSprite(canvasToSprite(c), rgb));
     }
     SPRITES.robots.push(frames);
