@@ -97,8 +97,10 @@ check("volumen -5 (vuelve al inicial)", v3 and v3["level"] == start_level, v3)
 
 # Pestaña «En casa» (tecla 2 del Mac): su primera tarjeta es siempre el Bingo, que tiene sala de jugadores.
 # Luego el celular navega: derecha y vuelta a la izquierda (el Bingo queda enfocado)
-mac("wmctrl -a 'MacBook Air' ; xdotool key 2")
-time.sleep(0.6)
+# Antes: el hub al frente y despierto. Esc despierta el modo atracción (la primera tecla solo despierta)
+# o cierra una sala que hubiera quedado abierta; «2» dos veces deja siempre el foco en la primera tarjeta.
+mac("wmctrl -a 'MacBook Air'; sleep 0.6; xdotool key Escape; sleep 0.5; xdotool key 2; sleep 0.3; xdotool key 2")
+time.sleep(0.8)
 p.send({"t": "stick", "lx": 1, "ly": 0, "rx": 0, "ry": 0}); time.sleep(0.15)
 p.send({"t": "stick", "lx": 0, "ly": 0, "rx": 0, "ry": 0}); time.sleep(0.3)
 p.send({"t": "stick", "lx": -1, "ly": 0, "rx": 0, "ry": 0}); time.sleep(0.15)

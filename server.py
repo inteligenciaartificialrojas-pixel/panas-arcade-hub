@@ -23,6 +23,7 @@ import subprocess
 import sys
 import threading
 import time
+import unicodedata
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -493,7 +494,7 @@ APP_PROFILE = {
     # Juegos propios: el celular muestra lo que el juego pide (cartón, respuestas, inclinar, lanzar…)
     "bingo": "custom", "preguntas": "custom", "esquiva": "custom", "lanza": "custom",
     "bombas": "custom", "carreras": "custom", "fiesta": "custom",
-    "karaoke": "hub",                # se maneja como el menú (flechas y OK)
+    "karaoke": "custom",             # karaoke con puntaje: micrófono y letra en el celular
 }
 CUSTOM_GAMES = ["bingo", "preguntas", "esquiva", "lanza", "bombas", "carreras", "fiesta", "karaoke"]
 TOOLS = {"localsend", "vscode", "geany", "terminal", "files"}  # no se cierran al abrir otro juego
@@ -1950,7 +1951,8 @@ def _download_worker(url: str):
                                 env={**os.environ, "HOME": str(HOME)}, start_new_session=True)
         deadline = time.time() + 3 * 3600
         for line in proc.stdout:
-            m = re.search(r"Destination: .*/([^/]+?)(?:\.f\d+)?\.\w+$", line.strip())
+            m = (re.search(r"Destination: .*/([^/]+?)(?:\.f\d+)?\.\w+$", line.strip())
+                 or re.search(r"\[download\] .*/([^/]+?)\.\w+ has already been downloaded", line))
             if m:
                 title = m.group(1)
                 DOWNLOAD["title"] = title
@@ -1975,6 +1977,243 @@ def _download_worker(url: str):
     else:
         LOG.warning("Descarga fallida (%s): %s", url, err)
         broadcast_to_pads({"t": "notice", "text": "❌ No se pudo bajar ese video"})
+
+
+# =====================================================================
+# Karaoke con puntaje: letra sincronizada de LRCLIB + audio de YouTube guardado en el Mac
+# (la primera vez se baja; después la canción funciona sin internet)
+# =====================================================================
+YTDLP = HOME / ".local/bin/yt-dlp"
+KARAOKE_DIR = HOME / ".cache/centro-multimedia/karaoke"
+LRCLIB_API = "https://lrclib.net/api"
+LRCLIB_UA = "CentroMultimedia/1.0 (karaoke casero)"
+KARAOKE_JOBS = {}                     # clave -> {"state", "msg", "error", "ts"}
+KARAOKE_LOCK = threading.Lock()
+KARAOKE_DL = threading.Semaphore(1)   # una canción bajando a la vez
+AUDIO_EXT = {".m4a": "audio/mp4", ".webm": "audio/webm", ".opus": "audio/ogg", ".mp3": "audio/mpeg"}
+LRC_TAG = re.compile(r"\[(\d{1,3}):(\d{1,2}(?:[.:]\d{1,3})?)\]")
+KEY_RE = re.compile(r"^[a-z0-9-]{1,90}$")
+YT_ID_RE = re.compile(r"^[A-Za-z0-9_-]{11}$")
+# Versiones que no calzan con la letra de la grabación original
+BAD_AUDIO = ("karaoke", "instrumental", "cover", "en vivo", "live", "remix", "8d", "slowed", "sped up",
+             "acapella", "a capella", "tutorial", "reaccion", "reaction", "letra karaoke", "pista")
+
+
+def _norm(s: str) -> str:
+    s = unicodedata.normalize("NFD", str(s or ""))
+    s = "".join(c for c in s if unicodedata.category(c) != "Mn").lower()
+    return re.sub(r"[^a-z0-9]+", " ", s).strip()
+
+
+def karaoke_key(artist: str, title: str) -> str:
+    return (re.sub(r"\s+", "-", _norm(f"{artist} {title}")) or "cancion")[:90]
+
+
+def parse_lrc(text: str) -> list:
+    """Letra LRC -> [{"t": segundos, "text": línea}] en orden (las líneas vacías marcan pausas)."""
+    out = []
+    for raw in (text or "").splitlines():
+        tags, pos = [], 0
+        while True:
+            m = LRC_TAG.match(raw, pos)
+            if not m:
+                break
+            tags.append(int(m.group(1)) * 60 + float(m.group(2).replace(":", ".")))
+            pos = m.end()
+        line = raw[pos:].strip()
+        for t in tags:
+            out.append({"t": round(t, 2), "text": line})
+    out.sort(key=lambda x: x["t"])
+    return out
+
+
+def _words_found(have: str, want: str) -> float:
+    """Qué parte de las palabras de `want` aparece en `have` (0-1)."""
+    wh, ww = set(_norm(have).split()), set(_norm(want).split())
+    return len(wh & ww) / max(1, len(ww))
+
+
+def lrclib_get(path: str, params: dict):
+    import urllib.error
+    import urllib.request
+    from urllib.parse import urlencode
+    req = urllib.request.Request(f"{LRCLIB_API}/{path}?{urlencode(params)}", headers={"User-Agent": LRCLIB_UA})
+    try:
+        with urllib.request.urlopen(req, timeout=12) as r:
+            return json.load(r)
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            return None
+        raise
+
+
+def lrclib_pick(items, artist: str, title: str):
+    """De los resultados de LRCLIB, la letra sincronizada que mejor calza con artista y título."""
+    best, best_score = None, 0.0
+    for it in items or []:
+        if not it.get("syncedLyrics") or it.get("instrumental"):
+            continue
+        ts = _words_found(it.get("trackName", ""), title)
+        if ts < 0.6:
+            continue
+        score = ts * 2 + _words_found(it.get("artistName", ""), artist)
+        if score > best_score:
+            best, best_score = it, score
+    return best if best_score >= 1.6 else None
+
+
+def lrclib_find(artist: str, title: str):
+    try:
+        exact = lrclib_get("get", {"artist_name": artist, "track_name": title})
+        if exact and exact.get("syncedLyrics") and not exact.get("instrumental"):
+            return exact
+    except Exception as e:  # noqa: BLE001 — se intenta con la búsqueda
+        LOG.info("LRCLIB get: %s", e)
+    for params in ({"track_name": title, "artist_name": artist}, {"q": f"{artist} {title}"}):
+        hit = lrclib_pick(lrclib_get("search", params), artist, title)
+        if hit:
+            return hit
+    return None
+
+
+def karaoke_search(q: str) -> list:
+    """Canción libre: hasta 6 canciones con letra sincronizada para lo que escribió alguien en el celular."""
+    seen, out = set(), []
+    for it in lrclib_get("search", {"q": q}) or []:
+        if not it.get("syncedLyrics") or it.get("instrumental"):
+            continue
+        k = _norm(it.get("artistName", "")) + "|" + _norm(it.get("trackName", ""))
+        if k in seen:
+            continue
+        seen.add(k)
+        out.append({"artist": it.get("artistName", ""), "title": it.get("trackName", ""),
+                    "duration": it.get("duration")})
+        if len(out) >= 6:
+            break
+    return out
+
+
+def yt_candidates(query: str, n: int = 8) -> list:
+    cmd = [str(YTDLP), "--flat-playlist", "--no-warnings", "--print",
+           "%(id)s\t%(duration)s\t%(channel)s\t%(title)s", f"ytsearch{n}:{query}"]
+    out = subprocess.run(cmd, capture_output=True, text=True, errors="replace", timeout=60,
+                         env={**os.environ, "HOME": str(HOME)}).stdout
+    res = []
+    for line in out.splitlines():
+        parts = line.split("\t")
+        if len(parts) < 4 or not YT_ID_RE.match(parts[0]):
+            continue
+        try:
+            dur = float(parts[1])
+        except ValueError:
+            continue
+        res.append({"id": parts[0], "duration": dur, "channel": parts[2], "title": parts[3]})
+    return res
+
+
+def pick_audio(cands: list, duration: float):
+    """La versión de YouTube que calza con la letra: misma duración (la letra se sincronizó con la
+    grabación original) y nada de «karaoke», «en vivo», «cover»… Las «- Topic» son la grabación del disco."""
+    best, best_cost = None, 1e9
+    for c in cands:
+        name = f" {_norm(c['title'])} "
+        cost = abs(c["duration"] - duration)
+        if any(f" {w} " in name for w in BAD_AUDIO):
+            cost += 30
+        if str(c.get("channel", "")).endswith(" - Topic"):
+            cost -= 1.5
+        elif " audio " in name:
+            cost -= 0.5
+        if cost < best_cost:
+            best, best_cost = c, cost
+    if best is None or best_cost > 15:
+        return None
+    return {**best, "diff": round(abs(best["duration"] - duration), 1)}
+
+
+def yt_download_audio(vid: str) -> Path:
+    if not YT_ID_RE.match(vid):
+        raise ValueError("id")
+    KARAOKE_DIR.mkdir(parents=True, exist_ok=True)
+    cmd = ["nice", "-n", "10", str(YTDLP), "--no-playlist", "--no-warnings", "-f", "ba[ext=m4a]/ba",
+           "-o", str(KARAOKE_DIR / "%(id)s.%(ext)s"), f"https://www.youtube.com/watch?v={vid}"]
+    subprocess.run(cmd, capture_output=True, text=True, errors="replace", timeout=300,
+                   env={**os.environ, "HOME": str(HOME)})
+    for p in KARAOKE_DIR.glob(f"{vid}.*"):
+        if p.suffix in AUDIO_EXT and not PARTIAL_RE.search(p.name):
+            return p
+    raise RuntimeError("no se bajó el audio")
+
+
+def karaoke_cached(key: str):
+    if not KEY_RE.match(key or ""):
+        return None
+    try:
+        meta = json.loads((KARAOKE_DIR / f"{key}.json").read_text(encoding="utf-8"))
+        if (KARAOKE_DIR / meta["audio"]).is_file():
+            return meta
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return None
+
+
+def _karaoke_job(key: str, artist: str, title: str):
+    def st(state, msg="", error=""):
+        with KARAOKE_LOCK:
+            KARAOKE_JOBS[key] = {"state": state, "msg": msg, "error": error, "ts": time.time()}
+    try:
+        st("letra", "Buscando la letra…")
+        lr = lrclib_find(artist, title)
+        lines = parse_lrc(lr["syncedLyrics"]) if lr else []
+        if sum(1 for x in lines if x["text"]) < 4:
+            return st("error", error="sin_letra")
+        artist, title = lr.get("artistName") or artist, lr.get("trackName") or title
+        duration = float(lr.get("duration") or 0) or lines[-1]["t"] + 5
+        st("buscando", "Buscando la canción…")
+        cands = yt_candidates(f"{artist} {title} audio")
+        pick = pick_audio(cands, duration)
+        if not pick or pick["diff"] > 4:
+            pick = pick_audio(cands + yt_candidates(f"{artist} {title}"), duration) or pick
+        if not pick:
+            return st("error", error="sin_audio")
+        st("bajando", "Bajando la canción…")
+        with KARAOKE_DL:
+            audio = yt_download_audio(pick["id"])
+        meta = {"key": key, "artist": artist, "title": title, "duration": duration, "lines": lines,
+                "video": pick["id"], "video_title": pick["title"], "diff": pick["diff"],
+                "audio": audio.name, "ts": int(time.time())}
+        tmp = KARAOKE_DIR / f"{key}.tmp"
+        tmp.write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
+        tmp.replace(KARAOKE_DIR / f"{key}.json")
+        LOG.info("Karaoke: lista «%s - %s» (%s, %.1f s de diferencia)", artist, title, pick["id"], pick["diff"])
+        st("listo")
+    except Exception as e:  # noqa: BLE001 — la pantalla ofrece el video de karaoke de YouTube
+        LOG.warning("Karaoke: no se pudo preparar «%s - %s»: %s", artist, title, e)
+        st("error", error="red" if isinstance(e, OSError) else "fallo")
+
+
+def karaoke_song(artist: str, title: str) -> dict:
+    """Canción lista (letra + audio) o preparándose en segundo plano; la pantalla pregunta cada segundo."""
+    key = karaoke_key(artist, title)
+    meta = karaoke_cached(key)
+    if meta:
+        return {"key": key, "state": "listo", "meta": meta}
+    with KARAOKE_LOCK:
+        job = KARAOKE_JOBS.get(key)
+        running = job and job["state"] not in ("error", "listo") and time.time() - job["ts"] < 360
+        fresh_error = job and job["state"] == "error" and time.time() - job["ts"] < 5
+        if not running and not fresh_error:
+            KARAOKE_JOBS[key] = {"state": "letra", "msg": "Buscando la letra…", "error": "", "ts": time.time()}
+            threading.Thread(target=_karaoke_job, args=(key, artist, title), daemon=True, name="karaoke").start()
+        job = dict(KARAOKE_JOBS[key])
+    return {"key": key, **job}
+
+
+def karaoke_cached_keys() -> list:
+    try:
+        return sorted(p.stem for p in KARAOKE_DIR.glob("*.json"))
+    except OSError:
+        return []
 
 
 def get_system_status():
@@ -2064,6 +2303,43 @@ class HubHandler(SimpleHTTPRequestHandler):
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         self.wfile.write(data)
+
+    def _send_file(self, p: Path, ctype: str):
+        """Archivo con soporte de Range (el audio del karaoke se puede adelantar y atrasar)."""
+        try:
+            size = p.stat().st_size
+        except OSError:
+            return self.send_error(404)
+        start, end = 0, size - 1
+        m = re.match(r"bytes=(\d*)-(\d*)$", self.headers.get("Range", "").strip())
+        if m and (m.group(1) or m.group(2)):
+            if m.group(1):
+                start = int(m.group(1))
+                end = min(int(m.group(2)), size - 1) if m.group(2) else size - 1
+            else:
+                start = max(0, size - int(m.group(2)))
+            if start > end:
+                self.send_response(416)
+                self.send_header("Content-Range", f"bytes */{size}")
+                self.end_headers()
+                return
+            self.send_response(206)
+            self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+        else:
+            self.send_response(200)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Content-Length", str(end - start + 1))
+        self.end_headers()
+        with p.open("rb") as f:
+            f.seek(start)
+            left = end - start + 1
+            while left > 0:
+                chunk = f.read(min(65536, left))
+                if not chunk:
+                    break
+                self.wfile.write(chunk)
+                left -= len(chunk)
 
     def _handle_websocket(self, parsed):
         global GAME_FOCUSED, CURRENT_APP
@@ -2266,6 +2542,32 @@ class HubHandler(SimpleHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(data)
             return
+        if path.startswith("/api/karaoke/"):
+            # Karaoke con puntaje: solo la pantalla del Mac prepara y reproduce canciones
+            if not self.is_local:
+                return self._send_json({"error": "local_only"}, 403)
+            q = parse_qs(parsed.query)
+            def arg(k):
+                return q.get(k, [""])[0].strip()[:120]
+            if path == "/api/karaoke/song":
+                if not arg("title"):
+                    return self._send_json({"error": "bad_request"}, 400)
+                return self._send_json(karaoke_song(arg("artist"), arg("title")))
+            if path == "/api/karaoke/search":
+                try:
+                    return self._send_json({"results": karaoke_search(arg("q"))})
+                except Exception as e:  # noqa: BLE001 — sin internet o LRCLIB caído
+                    LOG.warning("Karaoke: búsqueda fallida: %s", e)
+                    return self._send_json({"error": "red", "results": []})
+            if path == "/api/karaoke/cached":
+                return self._send_json({"keys": karaoke_cached_keys()})
+            if path == "/api/karaoke/audio":
+                meta = karaoke_cached(arg("key"))
+                if not meta:
+                    return self.send_error(404)
+                p = KARAOKE_DIR / meta["audio"]
+                return self._send_file(p, AUDIO_EXT.get(p.suffix, "application/octet-stream"))
+            return self.send_error(404)
         if path == "/api/qr":
             if not self.is_local:
                 return self._send_json({"error": "local_only"}, 403)

@@ -11,330 +11,173 @@
     font-weight: 100 900;
     font-display: swap;
   }
-  @property --g1 { syntax: "<color>"; inherits: true; initial-value: #be123c; }
-  @property --g2 { syntax: "<color>"; inherits: true; initial-value: #6d28d9; }
-
   :root {
-    --bg: #06040f;
-    --text: #f7f5ff;
-    --muted: #bdb7da;
-    --dim: #827ca6;
-    --gold: #fde047;
-    --g1: #be123c;
-    --g2: #6d28d9;
-    --gap: 0.75rem;
-    --panel: rgba(18, 12, 38, 0.86);
-    --line: rgba(255, 255, 255, 0.12);
-    transition: --g1 0.6s ease, --g2 0.6s ease;
+    --bg: #06040f; --text: #f7f5ff; --muted: #c4bee0; --dim: #8c86ad; --gold: #fde047;
+    --g1: #be123c; --g2: #6d28d9; --panel: rgba(18, 12, 38, 0.88); --line: rgba(255, 255, 255, 0.13);
   }
   /* Igual que el hub: 1 rem ≈ 18 px a 1366 px de ancho */
   html { font-size: clamp(13px, 1.32vw, 24px); }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    background: var(--bg);
-    color: var(--text);
-    height: 100vh;
-    overflow: hidden;
-    user-select: none;
-    cursor: default;
-  }
-  body.sin-raton, body.sin-raton * { cursor: none !important; }
+  body { font-family: "Inter", system-ui, sans-serif; background: var(--bg); color: var(--text); height: 100vh; overflow: hidden; user-select: none; cursor: none; }
   .display { font-family: "Outfit", "Inter", system-ui, sans-serif; }
 
-  /* ---------- ESCENARIO: luces con CSS ligero (solo transform/opacity animados) ---------- */
-  .stage {
-    position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
-    background:
-      radial-gradient(ellipse 70% 55% at 50% 0%, color-mix(in srgb, var(--g2) 30%, transparent), transparent 70%),
-      linear-gradient(180deg, #130a28 0%, #0a0717 50%, #05040c 100%);
-  }
-  .beam {
-    position: absolute; top: -6vh;
-    width: 30vw; height: 125vh;
-    transform-origin: 50% 0;
-    clip-path: polygon(47% 0, 53% 0, 100% 100%, 0 100%);
-    opacity: 0.17;
-    will-change: transform;
-    animation: sweep 10s ease-in-out infinite alternate;
-  }
+  /* ---------- Escenario (solo transform/opacity animados: liviano para la HD 6000) ---------- */
+  .stage { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
+    background: radial-gradient(ellipse 70% 55% at 50% 0%, color-mix(in srgb, var(--g2) 32%, transparent), transparent 70%),
+                linear-gradient(180deg, #130a28 0%, #0a0717 50%, #05040c 100%); }
+  .beam { position: absolute; top: -6vh; width: 30vw; height: 125vh; transform-origin: 50% 0; opacity: 0.15;
+    clip-path: polygon(47% 0, 53% 0, 100% 100%, 0 100%); will-change: transform; animation: sweep 10s ease-in-out infinite alternate; }
   .beam.b1 { left: -6vw; background: linear-gradient(180deg, #f472b6, transparent 78%); animation-duration: 9s; }
   .beam.b2 { left: 21vw; background: linear-gradient(180deg, #fde047, transparent 78%); animation-duration: 12s; animation-direction: alternate-reverse; }
   .beam.b3 { left: 47vw; background: linear-gradient(180deg, #22d3ee, transparent 78%); animation-duration: 10.5s; }
   .beam.b4 { right: -6vw; background: linear-gradient(180deg, #a78bfa, transparent 78%); animation-duration: 13.5s; animation-direction: alternate-reverse; }
   @keyframes sweep { from { transform: rotate(-20deg); } to { transform: rotate(20deg); } }
-  .bulbs {
-    position: absolute; left: 0; right: 0; top: 0.2rem; height: 0.7rem;
-    background: radial-gradient(circle, #fde68a 0 0.17rem, rgba(253, 230, 138, 0.35) 0.21rem, transparent 0.3rem) 0 0 / 1.6rem 0.7rem repeat-x;
-    animation: twinkle 1.8s ease-in-out infinite;
-  }
-  .bulbs.alt { background-position: 0.8rem 0; animation-delay: -0.9s; }
-  @keyframes twinkle { 0%, 100% { opacity: 0.25; } 50% { opacity: 0.95; } }
-  .floor {
-    position: absolute; left: -10%; right: -10%; bottom: -32vh; height: 58vh;
-    border-radius: 50%;
-    background: radial-gradient(ellipse at 50% 30%, color-mix(in srgb, var(--g1) 45%, transparent), transparent 65%);
-    opacity: 0.55;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .beam, .bulbs, .eq i { animation: none; }
-  }
+  .floor { position: absolute; left: -10%; right: -10%; bottom: -32vh; height: 58vh; border-radius: 50%; opacity: 0.55;
+    background: radial-gradient(ellipse at 50% 30%, color-mix(in srgb, var(--g1) 45%, transparent), transparent 65%); }
+  /* Cantando: fondo quieto (las luces animadas gastaban CPU detrás de la letra) */
+  body.cantando .stage { display: none; }
+  body.cantando { background: radial-gradient(ellipse 80% 60% at 50% 0%, color-mix(in srgb, var(--g2) 28%, transparent), transparent 70%),
+    linear-gradient(180deg, #130a28 0%, #0a0717 55%, #05040c 100%); }
 
-  /* ---------- ESTRUCTURA ---------- */
-  .app {
-    position: relative; z-index: 2;
-    height: 100vh;
-    padding: 1.2rem 1.3rem 1.1rem;
-    display: flex; flex-direction: column; gap: 0.85rem;
-  }
+  /* ---------- Menú: géneros, canciones y panel ---------- */
+  .app { position: relative; z-index: 1; height: 100vh; display: flex; flex-direction: column; padding: 1rem 1.4rem 0.9rem; gap: 0.75rem; }
+  .top { display: flex; align-items: center; gap: 1rem; }
+  .top h1 { font-size: 2rem; font-weight: 800; }
+  .top .clock { margin-left: auto; font-size: 1.3rem; font-weight: 700; color: var(--muted); }
+  .generos { display: flex; gap: 0.5rem; flex-wrap: nowrap; overflow: hidden; }
+  .gen { flex: 0 0 auto; padding: 0.45rem 0.9rem; border-radius: 999px; font-size: 1.05rem; font-weight: 700;
+    background: rgba(255,255,255,0.07); border: 2px solid transparent; color: var(--muted); }
+  .gen.sel { background: color-mix(in srgb, var(--g1) 55%, #000); color: #fff; }
+  .gen.foco { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(253,224,71,0.25); color: #fff; }
+  .main { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 22rem; gap: 1.1rem; }
+  .grid-vp { overflow: hidden; position: relative; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.7rem; transition: transform 0.25s ease; }
+  .card { position: relative; min-height: 5.6rem; padding: 0.8rem 1rem; border-radius: 1rem; background: rgba(255,255,255,0.07);
+    border: 2px solid rgba(255,255,255,0.08); display: flex; flex-direction: column; justify-content: center; gap: 0.2rem; }
+  .card b { font-family: "Outfit", sans-serif; font-size: 1.35rem; line-height: 1.15; }
+  .card span { font-size: 1rem; color: var(--muted); }
+  .card.foco { border-color: var(--gold); background: color-mix(in srgb, var(--g1) 40%, #140c2a); transform: scale(1.03);
+    box-shadow: 0 0.5rem 1.6rem rgba(0,0,0,0.5), 0 0 0 4px rgba(253,224,71,0.3); }
+  .card .lista { position: absolute; top: 0.45rem; right: 0.6rem; font-size: 0.8rem; font-weight: 700; color: #86efac; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 1.2rem; padding: 1rem 1.1rem; display: flex; flex-direction: column; gap: 0.9rem; overflow: hidden; }
+  .turno { text-align: center; padding: 0.7rem; border-radius: 1rem; background: rgba(255,255,255,0.06); }
+  .turno small { display: block; font-size: 0.95rem; color: var(--muted); font-weight: 700; }
+  .turno b { font-family: "Outfit", sans-serif; font-size: 1.9rem; }
+  .rank h3, .ayuda h3 { font-size: 1.05rem; margin-bottom: 0.45rem; color: var(--gold); }
+  .rk { display: flex; align-items: center; gap: 0.6rem; padding: 0.35rem 0; font-size: 1.1rem; border-bottom: 1px solid var(--line); }
+  .rk .pos { width: 1.6rem; text-align: center; font-size: 1.3rem; }
+  .rk .nm { flex: 1; font-weight: 700; }
+  .rk .pt { font-family: "Outfit", sans-serif; font-weight: 800; font-size: 1.35rem; }
+  .rk .cn { font-size: 0.85rem; color: var(--dim); }
+  .vacio { color: var(--dim); font-size: 1rem; }
+  .ayuda li { list-style: none; font-size: 1rem; color: var(--muted); padding: 0.18rem 0; }
+  .ayuda b { color: #fff; }
 
-  /* Fila de géneros */
-  .generos { display: flex; gap: 0.45rem; flex-shrink: 0; }
-  .gen {
-    flex: 1 1 0; min-width: 0;
-    display: flex; align-items: center; justify-content: center; gap: 0.4rem;
-    height: 3.1rem;
-    border-radius: 999px;
-    font-family: "Outfit", sans-serif; font-weight: 700; font-size: 1.15rem;
-    color: var(--muted);
-    background: rgba(20, 15, 40, 0.75);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    white-space: nowrap;
-    cursor: pointer;
-    transition: background 0.2s, color 0.2s, transform 0.2s, box-shadow 0.2s;
-  }
-  .gen .e { font-size: 1.3rem; }
-  .gen.on { color: #140b26; background: var(--text); }
-  .zona-generos .gen.on {
-    transform: scale(1.07);
-    box-shadow: 0 0 0 0.2rem color-mix(in srgb, var(--g1) 85%, white 10%), 0 0 1.6rem color-mix(in srgb, var(--g1) 65%, transparent);
-  }
+  /* ---------- Cantando: letra grande ---------- */
+  .canto { position: fixed; inset: 0; z-index: 2; display: none; flex-direction: column; padding: 1.1rem 1.6rem 1rem; }
+  body.cantando .canto { display: flex; }
+  body.cantando .app { display: none; }
+  .c-top { display: flex; align-items: center; gap: 1rem; font-size: 1.15rem; color: var(--muted); }
+  .c-top b { color: #fff; font-family: "Outfit", sans-serif; font-size: 1.45rem; }
+  .c-top .voz { margin-left: auto; font-size: 1rem; }
+  .prog { height: 0.45rem; border-radius: 1rem; background: rgba(255,255,255,0.12); overflow: hidden; margin-top: 0.6rem; }
+  .prog i { display: block; height: 100%; width: 100%; transform-origin: 0 50%; transform: scaleX(0); background: linear-gradient(90deg, var(--g1), var(--gold)); }
+  .letra { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.6rem; text-align: center; padding: 0 1rem; }
+  .l-act { font-family: "Outfit", sans-serif; font-weight: 800; line-height: 1.12; font-size: 4.4rem; max-width: 95%;
+    text-shadow: 0 0.25rem 0 rgba(0,0,0,0.55); color: #fff; min-height: 1.1em; }
+  .l-act.mid { font-size: 3.6rem; } .l-act.long { font-size: 2.9rem; }
+  .l-act .w { transition: color 0.12s; } .l-act .w.on { color: var(--gold); }
+  .l-act.pausa { color: var(--gold); letter-spacing: 0.4em; font-size: 3.4rem; }
+  .l-sig { font-family: "Outfit", sans-serif; font-weight: 700; font-size: 2.2rem; color: rgba(230,226,255,0.55); max-width: 92%; min-height: 1.2em; line-height: 1.15; }
+  .l-cuenta { font-size: 1.5rem; color: var(--gold); font-weight: 800; min-height: 1.6rem; }
+  .cantantes { display: flex; justify-content: center; gap: 1.2rem; }
+  .cn-card { display: flex; align-items: center; gap: 0.9rem; padding: 0.7rem 1.1rem; border-radius: 1.1rem; min-width: 22rem;
+    background: var(--panel); border: 2px solid color-mix(in srgb, var(--pc) 70%, transparent); }
+  .cn-av { width: 3.4rem; height: 3.4rem; border-radius: 50%; display: grid; place-items: center; font-size: 2rem; background: color-mix(in srgb, var(--pc) 35%, transparent); }
+  .cn-info { flex: 1; display: flex; flex-direction: column; gap: 0.3rem; }
+  .cn-info b { font-size: 1.25rem; }
+  .cn-meter { height: 0.6rem; border-radius: 1rem; background: rgba(255,255,255,0.12); overflow: hidden; }
+  .cn-meter i { display: block; height: 100%; width: 100%; transform-origin: 0 50%; transform: scaleX(0); background: linear-gradient(90deg, #22c55e, #facc15); transition: transform 0.12s linear; }
+  .cn-fb { font-size: 1.05rem; font-weight: 800; color: var(--gold); min-height: 1.3rem; }
+  .cn-pts { font-family: "Outfit", sans-serif; font-weight: 800; font-size: 2.6rem; min-width: 3.4rem; text-align: right; }
+  .cn-pts small { display: block; font-size: 0.8rem; color: var(--dim); font-weight: 600; text-align: right; }
 
-  .main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 18.5rem; gap: 1.2rem; }
-  .izq { display: flex; flex-direction: column; min-height: 0; }
-
-  /* Tarjetas de canción */
-  .card {
-    position: relative;
-    border-radius: 1rem;
-    padding: 0.6rem 0.95rem;
-    display: flex; flex-direction: column; justify-content: center; gap: 0.22rem;
-    background: rgba(22, 16, 44, 0.84);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
-    overflow: hidden;
-    cursor: pointer;
-    transition: transform 0.18s cubic-bezier(.2,.8,.2,1), background 0.18s, box-shadow 0.18s;
-  }
-  .card .t {
-    font-family: "Outfit", sans-serif; font-weight: 700;
-    font-size: 1.6rem;            /* ≈ 29 px a 1366 px */
-    line-height: 1.12;
-    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-  }
-  .card .a { font-size: 1.08rem; font-weight: 500; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .card.azar {
-    background: linear-gradient(135deg, rgba(253, 224, 71, 0.24), rgba(244, 114, 182, 0.24)), rgba(22, 16, 44, 0.84);
-    border-color: rgba(253, 224, 71, 0.5);
-  }
-  .card.marca { box-shadow: 0 0 0 0.12rem rgba(255, 255, 255, 0.35), 0 6px 16px rgba(0, 0, 0, 0.35); }
-  .card.focus {
-    background: linear-gradient(135deg, var(--g1), var(--g2));
-    border-color: transparent;
-    transform: scale(1.035);
-    z-index: 2;
-    box-shadow: 0 0 0 0.18rem #fff, 0 0.8rem 2rem rgba(0, 0, 0, 0.55);
-  }
-  .card.focus .t { text-shadow: 0 2px 10px rgba(0, 0, 0, 0.35); }
-  .card.focus .a { color: rgba(255, 255, 255, 0.94); }
-
-  /* Cantadas hace poco */
-  .sec-title { font-family: "Outfit", sans-serif; font-weight: 700; font-size: 1.12rem; color: #ece8ff; margin-bottom: 0.4rem; display: flex; align-items: baseline; gap: 0.6rem; }
-  .sec-title small { font-family: "Inter", sans-serif; font-size: 0.85rem; font-weight: 600; color: var(--dim); }
-  .recientes { flex-shrink: 0; margin-bottom: 0.85rem; }
-  .rec-vp { overflow: hidden; padding: 0.35rem; margin: -0.35rem; }
-  .rec-strip { display: flex; gap: var(--gap); transition: transform 0.3s cubic-bezier(.2,.8,.2,1); }
-  .rec-strip .card { flex: 0 0 calc((100% - 2 * var(--gap)) / 3); height: 4.6rem; gap: 0.1rem; padding: 0.45rem 0.95rem; }
-  .rec-strip .card .t { -webkit-line-clamp: 1; }
-
-  /* Cuadrícula */
-  .grid-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: 0.5rem; flex-shrink: 0; }
-  .grid-head h1 { font-size: 1.55rem; font-weight: 800; white-space: nowrap; }
-  .grid-head .cnt { font-family: "Inter", sans-serif; font-size: 0.9rem; font-weight: 600; color: var(--dim); margin-left: 0.7rem; }
-  .grid-head .keys { font-size: 0.95rem; color: var(--muted); white-space: nowrap; }
-  .grid-head .keys b { color: var(--text); }
-  .grid-vp { flex: 1; min-height: 0; overflow: hidden; padding: 0.35rem; margin: -0.35rem; }
-  .grid-vp.mas {
-    -webkit-mask-image: linear-gradient(180deg, #000 84%, transparent 100%);
-            mask-image: linear-gradient(180deg, #000 84%, transparent 100%);
-  }
-  .grid {
-    position: relative;
-    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 6.5rem; gap: var(--gap);
-    transition: transform 0.32s cubic-bezier(.2,.8,.2,1);
-  }
-
-  /* Panel derecho */
-  .panel { min-height: 0; display: flex; flex-direction: column; gap: 0.8rem; }
-  .brand { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; }
-  .brand h2 { font-size: 1.9rem; font-weight: 800; display: flex; align-items: center; gap: 0.5rem; white-space: nowrap; }
-  .eq { display: inline-flex; align-items: flex-end; gap: 0.14rem; height: 1.2rem; }
-  .eq i { display: block; width: 0.26rem; height: 100%; border-radius: 0.1rem; background: linear-gradient(180deg, var(--gold), #f472b6); transform-origin: 50% 100%; animation: eq 0.9s ease-in-out infinite alternate; }
-  .eq i:nth-child(2) { animation-delay: -0.3s; animation-duration: 0.7s; }
-  .eq i:nth-child(3) { animation-delay: -0.6s; animation-duration: 1.1s; }
-  .eq i:nth-child(4) { animation-delay: -0.15s; animation-duration: 0.8s; }
-  @keyframes eq { from { transform: scaleY(0.25); } to { transform: scaleY(1); } }
-  .clock { font-family: "Outfit", sans-serif; font-weight: 600; font-size: 1.1rem; color: var(--muted); white-space: nowrap; }
-  .foco {
-    flex: 1; min-height: 0;
-    display: flex; flex-direction: column;
-    padding: 1rem 1.1rem;
-    border-radius: 1.2rem;
-    background: var(--panel);
-    border: 1px solid var(--line);
-    box-shadow: inset 0 0.25rem 0 0 color-mix(in srgb, var(--g1) 80%, transparent);
-    overflow: hidden;
-  }
-  .foco > * { flex-shrink: 0; }
-  .foco .k { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.13em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.45rem; }
-  .foco .t { font-family: "Outfit", sans-serif; font-weight: 800; font-size: 1.95rem; line-height: 1.08; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-  .foco .a { font-size: 1.2rem; font-weight: 600; line-height: 1.3; color: #e6e0fc; margin-top: 0.45rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .cta {
-    margin-top: auto; align-self: flex-start;
-    display: inline-flex; align-items: center; gap: 0.55rem;
-    padding: 0.5rem 1.15rem 0.5rem 0.5rem;
-    border-radius: 999px;
-    background: var(--text); color: #140b26;
-    font-family: "Outfit", sans-serif; font-weight: 700; font-size: 1.1rem;
-  }
-  .cta .k2 { width: 1.9rem; height: 1.9rem; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(135deg, #fb7185, #e11d48); color: #fff; font-size: 1rem; }
-  .fade-in { animation: fadeIn 0.3s ease both; }
-  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-
-  .ayuda { flex-shrink: 0; padding: 0.85rem 1rem; border-radius: 1.2rem; background: var(--panel); border: 1px solid var(--line); }
-  .ayuda h3 { font-family: "Outfit", sans-serif; font-size: 1.08rem; margin-bottom: 0.45rem; }
-  .ayuda ul { list-style: none; display: grid; gap: 0.2rem; font-size: 0.98rem; color: #ddd8f5; }
-  .ayuda b { color: #fff; font-weight: 700; }
-  .yt {
-    margin-top: 0.7rem;
-    padding: 0.65rem 0.8rem;
-    border-radius: 0.8rem;
-    background: rgba(220, 38, 38, 0.2);
-    border: 1px solid rgba(248, 113, 113, 0.5);
-    font-size: 1.05rem; font-weight: 600; line-height: 1.35;
-  }
-
-  /* ---------- CONFIRMACIÓN GRANDE ---------- */
-  .ov {
-    position: fixed; inset: 0; z-index: 30;
-    display: none; align-items: center; justify-content: center;
-    text-align: center;
-    background:
-      radial-gradient(ellipse 60% 55% at 50% 40%, color-mix(in srgb, var(--g2) 40%, transparent), transparent 70%),
-      rgba(5, 3, 12, 0.95);
-  }
-  .ov.open { display: flex; animation: fadeIn 0.25s ease both; }
-  .ov-box { width: min(66rem, 90vw); }
-  .ov-emo { font-size: 5rem; line-height: 1; margin-bottom: 0.7rem; display: inline-block; }
-  .ov-emo.gira { animation: wobble 0.45s ease-in-out infinite alternate; }
-  @keyframes wobble { from { transform: rotate(-14deg) scale(0.95); } to { transform: rotate(14deg) scale(1.08); } }
-  .ov-kicker { font-family: "Outfit", sans-serif; font-weight: 700; font-size: 1.3rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--gold); margin-bottom: 0.7rem; }
-  .ov-msg { font-family: "Outfit", sans-serif; font-weight: 800; font-size: 2.45rem; line-height: 1.18; }
-  .ov-msg .q { color: var(--gold); }
-  .ov-art { font-size: 1.5rem; color: var(--muted); margin-top: 0.5rem; min-height: 2rem; }
-  .ov-bar { width: 26rem; max-width: 80%; height: 0.55rem; margin: 1.4rem auto 0; border-radius: 999px; background: rgba(255, 255, 255, 0.14); overflow: hidden; }
-  .ov-bar i { display: block; height: 100%; background: linear-gradient(90deg, #fde047, #f472b6); transform-origin: 0 50%; transform: scaleX(0); }
-  .ov-sub { margin-top: 1.1rem; font-size: 1.2rem; color: var(--muted); }
-  .ov-sub b { color: var(--text); }
-  .ov-help {
-    display: inline-block; margin-top: 1.6rem;
-    padding: 0.8rem 1.3rem;
-    border-radius: 1rem;
-    background: rgba(220, 38, 38, 0.2);
-    border: 1px solid rgba(248, 113, 113, 0.5);
-    font-size: 1.25rem; font-weight: 600;
-  }
-
-  /* ---------- AVISOS ---------- */
-  .toast {
-    position: fixed; left: 50%; bottom: 2rem; z-index: 40;
-    transform: translate(-50%, 1.5rem); opacity: 0;
-    padding: 0.8rem 1.4rem;
-    border-radius: 1rem;
-    background: rgba(14, 10, 30, 0.96);
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    font-family: "Outfit", sans-serif; font-size: 1.2rem; font-weight: 700;
-    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
-    transition: all 0.3s ease;
-    pointer-events: none;
-  }
-  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  /* ---------- Avisos centrales ---------- */
+  .ov { position: fixed; inset: 0; z-index: 5; display: none; align-items: center; justify-content: center; background: rgba(4,2,12,0.72); }
+  .ov.show { display: flex; }
+  .ov-box { width: min(64rem, 92vw); max-height: 92vh; overflow: hidden; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 1.6rem; padding: 1.6rem 2rem; display: flex; flex-direction: column; align-items: center; gap: 1rem; text-align: center;
+    box-shadow: 0 2rem 4rem rgba(0,0,0,0.6); }
+  .ov-emo { font-size: 3.6rem; line-height: 1; }
+  .ov-tit { font-family: "Outfit", sans-serif; font-weight: 800; font-size: 2.5rem; line-height: 1.12; }
+  .ov-sub { font-size: 1.35rem; color: var(--muted); max-width: 52rem; line-height: 1.35; }
+  .ov-sub b { color: #fff; }
+  .ov-bar { width: 60%; height: 0.7rem; border-radius: 1rem; background: rgba(255,255,255,0.12); overflow: hidden; }
+  .ov-bar i { display: block; height: 100%; width: 30%; border-radius: 1rem; background: linear-gradient(90deg, var(--g1), var(--gold)); animation: carga 1.4s ease-in-out infinite; }
+  @keyframes carga { 0% { transform: translateX(-100%); } 100% { transform: translateX(340%); } }
+  .chips { display: flex; gap: 0.8rem; flex-wrap: wrap; justify-content: center; }
+  .chip { padding: 0.55rem 1.1rem; border-radius: 999px; font-size: 1.25rem; font-weight: 700; background: rgba(255,255,255,0.08); }
+  .chip.ok { background: rgba(34,197,94,0.25); color: #bbf7d0; }
+  .chip.no { background: rgba(255,255,255,0.06); color: var(--dim); }
+  .opciones { display: flex; flex-direction: column; gap: 0.55rem; width: min(46rem, 90%); }
+  .opc { padding: 0.75rem 1.1rem; border-radius: 1rem; font-size: 1.35rem; font-weight: 700; text-align: left; background: rgba(255,255,255,0.07); border: 2px solid transparent; }
+  .opc small { color: var(--muted); font-weight: 500; }
+  .opc.foco { border-color: var(--gold); background: color-mix(in srgb, var(--g1) 40%, #140c2a); }
+  .res { display: flex; gap: 1.4rem; justify-content: center; flex-wrap: wrap; }
+  .res-card { min-width: 21rem; padding: 1.1rem 1.4rem; border-radius: 1.3rem; background: rgba(255,255,255,0.06);
+    border: 3px solid color-mix(in srgb, var(--pc) 75%, transparent); display: flex; flex-direction: column; align-items: center; gap: 0.35rem; }
+  .res-card .av { font-size: 3rem; }
+  .res-card .nm { font-size: 1.4rem; font-weight: 800; }
+  .res-card .pt { font-family: "Outfit", sans-serif; font-size: 5rem; font-weight: 900; line-height: 1; color: var(--gold); }
+  .res-card .st { font-size: 2rem; letter-spacing: 0.15em; }
+  .res-card .fr { font-size: 1.2rem; font-weight: 700; }
+  .res-card .det { font-size: 1rem; color: var(--muted); }
+  .toast { position: fixed; left: 50%; bottom: 1.2rem; transform: translate(-50%, 140%); z-index: 9; background: #1f1640; border: 1px solid var(--line);
+    padding: 0.7rem 1.3rem; border-radius: 1rem; font-size: 1.2rem; font-weight: 700; transition: transform 0.25s, opacity 0.25s; opacity: 0; }
+  .toast.show { transform: translate(-50%, 0); opacity: 1; }
+  @media (prefers-reduced-motion: reduce) { .beam, .ov-bar i { animation: none; } }
 </style>
 </head>
 <body>
-<div class="stage" aria-hidden="true">
-  <div class="beam b1"></div>
-  <div class="beam b2"></div>
-  <div class="beam b3"></div>
-  <div class="beam b4"></div>
-  <div class="floor"></div>
-  <div class="bulbs"></div>
-  <div class="bulbs alt"></div>
-</div>
+<div class="stage" aria-hidden="true"><div class="beam b1"></div><div class="beam b2"></div><div class="beam b3"></div><div class="beam b4"></div><div class="floor"></div></div>
 
 <div class="app">
-  <nav class="generos" id="generos" aria-label="Géneros"></nav>
+  <div class="top"><h1 class="display">🎤 Karaoke familiar</h1><span class="clock" id="clock">--:--</span></div>
+  <nav class="generos" id="generos"></nav>
   <div class="main">
-    <section class="izq">
-      <div class="recientes" id="recientes" hidden>
-        <div class="sec-title">⭐ Cantadas hace poco <small>las últimas que eligieron aquí</small></div>
-        <div class="rec-vp"><div class="rec-strip" id="rec-strip"></div></div>
-      </div>
-      <div class="grid-head">
-        <h1 class="display"><span id="g-nombre"></span><span class="cnt" id="g-cnt"></span></h1>
-        <span class="keys"><b>⇥ SECCIÓN</b> cambia de género</span>
-      </div>
-      <div class="grid-vp" id="grid-vp"><div class="grid" id="grid"></div></div>
-    </section>
-
+    <div class="grid-vp" id="grid-vp"><div class="grid" id="grid"></div></div>
     <aside class="panel">
-      <div class="brand">
-        <h2 class="display">🎤 Karaoke <span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span></h2>
-        <span class="clock" id="clock">--:--</span>
-      </div>
-      <div class="foco" id="foco"></div>
-      <div class="ayuda">
-        <h3>📱 Con el celular</h3>
-        <ul>
-          <li><b>◀ ▶ ▲ ▼</b> elegir canción</li>
-          <li><b>🔥 OK</b> buscarla en YouTube</li>
-          <li><b>⇥ SECCIÓN</b> cambia de género</li>
-          <li><b>↩ ATRÁS</b> sube a los géneros</li>
-        </ul>
-        <div class="yt">En YouTube: usa el touchpad del celular para tocar el video; 🏠 vuelve a esta lista de canciones</div>
-      </div>
+      <div class="turno" id="turno"></div>
+      <div class="rank"><h3>🏆 Ranking de la noche</h3><div id="rank"></div></div>
+      <div class="ayuda"><h3>📱 Con el celular</h3><ul>
+        <li><b>◀ ▶ ▲ ▼</b> elegir canción</li>
+        <li><b>🎤 Cantar</b> la canta quien la elige</li>
+        <li><b>🔎 Buscar</b> cualquier otra canción</li>
+        <li><b>🎼 Género</b> cambia la lista</li>
+        <li><b>▶ START</b> una canción sorpresa</li>
+      </ul></div>
     </aside>
   </div>
 </div>
 
-<div class="ov" id="ov" role="dialog" aria-modal="true" aria-live="polite">
-  <div class="ov-box">
-    <div class="ov-emo" id="ov-emo">🎤</div>
-    <div class="ov-kicker" id="ov-kicker"></div>
-    <div class="ov-msg" id="ov-msg"></div>
-    <div class="ov-art" id="ov-art"></div>
-    <div class="ov-bar" id="ov-bar"><i id="ov-fill"></i></div>
-    <p class="ov-sub" id="ov-sub"></p>
-    <div class="ov-help">En YouTube: usa el touchpad del celular para tocar el video; 🏠 vuelve a esta lista de canciones</div>
+<div class="canto">
+  <div class="c-top"><span>🎵 <b id="c-tit"></b> · <span id="c-art"></span></span><span class="voz" id="c-voz"></span></div>
+  <div class="prog"><i id="c-prog"></i></div>
+  <div class="letra">
+    <div class="l-cuenta" id="l-cuenta"></div>
+    <div class="l-act" id="l-act"></div>
+    <div class="l-sig" id="l-sig"></div>
   </div>
+  <div class="cantantes" id="cantantes"></div>
 </div>
 
+<div class="ov" id="ov"><div class="ov-box" id="ov-box"></div></div>
 <div class="toast" id="toast"></div>
 
 <script>
 // Lógica pura (sin DOM): la usan la pantalla y pruebas/karaoke.test.mjs
 // <logica>
-// Catálogo curado: solo título y artista (nada de letras). Cada título aparece una sola vez.
+// Catálogo curado: solo título y artista (nada de letras). La letra sincronizada la trae el Mac de LRCLIB.
 const GENEROS = [
   { id: "boleros", nombre: "Boleros", corto: "Boleros", emoji: "🌹", azar: "Un bolero sorpresa", colores: ["#be123c", "#6d28d9"] },
   { id: "vallenatos", nombre: "Vallenatos clásicos", corto: "Vallenatos", emoji: "🪗", azar: "Un vallenato sorpresa", colores: ["#a16207", "#1e40af"] },
@@ -570,17 +413,24 @@ const CANCIONES = {
 const CATALOGO = GENEROS.flatMap(g => (CANCIONES[g.id] || []).map(([titulo, artista]) => ({ titulo, artista, genero: g.id })));
 
 const URL_BUSQUEDA = "https://www.youtube.com/results?search_query=";
-const MAX_RECIENTES = 8;
-const CLAVE_RECIENTES = "karaoke_recientes";
+const JUGADORES = {
+  1: { nombre: "Oso", emo: "🐻", color: "#3b82f6" },
+  2: { nombre: "Ardilla", emo: "🐿️", color: "#ef4444" },
+  3: { nombre: "Ratón", emo: "🐭", color: "#22c55e" },
+  4: { nombre: "Burro", emo: "🫏", color: "#eab308" },
+};
+// Voz original de la canción: se baja quitando el centro de la mezcla estéreo (donde suele estar la voz)
+const NIVELES_VOZ = [
+  { id: "alta", nombre: "Alta (original)", g: 1 },
+  { id: "media", nombre: "Media", g: 0.5 },
+  { id: "baja", nombre: "Baja", g: 0.2 },
+  { id: "sin", nombre: "Sin voz", g: 0 },
+];
+const LATENCIA = 0.15;   // s entre que se canta y llega al Mac (micrófono + Wi-Fi)
 
-// Búsqueda de YouTube. encodeURIComponent deja el apóstrofo sin codificar y el servidor rechaza
-// las URLs con ' (Can't, D'León…): se pasa a %27, que YouTube lee igual.
+// Plan B sin letra sincronizada: video de karaoke de YouTube (sin puntaje). El apóstrofo va como %27.
 function urlBusqueda(c) {
   return URL_BUSQUEDA + encodeURIComponent("karaoke " + c.titulo + " " + c.artista + " con letra").replace(/'/g, "%27");
-}
-
-function mensajeBusqueda(c) {
-  return `Buscando "${c.titulo} — ${c.artista}" en YouTube…`;
 }
 
 function normalizar(s) {
@@ -589,6 +439,11 @@ function normalizar(s) {
 
 function claveCancion(c) {
   return normalizar(c.titulo) + "|" + normalizar(c.artista);
+}
+
+// Igual que karaoke_key() de server.py: nombre del archivo de la canción guardada en el Mac
+function claveKaraoke(artista, titulo) {
+  return (normalizar(`${artista} ${titulo}`).replace(/ /g, "-") || "cancion").slice(0, 90);
 }
 
 function cancionesDe(generoId) {
@@ -604,45 +459,7 @@ function alAzar(lista, rnd = Math.random, evitar = null) {
     if (resto.length) opciones = resto;
   }
   if (!opciones.length) return null;
-  const i = Math.min(opciones.length - 1, Math.max(0, Math.floor(rnd() * opciones.length)));
-  return opciones[i];
-}
-
-// La más nueva primero, sin repetir y como máximo `max`.
-function agregarReciente(lista, c, max = MAX_RECIENTES) {
-  const k = claveCancion(c);
-  return [c, ...(lista || []).filter(x => claveCancion(x) !== k)].slice(0, max);
-}
-
-// Lee las recientes guardadas y las cruza con el catálogo (descarta lo dañado o lo que ya no existe).
-function leerRecientes(storage, catalogo = CATALOGO) {
-  try {
-    if (!storage) return [];
-    const datos = JSON.parse(storage.getItem(CLAVE_RECIENTES) || "[]");
-    if (!Array.isArray(datos)) return [];
-    const indice = new Map(catalogo.map(c => [claveCancion(c), c]));
-    const salida = [];
-    for (const x of datos) {
-      if (!x || typeof x.titulo !== "string" || typeof x.artista !== "string") continue;
-      const c = indice.get(claveCancion(x));
-      if (c && !salida.includes(c)) salida.push(c);
-      if (salida.length >= MAX_RECIENTES) break;
-    }
-    return salida;
-  } catch (e) {
-    return [];
-  }
-}
-
-function guardarRecientes(storage, lista) {
-  try {
-    if (!storage) return false;
-    const datos = (lista || []).slice(0, MAX_RECIENTES).map(c => ({ titulo: c.titulo, artista: c.artista, genero: c.genero }));
-    storage.setItem(CLAVE_RECIENTES, JSON.stringify(datos));
-    return true;
-  } catch (e) {
-    return false;
-  }
+  return opciones[Math.min(opciones.length - 1, Math.max(0, Math.floor(rnd() * opciones.length)))];
 }
 
 // Movimiento en una cuadrícula de `n` elementos y `cols` columnas (en orden de lectura).
@@ -660,21 +477,179 @@ function moverEnCuadricula(i, dir, n, cols) {
   return { i };
 }
 
-// Pide al servidor del Mac que abra la búsqueda como app de video (solo acepta https://www.youtube.com/).
-async function pedirAbrir(url, fetchFn = (...a) => fetch(...a)) {
-  try {
-    const r = await fetchFn("/api/open_url", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ url }),
-    });
-    let datos = null;
-    try { datos = await r.json(); } catch (e) {}
-    if (!r.ok || !datos || datos.error) return { ok: false, error: (datos && datos.error) || "http_" + r.status };
-    return { ok: true };
-  } catch (e) {
-    return { ok: false, error: "red" };
+// ---- Letra sincronizada: líneas LRC [{t, text}] -> segmentos que se cantan [{t0, t1, text}]
+// (una línea vacía marca el final de la anterior: pausa o parte instrumental)
+function segmentosDe(lineas, duracion) {
+  const L = (lineas || []).filter(l => l && typeof l.t === "number" && isFinite(l.t)).slice().sort((a, b) => a.t - b.t);
+  const segs = [];
+  for (let k = 0; k < L.length; k++) {
+    const text = String(L[k].text || "").trim();
+    if (!text) continue;
+    const fin = L[k + 1] ? L[k + 1].t : Math.min(L[k].t + 6, duracion > L[k].t ? duracion : L[k].t + 6);
+    const t1 = Math.min(fin, L[k].t + 10);
+    if (t1 - L[k].t < 0.3) continue;
+    segs.push({ t0: L[k].t, t1, text });
   }
+  return segs;
+}
+
+// Índice del segmento que suena en `t`, o -1 si es una pausa
+function segmentoEn(segs, t) {
+  let lo = 0, hi = segs.length - 1, r = -1;
+  while (lo <= hi) {
+    const m = (lo + hi) >> 1;
+    if (segs[m].t0 <= t) { r = m; lo = m + 1; } else hi = m - 1;
+  }
+  return r >= 0 && t < segs[r].t1 ? r : -1;
+}
+
+function siguienteSegmento(segs, t) {
+  return segs.findIndex(s => s.t0 > t);
+}
+
+// Cuántas palabras de la línea ya «se cantaron» (se pintan de amarillo). La línea se canta en el 85 % de su tiempo.
+function palabrasCantadas(texto, t, seg) {
+  const palabras = String(texto).split(/\s+/).filter(Boolean);
+  if (!seg || t <= seg.t0) return 0;
+  const p = Math.min(1, (t - seg.t0) / Math.max(0.3, (seg.t1 - seg.t0) * 0.85));
+  const total = palabras.reduce((a, w) => a + w.length + 1, 0);
+  let acc = 0, n = 0;
+  for (const w of palabras) {
+    acc += w.length + 1;
+    if (acc / total <= p + 0.04) n++; else break;
+  }
+  return n;
+}
+
+// ---- Puntaje
+// Croma: cuánta energía tiene cada una de las 12 notas (do, do#, re…) en la música que suena (0-1).
+function cromaDe(dbs, sr, fftSize, fMin = 90, fMax = 2000) {
+  const c = new Array(12).fill(0);
+  const hz = sr / fftSize;
+  const i0 = Math.max(1, Math.floor(fMin / hz)), i1 = Math.min(dbs.length - 1, Math.ceil(fMax / hz));
+  for (let i = i0; i <= i1; i++) {
+    const db = dbs[i];
+    if (!(db > -110)) continue;
+    const midi = 69 + 12 * Math.log2((i * hz) / 440);
+    c[((Math.round(midi) % 12) + 12) % 12] += Math.pow(10, db / 20);
+  }
+  const max = Math.max(...c);
+  return max > 0 ? c.map(v => v / max) : c;
+}
+
+// Promedio de la croma alrededor de `t` (lo que sonaba cuando se cantó)
+function cromaCerca(cuadros, t, ancho = 0.35) {
+  const c = new Array(12).fill(0);
+  let n = 0;
+  for (const q of cuadros) {
+    if (q.t >= t - ancho && q.t <= t + 0.05) { for (let k = 0; k < 12; k++) c[k] += q.c[k]; n++; }
+  }
+  return n ? c.map(v => v / n) : null;
+}
+
+// Una medida de la voz que mandó el celular: ¿canta? ¿en qué nota?
+function muestraDeVoz(v, umbralDb) {
+  const f0 = +v.f0 || 0, cl = +v.cl || 0, db = Number.isFinite(+v.db) ? +v.db : -99;
+  const voz = db >= umbralDb && f0 >= 70 && f0 <= 1100 && cl >= 0.55;
+  const midi = voz ? 69 + 12 * Math.log2(f0 / 440) : null;
+  return { voz, midi, pc: voz ? ((Math.round(midi) % 12) + 12) % 12 : -1, db };
+}
+
+// Umbral de voz: un poco más fuerte que el ruido de fondo (la música que llega al celular)
+function umbralDe(dbs) {
+  if (!dbs || dbs.length < 10) return -48;
+  const s = dbs.slice().sort((a, b) => a - b);
+  return Math.max(-52, Math.min(-22, s[Math.floor(s.length * 0.2)] + 8));
+}
+
+// Qué tan bien calza la nota cantada con la música (media nota de tolerancia vale un poco menos)
+function coincidencia(pc, croma) {
+  if (pc < 0 || !croma) return 0;
+  return Math.max(croma[pc], 0.7 * croma[(pc + 1) % 12], 0.7 * croma[(pc + 11) % 12]);
+}
+
+// Puntaje de una línea (0-100) con las muestras [{voz, midi, match}] de quien canta; null = sin datos
+// A tiempo (cantar mientras sale la línea) 40 % · Afinación (notas que calzan con la música) 45 % · Firmeza 15 %
+// Afinación calibrada con «La camisa negra»: notas al azar o una sola nota calzan 0,51 en promedio;
+// seguir la melodía de la voz original, 0,63-0,66; la nota más fuerte de la música, 0,86.
+const AFINA_BASE = 0.52, AFINA_RANGO = 0.18;
+function puntuarLinea(muestras) {
+  if (!muestras || muestras.length < 3) return null;
+  const voz = muestras.filter(m => m.voz);
+  const presencia = Math.min(1, voz.length / muestras.length / 0.5);
+  if (presencia < 0.08) return { presencia: 0, tono: 0, firmeza: 0, total: 0 };
+  const prom = voz.reduce((a, m) => a + (m.match || 0), 0) / Math.max(1, voz.length);
+  const tono = voz.length >= 3 ? Math.max(0, Math.min(1, (prom - AFINA_BASE) / AFINA_RANGO)) : 0;
+  let pares = 0, firmes = 0;
+  for (let k = 1; k < muestras.length; k++) {
+    const a = muestras[k - 1], b = muestras[k];
+    if (a.voz && b.voz) { pares++; if (Math.abs(a.midi - b.midi) < 0.8) firmes++; }
+  }
+  const firmeza = pares ? Math.max(0, Math.min(1, (firmes / pares - 0.3) / 0.5)) : 0;
+  const total = Math.round(100 * (0.4 * presencia + 0.45 * tono + 0.15 * firmeza));
+  return { presencia, tono, firmeza, total };
+}
+
+// Puntaje de la canción (0-100) con una curva amable; null si casi no hubo micrófono o no se oyó la voz
+function puntajeFinal(lineas) {
+  const v = (lineas || []).filter(x => x && typeof x.total === "number");
+  if (v.length < 3) return null;
+  const media = k => v.reduce((a, x) => a + x[k], 0) / v.length;
+  if (media("presencia") < 0.05) return null;
+  const crudo = media("total");
+  return {
+    puntos: Math.round(100 * Math.pow(crudo / 100, 0.8)),
+    tiempo: Math.round(100 * media("presencia")),
+    afinacion: Math.round(100 * media("tono")),
+    firmeza: Math.round(100 * media("firmeza")),
+  };
+}
+
+function estrellas(p) {
+  return p >= 90 ? 5 : p >= 75 ? 4 : p >= 60 ? 3 : p >= 40 ? 2 : 1;
+}
+
+function fraseFinal(p) {
+  if (p == null) return "¡Gracias por cantar! ❤️";
+  return p >= 90 ? "¡Una estrella de la música! 🌟" : p >= 75 ? "¡Qué bonito cantas! 👏" : p >= 60 ? "¡Muy bien cantado! 🎶"
+    : p >= 40 ? "¡Bien! La práctica hace al maestro 💪" : "¡Gracias por cantar! ❤️";
+}
+
+function mensajeLinea(r) {
+  if (!r) return "";
+  if (r.total >= 85) return "¡Perfecto! 🌟";
+  if (r.total >= 70) return "¡Muy bien! 👏";
+  if (r.presencia < 0.35) return "¡Más fuerte! 🎤";
+  if (r.total >= 50) return "¡Bien! 🙂";
+  return "¡Sigue la melodía! 🎶";
+}
+
+// ---- Ranking de la noche (se reinicia tras 8 horas sin cantar)
+function agregarAlRanking(r, item, ahora) {
+  const base = r && Array.isArray(r.items) && ahora - (r.ts || 0) < 8 * 3600e3 ? r.items : [];
+  return { ts: ahora, items: [...base, item].slice(-80) };
+}
+
+function tablaRanking(r, ahora) {
+  if (!r || !Array.isArray(r.items) || ahora - (r.ts || 0) >= 8 * 3600e3) return [];
+  const m = new Map();
+  for (const it of r.items) {
+    if (!it || typeof it.puntos !== "number") continue;
+    const x = m.get(it.slot) || { slot: it.slot, mejor: -1, canciones: 0, cancion: "" };
+    x.canciones++;
+    if (it.puntos > x.mejor) { x.mejor = it.puntos; x.cancion = it.titulo || ""; }
+    m.set(it.slot, x);
+  }
+  return [...m.values()].sort((a, b) => b.mejor - a.mejor || b.canciones - a.canciones || a.slot - b.slot);
+}
+
+// A quién le toca: el conectado que menos ha cantado esta noche (y hace más tiempo)
+function sugerirTurno(conectados, r) {
+  const items = (r && r.items) || [];
+  const veces = s => items.filter(it => it.slot === s).length;
+  const ultima = s => items.reduce((a, it, k) => (it.slot === s ? k : a), -1);
+  const lista = [...(conectados || [])].sort((a, b) => veces(a) - veces(b) || ultima(a) - ultima(b) || a - b);
+  return lista.length ? lista[0] : null;
 }
 // </logica>
 
@@ -682,404 +657,660 @@ async function pedirAbrir(url, fetchFn = (...a) => fetch(...a)) {
 // Pantalla
 // ====================================================================================
 const $ = id => document.getElementById(id);
-const esc = s => String(s).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+const esc = s => String(s ?? "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+const QS = new URLSearchParams(location.search);
+const DEMO = Math.max(0, Math.min(4, parseInt(QS.get("demo") || "0", 10) || 0));
 const COLS = 3;
-const ESPERA_MS = 2500;       // tiempo para cancelar con ATRÁS antes de abrir YouTube (🔥 OK lo salta)
-const TIEMPO_MAX_MS = 15000;  // si el servidor no responde
+const almacen = (() => { try { return window.localStorage; } catch (e) { return null; } })();
+const leer = (k, d) => { try { const v = almacen && almacen.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
+const guardar = (k, v) => { try { if (almacen) almacen.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const jug = s => JUGADORES[s] || { nombre: "J" + s, emo: "🎤", color: "#a855f7" };
 
-function almacen() {
-  try { return window.localStorage; } catch (e) { return null; }
+let fase = "menu";             // menu | buscar | modo | duo | mic | cuenta | canta | pausa | resultado | error
+let conectados = new Set();
+let foco = { area: "grid", genero: 0, i: 0 };
+let cacheadas = new Set();
+let eleccion = null;           // { cancion: {titulo, artista, genero}, quien }
+let cantantes = [];
+let micOk = new Set();
+let prep = null;               // { key, estado, msg, meta, error, gen }
+let canto = null;              // la canción que suena: segmentos, puntajes, croma…
+let busqueda = null;           // { quien, estado, resultados, i }
+let resultado = null;
+let pausaFoco = 0;
+let nivelVoz = Math.max(0, NIVELES_VOZ.findIndex(n => n.id === leer("karaoke_voz", "media")));
+let ranking = leer("karaoke_noche", null);
+let ultimaCancion = null;
+
+// ---------- Sonido: efectos del menú y música de la canción (con control de la voz original)
+let ac = null;
+function ctx() {
+  if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+  if (ac.state === "suspended") ac.resume().catch(() => {});
+  return ac;
 }
-
-// ---------- Sonidos del menú (WebAudio, sin archivos; misma preferencia de silencio que el hub) ----------
-let muted = false;
-try { muted = localStorage.getItem("hub_muted") === "1"; } catch (e) {}
-let actx = null;
-function tone(freq, start, dur, vol, type = "sine") {
-  if (muted) return;
+function tono(freq, inicio, dur, vol = 0.12, tipo = "sine") {
   try {
-    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
-    if (actx.state === "suspended") actx.resume();
-    const t0 = actx.currentTime + start;
-    const o = actx.createOscillator(), g = actx.createGain();
-    o.type = type; o.frequency.setValueAtTime(freq, t0);
-    g.gain.setValueAtTime(0.0001, t0);
-    g.gain.exponentialRampToValueAtTime(vol, t0 + 0.012);
-    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    o.connect(g).connect(actx.destination);
-    o.start(t0); o.stop(t0 + dur + 0.02);
+    const a = ctx(), o = a.createOscillator(), g = a.createGain(), t = a.currentTime + inicio;
+    o.type = tipo; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + 0.05);
   } catch (e) {}
 }
 const SFX = {
-  move: () => tone(1180, 0, 0.05, 0.03, "triangle"),
-  tab: () => { tone(700, 0, 0.06, 0.035, "triangle"); tone(1050, 0.05, 0.07, 0.03, "triangle"); },
-  open: () => { tone(523, 0, 0.09, 0.05); tone(784, 0.07, 0.09, 0.05); tone(1047, 0.14, 0.16, 0.05); },
-  back: () => { tone(620, 0, 0.07, 0.04, "triangle"); tone(420, 0.06, 0.1, 0.035, "triangle"); },
-  tick: () => tone(1250 + Math.random() * 500, 0, 0.04, 0.025, "square"),
-  tada: () => { [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.07, 0.22, 0.05)); tone(1319, 0.3, 0.45, 0.04); },
+  mover: () => tono(660, 0, 0.06, 0.05, "triangle"),
+  ok: () => { tono(660, 0, 0.08, 0.08); tono(990, 0.07, 0.12, 0.08); },
+  cuenta: n => tono(n ? 520 : 880, 0, n ? 0.18 : 0.4, 0.12, "triangle"),
+  fanfarria: () => [523, 659, 784, 1047].forEach((f, k) => tono(f, k * 0.13, 0.35, 0.1, "triangle")),
 };
 
-// ---------- Estado ----------
-// zona: "generos" (fila de arriba), "recientes" (Cantadas hace poco) o "grid" (canciones)
-const st = { gen: 0, zona: "grid", gi: 0, ri: 0, lista: [], recientes: [] };
-const genero = () => GENEROS[st.gen];
-const generoDe = id => GENEROS.find(g => g.id === id) || GENEROS[0];
-
-function renderGeneros() {
-  $("generos").innerHTML = GENEROS.map((g, i) =>
-    `<div class="gen${i === st.gen ? " on" : ""}" data-i="${i}" title="Tecla ${i + 1}"><span class="e">${g.emoji}</span>${esc(g.corto)}</div>`).join("");
+const audio = new Audio();
+audio.preload = "auto";
+let musica = null;   // nodos de WebAudio
+function montarMusica() {
+  if (musica) return musica;
+  const a = ctx();
+  const src = a.createMediaElementSource(audio);
+  const est = a.createGain();   // grabaciones mono: se reparten igual a los dos lados
+  est.channelCount = 2; est.channelCountMode = "explicit"; est.channelInterpretation = "speakers";
+  src.connect(est);
+  const sp = a.createChannelSplitter(2), mg = a.createChannelMerger(2);
+  est.connect(sp);
+  const g = v => { const n = a.createGain(); n.gain.value = v; return n; };
+  const mid = g(1), side = g(1);
+  const lm = g(0.5), rm = g(0.5), ls = g(0.5), rs = g(-0.5);
+  sp.connect(lm, 0); sp.connect(rm, 1); lm.connect(mid); rm.connect(mid);
+  sp.connect(ls, 0); sp.connect(rs, 1); ls.connect(side); rs.connect(side);
+  const midG = g(1), bajo = a.createBiquadFilter(), bajoG = g(0), sideInv = g(-1);
+  bajo.type = "lowpass"; bajo.frequency.value = 150;
+  mid.connect(midG); midG.connect(mg, 0, 0); midG.connect(mg, 0, 1);
+  side.connect(mg, 0, 0); side.connect(sideInv); sideInv.connect(mg, 0, 1);
+  mid.connect(bajo); bajo.connect(bajoG); bajoG.connect(mg, 0, 0); bajoG.connect(mg, 0, 1);
+  const master = g(0.95);
+  mg.connect(master); master.connect(a.destination);
+  const an = a.createAnalyser(); an.fftSize = 8192; an.smoothingTimeConstant = 0;
+  mid.connect(an);
+  const anS = a.createAnalyser(); anS.fftSize = 2048; side.connect(anS);
+  const anM = a.createAnalyser(); anM.fftSize = 2048; mid.connect(anM);
+  musica = { midG, bajoG, an, anS, anM, dbs: new Float32Array(an.frequencyBinCount), tmp: new Float32Array(2048) };
+  return musica;
+}
+function aplicarVoz() {
+  if (!musica) return;
+  const mono = canto && canto.mono;
+  const gv = mono ? 1 : NIVELES_VOZ[nivelVoz].g;
+  const t = ctx().currentTime;
+  musica.midG.gain.setTargetAtTime(gv, t, 0.05);
+  musica.bajoG.gain.setTargetAtTime(1 - gv, t, 0.05);
+  $("c-voz").textContent = mono ? "🔊 Voz original: esta grabación no deja bajarla" : `🔊 Voz original: ${NIVELES_VOZ[nivelVoz].nombre} · ⏸ PAUSA para cambiarla`;
+}
+function rmsDe(an, buf) {
+  an.getFloatTimeDomainData(buf);
+  let s = 0;
+  for (let k = 0; k < buf.length; k++) s += buf[k] * buf[k];
+  return Math.sqrt(s / buf.length);
 }
 
-function tarjeta(c, i) {
-  return `<div class="card" data-i="${i}"><div class="t">${esc(c.titulo)}</div><div class="a">${esc(c.artista)}</div></div>`;
+// ---------- Conexión con los celulares
+let ws = null;
+function conectar() {
+  if (DEMO) return;
+  ws = new WebSocket(`ws://${location.host}/ws?role=game&app=karaoke`);
+  ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (er) { return; } recibir(m); };
+  ws.onclose = () => setTimeout(conectar, 1000);
+}
+function aPad(slot, data) {
+  if (ws && ws.readyState === 1) ws.send(JSON.stringify({ t: "to_pad", slot, data }));
+}
+function recibir(m) {
+  if (m.t === "hello") { conectados = new Set((m.slots || []).filter(s => s >= 1 && s <= 4)); pintarMenu(); enviarUIs(); }
+  else if (m.t === "join" && m.slot) { conectados.add(m.slot); pintarMenu(); enviarUI(m.slot); setTimeout(() => enviarUI(m.slot), 1000); }
+  else if (m.t === "leave" && m.slot) { conectados.delete(m.slot); pintarMenu(); }
+  else if (m.t === "stick") alStick(m);
+  else if (m.t === "act" && m.down) alBoton(m.slot, m.act);
+  else if (m.t === "custom" && m.data) alCustom(m.slot, m.data);
 }
 
-function renderGrid() {
-  const g = genero();
-  $("g-nombre").textContent = `${g.emoji} ${g.nombre}`;
-  $("g-cnt").textContent = `${st.lista.length - 1} canciones`;
-  $("grid").innerHTML = st.lista.map((c, i) => c.azar
-    ? `<div class="card azar" data-i="${i}"><div class="t">🎲 Al azar</div><div class="a">${esc(g.azar)}</div></div>`
-    : tarjeta(c, i)).join("");
-  $("grid").style.transform = "translateY(0)";
-}
-
-function renderRecientes() {
-  $("recientes").hidden = !st.recientes.length;
-  $("rec-strip").innerHTML = st.recientes.map(tarjeta).join("");
-  st.ri = Math.min(st.ri, Math.max(0, st.recientes.length - 1));
-}
-
-let ultimoFoco = "";
-function renderPanel() {
-  const g = genero();
-  let k, t, a, cta;
-  if (st.zona === "generos") {
-    k = "Género · ◀ ▶ para cambiar"; t = `${g.emoji} ${g.nombre}`; a = `${st.lista.length - 1} canciones`; cta = "Ver las canciones";
-  } else if (st.zona === "recientes") {
-    const c = st.recientes[st.ri];
-    k = `⭐ Cantada hace poco · ${generoDe(c.genero).corto}`; t = c.titulo; a = c.artista; cta = "¡Otra vez!";
-  } else {
-    const c = st.lista[st.gi];
-    k = `${g.emoji} ${g.nombre}`;
-    if (c.azar) { t = "🎲 Al azar"; a = g.azar; cta = "¡Que la suerte elija!"; }
-    else { t = c.titulo; a = c.artista; cta = "¡A cantar!"; }
+// Lo que muestra cada celular según la fase
+function uiPara(s) {
+  const p = jug(s);
+  const quien = eleccion ? jug(eleccion.quien) : null;
+  const tit = eleccion ? eleccion.cancion.titulo : "";
+  switch (fase) {
+    case "menu":
+      return { ui: "pad", title: "Elige una canción", buttons: [
+        { act: "fire", label: "Cantar", emoji: "🎤" }, { act: "jump", label: "Buscar", emoji: "🔎" }, { act: "weapon", label: "Género", emoji: "🎼" }] };
+    case "buscar":
+      if (!busqueda || s !== busqueda.quien) return { ui: "message", emoji: "🔎", text: `${jug(busqueda ? busqueda.quien : s).nombre} está buscando una canción…`, sub: "Mira la pantalla" };
+      if (busqueda.estado === "escribir") return { ui: "text", title: "¿Qué canción quieres cantar?", button: "Escribir la canción",
+        placeholder: "Ej.: La gota fría Carlos Vives", sub: "Escribe el nombre y el cantante, y toca 🔍 Buscar." };
+      if (busqueda.estado === "buscando") return { ui: "message", emoji: "⏳", text: "Buscando…", sub: busqueda.texto };
+      return { ui: "buttons", title: busqueda.resultados.length ? "¿Cuál es?" : "No encontré esa canción con letra 😕",
+        buttons: [...busqueda.resultados.slice(0, 5).map((r, k) => ({ id: "r" + k, label: `${r.title} — ${r.artist}`, emoji: "🎵", color: "#7c3aed" })),
+          { id: "otra", label: "Buscar otra", emoji: "🔎", color: "#2563eb" }, { id: "volver", label: "Volver a la lista", emoji: "↩", color: "#475569" }] };
+    case "modo": {
+      if (s !== eleccion.quien) return { ui: "message", emoji: "🎵", text: `${quien.nombre} eligió «${tit}»`, sub: "Mira la pantalla" };
+      const otros = [...conectados].filter(x => x !== s).length;
+      return { ui: "buttons", title: `«${tit}»`, buttons: [
+        { id: "solo", label: "Cantar solo", emoji: "🎤", color: "#db2777" },
+        ...(otros ? [{ id: "duo", label: "Cantar en dúo", emoji: "👫", color: "#7c3aed" }] : []),
+        { id: "otra", label: "Elegir otra", emoji: "↩", color: "#475569" }] };
+    }
+    case "duo":
+      if (s === eleccion.quien) return { ui: "buttons", title: "Esperando quién canta contigo…", buttons: [{ id: "solo", label: "Mejor canto solo", emoji: "🎤", color: "#db2777" }] };
+      return { ui: "buttons", title: `¿Cantas «${tit}» con ${quien.nombre}?`, buttons: [{ id: "yo", label: "¡Yo canto!", emoji: "🙋", color: "#16a34a" }] };
+    case "mic":
+      if (cantantes.includes(s)) return { ui: "mic", title: `¡A cantar «${tit}»!`, sub: "Cuando todos tengan el micrófono listo, empieza la canción." };
+      return { ui: "message", emoji: "🎤", text: `Van a cantar ${cantantes.map(x => jug(x).nombre).join(" y ")}`, sub: "Prepárate para aplaudir 👏" };
+    case "cuenta":
+    case "canta":
+      return uiCanto(s);
+    case "pausa":
+      return { ui: "buttons", title: "⏸ Canción en pausa", buttons: [
+        { id: "seguir", label: "Seguir cantando", emoji: "▶", color: "#16a34a" },
+        { id: "voz", label: `Voz original: ${NIVELES_VOZ[nivelVoz].nombre}`, emoji: "🔊", color: "#7c3aed" },
+        { id: "antes", label: "La letra va tarde", emoji: "⏪", color: "#2563eb" },
+        { id: "despues", label: "La letra va adelantada", emoji: "⏩", color: "#2563eb" },
+        { id: "terminar", label: "Terminar la canción", emoji: "⏹", color: "#b91c1c" }] };
+    case "resultado": {
+      const r = resultado && resultado.find(x => x.slot === s);
+      if (r) return { ui: "message", emoji: r.final ? "⭐".repeat(estrellas(r.final.puntos)) : "🎤",
+        text: r.final ? `${r.final.puntos} puntos · ${fraseFinal(r.final.puntos)}` : "¡Gracias por cantar!", sub: "Toca ▶ START para volver a la lista" };
+      return { ui: "message", emoji: "👏", text: "¡Aplausos!", sub: "Toca ▶ START para volver a la lista" };
+    }
+    case "error":
+      if (s !== (eleccion && eleccion.quien)) return { ui: "message", emoji: "😕", text: "Esa canción no tiene letra para el karaoke", sub: "Mira la pantalla" };
+      return { ui: "buttons", title: "No encontré la letra para el puntaje", buttons: [
+        { id: "video", label: "Cantar con el video de YouTube (sin puntaje)", emoji: "📺", color: "#dc2626" },
+        { id: "otra", label: "Elegir otra canción", emoji: "↩", color: "#475569" }] };
   }
-  const clave = [k, t, a, cta].join("|");
-  if (clave === ultimoFoco) return;
-  ultimoFoco = clave;
-  const foco = $("foco");
-  foco.innerHTML = `<div class="k">${esc(k)}</div>
-      <div class="t">${esc(t)}</div>
-      <div class="a">${esc(a)}</div>
-      <span class="cta"><span class="k2">🔥</span>${esc(cta)}</span>`;
-  foco.classList.remove("fade-in");
-  void foco.offsetWidth;  // reinicia la animación de entrada
-  foco.classList.add("fade-in");
+  return { ui: "message", emoji: p.emo, text: "Karaoke", sub: "" };
 }
-
-function gapDe(el, prop) {
-  return parseFloat(getComputedStyle(el)[prop]) || 0;
+function uiCanto(s) {
+  const c = canto;
+  if (!c) return { ui: "message", emoji: "🎤", text: "Preparando…" };
+  const singer = cantantes.includes(s);
+  const st = singer ? c.est[s] : null;
+  return { ui: "sing", title: `${c.meta.title} — ${c.meta.artist}`, role: singer ? "singer" : "listen",
+    line: c.vistaAct, next: c.vistaSig, fb: st ? st.fb : "", score: st && st.prom != null ? st.prom : null };
 }
+function enviarUI(s) { if (conectados.has(s)) aPad(s, uiPara(s)); }
+function enviarUIs() { for (const s of conectados) enviarUI(s); }
+setInterval(() => { if (!["canta", "cuenta"].includes(fase)) enviarUIs(); }, 4000);
+window.addEventListener("focus", () => enviarUIs());
+document.addEventListener("visibilitychange", () => { if (!document.hidden) enviarUIs(); });
 
-// Mantiene a la vista la fila enfocada (con la fila anterior visible si cabe)
-function scrollGrid() {
-  const vp = $("grid-vp"), grid = $("grid"), card = grid.children[st.gi];
-  if (!card) return;
-  const visible = vp.clientHeight - gapDe(vp, "paddingTop") - gapDe(vp, "paddingBottom");
-  const fila = card.offsetHeight + gapDe(grid, "rowGap");
-  const max = Math.max(0, grid.offsetHeight - visible);
-  const antes = visible >= 2 * fila ? 1 : 0;
-  const y = Math.min(max, Math.max(0, (Math.floor(st.gi / COLS) - antes) * fila));
-  grid.style.transform = `translateY(${-y}px)`;
-  vp.classList.toggle("mas", y < max - 2);
-}
-
-function scrollRec() {
-  const strip = $("rec-strip"), card = strip.children[st.ri];
-  if (!card) return;
-  const paso = card.offsetWidth + gapDe(strip, "columnGap");
-  const max = Math.max(0, (st.recientes.length - 3) * paso);
-  const x = Math.min(max, Math.max(0, (st.ri - 1) * paso));
-  strip.style.transform = `translateX(${-x}px)`;
-}
-
-function actualizar(sinScroll) {
-  document.body.classList.toggle("zona-generos", st.zona === "generos");
-  const cards = $("grid").children;
-  for (let i = 0; i < cards.length; i++) {
-    cards[i].classList.toggle("focus", st.zona === "grid" && i === st.gi);
-    cards[i].classList.toggle("marca", st.zona !== "grid" && i === st.gi);
-  }
-  const rc = $("rec-strip").children;
-  for (let i = 0; i < rc.length; i++) rc[i].classList.toggle("focus", st.zona === "recientes" && i === st.ri);
-  if (!sinScroll) { scrollGrid(); scrollRec(); }
-  renderPanel();
-}
-
-function setGenero(i, sonido = true) {
-  st.gen = (i + GENEROS.length) % GENEROS.length;
-  const g = genero();
+// ---------- Menú: géneros y canciones
+function listaActual() { return cancionesDe(GENEROS[foco.genero].id); }
+function pintarMenu() {
+  const g = GENEROS[foco.genero];
   document.documentElement.style.setProperty("--g1", g.colores[0]);
   document.documentElement.style.setProperty("--g2", g.colores[1]);
-  st.lista = [{ azar: true }, ...cancionesDe(g.id)];
-  st.gi = 0;
-  renderGeneros();
-  renderGrid();
-  actualizar();
-  if (sonido) SFX.tab();
+  $("generos").innerHTML = GENEROS.map((x, k) => `<div class="gen${k === foco.genero ? " sel" : ""}${foco.area === "generos" && k === foco.genero ? " foco" : ""}">${x.emoji} ${esc(x.corto)}</div>`).join("");
+  const lista = listaActual();
+  $("grid").innerHTML = lista.map((c, k) => `<div class="card${foco.area === "grid" && k === foco.i ? " foco" : ""}">
+    ${cacheadas.has(claveKaraoke(c.artista, c.titulo)) ? `<span class="lista">✓ lista</span>` : ""}
+    <b>${esc(c.titulo)}</b><span>${esc(c.artista)}</span></div>`).join("");
+  desplazar();
+  const sug = sugerirTurno(conectados, ranking);
+  $("turno").innerHTML = sug ? `<small>🎤 Le toca cantar a</small><b>${jug(sug).emo} ${esc(jug(sug).nombre)}</b>`
+    : `<small>📱 Conecta un celular</small><b>con el QR del menú</b>`;
+  const tabla = tablaRanking(ranking, Date.now());
+  $("rank").innerHTML = tabla.length ? tabla.slice(0, 4).map((x, k) => `<div class="rk"><span class="pos">${["🥇", "🥈", "🥉", "🎖️"][k]}</span>
+      <span class="nm">${jug(x.slot).emo} ${esc(jug(x.slot).nombre)}<br><span class="cn">${x.canciones} ${x.canciones === 1 ? "canción" : "canciones"}</span></span>
+      <span class="pt">${x.mejor}</span></div>`).join("")
+    : `<div class="vacio">Todavía nadie ha cantado esta noche. ¡Anímate! 🎶</div>`;
 }
-
+function desplazar() {
+  const vp = $("grid-vp"), grid = $("grid"), card = grid.children[foco.i];
+  if (!card) { grid.style.transform = ""; return; }
+  const fila = Math.floor(foco.i / COLS), alto = card.offsetHeight + 11;
+  const visibles = Math.max(1, Math.floor(vp.clientHeight / alto));
+  const primera = Math.max(0, Math.min(fila - Math.floor(visibles / 2), Math.ceil(listaActual().length / COLS) - visibles));
+  grid.style.transform = `translateY(${-primera * alto}px)`;
+}
 function mover(dir) {
-  const antes = [st.zona, st.gi, st.ri].join();
-  if (st.zona === "generos") {
-    if (dir === "izq" || dir === "der") {
-      const ni = st.gen + (dir === "der" ? 1 : -1);
-      if (ni >= 0 && ni < GENEROS.length) setGenero(ni);
-      return;
+  if (fase === "menu") {
+    if (foco.area === "generos") {
+      if (dir === "izq" || dir === "der") { cambiarGenero(dir === "der" ? 1 : -1); return; }
+      if (dir === "abajo") foco.area = "grid";
+    } else {
+      const r = moverEnCuadricula(foco.i, dir, listaActual().length, COLS);
+      if (r.fuera) foco.area = "generos"; else foco.i = r.i;
     }
-    if (dir === "abajo") st.zona = st.recientes.length ? "recientes" : "grid";
-  } else if (st.zona === "recientes") {
-    if (dir === "izq") st.ri = Math.max(0, st.ri - 1);
-    else if (dir === "der") st.ri = Math.min(st.recientes.length - 1, st.ri + 1);
-    else if (dir === "arriba") st.zona = "generos";
-    else if (dir === "abajo") st.zona = "grid";
-  } else {
-    const r = moverEnCuadricula(st.gi, dir, st.lista.length, COLS);
-    if (r.fuera) st.zona = st.recientes.length ? "recientes" : "generos";
-    else st.gi = r.i;
-  }
-  if ([st.zona, st.gi, st.ri].join() !== antes) { actualizar(); SFX.move(); }
-}
-
-function aceptar() {
-  if (st.zona === "generos") { st.zona = "grid"; actualizar(); SFX.move(); return; }
-  if (st.zona === "recientes") { cantar(st.recientes[st.ri]); return; }
-  const c = st.lista[st.gi];
-  if (c.azar) sortear(); else cantar(c);
-}
-
-function atras() {
-  if (st.zona !== "generos") { st.zona = "generos"; actualizar(); SFX.back(); }
-  else toast("Para salir del Karaoke toca 🏠 en el celular");
-}
-
-// ---------- Confirmación grande y apertura de YouTube ----------
-const ov = { open: false, fase: "", token: 0, cancion: null, timer: null };
-
-function abrirOv() {
-  ov.open = true;
-  ov.token += 1;
-  clearTimeout(ov.timer);
-  $("ov").classList.add("open");
-  return ov.token;
-}
-function cerrarOv() {
-  ov.open = false;
-  ov.token += 1;
-  clearTimeout(ov.timer);
-  $("ov").classList.remove("open");
-  actualizar();
-}
-const vigente = tk => ov.open && ov.token === tk;
-
-function pintarOv({ emo, gira = false, kicker = "", msg = "", art = "", sub = "", barra = "oculta" }) {
-  $("ov-emo").textContent = emo;
-  $("ov-emo").classList.toggle("gira", gira);
-  $("ov-kicker").textContent = kicker;
-  if (typeof msg === "string") $("ov-msg").textContent = msg; else { $("ov-msg").innerHTML = ""; $("ov-msg").appendChild(msg); }
-  $("ov-art").textContent = art;
-  $("ov-sub").innerHTML = sub;
-  const bar = $("ov-bar"), fill = $("ov-fill");
-  bar.style.visibility = barra === "oculta" ? "hidden" : "visible";
-  fill.style.transition = "none";
-  fill.style.transform = barra === "llena" ? "scaleX(1)" : "scaleX(0)";
-  if (barra === "corre") {
-    void fill.offsetWidth;
-    fill.style.transition = `transform ${ESPERA_MS}ms linear`;
-    fill.style.transform = "scaleX(1)";
+    SFX.mover(); pintarMenu();
+  } else if (fase === "pausa") {
+    if (dir === "arriba" || dir === "abajo") { pausaFoco = (pausaFoco + (dir === "abajo" ? 1 : 4)) % 5; SFX.mover(); pintarPausa(); }
+  } else if (fase === "buscar" && busqueda && busqueda.estado === "lista") {
+    const n = busqueda.resultados.length + 2;
+    if (dir === "arriba" || dir === "abajo") { busqueda.i = (busqueda.i + (dir === "abajo" ? 1 : n - 1)) % n; SFX.mover(); pintarBusqueda(); }
   }
 }
-
-// «Buscando "Título — Artista" en YouTube…» con la canción resaltada
-function mensajeNodo(c) {
-  const frag = document.createDocumentFragment();
-  const texto = mensajeBusqueda(c);
-  const a = texto.indexOf('"'), b = texto.lastIndexOf('"') + 1;
-  const q = document.createElement("span");
-  q.className = "q";
-  q.textContent = texto.slice(a, b);
-  frag.append(texto.slice(0, a), q, texto.slice(b));
-  return frag;
+function cambiarGenero(d) {
+  foco.genero = (foco.genero + d + GENEROS.length) % GENEROS.length;
+  foco.i = 0; SFX.mover(); pintarMenu();
 }
 
-function cantar(c) {
-  const tk = abrirOv();
-  SFX.open();
-  confirmar(c, tk);
+// Entradas de los celulares (cruceta con repetición al dejarla apretada) y del teclado del Mac
+const sticks = {};
+function alStick(m) {
+  const lx = +m.lx || 0, ly = +m.ly || 0;
+  const dir = Math.abs(lx) > Math.abs(ly) ? (lx > 0.5 ? "der" : lx < -0.5 ? "izq" : null) : (ly > 0.5 ? "abajo" : ly < -0.5 ? "arriba" : null);
+  const s = sticks[m.slot] || (sticks[m.slot] = { dir: null, timer: null });
+  if (dir === s.dir) return;
+  clearTimeout(s.timer); s.dir = dir;
+  if (!dir) return;
+  mover(dir);
+  const rep = () => { if (s.dir === dir) { mover(dir); s.timer = setTimeout(rep, 170); } };
+  s.timer = setTimeout(rep, 480);
 }
-
-function confirmar(c, tk) {
-  ov.fase = "confirmar";
-  ov.cancion = c;
-  pintarOv({ emo: "🎤", kicker: "¡A cantar!", msg: mensajeNodo(c), barra: "corre",
-    sub: "<b>↩ ATRÁS</b> para cancelar · <b>🔥 OK</b> para abrir ya" });
-  ov.timer = setTimeout(() => { if (vigente(tk)) enviar(c, tk); }, ESPERA_MS);
+function alBoton(s, act) {
+  if (fase === "menu") {
+    if (act === "fire") { if (foco.area === "generos") { foco.area = "grid"; pintarMenu(); } else elegir(listaActual()[foco.i], s); }
+    else if (act === "jump") abrirBusqueda(s);
+    else if (act === "weapon") cambiarGenero(1);
+    else if (act === "start") sorpresa(s);
+  } else if (fase === "canta" || fase === "cuenta") {
+    if (act === "select" || act === "start") pausar();
+  } else if (fase === "pausa") {
+    if (act === "start" || act === "select") seguir();
+    else if (act === "fire") accionPausa(["seguir", "voz", "antes", "despues", "terminar"][pausaFoco]);
+  } else if (fase === "resultado") {
+    if (act === "start" || act === "fire") volverAlMenu();
+  } else if (fase === "mic") {
+    if (act === "start") empezarCuenta(true);   // empezar aunque falte algún micrófono
+  } else if (fase === "buscar" && busqueda && busqueda.estado === "lista" && act === "fire") {
+    const k = busqueda.i;
+    alCustom(busqueda.quien, { kind: "button", id: k < busqueda.resultados.length ? "r" + k : k === busqueda.resultados.length ? "otra" : "volver" });
+  } else if (act === "select" && ["modo", "duo", "error", "buscar"].includes(fase)) volverAlMenu();
 }
-
-function textoError(err) {
-  if (err === "local_only") return "El Karaoke tiene que estar abierto en el Mac";
-  if (err === "bad_url") return "YouTube no aceptó esta búsqueda";
-  return "El Centro Multimedia no respondió. Intenta de nuevo en un momento";
-}
-
-async function enviar(c, tk) {
-  clearTimeout(ov.timer);
-  ov.fase = "enviando";
-  pintarOv({ emo: "📺", kicker: "Abriendo YouTube…", msg: mensajeNodo(c), barra: "llena", sub: "Un momento…" });
-  // Las recientes se guardan ANTES de pedirlo (si falla, se restauran). El Karaoke queda detrás de YouTube
-  const previas = st.recientes;
-  st.recientes = agregarReciente(previas, c);
-  guardarRecientes(almacen(), st.recientes);
-  const r = await Promise.race([
-    pedirAbrir(urlBusqueda(c)),
-    new Promise(res => setTimeout(() => res({ ok: false, error: "tiempo" }), TIEMPO_MAX_MS)),
-  ]);
-  if (!vigente(tk)) return;
-  if (r.ok) {
-    ov.fase = "listo";
-    st.ri = 0;
-    renderRecientes();
-    pintarOv({ emo: "🎶", kicker: "¡Listo!", msg: "YouTube se está abriendo", art: "Elige el video con el touchpad del celular",
-      sub: "<b>🔥 OK</b> o <b>↩ ATRÁS</b> para volver a la lista" });
-    ov.timer = setTimeout(() => { if (vigente(tk)) cerrarOv(); }, 9000);
-  } else {
-    st.recientes = previas;
-    guardarRecientes(almacen(), previas);
-    ov.fase = "error";
-    SFX.back();
-    pintarOv({ emo: "😕", kicker: "No se pudo abrir YouTube", msg: textoError(r.error), art: `${c.titulo} — ${c.artista}`,
-      sub: "<b>🔥 OK</b> para intentar de nuevo · <b>↩ ATRÁS</b> para volver" });
+function alCustom(s, d) {
+  if (d.kind === "voz") { registrarVoz(s, d); return; }
+  if (d.kind === "mic") {
+    if (fase === "mic" && cantantes.includes(s)) {
+      if (d.ok) micOk.add(s); else toast(`El micrófono de ${jug(s).nombre} no funcionó: puede cantar igual (sin puntaje)`);
+      pintarMic(); revisarArranque();
+    }
+    return;
+  }
+  if (d.kind === "text" && fase === "buscar" && busqueda && s === busqueda.quien) { buscar(String(d.text || "")); return; }
+  if (d.kind !== "button") return;
+  const id = String(d.id || "");
+  if (fase === "modo" && eleccion && s === eleccion.quien) {
+    if (id === "solo") pedirMicros([s]);
+    else if (id === "duo") esperarDuo();
+    else if (id === "otra") volverAlMenu();
+  } else if (fase === "duo" && eleccion) {
+    if (id === "solo" && s === eleccion.quien) pedirMicros([s]);
+    else if (id === "yo" && s !== eleccion.quien) pedirMicros([eleccion.quien, s]);
+  } else if (fase === "pausa") accionPausa(id);
+  else if (fase === "error" && eleccion && s === eleccion.quien) {
+    if (id === "video") abrirVideo();
+    else volverAlMenu();
+  } else if (fase === "buscar" && busqueda && s === busqueda.quien) {
+    if (id === "volver") volverAlMenu();
+    else if (id === "otra") { busqueda.estado = "escribir"; pintarBusqueda(); enviarUIs(); }
+    else if (/^r\d$/.test(id)) {
+      const r = busqueda.resultados[+id.slice(1)];
+      if (r) elegir({ titulo: r.title, artista: r.artist, genero: "libre" }, s);
+    }
   }
 }
+document.addEventListener("keydown", e => {
+  const k = e.key;
+  if (k === "ArrowLeft") mover("izq"); else if (k === "ArrowRight") mover("der");
+  else if (k === "ArrowUp") mover("arriba"); else if (k === "ArrowDown") mover("abajo");
+  else if (k === "Enter") alBoton(1, "fire"); else if (k === "Tab") { e.preventDefault(); alBoton(1, "weapon"); }
+  else if (k === " ") alBoton(1, "start"); else if (k === "Escape") alBoton(1, "select");
+  else if (k === "s" || k === "S") alBoton(1, "jump");
+  else return;
+  e.preventDefault();
+});
 
-function sortear() {
-  const g = genero();
-  const lista = cancionesDe(g.id);
-  const elegida = alAzar(lista, Math.random, st.recientes[0]);
-  if (!elegida) return;
-  const tk = abrirOv();
-  ov.fase = "azar";
-  ov.cancion = elegida;
-  SFX.open();
-  pintarOv({ emo: "🎲", gira: true, kicker: `Al azar · ${g.nombre}`, msg: "…", sub: "<b>↩ ATRÁS</b> para cancelar" });
-  const pasos = [70, 70, 70, 75, 80, 90, 100, 120, 140, 170, 210, 260, 320];
-  let i = 0, mostrada = null;
+// ---------- Avisos centrales
+function ov(html) { $("ov-box").innerHTML = html; $("ov").classList.add("show"); }
+function cerrarOv() { $("ov").classList.remove("show"); }
+let toastT = null;
+function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("show"), 3500); }
+
+function volverAlMenu() {
+  fase = "menu"; eleccion = null; cantantes = []; busqueda = null; resultado = null;
+  if (canto) { audio.pause(); canto = null; }
+  document.body.classList.remove("cantando");
+  cerrarOv(); pintarMenu(); enviarUIs(); cargarCacheadas();
+}
+
+// ---------- Canción libre: buscar en LRCLIB desde el celular
+function abrirBusqueda(s) {
+  fase = "buscar"; busqueda = { quien: s, estado: "escribir", resultados: [], i: 0, texto: "" };
+  SFX.ok(); pintarBusqueda(); enviarUIs();
+}
+async function buscar(texto) {
+  texto = texto.trim().slice(0, 100);
+  if (!texto) return;
+  busqueda.estado = "buscando"; busqueda.texto = texto; pintarBusqueda(); enviarUIs();
+  let res = [];
+  try { const r = await fetch("/api/karaoke/search?q=" + encodeURIComponent(texto)); res = (await r.json()).results || []; } catch (e) {}
+  if (fase !== "buscar" || !busqueda) return;
+  busqueda.estado = "lista"; busqueda.resultados = res.slice(0, 5); busqueda.i = 0;
+  pintarBusqueda(); enviarUIs();
+}
+function pintarBusqueda() {
+  const b = busqueda, p = jug(b.quien);
+  if (b.estado === "escribir") return ov(`<div class="ov-emo">🔎</div><div class="ov-tit">${p.emo} ${esc(p.nombre)} va a buscar una canción</div>
+    <div class="ov-sub">Escribe en tu celular el nombre de la canción y el cantante.<br>Sirve cualquier canción que tenga la letra sincronizada.</div>`);
+  if (b.estado === "buscando") return ov(`<div class="ov-emo">⏳</div><div class="ov-tit">Buscando «${esc(b.texto)}»…</div><div class="ov-bar"><i></i></div>`);
+  const filas = [...b.resultados.map(r => `${esc(r.title)} <small>— ${esc(r.artist)}</small>`), "🔎 Buscar otra", "↩ Volver a la lista"];
+  ov(`<div class="ov-tit">${b.resultados.length ? "¿Cuál es?" : "No encontré «" + esc(b.texto) + "» con letra 😕"}</div>
+    <div class="opciones">${filas.map((f, k) => `<div class="opc${k === b.i ? " foco" : ""}">${f}</div>`).join("")}</div>
+    <div class="ov-sub">Elige en el celular de ${esc(p.nombre)}</div>`);
+}
+
+// ---------- Elegir canción, modo (solo o dúo) y micrófonos
+function sorpresa(s) {
+  const c = alAzar(listaActual(), Math.random, ultimaCancion);
+  if (c) { foco.i = listaActual().indexOf(c); pintarMenu(); elegir(c, s); }
+}
+function elegir(c, s) {
+  if (!c) return;
+  eleccion = { cancion: c, quien: s }; ultimaCancion = c;
+  fase = "modo"; SFX.ok();
+  preparar(c);
+  const p = jug(s), hay = [...conectados].some(x => x !== s);
+  ov(`<div class="ov-emo">${p.emo}</div><div class="ov-tit">«${esc(c.titulo)}»</div><div class="ov-sub">${esc(c.artista)}</div>
+    <div class="ov-sub"><b>${esc(p.nombre)}</b>, ¿la cantas solo${hay ? " o en dúo" : ""}? Elige en tu celular.</div>
+    <div class="chips" id="prep-chip"></div>`);
+  pintarPrep(); enviarUIs();
+  if (DEMO) setTimeout(() => fase === "modo" && pedirMicros(DEMO > 1 ? [1, 2] : [1]), 1500);
+}
+function esperarDuo() {
+  fase = "duo";
+  const p = jug(eleccion.quien);
+  ov(`<div class="ov-emo">👫</div><div class="ov-tit">¿Quién canta «${esc(eleccion.cancion.titulo)}» con ${esc(p.nombre)}?</div>
+    <div class="ov-sub">Toca <b>🙋 ¡Yo canto!</b> en tu celular.</div><div class="chips" id="prep-chip"></div>`);
+  pintarPrep(); enviarUIs();
+}
+function pedirMicros(lista) {
+  cantantes = [...new Set(lista)].filter(s => s >= 1 && s <= 4);
+  micOk = new Set(DEMO ? cantantes : []);
+  fase = "mic"; SFX.ok(); pintarMic(); enviarUIs(); revisarArranque();
+}
+function pintarMic() {
+  const nombres = cantantes.map(s => jug(s).nombre).join(" y ");
+  ov(`<div class="ov-emo">🎤</div><div class="ov-tit">${esc(nombres)}: activen el micrófono en su celular</div>
+    <div class="chips">${cantantes.map(s => `<span class="chip ${micOk.has(s) ? "ok" : "no"}">${jug(s).emo} ${esc(jug(s).nombre)} ${micOk.has(s) ? "✅ listo" : "⏳ esperando"}</span>`).join("")}</div>
+    <div class="ov-sub">El celular solo escucha para dar puntos: la voz no se graba.<br><b>▶ START</b> empieza aunque falte algún micrófono.</div>
+    <div class="chips" id="prep-chip"></div>`);
+  pintarPrep();
+}
+function revisarArranque() {
+  if (fase === "mic" && cantantes.every(s => micOk.has(s)) && prep && prep.estado === "listo") empezarCuenta(false);
+}
+
+// ---------- Preparar la canción en el Mac (letra + audio); mientras tanto se elige el modo
+async function preparar(c) {
+  const gen = (prep ? prep.gen : 0) + 1;
+  prep = { gen, estado: "letra", msg: "🔎 Buscando la letra…", meta: null, error: "" };
+  const t0 = Date.now();
+  while (prep && prep.gen === gen) {
+    let r = null;
+    try { r = await (await fetch(`/api/karaoke/song?artist=${encodeURIComponent(c.artista)}&title=${encodeURIComponent(c.titulo)}`)).json(); } catch (e) {}
+    if (!prep || prep.gen !== gen) return;
+    if (r && r.state === "listo" && r.meta) { prep.estado = "listo"; prep.meta = r.meta; prep.msg = "✅ Canción lista"; pintarPrep(); revisarArranque(); return; }
+    if (r && r.state === "error") { prep.estado = "error"; prep.error = r.error; mostrarError(); return; }
+    if (r) { prep.estado = r.state; prep.msg = { letra: "🔎 Buscando la letra…", buscando: "🎵 Buscando la canción…", bajando: "⬇️ Bajando la canción (solo la primera vez)…" }[r.state] || "⏳ Preparando…"; }
+    else prep.msg = "⏳ Esperando al Mac…";
+    if (Date.now() - t0 > 240000) { prep.estado = "error"; prep.error = "tiempo"; mostrarError(); return; }
+    pintarPrep();
+    await new Promise(ok => setTimeout(ok, 900));
+  }
+}
+function pintarPrep() {
+  const el = $("prep-chip");
+  if (el && prep) el.innerHTML = `<span class="chip ${prep.estado === "listo" ? "ok" : ""}">${esc(prep.msg)}</span>`;
+}
+function mostrarError() {
+  if (!["modo", "duo", "mic"].includes(fase)) return;
+  fase = "error";
+  const sinRed = prep && (prep.error === "red" || prep.error === "tiempo");
+  ov(`<div class="ov-emo">😕</div><div class="ov-tit">${sinRed ? "No pude preparar la canción" : "No encontré la letra de esta canción para el puntaje"}</div>
+    <div class="ov-sub">${sinRed ? "Revisa el internet del Mac. Las canciones con ✓ funcionan sin internet." : "Se puede cantar con un video de karaoke de YouTube (sin puntaje) o elegir otra."}</div>
+    <div class="ov-sub">Elige en el celular de <b>${esc(jug(eleccion.quien).nombre)}</b></div>`);
+  enviarUIs();
+}
+async function abrirVideo() {
+  const c = eleccion.cancion;
+  ov(`<div class="ov-emo">📺</div><div class="ov-tit">Abriendo YouTube…</div><div class="ov-sub">🏠 en el celular vuelve a esta lista</div>`);
+  try {
+    await fetch("/api/open_url", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: urlBusqueda(c) }) });
+  } catch (e) {}
+  setTimeout(volverAlMenu, 1500);
+}
+
+// ---------- Cantar
+function empezarCuenta(forzar) {
+  if (fase !== "mic" || !prep || prep.estado !== "listo") { if (forzar) toast("La canción todavía se está preparando…"); return; }
+  const meta = prep.meta;
+  canto = {
+    meta, segs: segmentosDe(meta.lines, meta.duration), ajuste: leer("karaoke_ajuste_" + meta.key, 0),
+    est: {}, croma: [], actual: -2, vistaAct: "", vistaSig: "", mono: false, lado: [], ultimoCroma: 0, terminado: false,
+  };
+  for (const s of cantantes) canto.est[s] = { muestras: [], dbs: [], lineas: [], fb: "", prom: null, nivel: 0, conMic: micOk.has(s) };
+  montarMusica();
+  audio.src = "/api/karaoke/audio?key=" + encodeURIComponent(meta.key);
+  audio.currentTime = 0;
+  aplicarVoz();
+  fase = "cuenta"; cerrarOv();
+  document.body.classList.add("cantando");
+  $("c-tit").textContent = meta.title; $("c-art").textContent = meta.artist;
+  pintarCantantes();
+  let n = 3;
   const paso = () => {
-    if (!vigente(tk)) return;
-    if (i < pasos.length) {
-      mostrada = alAzar(lista, Math.random, mostrada);
-      $("ov-msg").textContent = mostrada.titulo;
-      $("ov-art").textContent = mostrada.artista;
-      SFX.tick();
-      ov.timer = setTimeout(paso, pasos[i++]);
-      return;
+    if (fase !== "cuenta") return;
+    if (n > 0) {
+      poner($("l-cuenta"), "text", ""); $("l-sig").textContent = "";
+      const la = $("l-act");
+      la.className = "l-act pausa"; la.textContent = String(n); la.dataset.k = ""; la._n = 0;
+      SFX.cuenta(n); n--; setTimeout(paso, 900);
     }
-    $("ov-emo").classList.remove("gira");
-    $("ov-kicker").textContent = "¡Les tocó!";
-    $("ov-msg").textContent = elegida.titulo;
-    $("ov-art").textContent = elegida.artista;
-    SFX.tada();
-    ov.timer = setTimeout(() => { if (vigente(tk)) confirmar(elegida, tk); }, 1300);
+    else { SFX.cuenta(0); fase = "canta"; audio.play().catch(() => toast("No pude reproducir el audio")); requestAnimationFrame(cuadro); }
   };
   paso();
+  enviarUIs();
+}
+audio.addEventListener("ended", () => { if (canto && fase === "canta") terminar(); });
+
+function pintarCantantes() {
+  $("cantantes").innerHTML = cantantes.map(s => {
+    const p = jug(s), e = canto.est[s];
+    return `<div class="cn-card" style="--pc:${p.color}"><div class="cn-av">${p.emo}</div>
+      <div class="cn-info"><b>${esc(p.nombre)}${e.conMic ? "" : " · sin micrófono"}</b><div class="cn-meter"><i id="cm-${s}"></i></div><div class="cn-fb" id="cf-${s}"></div></div>
+      <div class="cn-pts"><span id="cp-${s}">–</span><small>puntos</small></div></div>`;
+  }).join("");
 }
 
-function teclaOverlay(e) {
-  const k = e.key;
-  if (["Tab", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " ", "Enter", "Escape"].includes(k)) e.preventDefault();
-  if (k === "Escape") {
-    if (ov.fase !== "enviando") { cerrarOv(); SFX.back(); }
-  } else if (k === "Enter" || k === " ") {
-    if (ov.fase === "confirmar") enviar(ov.cancion, ov.token);
-    else if (ov.fase === "error") { ov.token += 1; SFX.open(); confirmar(ov.cancion, ov.token); }
-    else if (ov.fase === "listo") cerrarOv();
+function registrarVoz(s, d) {
+  if (!canto || fase !== "canta" || !cantantes.includes(s)) return;
+  const e = canto.est[s];
+  e.conMic = true;
+  const t = audio.currentTime + canto.ajuste - LATENCIA;
+  e.dbs.push(+d.db || -99);
+  if (e.dbs.length > 190) e.dbs.shift();
+  const m = muestraDeVoz(d, umbralDe(e.dbs));
+  m.t = t;
+  m.match = m.voz ? coincidencia(m.pc, cromaCerca(canto.croma, audio.currentTime - LATENCIA)) : 0;
+  e.muestras.push(m);
+  if (e.muestras.length > 400) e.muestras.splice(0, 100);
+  e.nivel = Math.max(0, Math.min(1, (m.db + 60) / 45));
+}
+
+// Croma de la música cada ~100 ms y comprobación de grabación mono (no se puede bajar la voz)
+function analizarMusica() {
+  const now = audio.currentTime;
+  if (now - canto.ultimoCroma < 0.1) return;
+  canto.ultimoCroma = now;
+  musica.an.getFloatFrequencyData(musica.dbs);
+  canto.croma.push({ t: now, c: cromaDe(musica.dbs, ctx().sampleRate, musica.an.fftSize) });
+  if (canto.croma.length > 80) canto.croma.shift();
+  if (now > 2 && now < 14 && !canto.monoListo) {
+    const m = rmsDe(musica.anM, musica.tmp), sd = rmsDe(musica.anS, musica.tmp);
+    if (m > 0.01) canto.lado.push(sd / m);
+    if (now > 12 && canto.lado.length > 20) {
+      canto.monoListo = true;
+      const prom = canto.lado.reduce((a, b) => a + b, 0) / canto.lado.length;
+      if (prom < 0.06) { canto.mono = true; aplicarVoz(); }
+    }
   }
 }
 
-// ---------- Aviso corto ----------
-let toastTimer = null;
-function toast(text) {
-  $("toast").textContent = text;
-  $("toast").classList.add("show");
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => $("toast").classList.remove("show"), 2800);
+// Pinta solo lo que cambió y a ~25 cuadros por segundo: la letra no necesita 60 y la HD 6000 lo agradece
+let ultimoCuadro = 0;
+function poner(el, prop, valor) {
+  if (el && el["_" + prop] !== valor) { el["_" + prop] = valor; if (prop === "text") el.textContent = valor; else el.style[prop] = valor; }
+}
+function cuadro() {
+  if (!canto || fase !== "canta") return;   // en pausa el ciclo se detiene; seguir() lo vuelve a arrancar
+  const ahora = performance.now();
+  if (ahora - ultimoCuadro < 38) { requestAnimationFrame(cuadro); return; }
+  ultimoCuadro = ahora;
+  {
+    analizarMusica();
+    const t = audio.currentTime + canto.ajuste;
+    const segs = canto.segs;
+    const i = segmentoEn(segs, t);
+    const j = i >= 0 ? i + 1 : siguienteSegmento(segs, t);
+    // Al terminar cada línea: su puntaje para cada cantante
+    if (i !== canto.actual) { cerrarLinea(canto.actual); canto.actual = i; }
+    const act = i >= 0 ? segs[i].text : "";
+    const sig = j >= 0 && j < segs.length ? segs[j].text : "";
+    const la = $("l-act");
+    if (la.dataset.k !== String(i) + "|" + act) {
+      la.dataset.k = String(i) + "|" + act;
+      la.className = "l-act" + (!act ? " pausa" : act.length > 46 ? " long" : act.length > 28 ? " mid" : "");
+      la.innerHTML = act ? act.split(/\s+/).filter(Boolean).map(w => `<span class="w">${esc(w)}</span>`).join(" ") : "♪ ♪ ♪";
+      la._n = 0;
+      $("l-sig").textContent = sig;
+      canto.vistaAct = act; canto.vistaSig = sig;
+      for (const s of conectados) aPad(s, uiCanto(s));
+    }
+    if (act) {
+      const n = palabrasCantadas(act, t, segs[i]);
+      if (la._n !== n) {
+        const ws_ = la.children;
+        for (let k = la._n || 0; k < n && k < ws_.length; k++) ws_[k].classList.add("on");
+        la._n = n;
+      }
+    } else la._n = 0;
+    const falta = j >= 0 && j < segs.length ? segs[j].t0 - t : 99;
+    poner($("l-cuenta"), "text", !act && falta < 60 ? (falta <= 3.2 ? `Prepárate… ${Math.max(1, Math.ceil(falta))}` : `La letra sigue en ${Math.ceil(falta)} s`) : "");
+    poner($("c-prog"), "transform", `scaleX(${Math.min(1, audio.currentTime / (canto.meta.duration || audio.duration || 1)).toFixed(3)})`);
+    for (const s of cantantes) {
+      const e = canto.est[s];
+      poner($("cm-" + s), "transform", `scaleX(${(Math.round(e.nivel * 20) / 20).toFixed(2)})`);
+      e.nivel *= 0.85;
+    }
+    if (DEMO) demoVoz(t, i);
+    if (!canto.terminado && segs.length && t > segs[segs.length - 1].t1 + 4 && audio.duration && audio.currentTime > audio.duration - 0.5) terminar();
+  }
+  requestAnimationFrame(cuadro);
 }
 
-// ---------- Teclado (y celulares en modo menú: flechas, Enter, Esc, Tab) ----------
-document.addEventListener("keydown", e => {
-  if (ov.open) { teclaOverlay(e); return; }
-  const k = e.key;
-  const dir = { ArrowLeft: "izq", ArrowRight: "der", ArrowUp: "arriba", ArrowDown: "abajo" }[k];
-  if (dir) { e.preventDefault(); mover(dir); }
-  else if (k === "Enter" || k === " ") { e.preventDefault(); aceptar(); }
-  else if (k === "Tab") { e.preventDefault(); setGenero(st.gen + (e.shiftKey ? -1 : 1)); }
-  else if (k === "Escape") { e.preventDefault(); atras(); }
-  else if (k === "m" || k === "M") {
-    muted = !muted;
-    try { localStorage.setItem("hub_muted", muted ? "1" : "0"); } catch (err) {}
-    toast(muted ? "🔇 Sonidos del menú apagados" : "🔊 Sonidos del menú encendidos");
-  } else if (/^[1-8]$/.test(k)) setGenero(parseInt(k, 10) - 1);
-});
-
-// ---------- Ratón (para probar con el trackpad del Mac) ----------
-// Solo cuenta si el ratón se movió de verdad: al desplazarse la cuadrícula bajo un puntero quieto,
-// el navegador manda movimientos falsos que no deben robarle el foco a las flechas.
-let rx = -1, ry = -1, ratonTimer = null;
-document.addEventListener("mousemove", e => {
-  if (e.clientX === rx && e.clientY === ry) return;
-  rx = e.clientX; ry = e.clientY;
-  document.body.classList.remove("sin-raton");
-  clearTimeout(ratonTimer);
-  ratonTimer = setTimeout(() => document.body.classList.add("sin-raton"), 3000);
-  if (ov.open) return;
-  const card = e.target.closest && e.target.closest(".card");
-  if (!card) return;
-  const i = parseInt(card.dataset.i, 10);
-  const zona = card.parentElement.id === "grid" ? "grid" : "recientes";
-  if (zona === "grid" && (st.zona !== "grid" || st.gi !== i)) { st.zona = "grid"; st.gi = i; actualizar(true); }
-  if (zona === "recientes" && (st.zona !== "recientes" || st.ri !== i)) { st.zona = "recientes"; st.ri = i; actualizar(true); }
-});
-$("grid").addEventListener("click", e => {
-  const card = e.target.closest(".card");
-  if (!card || ov.open) return;
-  st.zona = "grid"; st.gi = parseInt(card.dataset.i, 10); actualizar(true); aceptar();
-});
-$("rec-strip").addEventListener("click", e => {
-  const card = e.target.closest(".card");
-  if (!card || ov.open) return;
-  st.zona = "recientes"; st.ri = parseInt(card.dataset.i, 10); actualizar(true); aceptar();
-});
-$("generos").addEventListener("click", e => {
-  const chip = e.target.closest(".gen");
-  if (!chip || ov.open) return;
-  st.zona = "generos";
-  setGenero(parseInt(chip.dataset.i, 10));
-});
-window.addEventListener("resize", () => actualizar());
-
-// ---------- Reloj ----------
-function updateClock() {
-  $("clock").textContent = new Date().toLocaleTimeString("es-CO", { hour: "numeric", minute: "2-digit" });
+function cerrarLinea(k) {
+  if (k < 0 || !canto || !canto.segs[k]) return;
+  const seg = canto.segs[k];
+  for (const s of cantantes) {
+    const e = canto.est[s];
+    const r = puntuarLinea(e.muestras.filter(m => m.t >= seg.t0 && m.t < seg.t1));
+    e.lineas.push(r);
+    if (!r) continue;
+    const v = e.lineas.filter(Boolean);
+    e.prom = Math.round(v.reduce((a, x) => a + x.total, 0) / v.length);
+    e.fb = mensajeLinea(r);
+    const pts = $("cp-" + s), fb = $("cf-" + s);
+    if (pts) pts.textContent = e.prom;
+    if (fb) fb.textContent = e.fb;
+  }
 }
 
-// ---------- Inicio ----------
-st.recientes = leerRecientes(almacen());
-renderRecientes();
-setGenero(0, false);
-updateClock();
-setInterval(updateClock, 10000);
-if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => actualizar());
+function pausar() {
+  if (!canto) return;
+  if (fase === "cuenta") { fase = "mic"; volverAlMenu(); return; }
+  fase = "pausa"; audio.pause(); pausaFoco = 0; pintarPausa(); enviarUIs();
+}
+function pintarPausa() {
+  const ops = ["▶ Seguir cantando", `🔊 Voz original: ${canto && canto.mono ? "no se puede bajar" : NIVELES_VOZ[nivelVoz].nombre}`,
+    "⏪ La letra va tarde", "⏩ La letra va adelantada", "⏹ Terminar la canción"];
+  const aj = canto ? canto.ajuste : 0;
+  ov(`<div class="ov-emo">⏸</div><div class="ov-tit">Canción en pausa</div>
+    <div class="opciones">${ops.map((o, k) => `<div class="opc${k === pausaFoco ? " foco" : ""}">${o}</div>`).join("")}</div>
+    <div class="ov-sub">${aj ? `Letra ajustada ${aj > 0 ? "+" : ""}${aj.toFixed(1)} s · ` : ""}Elige en el celular</div>`);
+}
+function accionPausa(id) {
+  if (!canto) return;
+  if (id === "seguir") return seguir();
+  if (id === "voz") { nivelVoz = (nivelVoz + 1) % NIVELES_VOZ.length; guardar("karaoke_voz", NIVELES_VOZ[nivelVoz].id); aplicarVoz(); }
+  else if (id === "antes" || id === "despues") {
+    canto.ajuste = Math.round((canto.ajuste + (id === "antes" ? 0.5 : -0.5)) * 10) / 10;
+    guardar("karaoke_ajuste_" + canto.meta.key, canto.ajuste);
+  } else if (id === "terminar") return terminar();
+  SFX.mover(); pintarPausa(); enviarUIs();
+}
+function seguir() {
+  if (!canto) return;
+  fase = "canta"; cerrarOv(); audio.play().catch(() => {}); enviarUIs(); requestAnimationFrame(cuadro);
+}
+
+function terminar() {
+  if (!canto || canto.terminado) return;
+  canto.terminado = true;
+  cerrarLinea(canto.actual); canto.actual = -2;
+  audio.pause();
+  const meta = canto.meta;
+  resultado = cantantes.map(s => ({ slot: s, final: puntajeFinal(canto.est[s].lineas) }));
+  for (const r of resultado) {
+    ranking = agregarAlRanking(ranking, { slot: r.slot, titulo: meta.title, artista: meta.artist, puntos: r.final ? r.final.puntos : null, ts: Date.now() }, Date.now());
+  }
+  guardar("karaoke_noche", ranking);
+  fase = "resultado";
+  document.body.classList.remove("cantando");
+  SFX.fanfarria();
+  ov(`<div class="ov-tit">🎉 «${esc(meta.title)}»</div>
+    <div class="res">${resultado.map(r => {
+      const p = jug(r.slot), f = r.final;
+      return `<div class="res-card" style="--pc:${p.color}"><div class="av">${p.emo}</div><div class="nm">${esc(p.nombre)}</div>
+        ${f ? `<div class="pt">${f.puntos}</div><div class="st">${"⭐".repeat(estrellas(f.puntos))}</div><div class="fr">${esc(fraseFinal(f.puntos))}</div>
+        <div class="det">🎯 A tiempo ${f.tiempo} · 🎶 Afinación ${f.afinacion} · 💪 Firmeza ${f.firmeza}</div>`
+        : `<div class="fr">${esc(fraseFinal(null))}</div><div class="det">Sin puntaje: no se escuchó la voz (¿micrófono apagado?)</div>`}</div>`;
+    }).join("")}</div>
+    <div class="ov-sub">▶ <b>START</b> en el celular vuelve a la lista de canciones</div>`);
+  enviarUIs();
+  const fin = resultado;
+  setTimeout(() => { if (fase === "resultado" && resultado === fin) volverAlMenu(); }, 25000);
+}
+
+// ---------- Modo demostración (?demo=1 o 2): voces simuladas para ver la pantalla sin celulares
+function demoVoz(t, i) {
+  const ahora = performance.now();
+  if (ahora - (canto.demoT || 0) < 80) return;
+  canto.demoT = ahora;
+  const c = canto.croma.length ? canto.croma[canto.croma.length - 1].c : null;
+  for (const s of cantantes) {
+    const canta = i >= 0 && Math.random() < (s === 1 ? 0.85 : 0.6);
+    let pc = c ? c.indexOf(Math.max(...c)) : 0;
+    if (s !== 1 && Math.random() < 0.5) pc = Math.floor(Math.random() * 12);
+    registrarVoz(s, canta ? { f0: 261.63 * Math.pow(2, pc / 12), cl: 0.9, db: -18 } : { f0: 0, cl: 0, db: -55 });
+  }
+}
+
+// ---------- Arranque
+async function cargarCacheadas() {
+  try { cacheadas = new Set((await (await fetch("/api/karaoke/cached")).json()).keys || []); } catch (e) {}
+  if (fase === "menu") pintarMenu();
+}
+function reloj() { $("clock").textContent = new Date().toLocaleTimeString("es-CO", { hour: "numeric", minute: "2-digit" }).replace(/\s?[ap]\.?\s?m\.?/i, ""); }
+setInterval(reloj, 15000); reloj();
+if (DEMO) conectados = new Set(Array.from({ length: DEMO }, (_, k) => k + 1));
+pintarMenu(); cargarCacheadas(); conectar();
 </script>
 </body>
 </html>

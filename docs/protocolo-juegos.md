@@ -40,6 +40,9 @@ ws.send(JSON.stringify({ t: "to_pad", slot: 2, data: { ui: "message", text: "¡T
 | `swipe` | `emoji, hint, turn?: bool, waitText?` | `{kind:"throw", dx, dy, speed}` — `dx, dy` normalizados por la altura del área (`dy < 0` = hacia arriba), `speed` en px/ms (0…3) |
 | `buttons` | `title?, sub?, buttons: [{id, label, emoji, color}]` (máx. 6) | `{kind:"button", id}` al primer toque |
 | `pad` | `title?, buttons: [{act, label, emoji}]` (máx. 3; `act` = `fire` \| `jump` \| `weapon` \| `zoom`) | Mando de acción: cruceta o joystick (el jugador elige) → `stick` (`lx, ly`); cada botón → `act` con `down: true/false` (se puede mantener apretado). Mismo `pad` repetido = no se redibuja |
+| `mic` | `title?, sub?` | Botón «🎤 Activar micrófono» (pasa al modo seguro si hace falta) → `{kind:"mic", ok, error?}`; si el micrófono ya estaba activo responde `ok:true` al instante |
+| `sing` | `title, role: "singer"\|"listen", line, next, fb?, score?` | Letra grande (línea actual y siguiente). Con `role:"singer"` y micrófono activo manda `{kind:"voz", f0, cl, db}` cada 80 ms: tono en Hz (0 = sin nota), claridad 0-1 y volumen en dB. **El audio no sale del celular** |
+| `text` | `title, button?, placeholder?, sub?` | Botón que abre el teclado del celular → `{kind:"text", text}` (máx. 120 caracteres) |
 
 Reenviar la interfaz que corresponde a un celular cuando llega su `join` (puede ser una reconexión) y al recibir `hello`; conviene repetirla ~1 s y ~3 s después, porque el celular borra la interfaz al cambiar de app (p. ej. de la sala de jugadores al juego).
 

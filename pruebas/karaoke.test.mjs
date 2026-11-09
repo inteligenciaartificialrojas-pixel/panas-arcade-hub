@@ -1,6 +1,7 @@
-// Pruebas del Karaoke (karaoke.html). Ejecutar desde la raíz del proyecto:
-//   node --test pruebas/karaoke.test.mjs
-// Se prueba la lógica pura que está entre «// <logica>» y «// </logica>» dentro de karaoke.html.
+// Pruebas del Karaoke con puntaje (karaoke.html) y del detector de tono del celular (mando.html).
+// Ejecutar desde la raíz del proyecto:  node --test pruebas/karaoke.test.mjs
+// Se prueba la lógica pura que está entre «// <logica>» y «// </logica>» (karaoke.html)
+// y entre «// <tono>» y «// </tono>» (mando.html).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -8,226 +9,242 @@ import { readFileSync } from "node:fs";
 const html = readFileSync(new URL("../karaoke.html", import.meta.url), "utf8");
 const bloque = html.match(/\/\/ <logica>\n([\s\S]*?)\/\/ <\/logica>/);
 if (!bloque) throw new Error("No se encontró el bloque // <logica> … // </logica> en karaoke.html");
-const logica = bloque[1];
+const K = new Function(`${bloque[1]}
+return { GENEROS, CANCIONES, CATALOGO, JUGADORES, NIVELES_VOZ, urlBusqueda, normalizar, claveCancion, claveKaraoke,
+  cancionesDe, alAzar, moverEnCuadricula, segmentosDe, segmentoEn, siguienteSegmento, palabrasCantadas, cromaDe, cromaCerca,
+  muestraDeVoz, umbralDe, coincidencia, puntuarLinea, puntajeFinal, estrellas, fraseFinal, mensajeLinea,
+  agregarAlRanking, tablaRanking, sugerirTurno };`)();
 
-const K = new Function(`${logica}
-return { GENEROS, CANCIONES, CATALOGO, URL_BUSQUEDA, MAX_RECIENTES, CLAVE_RECIENTES, urlBusqueda, mensajeBusqueda,
-  normalizar, claveCancion, cancionesDe, alAzar, agregarReciente, leerRecientes, guardarRecientes, moverEnCuadricula, pedirAbrir };`)();
-
-// Normalización propia de las pruebas (no depende del código probado)
-const norm = s => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-const buscar = titulo => K.CATALOGO.find(c => c.titulo === titulo);
-
-// Almacenamiento falso tipo localStorage
-function memoria(inicial = {}) {
-  const datos = { ...inicial };
-  return {
-    datos,
-    getItem: k => (k in datos ? datos[k] : null),
-    setItem: (k, v) => { datos[k] = String(v); },
-  };
-}
-const roto = { getItem() { throw new Error("SecurityError"); }, setItem() { throw new Error("QuotaExceededError"); } };
+const mando = readFileSync(new URL("../mando.html", import.meta.url), "utf8");
+const bloqueTono = mando.match(/\/\/ <tono>[^\n]*\n([\s\S]*?)\/\/ <\/tono>/);
+if (!bloqueTono) throw new Error("No se encontró el bloque // <tono> … // </tono> en mando.html");
+const { detectarTono } = new Function(`${bloqueTono[1]}\nreturn { detectarTono };`)();
 
 // ------------------------------------------------------------------------------------------------
 // Catálogo
 // ------------------------------------------------------------------------------------------------
-test("el catálogo tiene al menos 150 canciones repartidas en los 8 géneros pedidos", () => {
+test("el catálogo tiene al menos 150 canciones en los 8 géneros, sin repetir", () => {
   assert.ok(K.CATALOGO.length >= 150, `solo hay ${K.CATALOGO.length} canciones`);
-  assert.deepEqual(K.GENEROS.map(g => g.nombre), [
-    "Boleros", "Vallenatos clásicos", "Baladas en español (70-90)", "Rancheras", "Salsa",
-    "Cumbias y tropicales", "Pop y rock en español", "Clásicos en inglés",
-  ]);
-  assert.deepEqual(Object.keys(K.CANCIONES).sort(), K.GENEROS.map(g => g.id).sort(), "cada género tiene su lista y viceversa");
-  for (const g of K.GENEROS) {
-    const n = K.cancionesDe(g.id).length;
-    assert.ok(n >= 15, `${g.nombre} tiene solo ${n} canciones`);
-    assert.match(g.emoji, /\p{Extended_Pictographic}/u);
-    assert.ok(g.colores.every(c => /^#[0-9a-f]{6}$/i.test(c)), `colores de ${g.nombre}`);
+  assert.equal(K.GENEROS.length, 8);
+  for (const g of K.GENEROS) assert.ok(K.cancionesDe(g.id).length >= 15, `${g.nombre} tiene pocas canciones`);
+  const claves = K.CATALOGO.map(K.claveCancion);
+  assert.equal(new Set(claves).size, claves.length, "hay canciones repetidas");
+});
+
+test("plan B: la búsqueda de YouTube pide la versión karaoke y no deja apóstrofos", () => {
+  const u = K.urlBusqueda({ titulo: "Can't Help Falling in Love", artista: "Elvis Presley" });
+  assert.ok(u.startsWith("https://www.youtube.com/results?search_query="));
+  assert.match(decodeURIComponent(u), /karaoke Can't Help Falling in Love Elvis Presley con letra/);
+  assert.ok(!u.includes("'"));
+});
+
+test("claveKaraoke es igual a karaoke_key() del servidor (archivo de la canción guardada)", () => {
+  assert.equal(K.claveKaraoke("Carlos Vives", "La Gota Fría"), "carlos-vives-la-gota-fria");
+  assert.equal(K.claveKaraoke("Céline Dion", "My Heart Will Go On"), "celine-dion-my-heart-will-go-on");
+  assert.equal(K.claveKaraoke("Rubén Blades", "Pedro Navaja"), "ruben-blades-pedro-navaja");
+  assert.equal(K.claveKaraoke("A".repeat(60), "B".repeat(60)).length, 90);
+  assert.equal(K.claveKaraoke("", "¿?"), "cancion");
+});
+
+test("moverEnCuadricula: arriba desde la primera fila sale a los géneros", () => {
+  assert.deepEqual(K.moverEnCuadricula(1, "arriba", 10, 3), { fuera: "arriba" });
+  assert.deepEqual(K.moverEnCuadricula(4, "arriba", 10, 3), { i: 1 });
+  assert.deepEqual(K.moverEnCuadricula(7, "abajo", 10, 3), { i: 9 });
+  assert.deepEqual(K.moverEnCuadricula(0, "izq", 10, 3), { i: 0 });
+});
+
+test("alAzar evita repetir la última canción si hay otras", () => {
+  const lista = K.cancionesDe("boleros");
+  const ultima = lista[0];
+  for (let k = 0; k < 20; k++) assert.notEqual(K.alAzar(lista, () => 0, ultima), ultima);
+  assert.equal(K.alAzar([], Math.random), null);
+});
+
+// ------------------------------------------------------------------------------------------------
+// Letra sincronizada
+// ------------------------------------------------------------------------------------------------
+const LRC = [
+  { t: 12, text: "Primera línea de la canción" },
+  { t: 15.5, text: "Segunda" },
+  { t: 19, text: "" },                       // pausa instrumental
+  { t: 40, text: "Tercera después del solo" },
+  { t: 44, text: "Última" },
+];
+
+test("segmentosDe: cada línea dura hasta la siguiente; la línea vacía marca la pausa", () => {
+  const s = K.segmentosDe(LRC, 52);
+  assert.deepEqual(s.map(x => x.text), ["Primera línea de la canción", "Segunda", "Tercera después del solo", "Última"]);
+  assert.deepEqual(s.map(x => [x.t0, x.t1]), [[12, 15.5], [15.5, 19], [40, 44], [44, 50]]);
+  // Sin línea vacía después, una línea no dura más de 10 s
+  const largo = K.segmentosDe([{ t: 0, text: "a" }, { t: 30, text: "b" }], 40);
+  assert.equal(largo[0].t1, 10);
+  // Desordenadas o con basura
+  assert.deepEqual(K.segmentosDe([{ t: 5, text: "b" }, null, { t: 1, text: "a" }, { t: NaN, text: "x" }], 9).map(x => x.text), ["a", "b"]);
+});
+
+test("segmentoEn y siguienteSegmento encuentran la línea que suena y la que viene", () => {
+  const s = K.segmentosDe(LRC, 52);
+  assert.equal(K.segmentoEn(s, 5), -1);
+  assert.equal(K.segmentoEn(s, 12), 0);
+  assert.equal(K.segmentoEn(s, 18.9), 1);
+  assert.equal(K.segmentoEn(s, 25), -1);           // solo de guitarra
+  assert.equal(K.siguienteSegmento(s, 25), 2);
+  assert.equal(K.segmentoEn(s, 49), 3);
+  assert.equal(K.siguienteSegmento(s, 49), -1);
+});
+
+test("palabrasCantadas pinta las palabras a medida que avanza la línea", () => {
+  const seg = { t0: 10, t1: 14, text: "uno dos tres cuatro" };
+  assert.equal(K.palabrasCantadas(seg.text, 10, seg), 0);
+  assert.equal(K.palabrasCantadas(seg.text, 13.4, seg), 4);
+  const mitad = K.palabrasCantadas(seg.text, 11.7, seg);
+  assert.ok(mitad >= 1 && mitad <= 3, `a la mitad van ${mitad}`);
+});
+
+// ------------------------------------------------------------------------------------------------
+// Puntaje
+// ------------------------------------------------------------------------------------------------
+function espectro(picos, sr = 48000, fft = 8192) {
+  const dbs = new Float32Array(fft / 2).fill(-120);
+  for (const [hz, db] of picos) dbs[Math.round(hz / (sr / fft))] = db;
+  return dbs;
+}
+
+test("cromaDe: un La (440 Hz) y un Do (261,6 Hz) caen en su nota", () => {
+  const c = K.cromaDe(espectro([[440, -10]]), 48000, 8192);
+  assert.equal(c[9], 1);
+  assert.ok(c.filter((v, k) => k !== 9).every(v => v < 0.01));
+  const c2 = K.cromaDe(espectro([[261.63, -10], [329.63, -16]]), 48000, 8192);
+  assert.equal(c2[0], 1);
+  assert.ok(c2[4] > 0.4 && c2[4] < 0.6, "el Mi suena más bajito");
+  assert.deepEqual(K.cromaDe(new Float32Array(4096).fill(-Infinity), 48000, 8192), new Array(12).fill(0));
+});
+
+test("cromaCerca promedia lo que sonaba justo antes", () => {
+  const cuadros = [{ t: 1, c: [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, { t: 1.2, c: [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0] }];
+  assert.deepEqual(K.cromaCerca(cuadros, 1.25).map(v => +v.toFixed(2)), [0.5, 0, 0, 0, 0, 0, 0, 0, 0, 0.5, 0, 0]);
+  assert.equal(K.cromaCerca(cuadros, 5), null);
+});
+
+test("muestraDeVoz: voz clara y fuerte cuenta; susurro, ruido o grito fuera de rango no", () => {
+  const la = K.muestraDeVoz({ f0: 440, cl: 0.9, db: -20 }, -40);
+  assert.equal(la.voz, true); assert.equal(la.pc, 9); assert.equal(Math.round(la.midi), 69);
+  assert.equal(K.muestraDeVoz({ f0: 440, cl: 0.9, db: -50 }, -40).voz, false);
+  assert.equal(K.muestraDeVoz({ f0: 440, cl: 0.3, db: -20 }, -40).voz, false);
+  assert.equal(K.muestraDeVoz({ f0: 2000, cl: 0.9, db: -20 }, -40).voz, false);
+  assert.equal(K.muestraDeVoz({}, -40).voz, false);
+});
+
+test("umbralDe: un poco más fuerte que la música que le llega al celular", () => {
+  assert.equal(K.umbralDe([]), -48);
+  assert.equal(K.umbralDe(new Array(50).fill(-40)), -32);
+  assert.equal(K.umbralDe(new Array(50).fill(-90)), -52);
+  assert.equal(K.umbralDe(new Array(50).fill(-5)), -22);
+});
+
+test("coincidencia: la nota exacta vale más que la vecina", () => {
+  const croma = [0.2, 0, 0, 0, 0, 0, 0, 0, 0.5, 1, 0.1, 0];
+  assert.equal(K.coincidencia(9, croma), 1);
+  assert.equal(K.coincidencia(10, croma), 0.7);
+  assert.equal(K.coincidencia(-1, croma), 0);
+  assert.equal(K.coincidencia(3, null), 0);
+});
+
+const canta = (n, midi, match, ruido = 0) => Array.from({ length: n }, (_, k) => ({ voz: true, midi: midi + (k % 2 ? ruido : 0), match }));
+const calla = n => Array.from({ length: n }, () => ({ voz: false, midi: null, match: 0 }));
+
+test("puntuarLinea: cantar a tiempo, afinado y firme da casi 100; callar da 0", () => {
+  const bien = K.puntuarLinea(canta(30, 64, 1));
+  assert.ok(bien.total >= 95, `bien = ${bien.total}`);
+  assert.equal(K.puntuarLinea(calla(30)).total, 0);
+  assert.equal(K.puntuarLinea(canta(2, 64, 1)), null, "con menos de 3 medidas no se califica");
+  const desafinado = K.puntuarLinea(canta(30, 64, 0.3, 3));
+  assert.ok(desafinado.total < bien.total - 30, `desafinado = ${desafinado.total}`);
+  const medio = K.puntuarLinea([...canta(10, 64, 1), ...calla(20)]);
+  assert.ok(medio.presencia > 0.6 && medio.presencia < 0.7, "cantó un tercio de la línea");
+});
+
+test("puntajeFinal: curva amable, detalle por categoría y sin puntaje si casi no hubo micrófono", () => {
+  const l = t => ({ total: t, presencia: t / 100, tono: t / 100, firmeza: t / 100 });
+  const f = K.puntajeFinal([l(50), l(50), l(50), null]);
+  assert.equal(f.puntos, 57);
+  assert.equal(f.tiempo, 50);
+  assert.equal(K.puntajeFinal([l(90), l(90)]), null);
+  assert.equal(K.puntajeFinal([l(100), l(100), l(100)]).puntos, 100);
+  assert.equal(K.puntajeFinal([l(0), l(0), l(0), l(0)]), null, "si no se oyó la voz: sin puntaje, no un 0");
+});
+
+test("calibración: una sola nota saca menos que seguir la melodía (datos de «La camisa negra»)", () => {
+  // Coincidencias promedio medidas con la canción real (ver karaoke.html: AFINA_BASE)
+  const linea = match => K.puntuarLinea(Array.from({ length: 40 }, (_, k) => ({ voz: true, midi: 60 + (k % 8 < 4 ? 0 : 2), match }))).total;
+  const monotono = linea(0.51), melodia = linea(0.66), conErrores = linea(0.63);
+  assert.ok(monotono <= 60, `una sola nota: ${monotono}`);
+  assert.ok(melodia >= 85, `melodía: ${melodia}`);
+  assert.ok(conErrores > monotono + 15 && conErrores < melodia, `con errores: ${conErrores}`);
+});
+
+test("estrellas, frases y mensajes por línea", () => {
+  assert.deepEqual([95, 80, 65, 45, 10].map(K.estrellas), [5, 4, 3, 2, 1]);
+  assert.match(K.fraseFinal(95), /estrella/);
+  assert.match(K.fraseFinal(null), /Gracias/);
+  assert.match(K.mensajeLinea({ total: 90, presencia: 1 }), /Perfecto/);
+  assert.match(K.mensajeLinea({ total: 30, presencia: 0.2 }), /fuerte/);
+  assert.match(K.mensajeLinea({ total: 40, presencia: 0.9 }), /melodía/);
+  assert.equal(K.mensajeLinea(null), "");
+});
+
+// ------------------------------------------------------------------------------------------------
+// Ranking de la noche y turnos
+// ------------------------------------------------------------------------------------------------
+test("ranking: mejor puntaje por jugador; se reinicia tras 8 horas", () => {
+  const h = 3600e3;
+  let r = null;
+  r = K.agregarAlRanking(r, { slot: 1, titulo: "A", puntos: 70 }, 1000);
+  r = K.agregarAlRanking(r, { slot: 2, titulo: "B", puntos: 85 }, 2000);
+  r = K.agregarAlRanking(r, { slot: 1, titulo: "C", puntos: 90 }, 3000);
+  r = K.agregarAlRanking(r, { slot: 3, titulo: "D", puntos: null }, 4000);   // cantó sin micrófono
+  const t = K.tablaRanking(r, 5000);
+  assert.deepEqual(t.map(x => [x.slot, x.mejor, x.canciones, x.cancion]), [[1, 90, 2, "C"], [2, 85, 1, "B"]]);
+  assert.deepEqual(K.tablaRanking(r, 4000 + 8 * h), []);
+  const nuevo = K.agregarAlRanking(r, { slot: 4, titulo: "E", puntos: 60 }, 4000 + 9 * h);
+  assert.equal(nuevo.items.length, 1);
+});
+
+test("sugerirTurno: le toca al que menos ha cantado (y hace más tiempo)", () => {
+  const r = { ts: 0, items: [{ slot: 1 }, { slot: 2 }, { slot: 1 }] };
+  assert.equal(K.sugerirTurno(new Set([1, 2, 3]), r), 3);
+  assert.equal(K.sugerirTurno(new Set([1, 2]), r), 2);
+  assert.equal(K.sugerirTurno(new Set([2, 4]), { items: [{ slot: 4 }, { slot: 2 }] }), 4);
+  assert.equal(K.sugerirTurno(new Set(), r), null);
+});
+
+// ------------------------------------------------------------------------------------------------
+// Detector de tono del celular (YIN)
+// ------------------------------------------------------------------------------------------------
+function onda(hz, sr = 48000, n = 2048, armonicos = [1], amp = 0.3) {
+  const x = new Float32Array(n);
+  for (let i = 0; i < n; i++) armonicos.forEach((a, h) => { x[i] += amp * a * Math.sin(2 * Math.PI * hz * (h + 1) * i / sr); });
+  return x;
+}
+
+test("detectarTono: encuentra la nota de una voz (con armónicos) en hombres y mujeres", () => {
+  for (const hz of [110, 196, 261.63, 440, 660]) {
+    const r = detectarTono(onda(hz, 48000, 2048, [1, 0.5, 0.3]), 48000);
+    assert.ok(Math.abs(r.f0 - hz) / hz < 0.01, `${hz} Hz -> ${r.f0}`);
+    assert.ok(r.cl > 0.8, `claridad ${r.cl}`);
   }
-  assert.equal(K.CATALOGO.length, Object.values(K.CANCIONES).reduce((s, l) => s + l.length, 0));
+  const r44 = detectarTono(onda(220, 44100, 2048), 44100);
+  assert.ok(Math.abs(r44.f0 - 220) < 2.2, `a 44,1 kHz: ${r44.f0}`);
 });
 
-test("no hay canciones duplicadas (ni el mismo título dos veces)", () => {
-  const pares = new Map(), titulos = new Map();
-  for (const c of K.CATALOGO) {
-    const par = `${norm(c.titulo)}|${norm(c.artista)}`;
-    assert.ok(!pares.has(par), `repetida: ${c.titulo} — ${c.artista}`);
-    pares.set(par, c);
-    const t = norm(c.titulo);
-    assert.ok(!titulos.has(t), `título repetido: «${c.titulo}» (${titulos.get(t)?.artista} y ${c.artista})`);
-    titulos.set(t, c);
-  }
-  assert.equal(new Set(K.CATALOGO.map(K.claveCancion)).size, K.CATALOGO.length);
-});
-
-test("cada canción tiene solo título y artista, bien escritos (sin letras)", () => {
-  for (const c of K.CATALOGO) {
-    assert.deepEqual(Object.keys(c).sort(), ["artista", "genero", "titulo"]);
-    for (const [campo, max] of [["titulo", 45], ["artista", 40]]) {
-      const v = c[campo];
-      assert.equal(typeof v, "string");
-      assert.ok(v.length > 0 && v.length <= max, `${campo} demasiado largo o vacío: «${v}»`);
-      assert.equal(v, v.trim(), `espacios sobrantes: «${v}»`);
-      assert.ok(!/\s{2,}|[\n\r\t]/.test(v), `espacios raros: «${v}»`);
-      assert.ok(!/[“”‘’]/.test(v), `comillas tipográficas: «${v}»`);
-    }
-  }
-});
-
-// ------------------------------------------------------------------------------------------------
-// URL de búsqueda y mensaje
-// ------------------------------------------------------------------------------------------------
-test("la URL de búsqueda se arma como pide el servidor", () => {
-  const c = buscar("Sabor a mí");
-  assert.equal(K.urlBusqueda(c),
-    "https://www.youtube.com/results?search_query=karaoke%20Sabor%20a%20m%C3%AD%20Eydie%20Gorm%C3%A9%20y%20Los%20Panchos%20con%20letra");
-  assert.equal(K.urlBusqueda({ titulo: "Hey", artista: "Julio Iglesias" }),
-    "https://www.youtube.com/results?search_query=" + encodeURIComponent("karaoke Hey Julio Iglesias con letra"));
-  assert.equal(K.urlBusqueda(buscar("Bridge over Troubled Water")),
-    "https://www.youtube.com/results?search_query=karaoke%20Bridge%20over%20Troubled%20Water%20Simon%20%26%20Garfunkel%20con%20letra");
-});
-
-test("el apóstrofo va como %27 porque el servidor rechaza las URLs con '", () => {
-  const url = K.urlBusqueda(buscar("Can't Help Falling in Love"));
-  assert.ok(url.includes("Can%27t%20Help"), url);
-  assert.ok(!url.includes("'"));
-  assert.ok(K.urlBusqueda(buscar("Llorarás")).includes("D%27Le%C3%B3n"));
-});
-
-test("todas las canciones del catálogo dan una URL que el servidor acepta", () => {
-  for (const c of K.CATALOGO) {
-    const url = K.urlBusqueda(c);
-    // Mismo filtro que /api/open_url en server.py
-    assert.ok(url.startsWith("https://www.youtube.com/"), url);
-    assert.ok(![..." \"'<>"].some(ch => url.includes(ch)), `carácter no permitido en ${url}`);
-    const q = new URL(url).searchParams.get("search_query");
-    assert.equal(q, `karaoke ${c.titulo} ${c.artista} con letra`);
-    assert.equal(url, K.URL_BUSQUEDA + encodeURIComponent(`karaoke ${c.titulo} ${c.artista} con letra`).replaceAll("'", "%27"));
-  }
-});
-
-test("el mensaje de confirmación dice qué se busca", () => {
-  assert.equal(K.mensajeBusqueda(buscar("El triste")), 'Buscando "El triste — José José" en YouTube…');
-});
-
-// ------------------------------------------------------------------------------------------------
-// Cantadas hace poco (localStorage)
-// ------------------------------------------------------------------------------------------------
-test("agregarReciente pone la última primero, sin repetir y máximo 8", () => {
-  let lista = [];
-  const diez = K.CATALOGO.slice(0, 10);
-  for (const c of diez) lista = K.agregarReciente(lista, c);
-  assert.equal(K.MAX_RECIENTES, 8);
-  assert.equal(lista.length, 8);
-  assert.deepEqual(lista, diez.slice(2).reverse());
-  const repetida = diez[5];
-  lista = K.agregarReciente(lista, { ...repetida });  // otra copia del mismo objeto también cuenta como la misma
-  assert.equal(lista.length, 8);
-  assert.equal(lista[0].titulo, repetida.titulo);
-  assert.equal(lista.filter(c => c.titulo === repetida.titulo).length, 1);
-  assert.deepEqual(K.agregarReciente(undefined, diez[0]), [diez[0]]);
-});
-
-test("guardar y leer las recientes en el almacenamiento", () => {
-  const mem = memoria();
-  const tres = [buscar("Amor eterno"), buscar("La gota fría"), buscar("My Way")];
-  assert.equal(K.guardarRecientes(mem, tres), true);
-  const guardado = JSON.parse(mem.datos[K.CLAVE_RECIENTES]);
-  assert.deepEqual(guardado[0], { titulo: "Amor eterno", artista: "Rocío Dúrcal", genero: "rancheras" });
-  const leidas = K.leerRecientes(mem);
-  assert.deepEqual(leidas, tres);
-  assert.ok(leidas.every(c => K.CATALOGO.includes(c)), "devuelve los objetos del catálogo");
-});
-
-test("leer recientes aguanta datos dañados, viejos o un almacenamiento que falla", () => {
-  assert.deepEqual(K.leerRecientes(null), []);
-  assert.deepEqual(K.leerRecientes(roto), []);
-  assert.equal(K.guardarRecientes(roto, [buscar("My Way")]), false);
-  assert.equal(K.guardarRecientes(null, []), false);
-  for (const malo of ["{no es json", '"texto"', "42", "null", '{"titulo":"My Way"}']) {
-    assert.deepEqual(K.leerRecientes(memoria({ [K.CLAVE_RECIENTES]: malo })), [], malo);
-  }
-  const mezcla = JSON.stringify([
-    null, 7, { titulo: 5, artista: "x" },
-    { titulo: "Canción que ya no está", artista: "Nadie" },
-    { titulo: "sabor a mi", artista: "EYDIE GORMÉ Y LOS PANCHOS" },  // se reconoce sin tildes ni mayúsculas
-    { titulo: "Sabor a mí", artista: "Eydie Gormé y Los Panchos" },  // repetida
-    { titulo: "Matador", artista: "Los Fabulosos Cadillacs", genero: "otro" },
-  ]);
-  const leidas = K.leerRecientes(memoria({ [K.CLAVE_RECIENTES]: mezcla }));
-  assert.deepEqual(leidas.map(c => c.titulo), ["Sabor a mí", "Matador"]);
-  assert.equal(leidas[1].genero, "pop");
-  const muchas = JSON.stringify(K.CATALOGO.slice(0, 20));
-  assert.equal(K.leerRecientes(memoria({ [K.CLAVE_RECIENTES]: muchas })).length, 8);
-});
-
-// ------------------------------------------------------------------------------------------------
-// Al azar y navegación
-// ------------------------------------------------------------------------------------------------
-test("al azar elige dentro de la lista y evita repetir la última", () => {
-  const lista = K.cancionesDe("salsa");
-  assert.equal(K.alAzar(lista, () => 0), lista[0]);
-  assert.equal(K.alAzar(lista, () => 0.9999999), lista[lista.length - 1]);
-  assert.equal(K.alAzar(lista, () => 1), lista[lista.length - 1], "rnd() = 1 no se sale de la lista");
-  assert.equal(K.alAzar(lista, () => 0, lista[0]), lista[1], "evita la última cantada");
-  assert.equal(K.alAzar([lista[0]], () => 0, lista[0]), lista[0], "si solo hay una, la repite");
-  assert.equal(K.alAzar([], () => 0), null);
-  for (let i = 0; i < 200; i++) assert.ok(lista.includes(K.alAzar(lista)));
-});
-
-test("moverEnCuadricula: flechas en 3 columnas", () => {
-  const n = 8, cols = 3;  // filas: [0 1 2] [3 4 5] [6 7]
-  const m = (i, d) => K.moverEnCuadricula(i, d, n, cols);
-  assert.deepEqual(m(0, "izq"), { i: 0 });
-  assert.deepEqual(m(2, "der"), { i: 3 }, "a la derecha del final de la fila sigue la fila de abajo");
-  assert.deepEqual(m(7, "der"), { i: 7 });
-  assert.deepEqual(m(1, "arriba"), { fuera: "arriba" });
-  assert.deepEqual(m(4, "arriba"), { i: 1 });
-  assert.deepEqual(m(1, "abajo"), { i: 4 });
-  assert.deepEqual(m(5, "abajo"), { i: 7 }, "si abajo no hay nada en esa columna, va a la última");
-  assert.deepEqual(m(7, "abajo"), { i: 7 });
-  assert.deepEqual(K.moverEnCuadricula(0, "abajo", 0, cols), { i: 0 });
-});
-
-// ------------------------------------------------------------------------------------------------
-// Llamada al servidor
-// ------------------------------------------------------------------------------------------------
-test("pedirAbrir hace el POST a /api/open_url con la URL en JSON", async () => {
-  const llamadas = [];
-  const url = K.urlBusqueda(buscar("La pollera colorá"));
-  const r = await K.pedirAbrir(url, async (ruta, opciones) => {
-    llamadas.push([ruta, opciones]);
-    return { ok: true, status: 200, json: async () => ({ ok: true, launched: "ytcinema" }) };
-  });
-  assert.deepEqual(r, { ok: true });
-  assert.deepEqual(llamadas, [["/api/open_url", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ url }),
-  }]]);
-});
-
-test("pedirAbrir avisa los errores del servidor y de red", async () => {
-  const resp = (status, cuerpo) => async () => ({ ok: status < 400, status, json: async () => cuerpo });
-  assert.deepEqual(await K.pedirAbrir("x", resp(400, { error: "bad_url" })), { ok: false, error: "bad_url" });
-  assert.deepEqual(await K.pedirAbrir("x", resp(403, { error: "local_only" })), { ok: false, error: "local_only" });
-  assert.deepEqual(await K.pedirAbrir("x", async () => ({ ok: false, status: 501, json: async () => { throw new SyntaxError(); } })),
-    { ok: false, error: "http_501" });
-  assert.deepEqual(await K.pedirAbrir("x", async () => { throw new TypeError("Failed to fetch"); }), { ok: false, error: "red" });
-});
-
-// ------------------------------------------------------------------------------------------------
-// Archivo
-// ------------------------------------------------------------------------------------------------
-test("karaoke.html es autocontenido y usa el hub sin WebSocket", () => {
-  assert.ok(!/<script[^>]+src=/i.test(html), "sin scripts externos");
-  assert.ok(!/<link\b/i.test(html), "sin hojas de estilo externas");
-  const urls = html.match(/https?:\/\/[^\s"'`)]+/g) || [];
-  assert.ok(urls.length > 0 && urls.every(u => u.startsWith("https://www.youtube.com/")), `solo YouTube: ${urls.join(", ")}`);
-  assert.ok(html.includes('url("/assets/fonts/outfit-latin-wght.woff2")'));
-  assert.ok(!/new WebSocket/.test(html), "el Karaoke no usa el WebSocket de juego");
-  assert.ok(!/\b(document|window|localStorage)\b/.test(logica), "la lógica no toca el DOM");
-  assert.ok(!html.includes("\r"), "finales de línea LF");
-  assert.ok(html.includes("En YouTube: usa el touchpad del celular para tocar el video; 🏠 vuelve a esta lista de canciones"));
+test("detectarTono: silencio y ruido no tienen nota", () => {
+  const s = detectarTono(new Float32Array(2048), 48000);
+  assert.equal(s.f0, 0);
+  assert.ok(s.db < -100);
+  let semilla = 7;
+  const azar = () => ((semilla = (semilla * 16807) % 2147483647) / 2147483647) * 2 - 1;
+  const ruido = Float32Array.from({ length: 2048 }, () => 0.3 * azar());
+  const r = detectarTono(ruido, 48000);
+  assert.ok(r.f0 === 0 || r.cl < 0.6, `ruido -> ${r.f0} Hz, claridad ${r.cl}`);
+  assert.ok(r.db > -20, "el ruido sí tiene volumen");
 });

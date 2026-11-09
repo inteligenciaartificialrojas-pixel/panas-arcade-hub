@@ -239,7 +239,7 @@ Selección del usuario: todo lo que quedaba del menú **menos Familia (I1-I5) y 
   - `preguntas.html` — Concurso de preguntas en español.
   - `esquiva.html` — ¡Esquiva!: paseo en globo inclinando el celular (o cruceta); recoge estrellas y frutas, esquiva nubes; nadie queda eliminado. Modos Paseo y Aventura.
   - `lanza.html` — Lanza y gana: deslizar el dedo para lanzar.
-  - `karaoke.html` — 202 canciones en 8 géneros que abren la búsqueda «karaoke …» en YouTube (`/api/open_url`). El Karaoke queda detrás: **🏠 desde la canción vuelve a la lista** (`RETURN_TO`, `home_to` en el celular) y un segundo 🏠 al menú.
+  - `karaoke.html` — **Karaoke familiar con puntaje** (reemplazó al de videos de YouTube el 2026-11-09; ver sección 9).
   - Ajedrez (Lichess, perfil `media`: touchpad = ratón).
 - En «🎮 Los 4 en la misma pantalla» (para niños y familia, sin internet, con sala de jugadores):
   - `fiesta.html` — Fiesta 4J: 8 minijuegos originales (tambor, búho dormilón, lluvia de frutas, globos, campanitas, contar animales, carrera de patitas, pintar el piso); se sortean 5 por fiesta (~4 min). Puntos por participar, nadie queda eliminado. `?mini=globos,tambor` y `?semilla=N` para probar.
@@ -264,7 +264,7 @@ Selección del usuario: todo lo que quedaba del menú **menos Familia (I1-I5) y 
 - **Videos descargados** = galería en el hub (`/api/videos`, miniaturas con ffmpeg en `~/.cache/centro-multimedia/miniaturas`, `/api/play_video`): se ven en **mpv** a pantalla completa; en el celular ATRÁS (Esc) cierra el video y OK pausa (`~/.config/centro-multimedia/mpv-input.conf`).
 
 ### Pruebas, respaldo y despliegue (J5, J6)
-- `python pruebas/correr.py` → pruebas del servidor (`pruebas/servidor_unit.py`, mapas/ventanas/jugadores) + juegos (`node --test pruebas/*.test.mjs`). Con `--mac` corre además `pruebas/mac/e2e_*.py` contra el Mac (abre su túnel SSH y lee el PIN del Mac; **abre y cierra juegos en la pantalla**).
+- `python pruebas/correr.py` → pruebas del servidor (`pruebas/servidor_unit.py`, mapas/ventanas/jugadores) + juegos (`node --test pruebas/*.test.mjs`). Con `--mac` corre además `pruebas/mac/e2e_*.py` contra el Mac (abre su túnel SSH y lee el PIN del Mac; **abre y cierra juegos en la pantalla**). Antes de cada una espera a que se cierren las conexiones de la anterior (`sin_mandos()`, campo `online` de `/api/status`). Ojo: el servidor **guarda 45 s el puesto** de un celular que se desconecta (por si vuelve; campo `slots`), así que un celular simulado nuevo que pide J1 enseguida entra como J3. La prueba que necesita un jugador concreto (Armagetron: solo el J1 maneja el menú) usa `WS.mando()` de `pruebas/mac/ws_min.py`, que espera a que se libere. Si quedó abierto un túnel viejo en el puerto 19871, ciérralo antes (el de `correr.py` falla con `ExitOnForwardFailure`).
 - `python herramientas/respaldo_mac.py` → respaldo de la configuración del Mac (sin secretos) en `Documentos\Centro-Multimedia-Respaldos` (se guardan 10). El script remoto es `sistema/respaldo.sh`.
 - `deploy.ps1` ya incluye los juegos propios en su lista por defecto.
 
@@ -293,3 +293,26 @@ Selección del usuario: todo lo que quedaba del menú **menos Familia (I1-I5) y 
   - Hedgewars: «Juego local» (dibujo del erizo con teclado) → «Multijugador» (dos erizos peleando) → tocar el erizo de cada equipo para agregarlo (el primero toma el azul, el segundo el rojo…) → Empezar. Todo con el touchpad del celular.
 - Medido en el Mac: Armagetron ~250 fps con 2 vistas; Hedgewars ~20 % de un núcleo; Frozen Bubble liviano.
 - Pruebas: `pruebas/servidor_unit.py` (18 casos nuevos) y `pruebas/mac/e2e_13_nativos.py` (abre los 3 con 2 celulares, comprueba vistas, ronda con Oso y Ardilla en `ladderlog.txt`, partida directa de Frozen Bubble, touchpad en Hedgewars y que 🏠 los cierre).
+
+---
+
+## 9. Karaoke familiar con puntaje (2026-11-09)
+
+Pedido del usuario: karaoke para jugar en familia, con puntaje, un celular como micrófono y la letra en la pantalla y en el celular. Decisiones: música de **YouTube bajada y guardada** (Spotify no sirve: no da letra ni análisis y exige Premium), la voz **solo para calificar** (no suena en el Mac), **letra grande para adultos mayores**, por turnos con ranking, dúo, canción libre, y **reemplazar** el Karaoke anterior.
+
+### Cómo funciona
+- **Letra sincronizada:** LRCLIB (`https://lrclib.net/api`, gratis, sin llave; `User-Agent: CentroMultimedia/1.0`). `lrclib_find()` prueba `/get` exacto y luego `/search`; `lrclib_pick()` exige que calce el título (≥ 60 % de sus palabras) y el artista. `parse_lrc()` → `[{t, text}]` (línea vacía = pausa).
+- **Audio:** `yt_candidates()` busca con `yt-dlp` («artista título audio», y si no calza, sin «audio»); `pick_audio()` elige la versión con **la misma duración que la letra** (±4 s; las de canal «- Topic» son la grabación del disco) y descarta karaoke/en vivo/cover/remix/8d. `yt_download_audio()` baja solo el audio (`ba[ext=m4a]`, ~3,5 MB).
+- **Guardado:** `~/.cache/centro-multimedia/karaoke/<clave>.json` (letra, duración, video elegido, diferencia de duración) + `<id_youtube>.m4a`. Clave = `karaoke_key(artista, título)` = `claveKaraoke()` del JS. La primera vez tarda ~13 s (letra 2 s, búsqueda 2 s, descarga ~9 s); después es instantánea y **funciona sin internet** (la lista marca «✓ lista»).
+- **API (solo desde el Mac):** `GET /api/karaoke/song?artist=&title=` (lista o preparándose: `letra` → `buscando` → `bajando` → `listo`/`error` con `sin_letra`/`sin_audio`/`red`), `/api/karaoke/search?q=` (hasta 6 canciones con letra sincronizada), `/api/karaoke/cached`, `/api/karaoke/audio?key=` (con `Range`). Desde la red da 403.
+- **Celular (`mando.html`, interfaces nuevas del protocolo):** `mic` (botón «🎤 Activar micrófono»; pasa al modo seguro https:19443 como el movimiento), `sing` (línea actual grande + la siguiente, mensaje y puntaje), `text` (abre el teclado del celular → `{kind:"text"}`). El micrófono hace **detección de tono YIN** en el propio celular (`detectarTono`, bloque `// <tono>`) y manda `{kind:"voz", f0, cl, db}` cada 80 ms: **el audio no sale del celular**. Se apaga al salir del karaoke.
+- **Pantalla (`karaoke.html`):** menú de géneros + canciones (las 202 de antes) con «🎤 Le toca cantar a…» (`sugerirTurno`: quien menos ha cantado) y **🏆 Ranking de la noche** (`localStorage karaoke_noche`, mejor puntaje por animal; se reinicia tras 8 h sin cantar). Quien toca 🎤 Cantar en su celular canta esa canción: **solo o en dúo** (los demás ven «🙋 ¡Yo canto!»). 🔎 Buscar = canción libre desde el teclado del celular. ▶ START = canción sorpresa. Mientras se elige el modo y se activan los micrófonos, el Mac ya prepara la canción. Si no hay letra sincronizada: plan B «📺 video de karaoke de YouTube (sin puntaje)» con el regreso 🏠 de antes (`RETURN_TO`).
+- **Cantando:** letra **muy grande** (palabras que se pintan de amarillo al cantarse), la siguiente línea debajo, cuenta «Prepárate… 3» antes de cada entrada, tarjeta de cada cantante con barra de voz, mensaje por línea («¡Perfecto! 🌟», «¡Más fuerte! 🎤»…) y puntaje en vivo. ⏸ PAUSA: seguir, **voz original Alta/Media/Baja/Sin voz** (quita el centro de la mezcla estéreo y deja los bajos; en grabaciones mono no se puede y lo avisa), «la letra va tarde/adelantada» (±0,5 s, se recuerda por canción) y terminar.
+- **Puntaje** (por línea, con las medidas del celular): **A tiempo 40 %** (cantar mientras sale la línea), **Afinación 45 %** (la nota cantada comparada con la croma de la música en ese momento, con 0,15 s de retraso del Wi-Fi) y **Firmeza 15 %**. Curva amable (`puntos = 100·(crudo/100)^0,8`), estrellas y frase final; sin voz o sin micrófono = «Sin puntaje» (no un 0). Calibrado con «La camisa negra» real: notas al azar o una sola nota calzan 0,51, seguir la melodía 0,63-0,66 (`AFINA_BASE = 0.52`, `AFINA_RANGO = 0.18`) → una sola nota ≈ 60-69, con errores ≈ 85, bien ≈ 90+.
+- Rendimiento: la letra se pinta a ~25 cuadros/s y solo lo que cambia; el escenario animado se apaga mientras se canta. Brave ~60-65 % de un núcleo con 2 cantantes.
+
+### Pruebas
+- `pruebas/karaoke.test.mjs` (21): catálogo, clave, letra, croma, voz, puntaje y calibración, ranking, turnos y el detector de tono del celular con ondas sintéticas.
+- `pruebas/servidor_unit.py`: `karaoke_key`, `parse_lrc`, `pick_audio`, `lrclib_pick`, claves raras rechazadas, perfil `custom`.
+- `pruebas/mac/e2e_14_karaoke_puntaje.py`: 2 celulares simulados buscan «La camisa negra», dúo, micrófonos, letra en el celular, voz simulada, pausa, voz original, terminar, resultado (quien cantó todo saca más) y 🏠. `e2e_6_karaoke.py` sigue probando el regreso 🏠 desde YouTube.
+- Sin probar con celulares reales: el permiso del micrófono en el modo seguro (certificado propio) y la afinación con voces de verdad.

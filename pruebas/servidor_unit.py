@@ -244,6 +244,33 @@ check("mpv: ATRÁS (Esc) cierra el video", any(a.startswith("--input-conf=") for
       and srv.MPV_INPUT.read_text().startswith("ESC quit"))
 check("versión del hub para recargarse solo", srv.file_rev("index.html") > 0 and srv.file_rev("no-existe.html") == 0)
 
+# --- Karaoke con puntaje: letra LRC, versión de YouTube que calza y nombre del archivo guardado
+check("karaoke_key = claveKaraoke() de karaoke.html",
+      srv.karaoke_key("Carlos Vives", "La Gota Fría") == "carlos-vives-la-gota-fria"
+      and srv.karaoke_key("Céline Dion", "My Heart Will Go On") == "celine-dion-my-heart-will-go-on"
+      and srv.karaoke_key("", "¿?") == "cancion" and len(srv.karaoke_key("A" * 60, "B" * 60)) == 90)
+lrc = srv.parse_lrc("[ar:Juanes]\n[00:12.50]Tengo la camisa negra\n[00:16.00][01:20.25]Coro dos veces\n[00:19.10]\nbasura sin tiempo\n[1:02:03]raro")
+check("parse_lrc: tiempos, líneas repetidas, pausas y sin metadatos",
+      [(x["t"], x["text"]) for x in lrc] == [(12.5, "Tengo la camisa negra"), (16.0, "Coro dos veces"), (19.1, ""),
+                                            (62.03, "raro"), (80.25, "Coro dos veces")])
+cands = [{"id": "aaaaaaaaaaa", "duration": 233, "channel": "Karaokes", "title": "La Camisa Negra (Versión Karaoke)"},
+         {"id": "bbbbbbbbbbb", "duration": 248, "channel": "JuanesVEVO", "title": "Juanes - La Camisa Negra"},
+         {"id": "ccccccccccc", "duration": 217, "channel": "Juanes - Topic", "title": "La Camisa Negra"},
+         {"id": "ddddddddddd", "duration": 216, "channel": "Fan", "title": "La Camisa Negra (En Vivo)"}]
+pick = srv.pick_audio(cands, 217.0)
+check("pick_audio: la grabación del disco (misma duración, «- Topic»), no karaoke ni en vivo",
+      pick and pick["id"] == "ccccccccccc" and pick["diff"] == 0)
+check("pick_audio: nada parecido -> None", srv.pick_audio(cands[:2], 120.0) is None and srv.pick_audio([], 200) is None)
+items = [{"trackName": "La Camisa Negra", "artistName": "Juanes", "syncedLyrics": "[00:01.00]x", "instrumental": False},
+         {"trackName": "Camisa", "artistName": "Otro", "syncedLyrics": "[00:01.00]x"},
+         {"trackName": "La Camisa Negra", "artistName": "Juanes", "syncedLyrics": None}]
+check("lrclib_pick: título y artista calzan y tiene letra sincronizada",
+      srv.lrclib_pick(items, "Juanes", "La camisa negra") is items[0]
+      and srv.lrclib_pick(items[1:], "Juanes", "La camisa negra") is None)
+check("karaoke_cached rechaza claves raras (sin salir de la carpeta)",
+      srv.karaoke_cached("../../etc/passwd") is None and srv.karaoke_cached("") is None)
+check("karaoke: perfil custom (micrófono y letra en el celular)", srv.profile_for_app("karaoke") == "custom")
+
 
 print(f"\n{'TODO OK' if not fails else str(fails) + ' FALLOS'}")
 sys.exit(1 if fails else 0)

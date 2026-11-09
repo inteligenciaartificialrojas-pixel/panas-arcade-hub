@@ -250,6 +250,26 @@
   #deck.lefty .hint { left: auto; right: 12px; }
   .gpad { display: flex; width: 100%; height: 100%; }
   #custom-zone:has(.gpad) { padding: 0; }
+  /* Karaoke: micrófono y letra grande (para leer sin lentes) */
+  .mic-meter { width: min(360px, 70%); height: 16px; border-radius: 9px; background: rgba(255,255,255,0.12); overflow: hidden; }
+  .mic-meter i { display: block; height: 100%; width: 0; border-radius: 9px; background: linear-gradient(90deg, #22c55e, #facc15, #ef4444); transition: width 0.08s linear; }
+  .btn.big { font-size: 22px; padding: 16px 28px; border-radius: 18px; }
+  .sing { width: 100%; height: 100%; display: flex; flex-direction: column; gap: 6px; }
+  .sing-top { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; font-weight: 700; color: #cbd5e1; }
+  .sing-top .sing-role { color: var(--c); white-space: nowrap; }
+  .sing-song { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sing-line { flex: 1; display: flex; align-items: center; justify-content: center; text-align: center;
+    font-family: "Outfit", inherit; font-weight: 800; line-height: 1.12; color: #fff; text-shadow: 0 3px 0 rgba(0,0,0,0.5);
+    font-size: clamp(28px, 7.4vw, 60px); }
+  .sing-line.mid { font-size: clamp(24px, 6vw, 48px); }
+  .sing-line.long { font-size: clamp(20px, 4.8vw, 38px); }
+  .sing-line.rest { color: #fde047; letter-spacing: 0.3em; }
+  .sing-next { text-align: center; font-size: clamp(17px, 3.8vw, 28px); font-weight: 700; color: #94a3b8; min-height: 1.3em; }
+  .sing-foot { display: flex; align-items: center; justify-content: center; gap: 14px; min-height: 30px; }
+  .sing-foot .mic-meter { width: 34%; }
+  .sing-fb { font-size: 18px; font-weight: 800; color: #fde047; }
+  .sing-score { font-size: 18px; color: #fff; }
+  .sing-mic { padding: 6px 14px; margin: 0; font-size: 14px; }
   #deck.lefty .gpad { flex-direction: row-reverse; }
   .cfg { max-width: 560px; width: 94%; text-align: left; padding: 14px 18px; }
   .cfg h2 { text-align: center; }
@@ -594,16 +614,18 @@ document.querySelectorAll("[data-sys]").forEach(b => {
 });
 // Teclado para buscar/escribir (control remoto)
 let kbdMode = "type";
-function openKbd(mode) {
-  kbdMode = mode === "dl" ? "dl" : "type";
-  const dl = kbdMode === "dl";
-  $("kbd-title").textContent = dl ? "⬇️ Bajar un video para ver sin internet" : "⌨️ Escribir en el Mac";
+function openKbd(mode, d) {
+  kbdMode = mode === "dl" ? "dl" : mode === "game" ? "game" : "type";
+  const dl = kbdMode === "dl", game = kbdMode === "game";
+  $("kbd-title").textContent = dl ? "⬇️ Bajar un video para ver sin internet" : game ? `⌨️ ${(d && d.title) || "Escribe"}` : "⌨️ Escribir en el Mac";
   $("kbd-help").innerHTML = dl
     ? "Pega el enlace del video (YouTube u otra página). Se guarda en el Mac en 720p y te aviso cuando esté listo; luego está en <b>Cine y TV → Videos descargados</b>."
+    : game ? esc((d && d.sub) || "")
     : "Para buscar en YouTube usa <b>🔍 Buscar</b>. Para escribir en otro campo, <b>Escribir</b>. Para guardar un video, pega su enlace y toca <b>⬇️ Bajar video</b>.";
   $("kbd-search").style.display = dl ? "none" : "";
-  $("kbd-type").style.display = dl ? "none" : "";
-  $("kbd-input").placeholder = dl ? "https://…" : "";
+  $("kbd-type").style.display = dl || game ? "none" : "";
+  $("kbd-dl").style.display = game ? "none" : "";
+  $("kbd-input").placeholder = dl ? "https://…" : game ? ((d && d.placeholder) || "") : "";
   $("kbd-input").value = "";
   $("ov-kbd").classList.add("show");
   setTimeout(() => $("kbd-input").focus(), 50);
@@ -617,7 +639,8 @@ function sendDownload() {
 function sendText(mode) {
   const v = $("kbd-input").value.trim();
   if (!v) return;
-  send({ t: "text", text: v, mode });
+  if (kbdMode === "game") sendCustom({ kind: "text", text: v.slice(0, 120) });  // al juego en pantalla
+  else send({ t: "text", text: v, mode });
   $("ov-kbd").classList.remove("show"); $("kbd-input").blur();
 }
 $("kbd-search").onclick = () => sendText("search");
@@ -849,6 +872,7 @@ function setState(m) {
   st = { app: m.app ?? st.app, profile: m.profile ?? st.profile, active: m.active ?? st.active, home_to: m.home_to ?? st.home_to };
   if (st.app !== prevApp) {
     gameUI = null;  // otro juego: su interfaz llegará en su primer mensaje
+    if (st.app !== "karaoke") stopMic();  // el micrófono solo vive dentro del karaoke
     if (typeof m.since === "number") playStart = Date.now() - m.since * 1000;
     else playStart = Date.now();
   }
@@ -901,6 +925,7 @@ function renderCustom() {
   const uiKey = d ? d.ui : "";
   if (uiKey !== customUiKey) { customUiKey = uiKey; releaseAll(); }
   if (!d || d.ui !== "tilt") stopTilt();
+  if (!d || d.ui !== "sing") mic.sending = false;  // solo se manda la voz mientras se canta
   if (!d) {
     z.innerHTML = `<div class="big-av">${me.emo}</div><div class="msg">Esperando al juego…</div><div class="sub">Mira la pantalla del Mac</div>`;
     return;
@@ -912,6 +937,9 @@ function renderCustom() {
     case "swipe": renderSwipe(z, d); break;
     case "buttons": renderButtons(z, d); break;
     case "pad": renderPadUI(z, d); break;
+    case "mic": renderMic(z, d); break;
+    case "sing": renderSing(z, d); break;
+    case "text": renderTextUI(z, d); break;
     default:
       z.innerHTML = `<div class="big-av">${esc(d.emoji || me.emo)}</div><div class="msg">${esc(d.text || "")}</div><div class="sub">${esc(d.sub || "")}</div>`;
   }
@@ -1093,6 +1121,148 @@ function renderButtons(z, d) {
     setTimeout(() => b.classList.remove("hit"), 150);
     sendCustom({ kind: "button", id: b.dataset.id });
   }));
+}
+
+// ---------- Karaoke: el celular es el micrófono ----------
+// Solo mide el tono y el volumen de la voz y los manda al Mac (12 veces por segundo):
+// el sonido no sale del celular ni se graba. Necesita modo seguro (https), como el movimiento.
+// <tono> (lo prueba pruebas/karaoke.test.mjs)
+// Tono de la voz con YIN: f0 en Hz (0 = sin tono claro), claridad 0-1 y volumen en dB.
+function detectarTono(x, sr) {
+  const n = x.length;
+  let s = 0;
+  for (let i = 0; i < n; i++) s += x[i] * x[i];
+  const rms = Math.sqrt(s / n), db = 20 * Math.log10(rms + 1e-9);
+  if (rms < 0.003) return { f0: 0, cl: 0, db };
+  const W = n >> 1, minT = Math.max(2, Math.floor(sr / 1100)), maxT = Math.min(W - 2, Math.floor(sr / 70));
+  const cm = new Float32Array(maxT + 2);
+  let run = 0;
+  cm[0] = 1;
+  for (let t = 1; t <= maxT + 1; t++) {
+    let acc = 0;
+    for (let j = 0; j < W; j++) { const v = x[j] - x[j + t]; acc += v * v; }
+    run += acc;
+    cm[t] = run > 0 ? acc * t / run : 1;
+  }
+  let tau = -1;
+  for (let t = minT; t <= maxT; t++) {
+    if (cm[t] < 0.2) { while (t < maxT && cm[t + 1] < cm[t]) t++; tau = t; break; }
+  }
+  if (tau < 0) return { f0: 0, cl: 0, db };
+  const a = cm[tau - 1], b = cm[tau], c = cm[tau + 1], den = a + c - 2 * b;
+  const shift = den > 0 ? Math.max(-0.5, Math.min(0.5, (a - c) / (2 * den))) : 0;
+  return { f0: sr / (tau + shift), cl: Math.max(0, Math.min(1, 1 - b)), db };
+}
+// </tono>
+const mic = { stream: null, ctx: null, an: null, buf: null, timer: null, sending: false, starting: false, err: "" };
+const micOn = () => !!(mic.stream && mic.ctx && mic.ctx.state === "running" && mic.stream.getAudioTracks().some(t => t.readyState === "live"));
+async function startMic() {
+  if (micOn()) return true;
+  if (mic.starting) return false;
+  if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { mic.err = "inseguro"; return false; }
+  mic.starting = true;
+  try {
+    stopMic();
+    mic.ctx = new (window.AudioContext || window.webkitAudioContext)();  // dentro del toque: arranca sonando
+    mic.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    const src = mic.ctx.createMediaStreamSource(mic.stream);
+    mic.an = mic.ctx.createAnalyser();
+    mic.an.fftSize = 2048;
+    src.connect(mic.an);
+    mic.buf = new Float32Array(mic.an.fftSize);
+    if (mic.ctx.state === "suspended") await mic.ctx.resume();
+    mic.timer = setInterval(micTick, 80);
+    return true;
+  } catch (e) {
+    mic.err = (e && e.name) || "error";
+    stopMic();
+    return false;
+  } finally {
+    mic.starting = false;
+  }
+}
+function stopMic() {
+  clearInterval(mic.timer);
+  mic.timer = null;
+  mic.sending = false;
+  if (mic.stream) mic.stream.getTracks().forEach(t => t.stop());
+  if (mic.ctx) mic.ctx.close().catch(() => {});
+  mic.stream = mic.ctx = mic.an = null;
+}
+function micTick() {
+  if (!mic.an) return;
+  mic.an.getFloatTimeDomainData(mic.buf);
+  const r = detectarTono(mic.buf, mic.ctx.sampleRate);
+  const bar = $("mic-meter");
+  if (bar) bar.style.width = Math.max(0, Math.min(100, (r.db + 62) * 2.2)) + "%";
+  if (mic.sending) sendCustom({ kind: "voz", f0: Math.round(r.f0 * 10) / 10, cl: Math.round(r.cl * 100) / 100, db: Math.round(r.db) });
+}
+function micButton(z, label) {
+  const b = z.querySelector("#mic-on");
+  if (!b) return;
+  onTap(b, async () => {
+    if (!window.isSecureContext) {  // primero el modo seguro (https); vuelve con el mismo jugador
+      location.href = `https://${location.hostname}:19443/mando?pin=${encodeURIComponent(PIN)}&cid=${encodeURIComponent(CLIENT_ID)}&slot=${mySlot}`;
+      return;
+    }
+    b.textContent = "⏳ Activando…";
+    if (await startMic()) { buzz(30); renderCustom(); }
+    else {
+      b.textContent = label;
+      const err = $("mic-err");
+      if (err) err.textContent = mic.err === "NotAllowedError" ? "El navegador no dio permiso. Toca el candado junto a la dirección y permite el micrófono."
+        : "No se pudo usar el micrófono de este celular.";
+      sendCustom({ kind: "mic", ok: false, error: mic.err || "error" });
+    }
+  });
+}
+function renderMic(z, d) {
+  const me = PLAYERS[mySlot] || PLAYERS[1];
+  mic.sending = false;
+  if (micOn()) {
+    z.innerHTML = `<div class="big-av">🎤</div><div class="msg">¡Micrófono listo, ${esc(me.name)}!</div>
+      <div class="mic-meter"><i id="mic-meter"></i></div>
+      <div class="sub">${esc(d.sub || "Canta o habla un poquito: la barra se mueve con tu voz.")}</div>`;
+    if (!d._sent) { d._sent = true; sendCustom({ kind: "mic", ok: true }); }
+    return;
+  }
+  const label = window.isSecureContext ? "🎤 Activar micrófono" : "🔒 Activar modo seguro";
+  z.innerHTML = `<div class="big-av">${me.emo}</div><div class="msg">${esc(d.title || "¡Te toca cantar! 🎤")}</div>
+    <button class="btn big" id="mic-on">${label}</button>
+    <div class="sub">${window.isSecureContext ? "Permite el micrófono cuando el celular lo pregunte. Solo escucha para darte puntos: tu voz no se graba ni se envía."
+      : "La primera vez hay que pasar al modo seguro. Si sale «La conexión no es privada», toca <b>Configuración avanzada</b> y luego <b>Continuar</b>."}</div>
+    <div class="sub" id="mic-err" style="color:#fca5a5"></div>`;
+  micButton(z, label);
+}
+// Letra grande: la línea que se canta ahora y la siguiente (role "singer" = este celular es micrófono)
+function renderSing(z, d) {
+  const singer = d.role === "singer";
+  mic.sending = singer && micOn();
+  const sig = `${d.title || ""}|${d.role || ""}|${micOn()}`;
+  if (z.dataset.singSig !== sig || !z.querySelector(".sing")) {
+    z.dataset.singSig = sig;
+    z.innerHTML = `<div class="sing">
+      <div class="sing-top"><span class="sing-song">🎵 ${esc(d.title || "")}</span>
+        <span class="sing-role">${singer ? "🎤 Cantas tú" : "🎶 Canta con la letra"}</span></div>
+      <div class="sing-line" id="sing-line"></div><div class="sing-next" id="sing-next"></div>
+      <div class="sing-foot">${singer ? (micOn() ? `<div class="mic-meter"><i id="mic-meter"></i></div>`
+        : `<button class="btn sing-mic" id="mic-on">🎤 Activar micrófono</button><span class="sub" id="mic-err"></span>`) : ""}
+        <span class="sing-fb" id="sing-fb"></span><b class="sing-score" id="sing-score"></b></div></div>`;
+    if (singer && !micOn()) micButton(z, "🎤 Activar micrófono");
+  }
+  const line = $("sing-line"), txt = d.line || "";
+  line.textContent = txt || "♪ ♪ ♪";
+  line.className = "sing-line" + (!txt ? " rest" : txt.length > 46 ? " long" : txt.length > 28 ? " mid" : "");
+  $("sing-next").textContent = d.next || "";
+  $("sing-fb").textContent = d.fb || "";
+  $("sing-score").textContent = d.score != null ? `${d.score} pts` : "";
+}
+// Texto que pide el juego (p. ej. «¿Qué canción quieres cantar?»): abre el teclado del celular
+function renderTextUI(z, d) {
+  z.innerHTML = `<div class="big-av">⌨️</div><div class="msg">${esc(d.title || "Escribe")}</div>
+    <button class="btn big" id="gtext-open">✏️ ${esc(d.button || "Escribir")}</button>
+    <div class="sub">${esc(d.sub || "")}</div>`;
+  onTap($("gtext-open"), () => openKbd("game", d));
 }
 
 // ====================================================================================

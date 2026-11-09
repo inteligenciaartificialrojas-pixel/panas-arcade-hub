@@ -70,9 +70,8 @@ def home(app, pattern):
     check(f"{app}: no queda ninguna ventana del juego", windows(pattern) == 0)
 
 
-pads = [WS("192.168.0.183", 19870, f"role=pad&cid=pad_nat{s}&slot={s}&pin={PIN}") for s in (1, 2)]
-for p in pads:
-    p.recv_until(lambda m: m.get("t") == "welcome")
+# Tienen que ser el Oso (J1: maneja el menú de Armagetron) y la Ardilla (J2)
+pads = [WS.mando("192.168.0.183", 19870, s, f"pad_nat{s}", PIN) for s in (1, 2)]
 
 # 1. Motos de luz: dos celulares = pantalla partida en dos (Oso arriba, Ardilla abajo)
 LADDER = "~/.armagetronad/var/ladderlog.txt"

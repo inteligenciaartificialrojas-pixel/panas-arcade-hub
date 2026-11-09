@@ -27,6 +27,23 @@ def run(title, cmd, env=None):
 
 def main():
     results = {}
+    def sin_mandos(maximo=20):
+        """Espera a que se cierren las conexiones de los celulares simulados de la prueba anterior.
+        (El servidor les guarda el puesto 45 s más por si vuelven; la prueba que necesita un jugador
+        concreto, como el J1 de Armagetron, lo pide con WS.mando(), que espera a que se libere.)"""
+        import json
+        import urllib.request
+        fin = time.time() + maximo
+        while time.time() < fin:
+            try:
+                with urllib.request.urlopen("http://192.168.0.183:19870/api/status", timeout=5) as r:
+                    if not json.load(r).get("online"):
+                        return
+            except Exception:  # noqa: BLE001 — el Mac reiniciándose: se reintenta
+                pass
+            time.sleep(1)
+        print("(aviso: siguen conectados celulares de la prueba anterior)")
+
     results["servidor"] = run("Servidor: mapas, ventanas y jugadores", [sys.executable, "pruebas/servidor_unit.py"])
     tests = sorted(glob.glob(os.path.join(ROOT, "pruebas", "*.test.mjs")))
     results["juegos"] = run(f"Juegos propios ({len(tests)} archivos)", ["node", "--test", *tests])
@@ -45,6 +62,7 @@ def main():
             env = {**ENV, "HUB_PIN": pin, "CAPTURAS": tempfile.mkdtemp(prefix="cm_capturas_")}
             try:
                 for f in sorted(glob.glob(os.path.join(ROOT, "pruebas", "mac", "e2e_*.py"))):
+                    sin_mandos()
                     results[os.path.basename(f)] = run(os.path.basename(f), [sys.executable, f], env)
                     time.sleep(2.5)  # el botón 🏠 tiene un margen de 2 s entre pulsaciones
             finally:

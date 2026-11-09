@@ -65,6 +65,21 @@ class WS:
                 return None
             self.buf += chunk
 
+    @classmethod
+    def mando(cls, host, port, slot, cid, pin, espera=60):
+        """Celular simulado que queda sí o sí como J`slot`. El servidor le guarda 45 s el puesto a un celular
+        que se desconecta (por si vuelve): si la prueba anterior dejó ese jugador reservado, espera y reintenta."""
+        fin = time.time() + espera
+        while True:
+            w = cls(host, port, f"role=pad&cid={cid}&slot={slot}&pin={pin}")
+            m = w.recv_until(lambda m: m.get("t") == "welcome", 8)
+            if m and m.get("slot") == slot:
+                return w
+            w.s.close()
+            if time.time() > fin:
+                raise RuntimeError(f"J{slot} sigue reservado por otro celular")
+            time.sleep(3)
+
     def send(self, obj):
         p = json.dumps(obj).encode()
         m = os.urandom(4)
