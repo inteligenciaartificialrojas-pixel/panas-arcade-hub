@@ -269,6 +269,20 @@
     margin-bottom: 12px;
   }
   .steps { font-size: 12.2px; color: #94a3b8; line-height: 1.55; margin-bottom: 14px; }
+  .pin-row { font-size: 14px; color: #cbd5e1; font-weight: 600; margin-bottom: 12px; }
+  .pin-code {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 3px 12px;
+    border-radius: 10px;
+    background: rgba(250, 204, 21, 0.16);
+    border: 1px solid rgba(250, 204, 21, 0.5);
+    color: #fde047;
+    font-family: monospace;
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: 6px;
+  }
   .close-btn {
     padding: 8px 18px;
     border-radius: 10px;
@@ -304,8 +318,8 @@
 <header>
   <nav class="tabs" id="tabs">
     <button class="tab active" data-cat="all">🏠 Inicio</button>
-    <button class="tab" data-cat="family">🔫 4J y Familia</button>
-    <button class="tab" data-cat="games">🕹️ Shooters y Online</button>
+    <button class="tab" data-cat="family">🎮 Juegos en casa</button>
+    <button class="tab" data-cat="games">🌐 Juegos online</button>
     <button class="tab" data-cat="tv">🎬 Cine y TV</button>
     <button class="tab" data-cat="music">🎵 Música</button>
     <button class="tab" data-cat="tools">✈️ Viajes y Código</button>
@@ -329,11 +343,11 @@
 <main>
   <section class="hero">
     <div>
-      <h1>Centro Familiar · 4 Jugadores & Shooters</h1>
-      <p>Conecta los <b>4 celulares</b> con <b>📱 Mandos 4J</b>: juega Shooters a pantalla dividida los 4 juntos o apunta 360° estilo CoD Mobile.</p>
+      <h1>Centro Familiar · hasta 4 jugadores</h1>
+      <p>Conecta hasta <b>4 celulares</b> con <b>📱 Mandos 4J</b>. Desde el celular también puedes moverte por este menú y abrir los juegos.</p>
     </div>
     <div class="hero-hint">
-      Teclas <span class="kbd">1</span>-<span class="kbd">6</span> Secciones · <span class="kbd">←</span><span class="kbd">→</span> + <span class="kbd">Enter</span>
+      Cruceta o <span class="kbd">←</span><span class="kbd">→</span> para elegir · <span class="kbd">🔥</span> o <span class="kbd">Enter</span> para abrir · Teclas <span class="kbd">1</span>-<span class="kbd">6</span> secciones
     </div>
   </section>
 
@@ -345,13 +359,15 @@
   <div class="modal">
     <div class="qr-box" id="qr-svg">Cargando QR...</div>
     <div class="modal-body">
-      <h2>📱 Conecta los 4 Celulares (J1 · J2 · J3 · J4)</h2>
-      <p>Escanea este QR con los 4 teléfonos en el mismo Wi-Fi (se asignan solos como <b>🔵 J1, 🔴 J2, 🟢 J3 y 🟡 J4</b>):</p>
+      <h2>📱 Conecta los celulares (J1 · J2 · J3 · J4)</h2>
+      <p>Escanea este QR con cada teléfono conectado al mismo Wi-Fi. Se asignan solos como <b>🔵 J1, 🔴 J2, 🟢 J3 y 🟡 J4</b>.</p>
       <div class="url-chip" id="qr-url">http://...</div>
+      <div class="pin-row">Código del mando: <span class="pin-code" id="qr-pin">····</span></div>
       <div class="steps">
-        • <b>100% Automático:</b> Ya no tienen que cambiar modos según el juego; el Mac detecta solo qué juego abrieron y asigna los controles de <b>🔵 J1, 🔴 J2, 🟢 J3 y 🟡 J4</b> sin choques.<br>
-        • <b>🕹️ Cruceta (Fácil) o 🎯 Joystick 360°:</b> Cada quien elige arriba en su celular cómo prefiere moverse (funciona incluso con la rotación bloqueada en vertical).<br>
-        • <b>Para apuntar y disparar:</b> Usa los botones <b>↺ / ↻</b> o desliza el pulgar derecho (incluso sobre <b>🔥 DISPARAR</b>) para girar la mira.
+        • <b>Automático:</b> el Mac reconoce el juego que está en pantalla y le da a cada jugador sus propios controles.<br>
+        • <b>🕹️ Cruceta o 🎯 Joystick 360°:</b> cada quien elige arriba en su celular cómo moverse (funciona con la rotación bloqueada).<br>
+        • <b>Apuntar:</b> desliza el pulgar derecho (incluso sobre <b>🔥 DISPARAR</b>) o usa <b>↺ / ↻</b>.<br>
+        • <b>¿Te pide código?</b> Escribe el de arriba; solo quien lo vea en esta pantalla puede conectarse.
       </div>
       <button class="close-btn" id="close-qr">Listo, a jugar</button>
     </div>
@@ -361,49 +377,60 @@
 <div class="toast" id="toast">Abriendo...</div>
 
 <script>
+const G_4J = "🎮 Los 4 en la misma pantalla";
+const G_2J = "👫 2 o 3 jugadores en la misma pantalla";
+const G_CEL = "📱 Cada uno juega en su celular";
+const G_FPS = "🎯 Shooters online · 1 jugador (apunta con el celular)";
+const G_ARC = "🏁 Arcade online · 1 jugador";
+const G_CAT = "🗂️ Más juegos para 2 en la misma pantalla";
+
 const ITEMS = [
-  // 🔫 SHOOTERS 4 JUGADORES EN LA MISMA PANTALLA
-  { id: "cyberarena4p", cat: "family", group: "🔫 Shooters 4 Jugadores (Los 4 al Mismo Tiempo en Pantalla)", icon: "🎯", badge: "4 CELULARES · 3D", title: "Cyber Arena 4J (Split-Screen)", desc: "Shooter 3D 4 pantallas divididas: Todos vs Todos, 2vs2 y Familia vs Bots (incluso sin internet)", grad: "linear-gradient(135deg,#2563eb,#ef4444)" },
-  { id: "openarena4p", cat: "family", group: "🔫 Shooters 4 Jugadores (Los 4 al Mismo Tiempo en Pantalla)", icon: "⚡", badge: "4 CELULARES · QUAKE 4J", title: "OpenArena 4J (Quake 3D)", desc: "Clásico Quake III en pantalla dividida para 4 (elige modo ⚡ Quake 4J en el celular)", grad: "linear-gradient(135deg,#ea580c,#dc2626)" },
-  { id: "gunmayhem2", cat: "family", group: "🔫 Shooters 4 Jugadores (Los 4 al Mismo Tiempo en Pantalla)", icon: "💥", badge: "4 CELULARES · ARCADE", title: "Gun Mayhem 2 (4 Jugadores)", desc: "Disparos explosivos estilo Smash Bros para 4 en 1 pantalla (modo Gun Mayhem en el celular)", grad: "linear-gradient(135deg,#f59e0b,#b91c1c)" },
-  { id: "tanktrouble", cat: "family", group: "🔫 Shooters 4 Jugadores (Los 4 al Mismo Tiempo en Pantalla)", icon: "🛡️", badge: "BATALLA TANQUES", title: "Tank Trouble", desc: "Duelo de tanques en laberinto con balas que rebotan en las paredes", grad: "linear-gradient(135deg,#16a34a,#0f766e)" },
+  // 🎮 LOS 4 EN LA MISMA PANTALLA (mando del hub)
+  { id: "cyberarena4p", cat: "family", group: G_4J, icon: "🎯", badge: "4 JUGADORES · SIN INTERNET", title: "Cyber Arena 4J", desc: "Shooter 3D a pantalla dividida: todos contra todos, 2 contra 2 o la familia contra bots", grad: "linear-gradient(135deg,#2563eb,#ef4444)" },
+  { id: "openarena4p", cat: "family", group: G_4J, icon: "⚡", badge: "4 JUGADORES · SIN INTERNET", title: "OpenArena 4J", desc: "El clásico estilo Quake III en pantalla dividida para 4", grad: "linear-gradient(135deg,#ea580c,#dc2626)" },
+  { id: "gunmayhem2", cat: "family", group: G_4J, icon: "💥", badge: "4 JUGADORES · INTERNET", title: "Gun Mayhem 2", desc: "Disparos estilo Smash Bros: tumba a los demás de la plataforma", grad: "linear-gradient(135deg,#f59e0b,#b91c1c)" },
+  { id: "minibattles", cat: "family", group: G_4J, icon: "⚔️", badge: "2-4 JUGADORES · 1 BOTÓN", title: "MiniBattles", desc: "Minijuegos rápidos de un solo botón: perfecto para niños", grad: "linear-gradient(135deg,#eab308,#ef4444)" },
 
-  // 👨‍👩‍👧‍👦 CONSOLA FAMILIAR (CELULAR = CONTROL)
-  { id: "bombsquad", cat: "family", group: "👨‍👩‍👧‍👦 Consola Familiar para 4+ Jugadores", icon: "💣", badge: "HASTA 8 CELULARES", title: "BombSquad (Nativo)", desc: "Batallas, capturas y deportes 3D con la app gratis BombSquad Remote", grad: "linear-gradient(135deg,#ef4444,#f59e0b)" },
-  { id: "gamingcouch", cat: "family", group: "👨‍👩‍👧‍👦 Consola Familiar para 4+ Jugadores", icon: "🛋️", badge: "QR 8 JUG. GRATIS", title: "Gaming Couch", desc: "Estilo AirConsole 100% gratis con juegos de disparos, bombas y fiesta para 4+", grad: "linear-gradient(135deg,#8b5cf6,#ec4899)" },
-  { id: "padconsole", cat: "family", group: "👨‍👩‍👧‍👦 Consola Familiar para 4+ Jugadores", icon: "📱", badge: "QR 12 JUGADORES", title: "PadConsole", desc: "+20 juegos familiares: Impostor, tanques, trivias y cooperativos", grad: "linear-gradient(135deg,#2563eb,#06b6d4)" },
-  { id: "airconsole", cat: "family", group: "👨‍👩‍👧‍👦 Consola Familiar para 4+ Jugadores", icon: "🎮", badge: "QR OFICIAL", title: "AirConsole", desc: "La consola clásica de navegador usando teléfonos como mandos", grad: "linear-gradient(135deg,#10b981,#059669)" },
-  { id: "fireboy", cat: "family", group: "👨‍👩‍👧‍👦 Juegos Rápidos Pantalla Compartida", icon: "🔥", badge: "MANDO QR J1+J2", title: "Fuego y Agua", desc: "Cooperativo clásico con celulares en modo Arcade", grad: "linear-gradient(135deg,#ea580c,#2563eb)" },
-  { id: "minibattles", cat: "family", group: "👨‍👩‍👧‍👦 Juegos Rápidos Pantalla Compartida", icon: "⚔️", badge: "DUELOS RÁPIDOS", title: "12 MiniBattles", desc: "12 minijuegos de disparos, fútbol y duelos rápidos", grad: "linear-gradient(135deg,#eab308,#ef4444)" },
-  { id: "basketrandom", cat: "family", group: "👨‍👩‍👧‍👦 Juegos Rápidos Pantalla Compartida", icon: "🏀", badge: "PANTALLA COMPARTIDA", title: "Basket Random", desc: "Básquet loco en pantalla compartida con celulares", grad: "linear-gradient(135deg,#f97316,#7c3aed)" },
+  // 👫 2 O 3 JUGADORES EN LA MISMA PANTALLA (mando del hub)
+  { id: "tanktrouble", cat: "family", group: G_2J, icon: "🛡️", badge: "HASTA 3 JUGADORES", title: "Tank Trouble", desc: "Tanques en un laberinto con balas que rebotan. El J3 apunta deslizando el dedo", grad: "linear-gradient(135deg,#16a34a,#0f766e)" },
+  { id: "fireboy", cat: "family", group: G_2J, icon: "🔥", badge: "2 JUGADORES · EQUIPO", title: "Fuego y Agua", desc: "Cooperativo clásico: J1 es Agua y J2 es Fuego", grad: "linear-gradient(135deg,#ea580c,#2563eb)" },
+  { id: "basketrandom", cat: "family", group: G_2J, icon: "🏀", badge: "2 JUGADORES · 1 BOTÓN", title: "Basket Random", desc: "Básquet loco de un solo botón para J1 contra J2", grad: "linear-gradient(135deg,#f97316,#7c3aed)" },
 
-  // 🔫 SHOOTERS 3D ONLINE (CON MIRA TÁCTIL 360° EN EL CELULAR)
-  { id: "krunker", cat: "games", group: "🔫 Shooters 3D Online (Compatibles con 🔫 Shooter 3D del Celular)", icon: "🎯", badge: "MIRA 360° CELULAR", title: "Krunker.io", desc: "Shooter 3D a 60 FPS: haz clic en la partida para bloquear mira y juega desde el celular", grad: "linear-gradient(135deg,#3b82f6,#1d4ed8)" },
-  { id: "deadshot", cat: "games", group: "🔫 Shooters 3D Online (Compatibles con 🔫 Shooter 3D del Celular)", icon: "🔫", badge: "MIRA 360° CELULAR", title: "Deadshot.io", desc: "Combate táctico estilo CoD: desliza el pulgar derecho en tu celular para apuntar y disparar", grad: "linear-gradient(135deg,#ef4444,#7c3aed)" },
-  { id: "shellshockers", cat: "games", group: "🔫 Shooters 3D Online (Compatibles con 🔫 Shooter 3D del Celular)", icon: "🥚", badge: "MIRA 360° CELULAR", title: "Shell Shockers", desc: "Shooter multijugador ligero con rifles, escopetas y francotiradores", grad: "linear-gradient(135deg,#f97316,#eab308)" },
-  { id: "smashkarts", cat: "games", group: "🔫 Shooters 3D Online (Compatibles con 🔫 Shooter 3D del Celular)", icon: "🏎️", badge: "KARTS + ARMAS", title: "Smash Karts", desc: "Batalla 3D en karts con misiles, ametralladoras y minas", grad: "linear-gradient(135deg,#f59e0b,#ef4444)" },
+  // 📱 CADA UNO JUEGA EN SU CELULAR (no usan el mando del hub)
+  { id: "bombsquad", cat: "family", group: G_CEL, icon: "💣", badge: "HASTA 8 · APP BOMBSQUAD", title: "BombSquad", desc: "Batallas y deportes 3D. Se juega con la app gratis «BombSquad Remote», no con el mando del hub", grad: "linear-gradient(135deg,#ef4444,#f59e0b)" },
+  { id: "gamingcouch", cat: "family", group: G_CEL, icon: "🛋️", badge: "HASTA 8 · GRATIS (BETA)", title: "Gaming Couch", desc: "Juegos de fiesta: cada quien escanea el QR del juego. Gratis mientras esté en beta", grad: "linear-gradient(135deg,#8b5cf6,#ec4899)" },
+  { id: "padconsole", cat: "family", group: G_CEL, icon: "📱", badge: "4 GRATIS · 12 PREMIUM", title: "PadConsole", desc: "Impostor, trivias y cooperativos. Gratis: 4 jugadores y 5 juegos por semana", grad: "linear-gradient(135deg,#2563eb,#06b6d4)" },
+  { id: "airconsole", cat: "family", group: G_CEL, icon: "🎮", badge: "2 GRATIS · CON ANUNCIOS", title: "AirConsole", desc: "Gratis para 2 jugadores con anuncios; para más jugadores pide suscripción", grad: "linear-gradient(135deg,#10b981,#059669)" },
+  { id: "garticphone", cat: "family", group: G_CEL, icon: "🎨", badge: "4+ · CADA CELULAR", title: "Gartic Phone", desc: "Teléfono roto con dibujos: cada uno dibuja y escribe en su celular", grad: "linear-gradient(135deg,#ec4899,#8b5cf6)" },
+  { id: "skribbl", cat: "family", group: G_CEL, icon: "✏️", badge: "4+ · CADA CELULAR", title: "Skribbl.io", desc: "Salas privadas en español: uno dibuja y los demás adivinan", grad: "linear-gradient(135deg,#06b6d4,#3b82f6)" },
+  { id: "colonist", cat: "family", group: G_CEL, icon: "🏝️", badge: "4 · CADA CELULAR", title: "Colonist.io", desc: "Juego de mesa estilo Catan, cada quien desde su celular", grad: "linear-gradient(135deg,#d97706,#b45309)" },
+  { id: "rocketcrab", cat: "family", group: G_CEL, icon: "🦀", badge: "4+ · EN INGLÉS", title: "Rocketcrab", desc: "Juegos de deducción y palabras (en inglés): se abren en cada celular", grad: "linear-gradient(135deg,#f43f5e,#fb923c)" },
 
-  // OTROS MULTIJUGADOR ONLINE Y FIESTA 4J
-  { id: "haxball", cat: "games", group: "🕹️ Multijugador y Fiesta para 4 Jugadores", icon: "⚽", badge: "APTO MANDO QR", title: "HaxBall", desc: "Fútbol 2D competitivo en salas privadas", grad: "linear-gradient(135deg,#10b981,#047857)" },
-  { id: "tetrio", cat: "games", group: "🕹️ Multijugador y Fiesta para 4 Jugadores", icon: "🧱", badge: "APTO MANDO QR", title: "TETR.IO", desc: "Tetris competitivo mundial", grad: "linear-gradient(135deg,#8b5cf6,#ec4899)" },
-  { id: "garticphone", cat: "games", group: "🕹️ Multijugador y Fiesta para 4 Jugadores", icon: "🎨", badge: "4+ CELULARES", title: "Gartic Phone", desc: "Teléfono roto con dibujos: los 4 juegan desde su celular", grad: "linear-gradient(135deg,#ec4899,#8b5cf6)" },
-  { id: "skribbl", cat: "games", group: "🕹️ Multijugador y Fiesta para 4 Jugadores", icon: "✏️", badge: "4+ CELULARES", title: "Skribbl.io", desc: "Salas privadas en español para dibujar y adivinar los 4", grad: "linear-gradient(135deg,#06b6d4,#3b82f6)" },
-  { id: "rocketcrab", cat: "games", group: "🕹️ Multijugador y Fiesta para 4 Jugadores", icon: "🦀", badge: "SALÓN 4+ JUG.", title: "Rocketcrab", desc: "Juegos de deducción familiar desde cada celular", grad: "linear-gradient(135deg,#f43f5e,#fb923c)" },
-  { id: "colonist", cat: "games", group: "🕹️ Multijugador y Fiesta para 4 Jugadores", icon: "🏝️", badge: "4 JUGADORES", title: "Colonist.io", desc: "Juego de mesa Catan para 4 jugadores", grad: "linear-gradient(135deg,#d97706,#b45309)" },
-  { id: "poki", cat: "games", group: "🕹️ Multijugador y Fiesta para 4 Jugadores", icon: "👾", badge: "CATÁLOGO", title: "Poki Multijugador", desc: "Decenas de juegos adicionales en pantalla compartida", grad: "linear-gradient(135deg,#14b8a6,#3b82f6)" },
-  { id: "crazygames", cat: "games", group: "🕹️ Multijugador y Fiesta para 4 Jugadores", icon: "🕹️", badge: "CATÁLOGO", title: "CrazyGames Multi", desc: "+500 juegos cooperativos, disparos y carreras", grad: "linear-gradient(135deg,#6366f1,#a855f7)" },
+  // 🎯 SHOOTERS ONLINE (1 jugador: el J1 controla)
+  { id: "krunker", cat: "games", group: G_FPS, icon: "🎯", badge: "1 JUGADOR · J1", title: "Krunker.io", desc: "Shooter 3D rápido. Toca 🔥 una vez para entrar a la partida y desliza el pulgar para apuntar", grad: "linear-gradient(135deg,#3b82f6,#1d4ed8)" },
+  { id: "deadshot", cat: "games", group: G_FPS, icon: "🔫", badge: "1 JUGADOR · J1", title: "Deadshot.io", desc: "Combate táctico. Desliza el pulgar derecho para apuntar; ARMA cambia de arma", grad: "linear-gradient(135deg,#ef4444,#7c3aed)" },
+  { id: "shellshockers", cat: "games", group: G_FPS, icon: "🥚", badge: "1 JUGADOR · J1", title: "Shell Shockers", desc: "Shooter ligero de huevos con rifles, escopetas y francotiradores", grad: "linear-gradient(135deg,#f97316,#eab308)" },
+
+  // 🏁 ARCADE ONLINE (1 jugador: el J1 controla)
+  { id: "smashkarts", cat: "games", group: G_ARC, icon: "🏎️", badge: "1 JUGADOR · J1", title: "Smash Karts", desc: "Batalla en karts con misiles y minas contra gente de todo el mundo", grad: "linear-gradient(135deg,#f59e0b,#ef4444)" },
+  { id: "haxball", cat: "games", group: G_ARC, icon: "⚽", badge: "1 JUGADOR · J1", title: "HaxBall", desc: "Fútbol 2D en salas online", grad: "linear-gradient(135deg,#10b981,#047857)" },
+  { id: "tetrio", cat: "games", group: G_ARC, icon: "🧱", badge: "1 JUGADOR · J1", title: "TETR.IO", desc: "Tetris competitivo online", grad: "linear-gradient(135deg,#8b5cf6,#ec4899)" },
+
+  // 🗂️ CATÁLOGOS (juegos para 2 en el mismo teclado)
+  { id: "poki", cat: "games", group: G_CAT, icon: "👾", badge: "CATÁLOGO · 2 JUGADORES", title: "Poki: 2 jugadores", desc: "Juegos para 2 en la misma pantalla (J1 usa WASD, J2 las flechas)", grad: "linear-gradient(135deg,#14b8a6,#3b82f6)" },
+  { id: "crazygames", cat: "games", group: G_CAT, icon: "🕹️", badge: "CATÁLOGO · 2 JUGADORES", title: "CrazyGames: 2 jugadores", desc: "Más juegos para 2 en la misma pantalla", grad: "linear-gradient(135deg,#6366f1,#a855f7)" },
 
   // Cine y TV
   { id: "stremio", cat: "tv", group: "🎬 Películas, Series y TV", icon: "🍿", badge: "SERIES Y CINE", title: "Stremio", desc: "Tu catálogo de series, películas y addons", grad: "linear-gradient(135deg,#7c3aed,#ec4899)" },
-  { id: "iptvnator", cat: "tv", group: "🎬 Películas, Series y TV", icon: "📺", badge: "TV EN VIVO", title: "IPTVnator", desc: "Canales de TV abiertos en vivo con motor MPV", grad: "linear-gradient(135deg,#2563eb,#06b6d4)" },
-  { id: "ytcinema", cat: "tv", group: "🎬 Películas, Series y TV", icon: "▶️", badge: "SIN ANUNCIOS", title: "YouTube Modo Cine", desc: "Videos a pantalla limpia sin publicidad", grad: "linear-gradient(135deg,#dc2626,#f97316)" },
-  { id: "plutotv", cat: "tv", group: "🎬 Películas, Series y TV", icon: "📡", badge: "GRATIS 24/7", title: "Pluto TV", desc: "+100 canales en vivo y cine gratis sin cuenta", grad: "linear-gradient(135deg,#eab308,#f97316)" },
-  { id: "vix", cat: "tv", group: "🎬 Películas, Series y TV", icon: "🎞️", badge: "EN ESPAÑOL", title: "ViX Gratis", desc: "Películas, series, novelas y deportes gratis", grad: "linear-gradient(135deg,#ea580c,#db2777)" },
-  { id: "offline_videos", cat: "tv", group: "🎬 Películas, Series y TV", icon: "✈️", badge: "MODO AVIÓN", title: "Videos Descargados", desc: "Tus videos MP4 listos para ver sin internet", grad: "linear-gradient(135deg,#0d9488,#2563eb)" },
+  { id: "iptvnator", cat: "tv", group: "🎬 Películas, Series y TV", icon: "📺", badge: "TV EN VIVO", title: "IPTVnator", desc: "Canales de TV en vivo (lista abierta: algunos pueden no funcionar)", grad: "linear-gradient(135deg,#2563eb,#06b6d4)" },
+  { id: "ytcinema", cat: "tv", group: "🎬 Películas, Series y TV", icon: "▶️", badge: "MENOS ANUNCIOS", title: "YouTube", desc: "Videos en pantalla completa con el bloqueador de Brave (a veces se cuela algún anuncio)", grad: "linear-gradient(135deg,#dc2626,#f97316)" },
+  { id: "plutotv", cat: "tv", group: "🎬 Películas, Series y TV", icon: "📡", badge: "GRATIS · SIN CUENTA", title: "Pluto TV", desc: "Canales en vivo y cine gratis, incluidos canales de Colombia", grad: "linear-gradient(135deg,#eab308,#f97316)" },
+  { id: "vix", cat: "tv", group: "🎬 Películas, Series y TV", icon: "🎞️", badge: "PARTE GRATIS", title: "ViX", desc: "Películas, series y novelas en español: parte gratis, parte Premium", grad: "linear-gradient(135deg,#ea580c,#db2777)" },
+  { id: "offline_videos", cat: "tv", group: "🎬 Películas, Series y TV", icon: "✈️", badge: "SIN INTERNET", title: "Videos descargados", desc: "Tus videos guardados para ver sin internet", grad: "linear-gradient(135deg,#0d9488,#2563eb)" },
 
   // Música
-  { id: "spotify", cat: "music", group: "🎵 Música y Audio", icon: "🎧", badge: "TECLAS F7-F9", title: "Spotify", desc: "Tus playlists y podcasts con teclas multimedia", grad: "linear-gradient(135deg,#16a34a,#059669)" },
-  { id: "ytmusic", cat: "music", group: "🎵 Música y Audio", icon: "🎵", badge: "SIN ANUNCIOS", title: "YouTube Music", desc: "Toda la música continua sin cortes publicitarios", grad: "linear-gradient(135deg,#e11d48,#9333ea)" },
+  { id: "spotify", cat: "music", group: "🎵 Música y Audio", icon: "🎧", badge: "GRATIS CON ANUNCIOS", title: "Spotify", desc: "Tus playlists y podcasts; usa las teclas F7-F9 del Mac para pausar y cambiar", grad: "linear-gradient(135deg,#16a34a,#059669)" },
+  { id: "ytmusic", cat: "music", group: "🎵 Música y Audio", icon: "🎵", badge: "MENOS ANUNCIOS", title: "YouTube Music", desc: "Música continua con el bloqueador de Brave", grad: "linear-gradient(135deg,#e11d48,#9333ea)" },
 
   // Viajes y Código
   { id: "localsend", cat: "tools", group: "✈️ Viajes y Programación", icon: "📲", badge: "AIRDROP IPAD", title: "LocalSend", desc: "Envía archivos directo con tu iPad o celular", grad: "linear-gradient(135deg,#0ea5e9,#2563eb)" },
@@ -491,6 +518,7 @@ async function openQrModal() {
     const r = await fetch("/api/qr");
     const d = await r.json();
     document.getElementById("qr-url").textContent = d.url;
+    if (d.pin) document.getElementById("qr-pin").textContent = d.pin;
     if (d.svg) document.getElementById("qr-svg").innerHTML = d.svg;
   } catch (e) {}
 }
@@ -510,21 +538,48 @@ document.addEventListener("keydown", e => {
     document.getElementById("qr-modal").classList.remove("open");
     return;
   }
-  const cards = Array.from(document.querySelectorAll(".card"));
-  const idx = cards.indexOf(document.activeElement);
-  if (["ArrowRight", "ArrowDown"].includes(e.key)) {
+  if (["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp"].includes(e.key)) {
     e.preventDefault();
-    const step = e.key === "ArrowDown" ? 4 : 1;
-    cards[Math.min(cards.length - 1, idx < 0 ? 0 : idx + step)]?.focus();
-  } else if (["ArrowLeft", "ArrowUp"].includes(e.key)) {
+    moveFocus(e.key);
+  } else if (e.key === "Tab") {
+    // Botón ARMA del celular (o Tab): siguiente sección
     e.preventDefault();
-    const step = e.key === "ArrowUp" ? 4 : 1;
-    cards[Math.max(0, idx < 0 ? 0 : idx - step)]?.focus();
+    const order = ["all", "family", "games", "tv", "music", "tools"];
+    render(order[(order.indexOf(currentCat) + (e.shiftKey ? order.length - 1 : 1)) % order.length]);
+    document.querySelector(".card")?.focus();
   } else if (["1","2","3","4","5","6"].includes(e.key)) {
     const map = ["all", "family", "games", "tv", "music", "tools"];
     render(map[parseInt(e.key, 10) - 1]);
   }
 });
+
+// Navegación espacial: busca la tarjeta más cercana en la dirección pulsada (sirve con cualquier ancho)
+function moveFocus(key) {
+  const cards = Array.from(document.querySelectorAll(".card"));
+  const cur = document.activeElement;
+  if (!cards.includes(cur)) {
+    cards[0]?.focus();
+    return;
+  }
+  const a = cur.getBoundingClientRect();
+  const ax = a.left + a.width / 2, ay = a.top + a.height / 2;
+  let best = null, bestScore = Infinity;
+  for (const c of cards) {
+    if (c === cur) continue;
+    const b = c.getBoundingClientRect();
+    const dx = b.left + b.width / 2 - ax, dy = b.top + b.height / 2 - ay;
+    const ahead = key === "ArrowRight" ? dx > 4 : key === "ArrowLeft" ? dx < -4 : key === "ArrowDown" ? dy > 4 : dy < -4;
+    if (!ahead) continue;
+    const horizontal = key === "ArrowRight" || key === "ArrowLeft";
+    const main = Math.abs(horizontal ? dx : dy), cross = Math.abs(horizontal ? dy : dx);
+    const score = main + cross * 3;
+    if (score < bestScore) { bestScore = score; best = c; }
+  }
+  if (best) {
+    best.focus();
+    best.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }
+}
 
 function updateClock() {
   const now = new Date();

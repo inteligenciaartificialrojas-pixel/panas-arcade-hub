@@ -89,13 +89,13 @@ Este documento resume **todo lo configurado, instalado y programado** en el proy
 ## 4. Comandos Rápidos para que Claude Code Edite y Despliegue
 
 ### Si ejecutas Claude Code desde Windows:
+La carpeta es un repositorio **git** (rama `main`; `.gitattributes` fuerza finales LF, así que ya no hace falta `sed` para quitar CRLF).
 ```powershell
-# 1. Subir archivos modificados al MacBook (usa 192.168.0.183 en casa o 100.69.185.95 por Tailscale)
-scp -i C:\Users\USER\.ssh\macbook_zorin_ed25519 server.py index.html mando.html shooter4p.html a3n@192.168.0.183:/home/a3n/.local/share/centro-multimedia/
-
-# 2. Limpiar saltos de línea CRLF y reiniciar el servicio en el Mac
-ssh -i C:\Users\USER\.ssh\macbook_zorin_ed25519 a3n@192.168.0.183 "cd ~/.local/share/centro-multimedia && sed -i 's/\r$//' *.py *.html && systemctl --user restart centro-multimedia.service"
+.\deploy.ps1                                # copia server.py, index.html, mando.html, shooter4p.html y assets/, reinicia y comprueba /api/status
+.\deploy.ps1 -Files server.py,mando.html    # solo algunos archivos
+.\deploy.ps1 -Remoto                        # por Tailscale (100.69.185.95) fuera de casa
 ```
+`deploy.ps1` compila `server.py` antes de copiarlo y falla si el hub no responde. Reiniciar el servicio no cierra los juegos abiertos.
 
 ### Si ejecutas Claude Code directamente dentro del MacBook Air:
 ```bash
@@ -103,3 +103,37 @@ cd ~/.local/share/centro-multimedia
 # Después de editar cualquier archivo:
 systemctl --user restart centro-multimedia.service
 ```
+
+---
+
+## 5. Fase 1 de mejoras (2026-11-08) — lo que cambió y cómo funciona
+
+Plan completo (auditoría + menú de opciones elegido por el usuario): `C:\Users\USER\.claude\plans\jiggly-herding-sunrise.md`. Se aprobó la selección ⭐; Fase 1 = A1-A5, B1-B8, B13-B15, F5, G1, J1-J3 (B15/IPTV: el usuario pidió **dejar IPTVnator como está**).
+
+### Seguridad de los mandos (A5)
+- **PIN de 4 dígitos** guardado en `/home/a3n/.config/centro-multimedia/pin` (permisos 600; se crea solo la primera vez). El QR lleva `http://IP:19870/mando?pin=XXXX`; el celular lo recuerda en `localStorage` (`mando_pin`). Sin PIN, el mando muestra una pantalla para escribirlo (el PIN aparece en el hub, botón 📱 Mandos). 8 intentos fallidos por IP en 60 s bloquean esa IP 60 s.
+- `/api/qr` (contiene el PIN), `/api/launch` y el WebSocket `role=game` **solo desde 127.0.0.1**. `/api/key` exige PIN.
+- El servidor solo publica `index.html` (solo local), `mando.html`, `shooter4p.html` y `assets/`. Todo lo demás (`server.py`, `vendor/`, `sistema/`) da 404. Se quitó el mensaje `t:"key"` (permitía escribir letras arbitrarias).
+
+### Detección automática del juego (J2) y mapas de controles (B1-B7)
+- Un hilo lee la ventana activa por X11 (`WM_CLASS` primero y luego el título) y elige el perfil: ver `WINDOW_RULES` y `APP_PROFILE` en `server.py`. Las ventanas sin clase (avisos/globos de Brave) se ignoran. Terminal, VS Code, archivos → perfil `blocked` (los celulares no envían teclas). Hub → flechas/Enter/Esc (los celulares navegan el menú; ARMA = Tab = siguiente sección). Cine/TV/música → `media` (flechas, espacio = pausa, `f` = pantalla completa, `m` = silencio).
+- Tras lanzar algo desde el hub hay 10 s de gracia (`LAUNCH_GRACE`) en que se usa el perfil del juego aunque su ventana aún no aparezca.
+- Mapas corregidos: Gun Mayhem 2 J3 = `KP_Divide/KP_7/KP_8/KP_9` + `*`/`-`, J4 = `KP_5/KP_1/KP_2/KP_3` + `0`/`.` (requiere Bloq Num activado, que Zorin deja activado). Tank Trouble = 3 jugadores (J3 con el ratón: deslizar = mover, disparar = clic). MiniBattles (reemplaza 12 MiniBattles) = un botón por jugador `c/n/q/p`. Basket Random = `w` / `Up`. Shooters online (Krunker/Deadshot/Shell Shockers) y arcade online = **solo el J1**; recargar `r`, agacharse `Shift_L`, arma = rueda del ratón.
+- URLs corregidas: Fuego y Agua → CrazyGames; Poki → `/es/2-jugadores`; CrazyGames → `/t/2-player` (también en los accesos del Escritorio `11-CrazyGames.desktop` y `12-Poki.desktop`).
+
+### Servidor (J1, F5)
+- Candado de envío por conexión (un celular colgado ya no congela a los demás); hilo único para pulsos de giro (`pulse_key`) en vez de un hilo por movimiento; registro en `journalctl` (`HUB_DEBUG=1` en el servicio muestra cada tecla).
+- Jugadores sin duplicados: si pides un J ocupado te quedas en el tuyo y el celular avisa; el 5º celular recibe «Ya hay 4 mandos»; al cambiar de J se envía `leave` del anterior. El servidor ya no responde `pong` al juego (creaba un J1 fantasma).
+- `poke_idle()` reinicia el temporizador de inactividad de X cada 20 s mientras se juega con celulares (la pantalla no se apaga en Cyber Arena).
+- `session-start.sh` abre el hub con `--autoplay-policy=no-user-gesture-required` (sonido sin tocar el Mac; solo surte efecto en el primer Brave que se abre).
+
+### OpenArena (B13)
+- Izquierda/derecha del stick ahora **se desplazan de lado** (`+moveleft/+moveright`, `+2moveleft`…); girar sigue en ↺/↻ y en la mira. El lanzador ya no duplica `autoexec.cfg` dentro de `config.cfg`. Respaldos `*.bak-20261108` junto a cada archivo; copia en el repo: `sistema/openarena/`.
+- La config de Spearmint ya trae controles por mando (`2JOY_…`, `3JOY_…`): base para los mandos virtuales (C1, Fase 3).
+
+### Pendiente de permiso del usuario (bloqueado por el clasificador de seguridad del modo automático)
+- **A1/A2/A4** — `sistema/mantenimiento-fase1.sh`: `apt full-upgrade` (367 paquetes, incluye Brave 1.99 que quita el aviso «No se puede actualizar Brave»), instala `xdotool` y `wmctrl`, activa **ufw** (hub 19870, LocalSend 53317, BombSquad 43210/udp y mDNS desde redes privadas; SSH solo desde 192.168.0.0/24 y Tailscale) y SSH **solo con llave**. Se ejecuta en una ventana en la pantalla del Mac porque pide la contraseña.
+- **A3** — quitar el bloqueo con contraseña del protector de pantalla y al suspender (`xfconf-query -c xfce4-screensaver -p /lock/enabled -n -t bool -s false`, `/saver/enabled false`, `xfce4-power-manager … /lock-screen-suspend-hibernate false`).
+
+### Pruebas
+- Unitarias de mapas/ventanas/slots (44) y de punta a punta contra el Mac (20: 404 de archivos internos, PIN, `/api/qr` local, 4 mandos sin repetir, 5º «full», cambio a J ocupado). Los scripts de prueba están en el scratchpad de la sesión, no en el repo.

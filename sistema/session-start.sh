@@ -14,4 +14,6 @@ while [ "$i" -lt 40 ]; do
     i=$((i + 1))
 done
 
-exec brave-browser --app=http://127.0.0.1:19870 --start-maximized
+# --autoplay-policy: permite sonido sin tocar el Mac (los mandos son celulares). Solo surte efecto
+# en el primer Brave que se abre, por eso va aquí y no en cada juego.
+exec brave-browser --autoplay-policy=no-user-gesture-required --app=http://127.0.0.1:19870 --start-maximized

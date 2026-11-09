@@ -27,6 +27,7 @@
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   }
   #app {
+    position: relative;
     width: 100vw;
     height: 100dvh;
     display: flex;
@@ -316,6 +317,74 @@
     color: #fff;
     transform: scale(0.92);
   }
+
+  /* ==================== AVISOS: PIN, MANDOS LLENOS, SLOT OCUPADO ==================== */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 50;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(3, 6, 14, 0.94);
+  }
+  .overlay.show { display: flex; }
+  .ov-card {
+    background: #111827;
+    border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 20px;
+    padding: 18px 26px;
+    text-align: center;
+    max-width: 380px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+  }
+  .ov-card h2 { font-size: 19px; margin-bottom: 6px; }
+  .ov-card p { font-size: 13px; color: #cbd5e1; margin-bottom: 12px; line-height: 1.4; }
+  .pin-input {
+    width: 170px;
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: 12px;
+    text-align: center;
+    padding: 8px 0 8px 12px;
+    border-radius: 14px;
+    border: 2px solid rgba(255,255,255,0.25);
+    background: #0b1220;
+    color: #fff;
+    user-select: text;
+    -webkit-user-select: text;
+    touch-action: manipulation;
+  }
+  .ov-btn {
+    margin-top: 12px;
+    padding: 10px 24px;
+    border-radius: 12px;
+    border: none;
+    background: var(--accent);
+    color: #fff;
+    font-weight: 800;
+    font-size: 15px;
+    touch-action: manipulation;
+  }
+  .ov-msg { color: #fca5a5; font-size: 12.5px; min-height: 16px; margin-top: 8px; }
+  .toast {
+    position: absolute;
+    left: 50%;
+    top: 54px;
+    z-index: 40;
+    transform: translate(-50%, -16px);
+    opacity: 0;
+    background: rgba(15, 23, 42, 0.96);
+    border: 1px solid rgba(255,255,255,0.25);
+    padding: 8px 16px;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 700;
+    transition: all 0.25s ease;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
 </style>
 </head>
 <body>
@@ -374,6 +443,26 @@
       <div class="act-circle btn-fire" id="btn-fire" data-act="fire">🔥<span>DISPARAR</span></div>
     </div>
   </div>
+
+  <div class="toast" id="toast"></div>
+
+  <div class="overlay" id="pin-overlay">
+    <div class="ov-card">
+      <h2>🔒 Código del mando</h2>
+      <p>Escribe el código de 4 números que aparece en la pantalla del Mac (botón <b>📱 Mandos</b>), o vuelve a escanear el QR.</p>
+      <input class="pin-input" id="pin-input" type="tel" inputmode="numeric" maxlength="4" autocomplete="off">
+      <div><button class="ov-btn" id="pin-ok">Conectar</button></div>
+      <div class="ov-msg" id="pin-msg"></div>
+    </div>
+  </div>
+
+  <div class="overlay" id="full-overlay">
+    <div class="ov-card">
+      <h2>🎮 Ya hay 4 mandos</h2>
+      <p>Los 4 jugadores ya están conectados. Cuando alguien salga, toca <b>Reintentar</b>.</p>
+      <button class="ov-btn" id="full-retry">Reintentar</button>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -387,9 +476,62 @@ const SLOT_COLORS = {
   4: ["#eab308", "rgba(234,179,8,0.55)"]
 };
 
+// PIN de emparejamiento: llega en el QR (?pin=1234) y se recuerda en el celular
+const urlParams = new URLSearchParams(location.search);
+if (/^\d{4}$/.test(urlParams.get("pin") || "")) {
+  localStorage.setItem("mando_pin", urlParams.get("pin"));
+  history.replaceState(null, "", location.pathname);
+}
+let PIN = localStorage.getItem("mando_pin") || "";
+let reconnectBlocked = false;  // con PIN incorrecto o mandos llenos no se reintenta solo
+
 let mySlot = parseInt(localStorage.getItem("mando_slot") || "0", 10) || 0;
 let ws = null;
 const connDot = document.getElementById("conn-dot");
+const pinOverlay = document.getElementById("pin-overlay");
+const fullOverlay = document.getElementById("full-overlay");
+const pinInput = document.getElementById("pin-input");
+const pinMsg = document.getElementById("pin-msg");
+let toastTimer = null;
+
+function showToast(text) {
+  const t = document.getElementById("toast");
+  t.textContent = text;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+}
+
+function showPinOverlay(waitSeconds) {
+  releaseAll();
+  reconnectBlocked = true;
+  pinMsg.textContent = waitSeconds > 0
+    ? `Demasiados intentos. Espera ${waitSeconds} segundos.`
+    : (PIN ? "Ese código no es correcto." : "");
+  pinInput.value = "";
+  pinOverlay.classList.add("show");
+}
+
+function submitPin() {
+  const v = pinInput.value.trim();
+  if (!/^\d{4}$/.test(v)) {
+    pinMsg.textContent = "Son 4 números.";
+    return;
+  }
+  PIN = v;
+  localStorage.setItem("mando_pin", v);
+  pinOverlay.classList.remove("show");
+  pinInput.blur();
+  reconnectBlocked = false;
+  connectWS();
+}
+document.getElementById("pin-ok").addEventListener("click", submitPin);
+pinInput.addEventListener("keydown", e => { if (e.key === "Enter") submitPin(); });
+document.getElementById("full-retry").addEventListener("click", () => {
+  fullOverlay.classList.remove("show");
+  reconnectBlocked = false;
+  connectWS();
+});
 
 function applySlotUI(slot) {
   mySlot = slot;
@@ -404,21 +546,34 @@ function applySlotUI(slot) {
 if (mySlot >= 1 && mySlot <= 4) applySlotUI(mySlot);
 
 function connectWS() {
+  if (reconnectBlocked) return;
   if (ws && (ws.readyState === 0 || ws.readyState === 1)) return;
   const proto = location.protocol === "https:" ? "wss:" : "ws:";
-  ws = new WebSocket(`${proto}//${location.host}/ws?role=pad&cid=${encodeURIComponent(CLIENT_ID)}&slot=${mySlot}`);
+  ws = new WebSocket(`${proto}//${location.host}/ws?role=pad&cid=${encodeURIComponent(CLIENT_ID)}&slot=${mySlot}&pin=${encodeURIComponent(PIN)}`);
   ws.onopen = () => connDot.classList.remove("offline");
   ws.onmessage = (ev) => {
-    try {
-      const msg = JSON.parse(ev.data);
-      if ((msg.t === "welcome" || msg.t === "pong") && msg.slot) {
-        applySlotUI(msg.slot);
-      }
-    } catch (e) {}
+    let msg;
+    try { msg = JSON.parse(ev.data); } catch (e) { return; }
+    if (msg.t === "needpin") {
+      showPinOverlay(msg.wait || 0);
+      return;
+    }
+    if (msg.t === "full") {
+      releaseAll();
+      reconnectBlocked = true;
+      fullOverlay.classList.add("show");
+      return;
+    }
+    if ((msg.t === "welcome" || msg.t === "pong") && msg.slot) {
+      applySlotUI(msg.slot);
+    }
+    if (msg.t === "welcome" && msg.taken && msg.taken !== msg.slot) {
+      showToast(`J${msg.taken} ya tiene dueño: sigues como J${msg.slot}`);
+    }
   };
   ws.onclose = () => {
     connDot.classList.add("offline");
-    setTimeout(connectWS, 1000);
+    if (!reconnectBlocked) setTimeout(connectWS, 1000);
   };
 }
 connectWS();
@@ -433,7 +588,7 @@ function sendWS(pkt, allowHttpFallback = false) {
     fetch("/api/key", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...pkt, client: CLIENT_ID, slot: mySlot || 1 }),
+      body: JSON.stringify({ ...pkt, client: CLIENT_ID, slot: mySlot || 1, pin: PIN }),
       keepalive: true
     }).catch(() => {});
   }
