@@ -346,7 +346,7 @@ const PLAYERS = [
   { slot: 4, name: "J4", emo: "🐥", c: "#eab308" },
 ];
 
-const COVERS = new Set(["airconsole","basketrandom","bombsquad","colonist","cyberarena4p","deadshot","fireboy",
+const COVERS = new Set(["airconsole","supertuxkart","basketrandom","bombsquad","colonist","cyberarena4p","deadshot","fireboy",
   "gamingcouch","garticphone","gunmayhem2","krunker","minibattles","openarena4p","padconsole","plutotv","poki",
   "shellshockers","skribbl","smashkarts","stremio","tanktrouble","tetrio","vix","ytcinema","ytmusic"]);
 
@@ -368,12 +368,13 @@ const ITEMS = [
   { id: "openarena4p", cat: "family", group: G.local4, icon: "⚡", title: "OpenArena 4J", chips: ["4 jugadores", "Sin internet"], desc: "El clásico estilo Quake III en pantalla dividida para 4.", grad: "linear-gradient(135deg,#ea580c,#dc2626)", lobby: 4 },
   { id: "gunmayhem2", cat: "family", group: G.local4, icon: "💥", title: "Gun Mayhem 2", chips: ["4 jugadores", "Internet"], desc: "Disparos estilo Smash Bros: tumba a los demás de la plataforma.", grad: "linear-gradient(135deg,#f59e0b,#b91c1c)", lobby: 4 },
   { id: "minibattles", cat: "family", group: G.local4, icon: "⚔️", title: "MiniBattles", chips: ["2-4 jugadores", "1 botón", "Internet"], desc: "Minijuegos rápidos de un solo botón: perfecto para los más pequeños.", grad: "linear-gradient(135deg,#eab308,#ef4444)", lobby: 4 },
+  { id: "supertuxkart", cat: "family", group: G.local4, icon: "🏎️", title: "SuperTuxKart", chips: ["2-4 jugadores", "Sin internet", "Pantalla dividida"], desc: "Carreras de karts con objetos y nitro. Cada celular es un mando: en el menú del juego, cada jugador pulsa ACELERAR para unirse.", grad: "linear-gradient(135deg,#0ea5e9,#f59e0b)", lobby: 4 },
+  { id: "bombsquad", cat: "family", group: G.local4, icon: "💣", title: "BombSquad", chips: ["2-4 jugadores", "Sin internet", "Hasta 8 con su app"], desc: "Batallas, capturas y deportes 3D. Cada celular es un mando: pulsa cualquier botón dentro del juego para unirte.", grad: "linear-gradient(135deg,#ef4444,#f59e0b)", lobby: 4 },
 
   { id: "tanktrouble", cat: "family", group: G.local2, icon: "🛡️", title: "Tank Trouble", chips: ["Hasta 3 jugadores", "Internet"], desc: "Tanques en un laberinto con balas que rebotan. El J3 apunta deslizando el dedo.", grad: "linear-gradient(135deg,#16a34a,#0f766e)", lobby: 3 },
   { id: "fireboy", cat: "family", group: G.local2, icon: "🔥", title: "Fuego y Agua", chips: ["2 jugadores", "Cooperativo", "Internet"], desc: "Cooperativo clásico: J1 es Agua y J2 es Fuego.", grad: "linear-gradient(135deg,#ea580c,#2563eb)", lobby: 2 },
   { id: "basketrandom", cat: "family", group: G.local2, icon: "🏀", title: "Basket Random", chips: ["2 jugadores", "1 botón", "Internet"], desc: "Básquet loco de un solo botón: J1 contra J2.", grad: "linear-gradient(135deg,#f97316,#7c3aed)", lobby: 2 },
 
-  { id: "bombsquad", cat: "family", group: G.phones, icon: "💣", title: "BombSquad", chips: ["Hasta 8", "App BombSquad Remote"], desc: "Batallas y deportes 3D. Se juega con la app gratis «BombSquad Remote», no con el mando del hub.", grad: "linear-gradient(135deg,#ef4444,#f59e0b)" },
   { id: "gamingcouch", cat: "family", group: G.phones, icon: "🛋️", title: "Gaming Couch", chips: ["Hasta 8", "Gratis (beta)"], desc: "Juegos de fiesta: cada quien escanea el QR que muestra el juego.", grad: "linear-gradient(135deg,#8b5cf6,#ec4899)" },
   { id: "padconsole", cat: "family", group: G.phones, icon: "📱", title: "PadConsole", chips: ["4 gratis", "12 con Premium"], desc: "Impostor, trivias y cooperativos. Gratis: 4 jugadores y 5 juegos por semana.", grad: "linear-gradient(135deg,#2563eb,#06b6d4)" },
   { id: "airconsole", cat: "family", group: G.phones, icon: "🎮", title: "AirConsole", chips: ["2 gratis", "Con anuncios"], desc: "Gratis para 2 jugadores con anuncios; para más pide suscripción.", grad: "linear-gradient(135deg,#10b981,#059669)" },

@@ -183,3 +183,26 @@ Selección ⭐ del plan: D1 + E1-E7, E14, E16, F1-F4.
 - **OpenArena**: al arrancar sale un aviso de `zenity` («Default Pk3 files are corrupt or modified», solo importa en servidores oficiales) que quedaba abierto encima del hub; `run_openarena_4p.sh` lo busca por su texto y lo cierra con `wmctrl -c` (copia en `sistema/openarena/`).
 - **Brave**: los sitios ya no pueden pedir permiso de notificaciones (el aviso le robaba el foco al control remoto): `sistema/brave-sin-avisos.py` pone `profile.default_content_setting_values.notifications = 2` con Brave cerrado (respaldo `Preferences.bak-*`).
 - Verificar en pruebas: `pkill -f` con patrones como `"[s]pearmint_x86_64 +set"` falla (el `+` es cuantificador); usar `"spearmint_x86_64 [+]set"`.
+
+---
+
+## 7. Fase 3 (2026-11-08) — mandos virtuales, SuperTuxKart y Cyber Arena
+
+Selección ⭐: C1 (mandos virtuales), C2 (SuperTuxKart), G2 (menú de Cyber Arena desde los celulares), G3 (gráficos de Cyber Arena; los hizo la sesión «Cyber Arena 4J»).
+
+### Mandos virtuales tipo Xbox (C1)
+- `sistema/fase3-mandos-stk.sh` (🔑): instala `supertuxkart` 1.4 y `python3-evdev`; regla `/etc/udev/rules.d/60-centro-multimedia-uinput.rules` con `TAG+="uaccess"` (solo el usuario con sesión activa, a3n, puede crear dispositivos en `/dev/uinput`; NO se añadió a3n al grupo `input`); `/etc/modules-load.d/centro-multimedia-uinput.conf` carga `uinput` al arrancar.
+- `server.py` → `init_vpads()` crea 4 mandos «Centro Multimedia Mando J1…J4» con VID/PID de Xbox 360 (045e:028e, versión 0x0110), así SDL los reconoce como «Xbox 360 Controller» (`/dev/input/js0-3`). Sin evdev o sin permiso, el hub funciona igual y esos juegos quedan en perfil `blocked`.
+- Perfiles `gamepad_*` (`APP_PROFILE`): cada celular maneja SU mando virtual (`vpad_axes`: joystick analógico → ABS_X/Y, cruceta también al hat; `vpad_button` según `gamepad_maps()`); al desconectarse se sueltan (`vpad_release`).
+- Numeración de botones como el driver xpad: índices de joystick b0=A (BTN_A 0x130), b1=B, b2=X (0x133), b3=Y (0x134), b4=LB, b5=RB, b6=BACK, b7=START, b8=GUIDE, b9/b10=sticks.
+- BombSquad (`gamepad_bs`): A saltar, X golpe, B bomba, Y agarrar. Ahora está en «Los 4 en la misma pantalla» con sala de jugadores; la app «BombSquad Remote» sigue sirviendo para llegar a 8.
+
+### SuperTuxKart (C2)
+- Lanzador `supertuxkart` (en `APPS`), ventana reconocida por clase `supertuxkart`, perfil `gamepad_stk`, carátula = captura del menú principal.
+- `sistema/supertuxkart/configurar-stk.py` (con STK cerrado; respalda `config.xml`/`input.xml`): pantalla completa 1366×768, 60 fps, **luces dinámicas desactivadas** (render clásico, mucho más rápido en la HD 6000), sin glow/bloom/DOF/dispersión/MLAA/SSAO/sombras/anisotrópico, geometría nivel 2, partículas solo importantes. Perfil de mando «Xbox 360 Controller»: ACELERAR=A (y elegir en menús), FRENAR=B (y volver), OBJETO=X, NITRO=Y, DERRAPE=RB, RESCATE=LB, PAUSA=START, dirección = eje 0.
+- Primer arranque ya hecho con el mando virtual: «conectarse a internet» = **No** (privacidad), usuario local `a3n`, tutorial = No.
+- Para jugar de 2-4: menú «Multijugador en pantalla dividida» y cada jugador pulsa ACELERAR en su celular para unirse.
+
+### Nota de pruebas
+- Dos sesiones probando a la vez en el Mac se pisan: cada `/api/launch` cierra lo que esté abierto (un juego a la vez).
+- `classify_window` solo usa el título en ventanas del navegador (una terminal titulada «…SuperTuxKart…» no es el juego).

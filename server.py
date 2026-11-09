@@ -282,6 +282,102 @@ def _pulse_loop():
 
 
 # =====================================================================
+# Mandos virtuales tipo Xbox (uinput + python3-evdev): uno por jugador
+# =====================================================================
+try:
+    from evdev import AbsInfo, UInput, ecodes as EC
+except ImportError:  # sin python3-evdev: el hub funciona igual, solo sin mandos virtuales
+    UInput = None
+
+VPADS = {}            # slot -> UInput
+VPAD_LOCK = threading.Lock()
+VPAD_BUTTONS = {}     # slot -> botones pulsados (para soltarlos al salir)
+AXIS_MAX = 32767
+
+
+def init_vpads():
+    """Crea 4 mandos Xbox 360 virtuales (los juegos los ven como mandos reales)."""
+    if UInput is None:
+        LOG.info("python3-evdev no está instalado: sin mandos virtuales")
+        return
+    stick = AbsInfo(value=0, min=-AXIS_MAX - 1, max=AXIS_MAX, fuzz=16, flat=128, resolution=0)
+    trigger = AbsInfo(value=0, min=0, max=255, fuzz=0, flat=0, resolution=0)
+    hat = AbsInfo(value=0, min=-1, max=1, fuzz=0, flat=0, resolution=0)
+    caps = {
+        EC.EV_KEY: [EC.BTN_SOUTH, EC.BTN_EAST, EC.BTN_NORTH, EC.BTN_WEST, EC.BTN_TL, EC.BTN_TR,
+                    EC.BTN_SELECT, EC.BTN_START, EC.BTN_MODE, EC.BTN_THUMBL, EC.BTN_THUMBR],
+        EC.EV_ABS: [(EC.ABS_X, stick), (EC.ABS_Y, stick), (EC.ABS_RX, stick), (EC.ABS_RY, stick),
+                    (EC.ABS_Z, trigger), (EC.ABS_RZ, trigger), (EC.ABS_HAT0X, hat), (EC.ABS_HAT0Y, hat)],
+    }
+    for slot in (1, 2, 3, 4):
+        try:
+            VPADS[slot] = UInput(caps, name=f"Centro Multimedia Mando J{slot}", vendor=0x045E,
+                                 product=0x028E, version=0x0110, bustype=EC.BUS_USB)
+            VPAD_BUTTONS[slot] = set()
+        except Exception as exc:  # sin permiso sobre /dev/uinput, módulo sin cargar…
+            LOG.warning("No se pudo crear el mando virtual J%d: %s", slot, exc)
+            break
+    if VPADS:
+        LOG.info("Mandos virtuales tipo Xbox listos: J%s", ", J".join(str(s) for s in sorted(VPADS)))
+
+
+def vpad_axes(slot: int, lx: float, ly: float, rx: float = 0.0, ry: float = 0.0):
+    pad = VPADS.get(slot)
+    if not pad:
+        return
+    def ax(v):
+        return int(max(-1.0, min(1.0, v)) * AXIS_MAX)
+    with VPAD_LOCK:
+        pad.write(EC.EV_ABS, EC.ABS_X, ax(lx))
+        pad.write(EC.EV_ABS, EC.ABS_Y, ax(ly))
+        pad.write(EC.EV_ABS, EC.ABS_RX, ax(rx))
+        pad.write(EC.EV_ABS, EC.ABS_RY, ax(ry))
+        # La cruceta también va al «hat» (los menús de muchos juegos la usan)
+        pad.write(EC.EV_ABS, EC.ABS_HAT0X, -1 if lx < -0.5 else 1 if lx > 0.5 else 0)
+        pad.write(EC.EV_ABS, EC.ABS_HAT0Y, -1 if ly < -0.5 else 1 if ly > 0.5 else 0)
+        pad.syn()
+
+
+def vpad_button(slot: int, code: int, down: bool):
+    pad = VPADS.get(slot)
+    if not pad:
+        return
+    with VPAD_LOCK:
+        if code in (EC.ABS_Z, EC.ABS_RZ):  # gatillos analógicos usados como botón
+            pad.write(EC.EV_ABS, code, 255 if down else 0)
+        else:
+            pad.write(EC.EV_KEY, code, 1 if down else 0)
+        pad.syn()
+        held = VPAD_BUTTONS.setdefault(slot, set())
+        (held.add if down else held.discard)(code)
+
+
+def vpad_release(slot: int):
+    if slot not in VPADS:
+        return
+    for code in list(VPAD_BUTTONS.get(slot, ())):
+        vpad_button(slot, code, False)
+    vpad_axes(slot, 0, 0, 0, 0)
+
+
+def gamepad_maps():
+    """Botones del celular -> botones del mando Xbox, por juego."""
+    if UInput is None:
+        return {}
+    # Numeración de mando Xbox (como el driver xpad): BTN_A=0x130, BTN_B=0x131, BTN_X=0x133, BTN_Y=0x134
+    return {
+        # BombSquad: A saltar, X golpe, B bomba, Y agarrar
+        "gamepad_bs": {"jump": EC.BTN_A, "fire": EC.BTN_X, "weapon": EC.BTN_B,
+                       "zoom": EC.BTN_Y, "start": EC.BTN_START, "select": EC.BTN_SELECT},
+        # SuperTuxKart (perfil escrito por sistema/supertuxkart/configurar-stk.py):
+        # ACELERAR=A (y elegir), FRENAR=B (y volver), OBJETO=X, NITRO=Y, DERRAPE=RB, RESCATE=LB, PAUSA=START
+        "gamepad_stk": {"jump": EC.BTN_A, "crouch": EC.BTN_B, "fire": EC.BTN_X,
+                        "weapon": EC.BTN_Y, "zoom": EC.BTN_TR, "reload": EC.BTN_TL,
+                        "start": EC.BTN_START, "select": EC.BTN_START},
+    }
+
+
+# =====================================================================
 # Mapas de controles por juego y por jugador
 # =====================================================================
 # OpenArena 4J: 36 teclas sin choques; deben coincidir con ~/.local/opt/spearmint/baseoa/autoexec.cfg
@@ -351,8 +447,9 @@ APP_PROFILE = {
     "vix": "media", "offline_videos": "media", "spotify": "media", "ytmusic": "media",
     # Herramientas y apps con su propio control: los celulares del hub no envían teclas
     "localsend": "blocked", "vscode": "blocked", "geany": "blocked", "terminal": "blocked", "files": "blocked",
-    "bombsquad": "blocked",  # se juega con la app «BombSquad Remote»
-    "lobby": "lobby",        # sala de jugadores del hub: los botones marcan «listo»
+    "bombsquad": "gamepad_bs",       # mandos virtuales (o la app «BombSquad Remote»)
+    "supertuxkart": "gamepad_stk",   # mandos virtuales
+    "lobby": "lobby",                # sala de jugadores del hub: los botones marcan «listo»
 }
 TOOLS = {"localsend", "vscode", "geany", "terminal", "files"}  # no se cierran al abrir otro juego
 
@@ -370,6 +467,7 @@ WINDOW_RULES = [
     ("smashkarts", "smashkarts"), ("smash karts", "smashkarts"),
     ("haxball", "haxball"), ("tetr.io", "tetrio"),
     ("bombsquad", "bombsquad"), ("ballistica", "bombsquad"),
+    ("supertuxkart", "supertuxkart"),
     ("youtube", "media"), ("stremio", "media"), ("pluto", "media"), ("vix", "media"),
     ("spotify", "media"), ("iptvnator", "media"), ("mpv", "media"),
     ("127.0.0.1", "hub"),
@@ -521,11 +619,14 @@ def classify_window(wm_class: str, title: str):
     (sirve dentro de los catálogos Poki/CrazyGames, donde el título cambia con cada juego)."""
     if not wm_class:
         return None  # globos y avisos (p.ej. "No se puede actualizar Brave"): mantener lo anterior
-    for text in (wm_class.lower(), title.lower()):
+    cls = wm_class.lower()
+    is_browser = "brave" in cls or "chrom" in cls
+    # El título solo cuenta en el navegador: una terminal titulada «…SuperTuxKart…» no es el juego
+    for text in (cls, title.lower()) if is_browser else (cls,):
         for needle, app in WINDOW_RULES:
             if needle in text:
                 return app
-    if "brave" in wm_class.lower() or "chrom" in wm_class.lower():
+    if is_browser:
         return "browser"  # otro juego de navegador: controles genéricos para 4
     return "blocked"      # terminal, editor, archivos…: los celulares no envían teclas
 
@@ -748,7 +849,10 @@ def current_app() -> str:
 def profile_for_app(app: str) -> str:
     if app == "browser":
         return "standard4p"
-    return APP_PROFILE.get(app, "standard4p")
+    profile = APP_PROFILE.get(app, "standard4p")
+    if profile.startswith("gamepad") and not VPADS:
+        return "blocked"  # sin mandos virtuales: esos juegos no se controlan desde el hub
+    return profile
 
 
 def get_effective_profile(cid: str) -> str:
@@ -762,6 +866,8 @@ def slot_is_active(profile: str, slot: int) -> bool:
     """¿Ese jugador controla algo en el juego actual? (el mando muestra un aviso si no)."""
     if profile in ("hub", "media", "lobby", "cyberarena4p"):
         return True
+    if profile.startswith("gamepad"):
+        return slot in VPADS
     if profile == "tanktrouble" and slot == 3:
         return True
     return get_binds_for_profile(profile, slot) is not None
@@ -800,7 +906,7 @@ def get_binds_for_profile(profile: str, slot: int):
         return HUB_BINDS
     if profile == "media":
         return MEDIA_BINDS
-    if profile in ("blocked", "cyberarena4p", "lobby"):
+    if profile in ("blocked", "cyberarena4p", "lobby") or profile.startswith("gamepad"):
         return None
     return STANDARD4_BINDS.get(slot)
 
@@ -875,6 +981,7 @@ def release_client_inputs(cid: str):
     for b in mbtns:
         raw_x11_mouse_btn(b, False)
     if slot:
+        vpad_release(slot)
         broadcast_to_games({"t": "stick", "slot": slot, "lx": 0.0, "ly": 0.0, "rx": 0.0, "ry": 0.0})
         for act in GAME_ACTS:
             broadcast_to_games({"t": "act", "slot": slot, "act": act, "down": False})
@@ -1079,6 +1186,16 @@ def handle_pad_packet(cid: str, slot: int, msg: dict):
         release_client_inputs(cid)
         return
 
+    if profile.startswith("gamepad"):
+        # Juegos con mando: cada celular maneja su propio mando Xbox virtual
+        if t == "stick":
+            vpad_axes(slot, float(msg.get("lx", 0.0)), float(msg.get("ly", 0.0)), float(msg.get("rx", 0.0)), 0.0)
+        elif t == "act":
+            code = gamepad_maps().get(profile, {}).get(str(msg.get("act", "")))
+            if code is not None:
+                vpad_button(slot, code, bool(msg.get("down", False)))
+        return
+
     if t == "stick":
         lx = float(msg.get("lx", 0.0))
         ly = float(msg.get("ly", 0.0))
@@ -1211,6 +1328,7 @@ APPS = {
     "tanktrouble": ["brave-browser", "--app=https://tanktrouble.com"],
 
     "bombsquad": [str(HOME / ".local/opt/bombsquad/run_bombsquad.sh")],
+    "supertuxkart": ["supertuxkart"],
     "gamingcouch": ["brave-browser", "--app=https://gamingcouch.com"],
     "padconsole": ["brave-browser", "--app=https://padconsole.com"],
     "airconsole": ["brave-browser", "--app=https://www.airconsole.com"],
@@ -1613,6 +1731,7 @@ class DaemonHTTPServer(ThreadingHTTPServer):
 if __name__ == "__main__":
     with X11_LOCK:
         init_x11()
+    init_vpads()
     threading.Thread(target=_pulse_loop, daemon=True, name="pulsos").start()
     ActiveWindowWatcher().start()
     server = DaemonHTTPServer(("0.0.0.0", PORT), HubHandler)

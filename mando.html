@@ -243,7 +243,7 @@ const NAMES = {
   hub: "Menú principal", lobby: "Sala de jugadores", media: "Control remoto", browser: "Juego del navegador",
   blocked: "App del Mac", cyberarena4p: "Cyber Arena 4J", openarena4p: "OpenArena 4J", gunmayhem2: "Gun Mayhem 2",
   minibattles: "MiniBattles", tanktrouble: "Tank Trouble", fireboy: "Fuego y Agua", basketrandom: "Basket Random",
-  bombsquad: "BombSquad", krunker: "Krunker.io", deadshot: "Deadshot.io", shellshockers: "Shell Shockers",
+  bombsquad: "BombSquad", supertuxkart: "SuperTuxKart", krunker: "Krunker.io", deadshot: "Deadshot.io", shellshockers: "Shell Shockers",
   smashkarts: "Smash Karts", haxball: "HaxBall", tetrio: "TETR.IO",
 };
 const $ = id => document.getElementById(id);
@@ -412,6 +412,8 @@ function layoutFor(s) {
     case "gunmayhem2": return "platform";
     case "tanktrouble": return mySlot === 3 ? "tankmouse" : "tank";
     case "openarena4p": case "cyberarena4p": case "fps1p": return "shooter";
+    case "gamepad_bs": return "bombsquad";
+    case "gamepad_stk": return "kart";
     default: return "arcade";
   }
 }
@@ -495,6 +497,25 @@ function build() {
           <div class="touchpad" data-touchpad="" style="width:100%;height:100%">🎯 Desliza para mover tu tanque (ratón)</div></div>
         <div class="zone right"><div class="acts">
           ${key("fire", "k-fire", "💥", "DISPARAR", "width:136px;height:136px;right:40px;bottom:34px")}
+        </div></div>`;
+      break;
+    case "bombsquad":
+      html = `<div class="zone left">${moveZone(false)}</div>
+        <div class="zone right"><div class="acts">
+          ${key("fire", "k-fire", "👊", "GOLPE", "width:104px;height:104px;right:22px;bottom:70px")}
+          ${key("jump", "k-jump", "⤒", "SALTAR", "width:86px;height:86px;right:140px;bottom:14px")}
+          ${key("weapon", "k-weapon", "💣", "BOMBA", "width:86px;height:86px;right:140px;top:16px")}
+          ${key("zoom", "k-zoom", "✊", "AGARRAR", "width:74px;height:74px;right:36px;top:8px")}
+        </div></div>`;
+      break;
+    case "kart":
+      html = `<div class="zone left">${moveZone(false)}</div>
+        <div class="zone right"><div class="acts">
+          ${key("jump", "k-jump", "⏫", "ACELERAR", "width:118px;height:118px;right:22px;bottom:18px")}
+          ${key("crouch", "k-fire", "⏬", "FRENAR", "width:80px;height:80px;right:156px;bottom:22px")}
+          ${key("fire", "k-weapon", "🎁", "OBJETO", "width:80px;height:80px;right:156px;top:14px")}
+          ${key("weapon", "k-zoom", "🔥", "NITRO", "width:72px;height:72px;right:48px;top:10px")}
+          <div class="key" data-act="zoom" style="position:absolute;left:16px;bottom:22px;width:84px;height:66px"><i>↯</i><span>DERRAPE</span></div>
         </div></div>`;
       break;
     case "arcade":
