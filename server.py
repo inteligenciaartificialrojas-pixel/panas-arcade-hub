@@ -2209,6 +2209,71 @@ def karaoke_song(artist: str, title: str) -> dict:
     return {"key": key, **job}
 
 
+# =====================================================================
+# Voz del Centro Multimedia: Piper (voz neuronal sin internet, ~/.local/opt/piper)
+# El binguero, los dichos del tejo y las preguntas. Cada frase se genera una vez y queda guardada.
+# =====================================================================
+PIPER = HOME / ".local/opt/piper/piper"
+PIPER_VOZ = HOME / ".local/opt/piper/voces/es_MX-ald-medium.onnx"
+VOZ_DIR = HOME / ".cache/centro-multimedia/voz"
+TTS_LOCK = threading.Lock()
+TTS_URGENTES = {"n": 0}          # frases que un juego necesita YA: la precarga les cede el paso
+TTS_URG_LOCK = threading.Lock()
+
+
+def tts_file(texto: str, rapidez: float = 1.0, urgente: bool = True):
+    """WAV con la frase dicha por Piper (o None si Piper no está). `rapidez` > 1 = más lento."""
+    if urgente:
+        with TTS_URG_LOCK:
+            TTS_URGENTES["n"] += 1
+        try:
+            return _tts_file(texto, rapidez)
+        finally:
+            with TTS_URG_LOCK:
+                TTS_URGENTES["n"] -= 1
+    return _tts_file(texto, rapidez)
+
+
+def _tts_file(texto: str, rapidez: float = 1.0):
+    texto = re.sub(r"\s+", " ", str(texto or "")).strip()[:300]
+    rapidez = max(0.6, min(1.8, float(rapidez or 1.0)))
+    if not texto or not PIPER.exists() or not PIPER_VOZ.exists():
+        return None
+    out = VOZ_DIR / (hashlib.sha1(f"{rapidez:.2f}|{texto}".encode("utf-8")).hexdigest()[:24] + ".wav")
+    if out.is_file():
+        return out
+    with TTS_LOCK:  # Piper usa los 2 núcleos: una frase a la vez
+        if out.is_file():
+            return out
+        VOZ_DIR.mkdir(parents=True, exist_ok=True)
+        tmp = out.with_name(out.stem + ".tmp.wav")
+        try:
+            subprocess.run([str(PIPER), "--model", str(PIPER_VOZ), "--output_file", str(tmp),
+                            "--length_scale", f"{rapidez:.2f}", "--sentence_silence", "0.2"],
+                           input=texto.encode("utf-8"), capture_output=True, timeout=40)
+        except (OSError, subprocess.TimeoutExpired) as e:
+            LOG.warning("Piper falló: %s", e)
+            return None
+        if tmp.is_file() and tmp.stat().st_size > 2000:
+            tmp.replace(out)
+            return out
+        tmp.unlink(missing_ok=True)
+    return None
+
+
+def tts_precargar(textos: list, rapidez: float = 1.0):
+    """Genera en segundo plano frases que el juego va a usar (p. ej. las 75 balotas del bingo)."""
+    lista = [str(t)[:300] for t in (textos or []) if str(t).strip()][:200]
+
+    def trabajo():
+        for t in lista:
+            while TTS_URGENTES["n"] > 0:  # la balota que se está cantando va primero
+                time.sleep(0.05)
+            tts_file(t, rapidez, urgente=False)
+    threading.Thread(target=trabajo, daemon=True, name="voz").start()
+    return len(lista)
+
+
 def karaoke_cached_keys() -> list:
     try:
         return sorted(p.stem for p in KARAOKE_DIR.glob("*.json"))
@@ -2542,6 +2607,19 @@ class HubHandler(SimpleHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(data)
             return
+        if path == "/api/tts":
+            # Voz de Piper para los juegos (solo desde el Mac): ?t=texto&r=rapidez
+            if not self.is_local:
+                return self.send_error(403)
+            q = parse_qs(parsed.query)
+            try:
+                rap = float(q.get("r", ["1"])[0])
+            except ValueError:
+                rap = 1.0
+            wav = tts_file(q.get("t", [""])[0], rap)
+            if not wav:
+                return self.send_error(503)
+            return self._send_file(wav, "audio/wav")
         if path.startswith("/api/karaoke/"):
             # Karaoke con puntaje: solo la pantalla del Mac prepara y reproduce canciones
             if not self.is_local:
@@ -2671,6 +2749,17 @@ class HubHandler(SimpleHTTPRequestHandler):
             threading.Thread(target=track_new_windows, args=(app_id, before), daemon=True).start()
             LOG.info("Abriendo %s", app_id)
             return self._send_json({"ok": True, "launched": app_id})
+
+        if self.path == "/api/tts/precargar":
+            # El juego avisa qué frases va a decir (p. ej. las 75 balotas): Piper las prepara de una vez
+            if not self.is_local:
+                return self._send_json({"error": "local_only"}, 403)
+            textos = body.get("textos") if isinstance(body.get("textos"), list) else []
+            try:
+                rap = float(body.get("r", 1.0))
+            except (TypeError, ValueError):
+                rap = 1.0
+            return self._send_json({"ok": True, "n": tts_precargar(textos, rap)})
 
         if self.path == "/api/check_links":
             if not self.is_local:

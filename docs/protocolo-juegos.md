@@ -61,5 +61,6 @@ Usar los nombres, no «J1-J4». Permitir entrar a mitad de partida. El botón �
 ## Estilo
 - Tema oscuro como el hub, fuente Outfit, textos grandes (se ve a 2-3 m en una pantalla de 13"): lo importante ≥ 28 px.
 - Español neutro/colombiano, frases cortas y amables. Sin violencia gráfica.
-- Sonidos con WebAudio; voz con `speechSynthesis` (es-*) solo si existe.
+- Sonidos con WebAudio. **Voz:** `/assets/voz.js` (`CMVoz.decir(texto, {rapidez})`, `CMVoz.precargar([...])`, `CMVoz.callar()`, `CMVoz.ctx()`): voz natural de Piper generada en el Mac y guardada (sin internet); si falla usa `speechSynthesis`.
+- **Música de fondo:** `/assets/musica-fondo.js` (`CMMusica.GENEROS`, `poner(id)`, `apagar()`, `estado()`, `alCambiar`): canciones del catálogo del Karaoke (`/assets/canciones.js`) bajadas de YouTube la primera vez; se baja sola mientras habla `CMVoz`. Cargar `/assets/canciones.js`, `/assets/voz.js` y `/assets/musica-fondo.js` en ese orden antes del script del juego.
 - 60 fps en la HD 6000: Canvas 2D o DOM sencillo, sin filtros pesados ni imágenes grandes.

@@ -9,11 +9,14 @@ import { readFileSync } from "node:fs";
 const html = readFileSync(new URL("../karaoke.html", import.meta.url), "utf8");
 const bloque = html.match(/\/\/ <logica>\n([\s\S]*?)\/\/ <\/logica>/);
 if (!bloque) throw new Error("No se encontró el bloque // <logica> … // </logica> en karaoke.html");
-const K = new Function(`${bloque[1]}
+const catalogo = readFileSync(new URL("../assets/canciones.js", import.meta.url), "utf8");
+const K = new Function(`${catalogo}\n${bloque[1]}
 return { GENEROS, CANCIONES, CATALOGO, JUGADORES, NIVELES_VOZ, urlBusqueda, normalizar, claveCancion, claveKaraoke,
   cancionesDe, alAzar, moverEnCuadricula, segmentosDe, segmentoEn, siguienteSegmento, palabrasCantadas, cromaDe, cromaCerca,
   muestraDeVoz, umbralDe, coincidencia, puntuarLinea, puntajeFinal, estrellas, fraseFinal, mensajeLinea,
-  agregarAlRanking, tablaRanking, sugerirTurno };`)();
+  agregarAlRanking, tablaRanking, sugerirTurno, AN, AN_HOP, fftPlan, analizarTramo, actividadVocal, melodiaLimpia,
+  notasDe, desfaseLetra, silabas, tiemposPalabras, distanciaTono, calidadTono, puntuarLineaMelodia, doradaLograda, bonos,
+  vistaLetra };`)();
 
 const mando = readFileSync(new URL("../mando.html", import.meta.url), "utf8");
 const bloqueTono = mando.match(/\/\/ <tono>[^\n]*\n([\s\S]*?)\/\/ <\/tono>/);
@@ -247,4 +250,125 @@ test("detectarTono: silencio y ruido no tienen nota", () => {
   const r = detectarTono(ruido, 48000);
   assert.ok(r.f0 === 0 || r.cl < 0.6, `ruido -> ${r.f0} Hz, claridad ${r.cl}`);
   assert.ok(r.db > -20, "el ruido sí tiene volumen");
+});
+
+// ------------------------------------------------------------------------------------------------
+// Análisis de la canción: dónde canta el original, qué nota, desfase de la letra y ritmo de las palabras
+// ------------------------------------------------------------------------------------------------
+// Canción sintética de 40 s: voz en el centro (con armónicos) en 8 frases; música distinta en cada lado
+function cancionSintetica(retrasoVoz = 0) {
+  const sr = K.AN.sr, n = 40 * sr, L = new Float32Array(n), R = new Float32Array(n);
+  let s = 1;
+  const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647 - 0.5);
+  const frases = [];
+  const notas = [57, 60, 64, 62, 59, 57, 65, 64];
+  for (let k = 0; k < 8; k++) frases.push({ a: 2 + k * 4.6 + retrasoVoz, z: 4.8 + k * 4.6 + retrasoVoz, midi: notas[k] });
+  for (let i = 0; i < n; i++) {
+    const t = i / sr;
+    let v = 0;
+    for (const f of frases) if (t >= f.a && t < f.z) { const hz = 440 * Math.pow(2, (f.midi - 69) / 12); for (let h = 1; h <= 5; h++) v += 0.12 / h * Math.sin(2 * Math.PI * hz * h * t); }
+    L[i] = v + 0.08 * Math.sin(2 * Math.PI * 98 * t) + 0.05 * rnd();
+    R[i] = v + 0.08 * Math.sin(2 * Math.PI * 147 * t + 1) + 0.05 * rnd();
+  }
+  // La letra dice que cada línea empieza en 2 + k·4,6 (sin el retraso) y dura 2,8 s; luego una pausa
+  const lineas = [];
+  for (let k = 0; k < 8; k++) { lineas.push({ t: 2 + k * 4.6, text: "la la la canta conmigo" }); lineas.push({ t: 4.8 + k * 4.6, text: "" }); }
+  return { L, R, frases, lineas };
+}
+function analizar(L, R) {
+  const nf = Math.floor((L.length - K.AN.n) / K.AN.hop);
+  const an = { ve: new Float64Array(nf), mel: new Float32Array(nf), pico: new Float32Array(nf) };
+  K.analizarTramo(L, R, 0, nf, K.fftPlan(K.AN.n), an);
+  return an;
+}
+
+test("análisis: encuentra cuándo canta la voz del centro y qué nota (sin confundirla con la música de los lados)", () => {
+  const { L, R, frases, lineas } = cancionSintetica();
+  const an = analizar(L, R);
+  const segs = K.segmentosDe(lineas, 40);
+  const { act, separacion } = K.actividadVocal(an, segs);
+  assert.ok(separacion > 0.5, `separación ${separacion}`);
+  const en = t => act[Math.round(t / K.AN_HOP)];
+  for (const f of frases) {
+    assert.equal(en((f.a + f.z) / 2), 1, `canta en ${f.a}`);
+    assert.equal(en(f.z + 0.8), 0, `calla después de ${f.z}`);
+  }
+  const mel = K.melodiaLimpia(an, act);
+  for (const f of frases) assert.equal(Math.round(mel[Math.round((f.a + f.z) / 2 / K.AN_HOP)]), f.midi);
+  const notas = K.notasDe(mel);
+  assert.equal(notas.length, 8);
+  assert.ok(notas.every(n => n.dorada), "notas de casi 3 s = doradas");
+});
+
+test("desfase: si la voz entra 0,6 s después de lo que dice la letra, se corrige solo", () => {
+  const { L, R, lineas } = cancionSintetica(0.6);
+  const an = analizar(L, R);
+  const segs = K.segmentosDe(lineas, 40);
+  const { act } = K.actividadVocal(an, segs);
+  const d = K.desfaseLetra(segs, act);
+  assert.ok(Math.abs(d - 0.6) <= 0.1, `desfase ${d}`);
+  const sinDesfase = cancionSintetica(0);
+  const an2 = analizar(sinDesfase.L, sinDesfase.R);
+  assert.equal(K.desfaseLetra(segs, K.actividadVocal(an2, segs).act), 0);
+});
+
+test("palabras: se reparten por sílabas sobre el tiempo en que de verdad suena la voz", () => {
+  const { L, R, lineas } = cancionSintetica();
+  const an = analizar(L, R);
+  const segs = K.segmentosDe(lineas, 40);
+  const { act } = K.actividadVocal(an, segs);
+  const p = K.tiemposPalabras(segs[0], act);
+  assert.deepEqual(p.palabras, ["la", "la", "la", "canta", "conmigo"]);
+  assert.ok(p.t.every((x, k) => k === 0 || x >= p.t[k - 1]), "en orden");
+  assert.ok(Math.abs(p.t[0] - 2) < 0.15, `primera palabra ${p.t[0]}`);
+  assert.ok(p.fin > 4.5 && p.fin < 5.2, `fin ${p.fin}`);
+  // Sin análisis: ritmo por sílabas (no se estira hasta la línea siguiente)
+  const sin = K.tiemposPalabras({ t0: 10, t1: 20, text: "uno dos tres" }, null);
+  assert.ok(sin.fin < 12, `sin análisis termina en ${sin.fin}`);
+  assert.equal(K.silabas("conmigo"), 3);
+  assert.equal(K.silabas("Juanes"), 2);
+});
+
+test("vistaLetra: la línea aparece antes de cantarla y las entradas largas avisan con cuenta regresiva", () => {
+  const segs = [{ t0: 10, t1: 14, fin: 13, text: "a" }, { t0: 14, t1: 18, fin: 16, text: "b" }, { t0: 30, t1: 34, fin: 33, text: "c" }];
+  assert.equal(K.vistaLetra(segs, 9.6).i, 0, "0,4 s antes ya se ve");
+  assert.equal(K.vistaLetra(segs, 9.6).modo, "canta");
+  assert.equal(K.vistaLetra(segs, 13.6).i, 1, "la siguiente aparece antes de que empiece");
+  assert.equal(K.vistaLetra(segs, 20).modo, "pausa");
+  assert.equal(K.vistaLetra(segs, 20).sig, 2);
+  const e = K.vistaLetra(segs, 27.5);
+  assert.equal(e.modo, "espera"); assert.equal(e.i, 2); assert.ok(e.falta > 2 && e.falta < 3);
+  assert.equal(K.vistaLetra(segs, 40).modo, "fin");
+  assert.equal(K.vistaLetra(segs, 5).modo, "pausa");
+});
+
+test("tono sin importar la octava: un hombre puede cantar una octava abajo", () => {
+  assert.equal(K.distanciaTono(57, 69), 0);
+  assert.equal(K.distanciaTono(60, 61), 1);
+  assert.equal(K.distanciaTono(60, 66), 6);
+  assert.equal(K.distanciaTono(71, 60), 1);
+  assert.deepEqual([0.3, 1, 2, 4].map(K.calidadTono), [1, 0.6, 0.25, 0]);
+});
+
+const muestras = (n, f) => Array.from({ length: n }, (_, k) => f(k));
+test("puntaje con la melodía real: seguirla > una sola nota > callar", () => {
+  const mel = k => 57 + (k % 20 < 10 ? 0 : 3);           // la melodía cambia de nota
+  const sigue = K.puntuarLineaMelodia(muestras(40, k => ({ voz: true, midi: mel(k) - 12, mel: mel(k), match: 0.7 })));
+  const unaNota = K.puntuarLineaMelodia(muestras(40, k => ({ voz: true, midi: 55, mel: mel(k), match: 0.5 })));
+  const calla = K.puntuarLineaMelodia(muestras(40, k => ({ voz: false, midi: null, mel: mel(k), match: 0 })));
+  assert.ok(sigue.total >= 90, `sigue ${sigue.total}`);
+  assert.ok(unaNota.total <= 45, `una nota ${unaNota.total}`);
+  assert.ok(calla.total === 0, `calla ${calla.total}`);
+  // Sin melodía clara (instrumental o mal análisis): usa la croma
+  const sinMel = K.puntuarLineaMelodia(muestras(20, () => ({ voz: true, midi: 60, mel: NaN, match: 0.66 })));
+  assert.ok(sinMel && sinMel.total > 50);
+});
+
+test("notas doradas y bonos por racha (máximo 16 puntos extra)", () => {
+  assert.equal(K.doradaLograda(muestras(10, () => ({ voz: true, midi: 60, mel: 72 }))), true);
+  assert.equal(K.doradaLograda(muestras(10, k => ({ voz: k < 4, midi: 60, mel: 60 }))), false);
+  const l = t => ({ total: t });
+  assert.deepEqual(K.bonos([l(80), l(90), l(75), l(72), l(50), l(95)], 2), { maxRacha: 4, doradas: 2, extra: 6 });
+  assert.equal(K.bonos([l(90), l(90), l(90), l(90), l(90), l(90), l(90), l(90), l(90), l(90)], 9).extra, 16);
+  assert.equal(K.bonos([], 0).extra, 0);
 });

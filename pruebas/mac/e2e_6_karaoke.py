@@ -48,6 +48,14 @@ pad.recv_until(lambda m: m.get("t") == "welcome")
 print("abrir karaoke:", post("/api/launch", {"id": "karaoke"}))
 r1 = wait_app(pad, "karaoke")
 print("celular:", r1)
+# Esperar la ventana del Karaoke (con el Mac ocupado Brave puede tardar): en la vida real la canción
+# se pide desde esa ventana ya abierta
+for _ in range(30):
+    if subprocess.run(["ssh", "-i", os.path.join(os.path.expanduser("~"), ".ssh", "macbook_zorin_ed25519"), "-o", "BatchMode=yes",
+                       "a3n@192.168.0.183", "DISPLAY=:0 wmctrl -lx | grep -c karaoke.html"],
+                      capture_output=True, text=True, stdin=subprocess.DEVNULL).stdout.strip() not in ("", "0"):
+        break
+    time.sleep(0.5)
 time.sleep(2)
 shot("mac_karaoke.png")
 url = "https://www.youtube.com/results?search_query=" + urllib.parse.quote("karaoke Sabor a mí Eydie Gormé")

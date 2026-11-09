@@ -89,7 +89,8 @@
   }
   .opt .k { font-size: 22px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
   .opt .v { font-size: 46px; font-weight: 800; line-height: 1.15; }
-  .opt .d { font-size: 22px; font-weight: 500; color: #cbd5e1; }
+  .opt .d { font-size: 22px; font-weight: 500; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .opt.on { border-color: #a855f7; background: rgba(147,51,234,0.16); }
   .cta { margin-top: auto; font-size: 44px; font-weight: 800; color: var(--gold); cursor: pointer; animation: breathe 2.6s ease-in-out infinite; }
   @keyframes breathe { 50% { opacity: 0.55; } }
   .keys { position: absolute; right: 24px; top: 8px; font-size: 18px; color: var(--dim); }
@@ -100,6 +101,12 @@
   .bar { height: 58px; flex-shrink: 0; display: flex; align-items: center; gap: 12px; }
   .brand { font-size: 30px; font-weight: 800; white-space: nowrap; margin-right: 6px; }
   .chip { font-size: 24px; font-weight: 700; padding: 6px 16px; border-radius: 999px; background: rgba(255,255,255,0.08); border: 1px solid var(--line); white-space: nowrap; }
+  .chip.music {
+    display: none; min-width: 0; max-width: 560px; flex-shrink: 1; font-size: 22px; padding: 6px 13px;
+    overflow: hidden; text-overflow: ellipsis;
+    color: #f5d0fe; border-color: rgba(168,85,247,0.55); background: rgba(147,51,234,0.18);
+  }
+  .chip.music.show { display: block; }
   .spacer { flex: 1; }
   .hint { font-size: 22px; font-weight: 600; color: var(--muted); white-space: nowrap; }
   .main { height: 404px; flex-shrink: 0; display: flex; gap: 22px; }
@@ -121,6 +128,7 @@
     100% { transform: none; }
   }
   .count { font-size: 32px; font-weight: 700; margin-top: 14px; }
+  .count.rolling { color: var(--gold); animation: breathe 0.7s ease-in-out infinite; }
   .prev { display: flex; gap: 10px; margin-top: 12px; height: 66px; }
   .pb {
     width: 64px; height: 64px; border-radius: 50%;
@@ -161,18 +169,6 @@
   .pl.join .jt b { color: var(--text); font-size: 34px; }
 
   /* ================= AVISOS ================= */
-  .banner {
-    position: absolute; left: 50%; top: 120px; transform: translateX(-50%); z-index: 20;
-    width: 1000px; padding: 22px 34px 28px; border-radius: 32px; text-align: center;
-    background: #0b1020; border: 6px solid var(--c);
-    box-shadow: 0 30px 80px rgba(0,0,0,0.75);
-    display: none;
-  }
-  .banner.show { display: block; }
-  .banner .avs { font-size: 92px; line-height: 1.1; display: inline-block; animation: hop 0.9s ease-in-out infinite; }
-  .banner .t { font-size: 68px; font-weight: 900; line-height: 1.1; color: var(--gold); }
-  .banner .s { font-size: 42px; font-weight: 700; margin-top: 10px; }
-  .banner .s b { color: #fb7185; }
   .note {
     position: absolute; left: 0; right: 0; top: 78px; z-index: 25;
     width: fit-content; max-width: 1240px; margin: 0 auto;
@@ -253,7 +249,7 @@
       <div class="tball" style="--lc:var(--lO)">O</div>
       <div class="fam">familiar</div>
     </div>
-    <div class="tag">Cada celular es un cartón de bingo. ¡Sin prisa!</div>
+    <div class="tag">Cada celular es un cartón: ¡marca tus números y pilas!</div>
     <div class="seats-row">
       <div id="seats" style="display:contents"></div>
       <div class="qrbox" id="qrbox"><div class="qr" id="qr-setup"></div><div class="qt">📱 Escanea y juega</div><div class="pin" id="pin"></div></div>
@@ -261,10 +257,10 @@
     <div class="opts">
       <div class="opt" id="opt-mode" data-id="modo"><div class="k">Modo</div><div class="v"></div><div class="d"></div></div>
       <div class="opt" id="opt-speed" data-id="vel"><div class="k">Velocidad</div><div class="v"></div><div class="d"></div></div>
-      <div class="opt" id="opt-help" data-id="ayuda"><div class="k">Ayuda</div><div class="v"></div><div class="d"></div></div>
+      <div class="opt" id="opt-music" data-id="musica"><div class="k">Música</div><div class="v"></div><div class="d"></div></div>
     </div>
     <div class="cta" id="setup-cta"></div>
-    <div class="keys">Teclado: Enter = empezar · Espacio = pausa</div>
+    <div class="keys">Teclado: Enter = empezar · Espacio = pausa · M = música</div>
   </section>
 
   <!-- Pantalla de juego -->
@@ -273,8 +269,8 @@
       <div class="brand">Bingo familiar</div>
       <div class="chip" id="g-mode"></div>
       <div class="chip" id="g-speed"></div>
-      <div class="chip" id="g-help"></div>
       <div class="spacer"></div>
+      <div class="chip music" id="g-music"></div>
       <div class="hint">⏸ PAUSA = descansar</div>
     </header>
     <div class="main">
@@ -288,7 +284,6 @@
     <div class="players" id="players"></div>
   </section>
 
-  <div class="banner" id="banner"></div>
   <div class="note" id="note"></div>
   <div class="pause" id="pause">
     <div class="i">⏸</div>
@@ -306,10 +301,16 @@
 </div>
 <canvas id="fx"></canvas>
 
+<!-- Compartidos: catálogo de canciones, voz del binguero (Piper) y música de fondo (en este orden) -->
+<script src="/assets/canciones.js"></script>
+<script src="/assets/voz.js"></script>
+<script src="/assets/musica-fondo.js"></script>
 <script>
 "use strict";
 // <logica>
 // Lógica pura del bingo (sin DOM ni temporizadores): se prueba con node:test en pruebas/bingo.test.mjs
+// El juego NUNCA marca por nadie: cada jugador marca su cartón en el celular, tiene que estar pendiente
+// y tocar ¡BINGO! cuando complete. El ¡BINGO! se revisa contra las balotas que de verdad salieron.
 const LETTERS = ["B", "I", "N", "G", "O"];
 const FREE = 12;                                    // casilla libre: centro del cartón
 const SPEEDS = { tranquila: 12000, normal: 8000 };  // ms entre balotas
@@ -319,17 +320,19 @@ const PLAYERS = {
   3: { name: "Ratón", emo: "🐭", color: "#22c55e" },
   4: { name: "Burro", emo: "🫏", color: "#eab308" },
 };
-const FIRST_CALL_MS = 4000;    // de «¡Empezamos!» a la primera balota
+const FIRST_CALL_MS = 5500;    // de «¡Empezamos!» a la primera balota (deja terminar el saludo)
+const ROLL_MS = 1400;          // la tómbola gira (redoble) este tiempo antes de cada balota
 const RESUME_MS = 2500;        // al quitar la pausa la balota no sale de golpe
-const REMIND_MS = 12000;       // cada cuánto se le recuerda al que tiene BINGO
-const AUTO_CLAIM_MS = 45000;   // si no toca el botón, el juego canta BINGO por él (nadie se queda atrás)
 const END_LOCK_MS = 2500;      // tras ganar se ignoran los toques un momento (evita saltar sin querer)
 const LATE_WIN_MS = 5000;      // un BINGO válido que llega justo después también gana
 const RESEND_MS = [800, 3000]; // reenvíos de la interfaz tras entrar: el celular puede estar cambiando de pantalla
 const SYNC_MS = 10000;         // si a un celular no se le ha mandado nada en este tiempo, se le reenvía su interfaz
-const MARK_RACE_MS = 1500;     // sin ayuda: si una balota se cruzó con una marca, se reenvía el cartón
-const BUZZ_BINGO = [300, 120, 300, 120, 500];
+const MARK_RACE_MS = 1500;     // una marca que se cruza con un cartón recién enviado: se reenvía (no se «desmarca» sola)
+const BUZZ_BALL = 40;          // vibración cortica con cada balota, igual para todos (no dice si la tienes)
 const BUZZ_WIN = [120, 60, 120, 60, 400];
+const LEAD_CHANCE = 0.6;       // de cada 10 balotas, ~6 llevan una frase de entrada («¡Ojo pues!»)
+const TENSE_AT = { linea: [20, 32, 44], lleno: [40, 55, 65] };  // balotas en que el binguero le mete nervios
+const RAPIDEZ = 1.1;           // voz un poquito más despacio que lo normal (para los mayores)
 const ALL_CELLS = Array.from({ length: 25 }, (_, i) => i);
 // 12 líneas: 5 filas, 5 columnas y las 2 diagonales (índices por filas)
 const LINES = (() => {
@@ -399,60 +402,147 @@ function isValidCard(card) {
 
 const isCovered = (card, called, i) => i === FREE || called.has(card[i]);
 const patternsFor = mode => (mode === "lleno" ? [ALL_CELLS] : LINES);
-// Casillas del cartón cubiertas por las balotas que ya salieron (incluye la libre)
-function coveredIdx(card, called) { return ALL_CELLS.filter(i => isCovered(card, called, i)); }
-// Devuelve la línea ganadora (índices) o null. «lleno» = las 25 casillas.
-function winningLine(card, called, mode) {
-  for (const line of patternsFor(mode)) if (line.every(i => isCovered(card, called, i))) return line.slice();
+// Primera figura (línea o cartón lleno) con todas sus casillas en `cells` (Set de índices), o null
+function lineIn(cells, mode) {
+  for (const line of patternsFor(mode)) if (line.every(i => cells.has(i))) return line.slice();
   return null;
 }
-// Cuántas casillas le faltan para ganar (la mejor línea en modo «linea»)
-function missing(card, called, mode) {
+// Cuántas casillas le faltan a la mejor figura
+function missingIn(cells, mode) {
   let best = 25;
   for (const line of patternsFor(mode)) {
     let m = 0;
-    for (const i of line) if (!isCovered(card, called, i)) m++;
+    for (const i of line) if (!cells.has(i)) m++;
     if (m < best) best = m;
   }
   return best;
 }
+// Casillas del cartón cubiertas por las balotas que ya salieron (incluye la libre)
+function coveredIdx(card, called) { return ALL_CELLS.filter(i => isCovered(card, called, i)); }
+// Según las balotas (sin mirar lo que marcó el jugador): solo como referencia
+function winningLine(card, called, mode) { return lineIn(new Set(coveredIdx(card, called)), mode); }
+function missing(card, called, mode) { return missingIn(new Set(coveredIdx(card, called)), mode); }
+// Marcas que cuentan: las que el jugador tocó y cuyo número ya salió (la libre siempre cuenta)
+function validMarks(card, marks, called) {
+  const v = new Set([FREE]);
+  for (const i of marks) if (Number.isInteger(i) && i >= 0 && i < 25 && isCovered(card, called, i)) v.add(i);
+  return v;
+}
+// Marcas equivocadas: números marcados que todavía no han salido
+function wrongMarks(card, marks, called) {
+  return [...marks].filter(i => i !== FREE && Number.isInteger(i) && i >= 0 && i < 25 && !called.has(card[i])).sort((a, b) => a - b);
+}
+// ¿Ganó? Una figura entera marcada por el jugador, y todo lo marcado en ella salió de verdad
+function markedWin(card, marks, called, mode) { return lineIn(validMarks(card, marks, called), mode); }
+
+// ---------- Voz del binguero (Piper vía CMVoz): textos fijos por número para reusar el audio guardado ----------
+const LETTER_SAY = { B: "be", I: "i", N: "ene", G: "ge", O: "o" };
+const UNITS = ["cero", "uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve", "diez",
+  "once", "doce", "trece", "catorce", "quince", "dieciséis", "diecisiete", "dieciocho", "diecinueve", "veinte",
+  "veintiuno", "veintidós", "veintitrés", "veinticuatro", "veinticinco", "veintiséis", "veintisiete", "veintiocho", "veintinueve"];
+const TENS = { 3: "treinta", 4: "cuarenta", 5: "cincuenta", 6: "sesenta", 7: "setenta" };
+function numberWords(n) {
+  if (n < 30) return UNITS[n];
+  const u = n % 10;
+  return TENS[Math.floor(n / 10)] + (u ? " y " + UNITS[u] : "");
+}
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+// Apodos de toda la vida (y para toda la familia)
+const NICKNAMES = {
+  1: "¡El primerito!", 5: "¡Los dedos de la mano!", 7: "¡El de la suerte!", 11: "¡Las dos velitas!",
+  12: "¡La docena!", 15: "¡La niña bonita!", 18: "¡Mayor de edad!", 20: "¡Veinte años no es nada!",
+  22: "¡Los dos patitos!", 24: "¡La Nochebuena!", 25: "¡La Navidad!", 31: "¡El fin de año!",
+  33: "¡La edad de Cristo!", 50: "¡Medio siglo!", 75: "¡El más grande de la tómbola!",
+};
+// «¡Con la be… el doce! ¡Doce!» (siempre igual para el mismo número: el Mac guarda el audio)
+function callText(n) {
+  const w = numberWords(n);
+  return `¡Con la ${LETTER_SAY[letterOf(n)]}… el ${w}!${NICKNAMES[n] ? " " + NICKNAMES[n] : ""} ¡${cap(w)}!`;
+}
+const FIRST_LEAD = "¡Y la primera balota es…!";
+const LEADS = [
+  "¡Atención!", "¡Ojo pues!", "¡Pilas con esta!", "¡Vamos con la que sigue!", "¡Ahí les va!", "¡Atentos, familia!",
+  "¡Sale otra!", "¡Póngale cuidado!", "¡A ver, a ver!", "¡Miren esta!", "¡Esta viene buena!", "¡Y ahora!",
+];
+const TENSE = [
+  "¡Esto se está poniendo bueno!", "¡Uy, qué nervios!", "¡Ya huele a bingo!",
+  "¡Que nadie se me duerma!", "¡Pilas, que esto se calienta!", "¡Revisen bien esos cartones!",
+];
+const SAY = {
+  start: "¡Empezamos! ¡Mucha suerte a todos!",
+  setup: "Elijan cómo jugar y toquen empezar.",
+  pause: "¡Pausa! Descansemos un momentico.",
+  resume: "¡Seguimos con el bingo!",
+  needPlayers: "Primero conecta un celular para jugar.",
+  exhausted: "¡Ya salieron todas las balotas! Revisen bien su cartón y toquen bingo.",
+};
+function nearText(names) {
+  return names.length > 1 ? `¡Uy! ¡A ${joinNames(names)} les falta una!` : `¡Uy! ¡A ${names[0]} le falta una!`;
+}
+function wrongText(name) { return `¡Todavía no, ${name}! Revisa tu cartón con calma.`; }
+function winText(names) {
+  return names.length > 1 ? `¡Bingo! ¡Ganaron ${joinNames(names)}! ¡Un aplauso!` : `¡Bingo! ¡Ganó ${names[0]}! ¡Un aplauso para ${names[0]}!`;
+}
+function lateWinText(name) { return `¡También ganó ${name}!`; }
+function joinText(name) { return `¡Llegó ${name}! Ya tiene su cartón.`; }
+// Elige al azar sin repetir la anterior
+function pickOther(list, rng, last) {
+  if (list.length < 2) return list[0];
+  let i = Math.floor(rng() * list.length) % list.length;
+  if (list[i] === last) i = (i + 1) % list.length;
+  return list[i];
+}
+// Frases fijas para que el Mac las prepare de una vez (CMVoz.precargar admite hasta 200)
+function voicePhrases() {
+  const names = [1, 2, 3, 4].map(s => PLAYERS[s].name);
+  return [SAY.start, FIRST_LEAD, ...LEADS, ...TENSE, SAY.setup, SAY.pause, SAY.resume, SAY.needPlayers, SAY.exhausted,
+    ...names.flatMap(n => [nearText([n]), wrongText(n), winText([n]), lateWinText(n), joinText(n)])];
+}
+const allCalls = () => Array.from({ length: 75 }, (_, i) => callText(i + 1));
+// Línea «🎵 Sonando: …» a partir de CMMusica.estado()
+function musicText(est, waitedMs) {
+  if (!est || !est.genero) return "";
+  if (est.sonando) return `Sonando: ${est.sonando}`;
+  return waitedMs > 90000 ? "No se pudo traer la música 😕" : "Preparando la música…";
+}
 
 /*
   Motor del juego. No toca la pantalla: avisa con emit(tipo, datos) y habla con los celulares con send(slot, data).
-  opts: { send, emit, now, rng, interval }  (interval: ms fijos entre balotas, solo para pruebas)
+  opts: { send, emit, now, rng, interval, genres }  (interval: ms fijos entre balotas, solo para pruebas;
+        genres: [{id, nombre, emoji}] de CMMusica.GENEROS, el primero = sin música)
   Fases: "setup" (elegir opciones) → "playing" → "won" → otra partida / opciones.
+  Eventos: options, music, start, setup, roll (la tómbola gira: {k, kind, text}), call ({n, label, text, k}),
+           mark, wrong, win, pause, need-players, exhausted, join, leave, players, offline.
 */
 function createBingo(opts) {
   const send = opts.send || (() => {});
   const emit = opts.emit || (() => {});
   const now = opts.now || (() => Date.now());
   const rng = opts.rng || Math.random;
+  const GENRES = Array.isArray(opts.genres) && opts.genres.length ? opts.genres : [{ id: "", nombre: "Sin música", emoji: "🔇" }];
   const SLOTS = [1, 2, 3, 4];
   const st = {
-    phase: "setup", mode: "linea", speed: "tranquila", help: true,
+    phase: "setup", mode: "linea", speed: "tranquila", music: GENRES[0].id, musicNow: "",
     paused: false, offline: false, frozenAt: 0, round: 0,
     interval: opts.interval || 0,
     players: {},
     deck: [], called: [], calledSet: new Set(),
-    nextAt: Infinity, lastCallAt: -Infinity, exhausted: false,
-    waiting: null,                 // { slots, since, remindAt }: alguien tiene BINGO y aún no toca el botón
-    winners: [], winLines: {}, wonAt: 0, auto: false,
+    nextAt: Infinity, rollFor: -1, lastCallAt: -Infinity, exhausted: false,
+    lastLead: "", lastTense: "", toldNear: new Set(),
+    winners: [], winLines: {}, wonAt: 0,
   };
-  for (const s of SLOTS) st.players[s] = { slot: s, online: false, card: null, marks: new Set([FREE]), told: false, resends: [], lastSent: -Infinity };
+  for (const s of SLOTS) st.players[s] = { slot: s, online: false, card: null, marks: new Set([FREE]), resends: [], lastSent: -Infinity };
 
   const P = s => st.players[s];
   const isSlot = s => SLOTS.includes(s);
   const intervalMs = () => st.interval || SPEEDS[st.speed] || SPEEDS.tranquila;
-  const wins = p => (p && p.card ? winningLine(p.card, st.calledSet, st.mode) : null);
+  const winOf = p => (p && p.card ? markedWin(p.card, p.marks, st.calledSet, st.mode) : null);
   const lastBall = () => (st.called.length ? st.called[st.called.length - 1] : 0);
+  const genre = () => GENRES.find(g => g.id === st.music) || GENRES[0];
 
   // ---------- Interfaces del celular ----------
-  function markedOf(p) {
-    if (st.help) return coveredIdx(p.card, st.calledSet);     // con ayuda: el juego marca todo lo que salió
-    return [...p.marks].sort((a, b) => a - b);                 // sin ayuda: lo que marcó el jugador
-  }
   function bingoUI(p) {
-    const d = { ui: "bingo", card: p.card.slice(), marked: markedOf(p) };
+    const d = { ui: "bingo", card: p.card.slice(), marked: [...p.marks].sort((a, b) => a - b) };
     const n = lastBall();
     if (n) { d.last = n; d.lastLabel = ballLabel(n); }
     return d;
@@ -460,7 +550,8 @@ function createBingo(opts) {
   function setupUI() {
     const on = "#2563eb", off = "#475569";
     const sel = (cond, label) => (cond ? "✅ " : "") + label;
-    return {
+    const g = genre();
+    const d = {
       ui: "buttons",
       title: "Elige cómo jugar y toca «¡Empezar!»",
       buttons: [
@@ -468,10 +559,12 @@ function createBingo(opts) {
         { id: "modo_lleno", label: sel(st.mode === "lleno", "Cartón lleno"), emoji: "🟩", color: st.mode === "lleno" ? on : off },
         { id: "vel_tranquila", label: sel(st.speed === "tranquila", "Tranquila"), emoji: "🐢", color: st.speed === "tranquila" ? on : off },
         { id: "vel_normal", label: sel(st.speed === "normal", "Normal"), emoji: "🐇", color: st.speed === "normal" ? on : off },
-        { id: "ayuda", label: st.help ? "Ayuda: Sí" : "Ayuda: No", emoji: st.help ? "🤝" : "✋", color: st.help ? "#0d9488" : off },
+        { id: "musica", label: st.music ? `Música: ${g.nombre}` : "Música: No", emoji: st.music ? "🎵" : "🔇", color: st.music ? "#9333ea" : off },
         { id: "empezar", label: "¡Empezar!", emoji: "▶️", color: "#16a34a" },
       ],
     };
+    if (st.music && st.musicNow) d.sub = `🎵 ${st.musicNow}`;
+    return d;
   }
   function endUI(slot) {
     const names = st.winners.map(s => PLAYERS[s].name);
@@ -508,9 +601,6 @@ function createBingo(opts) {
   function toastAll(text) {
     for (const s of SLOTS) if (P(s).online) send(s, { toast: text });
   }
-  function remindBingo(slot) {
-    if (P(slot).online) send(slot, { toast: "¡Tienes BINGO! Toca el botón", buzz: BUZZ_BINGO });
-  }
 
   // Pausa y desconexión «congelan» el reloj del juego: al volver se corre todo lo que estuvo detenido
   function freeze(fn) {
@@ -520,31 +610,43 @@ function createBingo(opts) {
     const is = st.paused || st.offline;
     if (!was && is) st.frozenAt = t;
     else if (was && !is && st.phase === "playing") {
-      const d = t - st.frozenAt;
-      st.nextAt = Math.max(st.nextAt + d, t + RESUME_MS);
-      if (st.waiting) { st.waiting.since += d; st.waiting.remindAt += d; }
+      st.nextAt = Math.max(st.nextAt + (t - st.frozenAt), t + RESUME_MS);
+      st.rollFor = -1;   // la tómbola vuelve a girar antes de la balota
     }
   }
 
   function deal(p) {
     p.card = makeCard(rng);
     p.marks = new Set([FREE]);
-    p.told = false;
   }
 
-  // Con ayuda: avisa a quien acaba de completar y detiene las balotas hasta que toque ¡BINGO!
-  function checkPending() {
-    if (!st.help || st.phase !== "playing") return;
-    const fresh = SLOTS.filter(s => P(s).card && !P(s).told && wins(P(s)));
-    if (!fresh.length) return;
-    const t = now();
-    if (!st.waiting) st.waiting = { slots: [], since: t, remindAt: t + REMIND_MS };
-    for (const s of fresh) {
-      P(s).told = true;
-      st.waiting.slots.push(s);
-      remindBingo(s);
+  // Lo que dice el binguero mientras gira la tómbola (una sola frase, corta)
+  function rollPhrase(k) {
+    if (k === 1) return { kind: "lead", text: FIRST_LEAD };
+    // Alguien quedó a una según lo que él mismo marcó: se anuncia una vez por partida
+    const near = SLOTS.filter(s => {
+      const p = P(s);
+      return p.online && p.card && !st.toldNear.has(s) && missingIn(validMarks(p.card, p.marks, st.calledSet), st.mode) === 1;
+    });
+    if (near.length) {
+      near.forEach(s => st.toldNear.add(s));
+      return { kind: "near", text: nearText(near.map(s => PLAYERS[s].name)), slots: near };
     }
-    emit("pending", { slots: fresh });
+    if ((TENSE_AT[st.mode] || []).includes(k)) {
+      st.lastTense = pickOther(TENSE, rng, st.lastTense);
+      return { kind: "tense", text: st.lastTense };
+    }
+    if (rng() < LEAD_CHANCE) {
+      st.lastLead = pickOther(LEADS, rng, st.lastLead);
+      return { kind: "lead", text: st.lastLead };
+    }
+    return { kind: "", text: "" };
+  }
+
+  function roll() {
+    st.rollFor = st.called.length;
+    const k = st.called.length + 1;
+    emit("roll", Object.assign({ k }, rollPhrase(k)));
   }
 
   function callNext() {
@@ -559,15 +661,9 @@ function createBingo(opts) {
     st.calledSet.add(n);
     st.lastCallAt = t;
     st.nextAt = t + intervalMs();
-    const label = ballLabel(n);
-    for (const s of SLOTS) {
-      const p = P(s);
-      if (!p.card || !p.online) continue;
-      const has = p.card.indexOf(n) >= 0;
-      sendUI(s, st.help && has ? { buzz: 70, toast: `✅ Tienes el ${label}` } : null);
-    }
-    emit("call", { n, label });
-    checkPending();
+    // A todos lo mismo: la balota nueva y una vibración cortica. Nadie recibe pistas ni marcas.
+    sendAll(() => ({ buzz: BUZZ_BALL }));
+    emit("call", { n, label: ballLabel(n), text: callText(n), k: st.called.length });
   }
 
   function start() {
@@ -579,11 +675,11 @@ function createBingo(opts) {
     st.deck = shuffle(Array.from({ length: 75 }, (_, i) => i + 1), rng);
     st.called = [];
     st.calledSet = new Set();
-    st.waiting = null; st.exhausted = false; st.winners = []; st.winLines = {}; st.auto = false;
-    st.lastCallAt = -Infinity;
+    st.exhausted = false; st.winners = []; st.winLines = {};
+    st.lastCallAt = -Infinity; st.rollFor = -1; st.toldNear = new Set();
     for (const s of SLOTS) {
       const p = P(s);
-      p.card = null; p.marks = new Set([FREE]); p.told = false;
+      p.card = null; p.marks = new Set([FREE]);
       if (p.online) deal(p);
     }
     st.phase = "playing";
@@ -595,33 +691,31 @@ function createBingo(opts) {
 
   function toSetup() {
     st.phase = "setup";
-    st.waiting = null; st.nextAt = Infinity; st.winners = []; st.winLines = {};
-    for (const s of SLOTS) { P(s).card = null; P(s).marks = new Set([FREE]); P(s).told = false; }
+    st.nextAt = Infinity; st.winners = []; st.winLines = {};
+    for (const s of SLOTS) { P(s).card = null; P(s).marks = new Set([FREE]); }
     sendAll();
     emit("setup", {});
   }
 
-  function declareWin(slots, auto) {
+  function declareWin(slots) {
     freeze(() => { st.paused = false; });
     st.phase = "won";
     st.wonAt = now();
-    st.waiting = null;
     st.nextAt = Infinity;
-    st.auto = !!auto;
     st.winners = slots.slice();
     st.winLines = {};
-    for (const s of slots) st.winLines[s] = wins(P(s));
+    for (const s of slots) st.winLines[s] = winOf(P(s));
     sendAll(s => ({ buzz: slots.includes(s) ? BUZZ_WIN : 80 }));
-    emit("win", { slots: slots.slice(), auto: !!auto });
+    emit("win", { slots: slots.slice() });
   }
 
   function claim(slot) {
     const p = P(slot);
     const t = now();
     if (st.phase === "won") {
-      if (!st.winners.includes(slot) && t - st.wonAt <= LATE_WIN_MS && wins(p)) {
+      if (!st.winners.includes(slot) && t - st.wonAt <= LATE_WIN_MS && winOf(p)) {
         st.winners.push(slot);
-        st.winLines[slot] = wins(p);
+        st.winLines[slot] = winOf(p);
         sendAll(s => (s === slot ? { buzz: BUZZ_WIN } : null));
         emit("win", { slots: st.winners.slice(), late: slot });
       }
@@ -631,16 +725,17 @@ function createBingo(opts) {
       if (p.online) send(slot, { toast: "La partida todavía no empieza" });
       return;
     }
-    if (!wins(p)) {
-      // Sin castigo: solo un aviso amable
-      send(slot, { toast: "Todavía no, revisa tu cartón", buzz: [40, 80, 40] });
-      emit("wrong", { slot, missing: missing(p.card, st.calledSet, st.mode) });
+    if (!winOf(p)) {
+      // Sin castigo: solo un aviso amable (sin decir qué número falta)
+      const wrong = wrongMarks(p.card, p.marks, st.calledSet).length;
+      const toast = wrong > 1 ? "Todavía no: marcaste números que no han salido"
+        : wrong === 1 ? "Todavía no: marcaste un número que no ha salido"
+        : "Todavía no, revisa tu cartón";
+      send(slot, { toast, buzz: [40, 80, 40] });
+      emit("wrong", { slot, missing: missingIn(validMarks(p.card, p.marks, st.calledSet), st.mode), wrong });
       return;
     }
-    const slots = [slot];
-    // Con ayuda, todos los que ya tenían BINGO ganan juntos (se les avisó a todos a la vez)
-    if (st.help) for (const s of SLOTS) if (s !== slot && wins(P(s))) slots.push(s);
-    declareWin(slots, false);
+    declareWin([slot]);
   }
 
   function togglePause() {
@@ -656,7 +751,12 @@ function createBingo(opts) {
       else if (id === "modo_lleno") st.mode = "lleno";
       else if (id === "vel_tranquila") st.speed = "tranquila";
       else if (id === "vel_normal") st.speed = "normal";
-      else if (id === "ayuda") st.help = !st.help;
+      else if (id === "musica") {
+        const i = GENRES.findIndex(g => g.id === st.music);
+        st.music = GENRES[(i + 1) % GENRES.length].id;
+        st.musicNow = "";
+        emit("music", { id: st.music });
+      }
       else if (id === "empezar") { start(); return; }
       else return;
       sendAll();
@@ -668,20 +768,22 @@ function createBingo(opts) {
     }
   }
 
+  // El jugador marca o desmarca lo que quiera; el juego solo lo guarda (no corrige ni completa nada)
   function mark(slot, idx, on) {
     const p = P(slot);
     const i = Number(idx);
     if (st.phase !== "playing" || !p.card || !Number.isInteger(i) || i < 0 || i > 24 || i === FREE) return;
-    const n = p.card[i];
-    if (st.help) {
-      // Con ayuda el cartón siempre refleja las balotas: un toque equivocado se corrige solo
-      const called = st.calledSet.has(n);
-      if (on && !called) sendUI(slot, { toast: `El ${ballLabel(n)} todavía no ha salido` });
-      else if (!on && called) sendUI(slot, { toast: `El ${ballLabel(n)} ya salió: queda marcado` });
-      return;
-    }
     if (on) p.marks.add(i); else p.marks.delete(i);
-    if (now() - st.lastCallAt < MARK_RACE_MS) sendUI(slot);
+    if (now() - p.lastSent < MARK_RACE_MS) sendUI(slot);   // el cartón que iba en camino no traía esta marca
+    emit("mark", { slot, idx: i, on: !!on });
+  }
+
+  // La pantalla avisa qué está sonando (CMMusica.alCambiar); en el inicio también se ve en el celular
+  function setMusicInfo(text) {
+    text = String(text || "");
+    if (text === st.musicNow) return;
+    st.musicNow = text;
+    if (st.phase === "setup") sendAll();
   }
 
   // ---------- Entradas (mensajes del servidor) ----------
@@ -689,19 +791,16 @@ function createBingo(opts) {
     const on = new Set((Array.isArray(slots) ? slots : []).map(Number));
     freeze(() => { st.offline = false; });
     const t = now();
-    let dealt = false;
     for (const s of SLOTS) {
       const p = P(s);
       p.online = on.has(s);
       p.resends = [];
       if (!p.online) continue;
-      if (st.phase === "playing" && !p.card) { deal(p); dealt = true; }
+      if (st.phase === "playing" && !p.card) deal(p);
       sendUI(s);
       p.resends = RESEND_MS.map(d => t + d);
-      if (st.waiting && st.waiting.slots.includes(s)) remindBingo(s);
     }
     emit("players", {});
-    if (dealt) checkPending();
   }
 
   function join(slot) {
@@ -710,12 +809,10 @@ function createBingo(opts) {
     p.online = true;
     let dealt = false;
     if (st.phase === "playing" && !p.card) { deal(p); dealt = true; }   // entra a mitad: cartón al instante
-    sendUI(slot);                                                        // reconexión: su mismo cartón
+    sendUI(slot);                                                        // reconexión: su mismo cartón y sus marcas
     const t = now();
     p.resends = RESEND_MS.map(d => t + d);
-    if (st.waiting && st.waiting.slots.includes(slot)) remindBingo(slot);
     emit("join", { slot, dealt });
-    if (dealt) checkPending();
   }
 
   function leave(slot) {
@@ -758,19 +855,12 @@ function createBingo(opts) {
       else if (t - p.lastSent >= SYNC_MS) sendUI(s);
     }
     if (st.phase !== "playing" || st.paused || st.offline) return;
-    if (st.waiting) {
-      if (t - st.waiting.since >= AUTO_CLAIM_MS) { declareWin(st.waiting.slots.slice(), true); return; }
-      if (t >= st.waiting.remindAt) {
-        st.waiting.remindAt = t + REMIND_MS;
-        for (const s of st.waiting.slots) remindBingo(s);
-        emit("remind", { slots: st.waiting.slots.slice() });
-      }
-      return;
-    }
+    const lead = Math.min(ROLL_MS, intervalMs() / 2);
+    if (st.rollFor !== st.called.length && st.called.length < st.deck.length && t >= st.nextAt - lead) roll();
     if (t >= st.nextAt) callNext();
   }
 
-  return { st, hello, join, leave, setOffline, act, custom, tick, start, togglePause, button, claim, uiFor };
+  return { st, hello, join, leave, setOffline, act, custom, tick, start, togglePause, button, claim, uiFor, setMusicInfo, genre };
 }
 // </logica>
 
@@ -781,9 +871,13 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 function setHTML(el, html) { if (el._h !== html) { el._h = html; el.innerHTML = html; } }
 const qs = new URLSearchParams(location.search);
-// Solo para probar sin celulares: ?demo=3 simula 3 jugadores conectados (teclas 1-4 = tocar ¡BINGO!), ?ms=2000 acelera
+// Solo para probar sin celulares: ?demo=3 simula 3 jugadores que marcan solos como gente atenta
+// (teclas 1-4 = tocar ¡BINGO! por ellos), ?ms=2000 acelera
 const DEMO = Math.max(0, Math.min(4, parseInt(qs.get("demo") || "0", 10) || 0));
 const TEST_MS = Math.max(0, parseInt(qs.get("ms") || "0", 10) || 0);
+// Voz del binguero y música de fondo: módulos compartidos (/assets/voz.js y /assets/musica-fondo.js)
+const VOZ = window.CMVoz || null;
+const MUS = window.CMMusica || null;
 
 // 🫏 es de Unicode 15 (2022): si el sistema no lo dibuja en color se usa 🐴
 function emojiOk(ch) {
@@ -810,63 +904,48 @@ function fit() {
 window.addEventListener("resize", fit);
 fit();
 
-// ---------- Voz (solo si hay una voz en español) ----------
-const LETTER_SAY = { B: "be", I: "i", N: "ene", G: "ge", O: "o" };
-const talk = { voice: null, q: [], busy: false, gen: 0 };
-function pickVoice() {
-  try {
-    const order = ["es-co", "es-419", "es-mx", "es-us", "es-es"];
-    const rank = v => { const i = order.indexOf(v.lang.toLowerCase().replace("_", "-")); return (i < 0 ? 9 : i) + (v.localService ? 0 : 0.5); };
-    const list = speechSynthesis.getVoices().filter(v => /^es([-_]|$)/i.test(v.lang)).sort((a, b) => rank(a) - rank(b));
-    talk.voice = list[0] || null;
-  } catch (e) { talk.voice = null; }
-}
-if ("speechSynthesis" in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+// ---------- Voz del binguero (Piper en el Mac; si no responde, la del navegador) ----------
+let sayGen = 0, sayPending = 0;
+const wrongSaidAt = {};
 function say(text, opt) {
   opt = opt || {};
-  if (!talk.voice || !text) return;
-  if (opt.flush) {
-    talk.gen++; talk.q.length = 0; talk.busy = false;
-    try { speechSynthesis.cancel(); } catch (e) {}
-  }
-  talk.q.push({ text, delay: opt.delay || 0 });
-  pumpTalk();
+  if (!VOZ || !text) return;
+  if (opt.flush) { sayGen++; VOZ.callar(); }
+  const g = sayGen;
+  const go = () => {
+    if (g !== sayGen) return;
+    sayPending++;
+    const done = () => { sayPending = Math.max(0, sayPending - 1); };
+    try { Promise.resolve(VOZ.decir(text, { rapidez: RAPIDEZ })).then(done, done); } catch (e) { done(); }
+  };
+  if (opt.delay) setTimeout(go, opt.delay); else go();
 }
-function pumpTalk() {
-  if (talk.busy || !talk.q.length) return;
-  const item = talk.q.shift(), gen = talk.gen;
-  talk.busy = true;
-  let finished = false;
-  const done = () => { if (finished) return; finished = true; if (gen === talk.gen) { talk.busy = false; pumpTalk(); } };
-  setTimeout(() => {
-    if (gen !== talk.gen) return;
-    try {
-      const u = new SpeechSynthesisUtterance(item.text);
-      u.voice = talk.voice; u.lang = talk.voice.lang; u.rate = 0.88; u.pitch = 1.05;
-      u.onend = done; u.onerror = done;
-      speechSynthesis.speak(u);
-      setTimeout(done, 1500 + item.text.length * 110);  // respaldo si el motor no avisa que terminó
-    } catch (e) { done(); }
-  }, item.delay);
-}
-const callPhrase = n => `${LETTER_SAY[letterOf(n)]}, ${n}. ¡El ${n}!`;
 const namesOf = slots => joinNames(slots.map(s => PLAYERS[s].name));
 
-// ---------- Sonidos (WebAudio, sintetizados) ----------
+// ---------- Sonidos (WebAudio sintetizado, en el mismo AudioContext de la voz y la música) ----------
 const sfx = (() => {
-  let ac = null, master = null;
+  let ac = null, master = null, own = null, noiseBuf = null;
   function ctx() {
     try {
-      if (!ac) {
-        const AC = window.AudioContext || window.webkitAudioContext;
-        if (!AC) return null;
-        ac = new AC();
-        master = ac.createGain();
-        master.gain.value = 0.9;
-        master.connect(ac.destination);
+      let a;
+      if (VOZ && VOZ.ctx) a = VOZ.ctx();
+      else {
+        if (!own) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          own = new AC();
+        }
+        a = own;
       }
-      if (ac.state === "suspended") ac.resume();
-      return ac;
+      if (!a) return null;
+      if (a !== ac) {
+        ac = a; noiseBuf = null;
+        master = a.createGain();
+        master.gain.value = 0.9;
+        master.connect(a.destination);
+      }
+      if (a.state === "suspended") a.resume().catch(() => {});
+      return a;
     } catch (e) { return null; }
   }
   function tone(freq, at, dur, o) {
@@ -879,17 +958,47 @@ const sfx = (() => {
     osc.frequency.setValueAtTime(freq, t);
     if (o.slide) osc.frequency.exponentialRampToValueAtTime(freq * o.slide, t + dur);
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(o.vol || 0.15, t + 0.015);
+    g.gain.exponentialRampToValueAtTime(o.vol || 0.15, t + Math.min(0.015, dur / 3));
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     osc.connect(g);
     g.connect(master);
     osc.start(t);
     osc.stop(t + dur + 0.05);
   }
+  // Golpe de ruido filtrado (tambor, platillo, balotas): 1 s de ruido blanco que se reusa
+  function hit(at, dur, vol, type, freq, q) {
+    const a = ctx();
+    if (!a) return;
+    if (!noiseBuf) {
+      noiseBuf = a.createBuffer(1, a.sampleRate, a.sampleRate);
+      const d = noiseBuf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    const t = a.currentTime + at;
+    const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+    src.buffer = noiseBuf;
+    f.type = type; f.frequency.value = freq; f.Q.value = q || 1;
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(f); f.connect(g); g.connect(master);
+    src.start(t, Math.random() * Math.max(0, 0.9 - dur), dur + 0.05);
+  }
   return {
-    call() { tone(1318.5, 0, 0.55, { vol: 0.16 }); tone(2637, 0, 0.2, { vol: 0.03 }); tone(1046.5, 0.2, 0.8, { vol: 0.16 }); },
+    // Tómbola: redoble que va creciendo, balotas chocando y golpe final de bombo con platillo
+    roll() {
+      const D = Math.max(0.6, ROLL_MS / 1000 - 0.15);
+      let t = 0, gap = 0.085;
+      while (t < D) {
+        const k = t / D;
+        hit(t, 0.07, 0.05 + 0.16 * k, "bandpass", 1300 + Math.random() * 500, 0.9);
+        t += gap; gap = Math.max(0.045, gap * 0.94);
+      }
+      for (let i = 0; i < 12; i++) tone(1900 + Math.random() * 1500, Math.random() * D, 0.04, { type: "triangle", vol: 0.03 + Math.random() * 0.03 });
+      tone(120, D, 0.45, { vol: 0.3, slide: 0.5 });
+      hit(D, 0.55, 0.07, "highpass", 6000, 0.7);
+    },
+    call() { tone(1318.5, 0, 0.45, { vol: 0.1 }); tone(1046.5, 0.16, 0.6, { vol: 0.1 }); },
     start() { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, i * 0.13, 0.4, { type: "triangle", vol: 0.15 })); },
-    bell() { [1568, 1318.5, 1568, 1318.5, 1568].forEach((f, i) => tone(f, i * 0.11, 0.3, { vol: 0.12 })); },
     soft() { tone(523.25, 0, 0.3, { type: "triangle", vol: 0.1 }); tone(440, 0.22, 0.5, { type: "triangle", vol: 0.1 }); },
     tick() { tone(880, 0, 0.09, { type: "triangle", vol: 0.08 }); },
     pause() { tone(659.25, 0, 0.25, { type: "triangle", vol: 0.1 }); tone(523.25, 0.16, 0.35, { type: "triangle", vol: 0.1 }); },
@@ -955,7 +1064,7 @@ function note(text, ms) {
 function hideNote() { clearTimeout(noteTimer); $("note").classList.remove("show"); }
 
 // ---------- Tablero y balota ----------
-let lastNew = 0;
+let lastNew = 0, rolling = 0;
 function buildBoard() {
   let h = "";
   LETTERS.forEach((L, r) => {
@@ -990,6 +1099,34 @@ function showBall(n, animate) {
   if (animate) { ball.classList.remove("roll"); void ball.offsetWidth; ball.classList.add("roll"); }
 }
 
+// ---------- Música de fondo ----------
+let musicSince = 0;   // cuándo se pidió el género (para avisar si no llega)
+// Suena el género elegido desde el inicio y durante toda la partida; se apaga al terminar (alguien ganó)
+function syncMusic() {
+  if (!MUS) return;
+  const want = core.st.phase === "won" ? "" : core.st.music;
+  if (want === MUS.estado().genero) return;
+  if (want) musicSince = performance.now();
+  MUS.poner(want);
+}
+function updateMusicInfo() {
+  if (!MUS) return;
+  core.setMusicInfo(musicText(MUS.estado(), performance.now() - musicSince));
+  renderMusic();
+}
+function setText(el, txt) { if (el.textContent !== txt) el.textContent = txt; }
+function renderMusic() {
+  const st = core.st, g = core.genre(), txt = st.musicNow;
+  const opt = $("opt-music");
+  opt.classList.toggle("on", !!st.music);
+  setText(opt.querySelector(".v"), st.music ? `${g.emoji || "🎵"} ${g.nombre}` : "🔇 Sin música");
+  setText(opt.querySelector(".d"), st.music ? (txt || "Preparando la música…") : "Cumbias, boleros, salsa… elígela en el celular");
+  // En la barra del juego hay poco espacio: «🎵 Título — Artista» (el chip morado ya dice que es música)
+  const chip = $("g-music"), show = !!st.music && st.phase === "playing" && !!txt;
+  chip.classList.toggle("show", show);
+  setText(chip, show ? `🎵 ${txt.replace(/^Sonando: /, "")}` : "");
+}
+
 // ---------- Pintar el estado ----------
 const MODE_TXT = {
   linea: { v: "➖ Línea", d: "5 en fila: de lado, de arriba abajo o en diagonal", chip: "➖ Línea: 5 en fila" },
@@ -1003,7 +1140,8 @@ function render() {
   $("scr-setup").classList.toggle("show", st.phase === "setup");
   $("scr-game").classList.toggle("show", st.phase !== "setup");
   if (st.phase === "setup") renderSetup(); else renderGame();
-  renderBanner();
+  syncMusic();
+  renderMusic();
   $("pause").classList.toggle("show", st.phase === "playing" && st.paused);
   $("win").classList.toggle("show", st.phase === "won");
   $("net").classList.toggle("show", st.offline);
@@ -1024,8 +1162,6 @@ function renderSetup() {
   $("opt-mode").querySelector(".d").textContent = m.d;
   $("opt-speed").querySelector(".v").textContent = st.speed === "normal" ? "🐇 Normal" : "🐢 Tranquila";
   $("opt-speed").querySelector(".d").textContent = `Una balota cada ${secs()} segundos`;
-  $("opt-help").querySelector(".v").textContent = st.help ? "🤝 Sí" : "✋ No";
-  $("opt-help").querySelector(".d").textContent = st.help ? "El juego marca tu cartón y te avisa" : "Cada quien marca su cartón";
   $("setup-cta").textContent = online ? "📱 Elige en tu celular y toca «¡Empezar!»" : "📱 Conecta un celular para jugar";
 }
 
@@ -1033,8 +1169,10 @@ function renderGame() {
   const st = core.st;
   $("g-mode").textContent = MODE_TXT[st.mode].chip;
   $("g-speed").textContent = st.speed === "normal" ? "🐇 Normal" : "🐢 Tranquila";
-  $("g-help").textContent = st.help ? "🤝 Marcamos por ti" : "✋ Cada quien marca";
-  $("count").textContent = st.called.length ? `Balota ${st.called.length} de 75` : "¡Atentos! Ya empieza…";
+  const cnt = $("count"), isRolling = rolling && st.phase === "playing" && !st.paused;
+  cnt.classList.toggle("rolling", !!isRolling);
+  cnt.textContent = isRolling ? `🥁 Sale la balota ${rolling}…`
+    : st.called.length ? `Balota ${st.called.length} de 75` : "¡Atentos! Ya empieza…";
   const prev = st.called.slice(-6, -1).reverse();
   setHTML($("prev"), prev.map(n => `<div class="pb" style="--lc:var(--l${letterOf(n)})">${n}</div>`).join(""));
   const list = [1, 2, 3, 4].filter(s => st.players[s].card);
@@ -1045,29 +1183,20 @@ function renderGame() {
   setHTML($("players"), h);
 }
 
+// Tarjeta de cada jugador: lo que ÉL marcó (y que de verdad salió); el juego no marca nada
 function playerPanel(s) {
   const st = core.st, p = st.players[s], info = PLAYERS[s];
-  const left = missing(p.card, st.calledSet, st.mode);
-  const cov = new Set(coveredIdx(p.card, st.calledSet));
-  const line = st.phase === "won" && st.winLines[s] ? new Set(st.winLines[s]) : null;
-  const mini = p.card.map((n, i) => `<i class="${line && line.has(i) ? "w" : cov.has(i) ? "on" : ""}"></i>`).join("");
-  const leftHtml = left === 0
-    ? `<div class="pl-left bingo">¡BINGO!<br>🎉</div>`
+  const valid = validMarks(p.card, p.marks, st.calledSet);
+  const left = missingIn(valid, st.mode);
+  const won = st.phase === "won" && st.winners.includes(s);
+  const line = won && st.winLines[s] ? new Set(st.winLines[s]) : null;
+  const mini = p.card.map((n, i) => `<i class="${line && line.has(i) ? "w" : valid.has(i) ? "on" : ""}"></i>`).join("");
+  const leftHtml = won ? `<div class="pl-left bingo">¡BINGO!<br>🎉</div>`
+    : left === 0 ? `<div class="pl-left bingo">¡Toca<br>BINGO!</div>`
     : `<div class="pl-left"><span>${left === 1 ? "Le falta" : "Le faltan"}</span><b>${left}</b></div>`;
   return `<div class="pl${p.online ? "" : " off"}${left === 0 ? " hot" : ""}" style="--c:${info.color}">
     <div class="pl-top"><div class="pl-av">${info.emo}</div><div class="pl-name">${info.name}${p.online ? "" : " 📵"}</div></div>
     <div class="pl-bot">${leftHtml}<div class="mini">${mini}</div></div></div>`;
-}
-
-function renderBanner() {
-  const st = core.st, w = st.phase === "playing" ? st.waiting : null, el = $("banner");
-  el.classList.toggle("show", !!w);
-  if (!w) return;
-  const many = w.slots.length > 1;
-  el.style.setProperty("--c", PLAYERS[w.slots[0]].color);
-  setHTML(el, `<div class="avs">${w.slots.map(s => PLAYERS[s].emo).join(" ")}</div>
-    <div class="t">¡${esc(namesOf(w.slots))} ${many ? "tienen" : "tiene"} BINGO!</div>
-    <div class="s">${many ? "Toquen" : "Toca"} el botón rojo <b>¡BINGO!</b> en ${many ? "su" : "tu"} celular 📱</div>`);
 }
 
 function showWin() {
@@ -1079,8 +1208,9 @@ function showWin() {
   setHTML($("win-list"), ws.map(s => {
     const p = st.players[s], info = PLAYERS[s];
     const line = new Set(st.winLines[s] || []);
+    const valid = validMarks(p.card, p.marks, st.calledSet);
     const cells = p.card.map((num, i) => {
-      const cls = line.has(i) ? " w" : (i === FREE || st.calledSet.has(num)) ? " on" : "";
+      const cls = line.has(i) ? " w" : valid.has(i) ? " on" : "";
       return `<div class="x${cls}">${i === FREE ? "★" : num}</div>`;
     }).join("");
     const head = LETTERS.map(L => `<div class="h" style="color:var(--l${L})">${L}</div>`).join("");
@@ -1098,68 +1228,88 @@ function onEvent(type, d) {
       sfx.tick();
       break;
     case "start":
-      stopConfetti(); hideNote();
+      stopConfetti(); hideNote(); rolling = 0;
       buildBoard(); showBall(0, false);
       sfx.start();
-      say("¡Empezamos! Mucha suerte a todos.", { flush: true, delay: 500 });
+      say(SAY.start, { flush: true, delay: 300 });
+      // Primero las balotas en el orden en que van a salir (las demás ya quedaron guardadas en el Mac)
+      if (VOZ) VOZ.precargar(st.deck.map(callText), { rapidez: RAPIDEZ });
       break;
     case "setup":
-      stopConfetti(); hideNote();
-      say("Elijan cómo jugar y toquen empezar.", { flush: true });
+      stopConfetti(); hideNote(); rolling = 0;
+      say(SAY.setup, { flush: true });
+      break;
+    case "roll":
+      // La tómbola gira; el binguero mete su frase (si no va atrasado con lo que estaba diciendo)
+      rolling = d.k;
+      sfx.roll();
+      if (d.text && sayPending === 0) say(d.text);
       break;
     case "call":
+      rolling = 0;
       showBall(d.n, true); markBoard(d.n);
       sfx.call();
-      say(callPhrase(d.n), { flush: true, delay: 450 });
-      break;
-    case "pending":
-      sfx.bell();
-      say(d.slots.length > 1
-        ? `¡${namesOf(d.slots)} tienen bingo! Toquen el botón rojo de su celular.`
-        : `¡${namesOf(d.slots)} tiene bingo! ${namesOf(d.slots)}, toca el botón rojo de tu celular.`);
-      break;
-    case "remind":
-      sfx.bell();
-      say(`${namesOf(d.slots)}, toca el botón rojo que dice bingo.`, { flush: true });
+      say(d.text);
+      if (DEMO) demoBots(d.n);
       break;
     case "wrong": {
       const p = PLAYERS[d.slot];
       sfx.soft();
-      note(`${p.emo} Todavía no, ${p.name} 😊\n${st.help ? "Te avisamos cuando tengas BINGO" : "Revisa tu cartón con calma"}`, 5000);
-      say(`Todavía no, ${p.name}. Revisa tu cartón con calma.`, { flush: true });
+      note(`${p.emo} Todavía no, ${p.name} 😊\nRevisa tu cartón con calma`, 5000);
+      // Si toca y toca, la voz no se repite (no debe atrasar las balotas)
+      const t = performance.now();
+      if (sayPending <= 1 && t - (wrongSaidAt[d.slot] || -1e9) > 8000) { wrongSaidAt[d.slot] = t; say(wrongText(p.name)); }
       break;
     }
     case "win": {
-      hideNote();
+      hideNote(); rolling = 0;
       showWin();
       const ws = st.winners;
       confetti([...ws.map(s => PLAYERS[s].color), "#fde047", "#f472b6", "#a78bfa", "#ffffff", "#fb923c"], d.late ? 2500 : 6000);
       sfx.win();
-      if (d.late) say(`¡También ganó ${PLAYERS[d.late].name}!`, { flush: true });
-      else say(`¡Bingo! ${ws.length > 1 ? "Ganaron" : "Ganó"} ${namesOf(ws)}. ¡Felicitaciones!`, { flush: true, delay: 300 });
+      if (d.late) say(lateWinText(PLAYERS[d.late].name));
+      else say(winText(ws.map(s => PLAYERS[s].name)), { flush: true, delay: 300 });
       break;
     }
     case "pause":
       sfx.pause();
-      say(d.paused ? "Pausa. Descansemos un momento." : "¡Seguimos!", { flush: true });
+      say(d.paused ? SAY.pause : SAY.resume, { flush: true });
       break;
     case "need-players":
       note("📱 Primero conecta un celular para jugar", 4000);
-      say("Primero conecta un celular para jugar.", { flush: true });
+      say(SAY.needPlayers, { flush: true });
       break;
     case "exhausted":
-      note("Ya salieron las 75 balotas: ¡toquen BINGO en el celular!", 0);
-      say("Ya salieron todas las balotas. Toquen bingo.");
+      rolling = 0;
+      note("Ya salieron las 75 balotas:\n¡revisen su cartón y toquen BINGO!", 0);
+      say(SAY.exhausted);
       break;
     case "join":
       if (st.phase === "playing" && d.dealt) {
         const p = PLAYERS[d.slot];
         note(`${p.emo} ¡Llegó ${p.name}! Ya tiene su cartón`, 3500);
         sfx.tick();
+        if (sayPending === 0) say(joinText(p.name));
       }
       break;
   }
   render();
+}
+
+// ---------- Modo demo (?demo=3): jugadores simulados que marcan solos, como gente atenta ----------
+function demoBots(n) {
+  for (let s = 1; s <= DEMO; s++) {
+    const p = core.st.players[s], card = p.card;
+    const i = card ? card.indexOf(n) : -1;
+    if (i < 0 || Math.random() > 0.85) continue;   // a veces se les pasa, como a cualquiera
+    setTimeout(() => {
+      if (core.st.phase !== "playing" || p.card !== card) return;
+      core.custom(s, { kind: "mark", idx: i, on: true });
+      if (markedWin(card, p.marks, core.st.calledSet, core.st.mode)) {
+        setTimeout(() => { if (core.st.phase === "playing" && p.card === card) core.custom(s, { kind: "bingo" }); }, 1500 + Math.random() * 2500);
+      }
+    }, 1200 + Math.random() * 3300);
+  }
 }
 
 // ---------- Conexión con el servidor (WebSocket del juego) ----------
@@ -1173,6 +1323,7 @@ const core = createBingo({
   emit: onEvent,
   now: () => performance.now(),
   interval: TEST_MS ? Math.max(1000, TEST_MS) : 0,
+  genres: MUS ? MUS.GENEROS : null,
 });
 
 function handleServer(m) {
@@ -1216,20 +1367,30 @@ window.addEventListener("keydown", e => {
   const k = e.key.toLowerCase();
   if (k === "enter") core.act(0, "start", true);
   else if (k === " " || k === "p") { e.preventDefault(); core.act(0, "select", true); }
+  else if (k === "m") core.button(0, "musica");
   else if (DEMO && /^[1-4]$/.test(k)) core.custom(+k, { kind: "bingo" });
 });
 $("opt-mode").onclick = () => core.button(0, core.st.mode === "linea" ? "modo_lleno" : "modo_linea");
 $("opt-speed").onclick = () => core.button(0, core.st.speed === "tranquila" ? "vel_normal" : "vel_tranquila");
-$("opt-help").onclick = () => core.button(0, "ayuda");
+$("opt-music").onclick = () => core.button(0, "musica");
 $("setup-cta").onclick = () => core.button(0, "empezar");
 $("pause").onclick = () => core.togglePause();
 $("win-again").onclick = () => core.button(0, "otra");
 
 // ---------- Arranque ----------
+if (MUS) MUS.alCambiar = () => updateMusicInfo();
+// Al cerrar el juego (🏠) se apaga todo
+window.addEventListener("pagehide", () => {
+  try { if (MUS) MUS.apagar(); } catch (e) {}
+  try { if (VOZ) VOZ.callar(); } catch (e) {}
+});
+// El Mac va preparando la voz de una vez: frases fijas y las 75 balotas (las guarda para siempre)
+if (VOZ) VOZ.precargar([...voicePhrases(), ...allCalls()], { rapidez: RAPIDEZ });
 buildBoard();
 showBall(0, false);
 render();
 setInterval(() => core.tick(), 250);
+setInterval(updateMusicInfo, 2000);
 if (DEMO) core.hello(Array.from({ length: DEMO }, (_, i) => i + 1));
 else { connect(); loadQR(); }
 </script>

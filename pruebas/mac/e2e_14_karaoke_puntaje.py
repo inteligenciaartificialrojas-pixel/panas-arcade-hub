@@ -95,15 +95,10 @@ stop = threading.Event()
 
 
 def voces():
-    # El Oso canta todo el tiempo una nota firme; la Ardilla canta bajito la mitad del tiempo y a otras notas
-    import random
-    rnd = random.Random(5)
+    # El Oso canta todo el tiempo (una sola nota: la prueba no conoce la melodía); la Ardilla no canta
     while not stop.is_set():
         pads[0].send({"t": "custom", "data": {"kind": "voz", "f0": 196.0, "cl": 0.92, "db": -18}})
-        if rnd.random() < 0.45:
-            pads[1].send({"t": "custom", "data": {"kind": "voz", "f0": round(220 * 2 ** (rnd.randrange(12) / 12), 1), "cl": 0.8, "db": -24}})
-        else:
-            pads[1].send({"t": "custom", "data": {"kind": "voz", "f0": 0, "cl": 0, "db": -62}})
+        pads[1].send({"t": "custom", "data": {"kind": "voz", "f0": 0, "cl": 0, "db": -62}})
         time.sleep(0.08)
 
 
@@ -144,7 +139,7 @@ r2 = ui(pads[1], lambda d: d.get("ui") == "message" and ("puntos" in d.get("text
 check("resultado: el Oso con puntos", bool(r1), r1)
 pts1 = int(r1["text"].split()[0]) if r1 else -1
 pts2 = int(r2["text"].split()[0]) if r2 and r2["text"].split()[0].isdigit() else 0
-check("quien cantó siempre saca más que quien cantó a ratos", pts1 > pts2, f"{pts1} vs {pts2}")
+check("quien cantó saca puntos; quien no cantó queda «sin puntaje» (no un 0)", pts1 > 0 and r2 and "Gracias" in r2.get("text", ""), f"{pts1} vs {r2}")
 print(f"   Oso {pts1} · Ardilla {pts2}")
 time.sleep(1.5)
 shot("mac_karaoke_resultado.png")

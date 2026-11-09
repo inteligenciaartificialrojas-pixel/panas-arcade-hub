@@ -46,7 +46,7 @@
   #pill .shots { font-size: 34px; letter-spacing: 2px; }
   #pill .shots i { font-style: normal; }
   #pill .shots i.used { opacity: 0.25; filter: grayscale(1); }
-  #banner { position: absolute; left: 0; width: 1096px; top: 190px; display: flex; flex-direction: column; align-items: center; gap: 8px; opacity: 0; transform: scale(0.7); transition: opacity 0.35s, transform 0.45s cubic-bezier(.2,1.4,.4,1); }
+  #banner { position: absolute; left: 0; width: 1096px; top: 244px; display: flex; flex-direction: column; align-items: center; gap: 8px; opacity: 0; transform: scale(0.7); transition: opacity 0.35s, transform 0.45s cubic-bezier(.2,1.4,.4,1); }
   #banner.show { opacity: 1; transform: scale(1); }
   #banner .bav { width: 190px; height: 190px; border-radius: 50%; display: grid; place-items: center; font-size: 128px; background: color-mix(in srgb, var(--c) 40%, rgba(0,0,0,0.6)); border: 8px solid var(--c); box-shadow: 0 0 60px var(--c); }
   #banner .btx { font-size: 100px; font-weight: 900; line-height: 1; text-shadow: 0 6px 24px rgba(0,0,0,0.85), 0 0 2px #000; }
@@ -62,6 +62,38 @@
   #replay { position: absolute; left: 548px; bottom: 26px; transform: translateX(-50%); font-size: 38px; font-weight: 900; color: #fde047; padding: 4px 20px; border-radius: 14px; background: rgba(0,0,0,0.6); border: 3px solid #fde047; display: none; animation: blink 1s steps(2) infinite; }
   #replay.show { display: block; }
   @keyframes blink { 50% { border-color: transparent; } }
+  /* Polas en el marcador y en la píldora del turno */
+  .sc .row { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+  .sc .pol { font-size: 26px; font-weight: 800; color: #fde68a; white-space: nowrap; }
+  .sc .pol:empty { display: none; }
+  .sc.bump .pol { display: inline-block; animation: polBump 0.8s ease; }
+  @keyframes polBump { 0%, 100% { transform: scale(1); } 35% { transform: scale(1.6) rotate(-10deg); } 65% { transform: scale(0.9) rotate(6deg); } }
+  .sc .gain.g2 { top: auto; bottom: -10px; right: auto; left: 70px; font-size: 34px; }
+  #pill .ppol { font-size: 32px; padding: 0 12px; border-radius: 999px; background: rgba(0,0,0,0.28); }
+  #pill .ppol:empty { display: none; }
+  /* Dicho: globo grande con los colores de Colombia */
+  #dicho { position: absolute; left: 548px; top: 98px; z-index: 6; width: max-content; max-width: 1050px; text-align: center; pointer-events: none;
+    opacity: 0; transform: translateX(-50%) scale(0.5); transition: opacity 0.25s, transform 0.45s cubic-bezier(.2,1.5,.4,1); }
+  #dicho.show { opacity: 1; transform: translateX(-50%) scale(1); }
+  #dicho span { display: inline-block; font-size: 46px; font-weight: 900; line-height: 1.08; color: #1c1917; padding: 10px 30px 12px; border-radius: 36px;
+    background: #fffbeb; box-shadow: 0 0 0 6px #facc15, 0 0 0 12px #2563eb, 0 0 0 18px #dc2626, 0 18px 40px rgba(0,0,0,0.6); }
+  /* ¡hip! */
+  #hipo { position: absolute; left: 548px; top: 500px; font-size: 80px; font-weight: 900; color: #e0f2fe; white-space: nowrap; pointer-events: none;
+    text-shadow: 0 4px 18px #000, 0 0 3px #000; opacity: 0; transform: translateX(-50%); }
+  #hipo.show { animation: hipo 1.5s ease-out both; }
+  @keyframes hipo { 0% { opacity: 0; transform: translate(-50%, 30px) scale(0.4) rotate(-10deg); } 15% { opacity: 1; transform: translate(-50%, 0) scale(1.25) rotate(7deg); }
+    30% { transform: translate(-50%, -12px) scale(1) rotate(-5deg); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -120px) scale(0.9); } }
+  /* Opciones antes de empezar */
+  #ov-ready { gap: 14px; }
+  #ov-ready .big-emo { font-size: 84px; }
+  #ov-ready .rules { padding: 16px 34px; gap: 8px; font-size: 32px; }
+  .opts { display: flex; gap: 22px; justify-content: center; }
+  .opt { display: flex; align-items: center; gap: 14px; padding: 10px 26px 10px 14px; border-radius: 24px; text-align: left; cursor: pointer;
+    background: rgba(255,255,255,0.07); border: 3px solid rgba(255,255,255,0.22); }
+  .opt b { font-size: 50px; line-height: 1; }
+  .opt .ot { font-size: 32px; font-weight: 900; line-height: 1.05; }
+  .opt .os { font-size: 23px; font-weight: 700; color: var(--muted); }
+  .opt.on { border-color: #fbbf24; background: rgba(251,191,36,0.14); }
 
   /* ---------- Pantallas (menú, instrucciones, pausa, podio) ---------- */
   .ov { position: absolute; inset: 0; z-index: 10; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 22px; background: radial-gradient(ellipse at 50% 0%, rgba(37,99,235,0.28), transparent 60%), rgba(4, 6, 12, 0.93); text-align: center; }
@@ -105,10 +137,12 @@
     <div id="top"><span id="g-name"></span><span class="round" id="g-round"></span></div>
     <div id="replay">🎬 REPETICIÓN</div>
     <div id="scores"></div>
-    <div id="pill"><span class="pav" id="pill-av"></span><span id="pill-tx"></span><span class="shots" id="pill-shots"></span></div>
+    <div id="pill"><span class="pav" id="pill-av"></span><span id="pill-tx"></span><span class="ppol" id="pill-pol"></span><span class="shots" id="pill-shots"></span></div>
     <div id="banner"><div class="bav" id="ban-av"></div><div class="btx" id="ban-tx"></div><div class="bsub" id="ban-sub"></div></div>
     <div id="popup"><div class="ptx" id="pop-tx"></div><div class="psub" id="pop-sub"></div></div>
     <div id="hint"><span id="hint-tx"></span></div>
+    <div id="dicho"><span id="dicho-tx"></span></div>
+    <div id="hipo">¡hip! 🫧</div>
   </div>
 
   <!-- Menú: elegir juego -->
@@ -125,6 +159,7 @@
     <div class="big-emo" id="rd-emo"></div>
     <div class="title" id="rd-name"></div>
     <div class="rules" id="rd-rules"></div>
+    <div class="opts" id="rd-opts"></div>
     <div class="seats" id="seats-ready"></div>
     <div class="phone-hint">Toquen <span class="k">▶ ¡Empezar!</span> en el celular</div>
   </div>
@@ -149,20 +184,21 @@
   <canvas id="fx" width="1366" height="768"></canvas>
 </div>
 
+<script src="/assets/voz.js"></script>
 <script>
 "use strict";
 // ====================================================================================
 // Lógica pura: física, puntajes y turnos. No toca el DOM (las pruebas la ejecutan en un vm).
 // ====================================================================================
 // <logica>
-const JUGADORES = {
-  1: { slot: 1, name: "Oso", emo: "🐻", color: "#3b82f6" },
-  2: { slot: 2, name: "Ardilla", emo: "🐿️", color: "#ef4444" },
-  3: { slot: 3, name: "Ratón", emo: "🐭", color: "#22c55e" },
-  4: { slot: 4, name: "Burro", emo: "🫏", color: "#eab308" },
+const JUGADORES = {  // art: el artículo para los dichos («le toca al Oso», «a la Ardilla»)
+  1: { slot: 1, name: "Oso", emo: "🐻", color: "#3b82f6", art: "el" },
+  2: { slot: 2, name: "Ardilla", emo: "🐿️", color: "#ef4444", art: "la" },
+  3: { slot: 3, name: "Ratón", emo: "🐭", color: "#22c55e", art: "el" },
+  4: { slot: 4, name: "Burro", emo: "🫏", color: "#eab308", art: "el" },
 };
 const JUEGOS = {
-  tejo: { id: "tejo", name: "Tejo", emoji: "🥏", throws: 3, rounds: 3, cosa: "tejo", cosas: "tejos" },
+  tejo: { id: "tejo", name: "Tejo", emoji: "🥏", throws: 3, rounds: 4, cosa: "tejo", cosas: "tejos" },
   bolos: { id: "bolos", name: "Bolos", emoji: "🎳", throws: 2, rounds: 5, cosa: "bola", cosas: "bolas" },
   dardos: { id: "dardos", name: "Dardos", emoji: "🎯", throws: 3, rounds: 4, cosa: "dardo", cosas: "dardos" },
 };
@@ -202,6 +238,83 @@ function leerLanzamiento(dx, dy, speed) {
 // Ayuda de puntería: acerca un valor a su ideal (k = 0 sin ayuda, 1 = siempre perfecto).
 function ayudar(v, ideal, k) { return v + (ideal - v) * k; }
 
+// ---------- POLAS: cada ronda una polita… y la puntería empieza a temblar ----------
+// El efecto crece con las polas hasta un tope (TOPE) y nunca manda el tiro muy lejos: es para reírse,
+// no para frustrarse. En «modo sobrio» (niños) no hay polas ni temblor.
+const POLAS = {
+  TOPE: 6,          // desde 6 polas ya no tiembla más
+  VAIVEN: 0.36,     // puntería: la parte que sigue el vaivén de la vista (se ve en la pantalla)
+  AZAR: 0.2,        // puntería: la parte al azar
+  FUERZA: 0.16,     // fuerza: al azar
+  IMAN: 0.5,        // con el tope de polas el «imán» del bocín ayuda la mitad
+  HIPO_DESDE: 2,    // el hipo aparece desde la segunda pola…
+  HIPO_PROB: 0.3,   // …con probabilidad de hasta 30 % (con el tope de polas)
+  HIPO_A: 0.22,     // empujón del hipo en la puntería
+  HIPO_P: 0.08,     // y en la fuerza
+};
+// 0 (sobrio o sin polas) … 1 (tope de polas)
+function polasNivel(polas, sobrio) {
+  if (sobrio) return 0;
+  return clamp(Number(polas) || 0, 0, POLAS.TOPE) / POLAS.TOPE;
+}
+// Vaivén de la vista de quien lanza (-1…1): la pantalla se ladea con él y la puntería se va para ese lado.
+function vaiven(t) {
+  t = Number(t) || 0;
+  return 0.7 * Math.sin(t * 1.9) + 0.3 * Math.sin(t * 0.77 + 1.3);
+}
+// Desvío de un lanzamiento por las polas. Determinista: la misma semilla y el mismo instante dan lo mismo.
+//   da: puntería (unidades de «aim») · dp: fuerza (unidades de «power») · hip: ¡hipo! (empujón extra)
+function desvioPolas(polas, semilla, sobrio, t) {
+  const nivel = polasNivel(polas, sobrio);
+  if (nivel <= 0) return { da: 0, dp: 0, hip: false, nivel: 0 };
+  const r = makeRng(((Number(semilla) || 0) ^ 0x5bd1e995) >>> 0);
+  const u = r() + r() - 1, v = r() + r() - 1;  // -1…1, casi siempre cerca de 0
+  let da = nivel * (POLAS.VAIVEN * vaiven(t) + POLAS.AZAR * u);
+  let dp = nivel * POLAS.FUERZA * v;
+  const hip = (Number(polas) || 0) >= POLAS.HIPO_DESDE && r() < POLAS.HIPO_PROB * nivel;
+  if (hip) {
+    da += (r() < 0.5 ? -1 : 1) * POLAS.HIPO_A * (0.6 + 0.4 * r());
+    dp += (r() * 2 - 1) * POLAS.HIPO_P;
+  }
+  return { da, dp, hip, nivel };
+}
+// Aplica el desvío a la puntería y la fuerza que llegan del celular. op: { polas, semilla, sobrio, t }
+function aplicarPolas(aim, power, op) {
+  op = op || {};
+  const d = desvioPolas(op.polas, op.semilla, !!op.sobrio, op.t);
+  return { aim: clamp((Number(aim) || 0) + d.da, -1, 1), power: clamp((Number(power) || 0) + d.dp, 0, 1), hip: d.hip, desvio: d };
+}
+
+// ---------- El blanco se mueve: la cancha del tejo y la diana se deslizan de lado ----------
+// Cada ronda va más lejos y más rápido (la última fila de la tabla es el tope). tau = reloj de la partida (s).
+const MOVIMIENTO = {
+  tejo: { amp: [0.3, 0.5, 0.7, 0.8], per: [10, 8.5, 7.5, 7] },     // metros de lado, segundos por vaivén
+  dardos: { amp: [0, 0.3, 0.45, 0.55], per: [8, 8, 7, 6.5] },      // radios de la diana
+};
+function objetivoMov(juego, ronda, mueve) {
+  const M = MOVIMIENTO[juego];
+  if (!M || !mueve) return { amp: 0, per: 1 };
+  const i = clamp(Math.floor(Number(ronda) || 1) - 1, 0, M.amp.length - 1);
+  return { amp: M.amp[i], per: M.per[i] };
+}
+function objetivoX(juego, ronda, tau, mueve) {
+  const { amp, per } = objetivoMov(juego, ronda, mueve);
+  return amp ? amp * Math.sin(2 * Math.PI * (Number(tau) || 0) / per) : 0;
+}
+function objetivoVel(juego, ronda, tau, mueve) {
+  const { amp, per } = objetivoMov(juego, ronda, mueve);
+  return amp ? amp * 2 * Math.PI / per * Math.cos(2 * Math.PI * (Number(tau) || 0) / per) : 0;
+}
+// Al cambiar de ronda el blanco no salta: reloj nuevo con la misma posición y el mismo sentido.
+function objetivoRefase(juego, rondaVieja, rondaNueva, tau, mueve) {
+  const x = objetivoX(juego, rondaVieja, tau, mueve), v = objetivoVel(juego, rondaVieja, tau, mueve);
+  const { amp, per } = objetivoMov(juego, rondaNueva, mueve);
+  if (!amp) return 0;
+  let ph = Math.asin(clamp(x / amp, -1, 1));
+  if (v < 0) ph = Math.PI - ph;
+  return ph * per / (2 * Math.PI);
+}
+
 // ---------- TEJO ----------
 // Cancha vista desde el lanzador: x lateral, z hacia adelante, y altura (metros, versión familiar).
 const TEJO = {
@@ -212,6 +325,7 @@ const TEJO = {
   R: 0.085,       // radio del tejo
   Y0: 1.3,        // altura de la mano
   ANG: 38 * Math.PI / 180,
+  VEL: 0.85,      // el vuelo se ve a 0,85× (cámara lenta suave): segundos reales = T / VEL
 };
 TEJO.MECHAS = [0, 1, 2, 3].map(i => {
   const a = i * Math.PI / 2;  // 0 = la mecha de adelante, 1 = derecha, 2 = atrás, 3 = izquierda
@@ -219,15 +333,19 @@ TEJO.MECHAS = [0, 1, 2, 3].map(i => {
 });
 
 // Dónde cae el tejo según el lanzamiento (con ayuda generosa e «imán» cerca del bocín).
-function tejoDestino(aim, power) {
-  const a = ayudar(clamp(aim, -1, 1), 0, 0.35);
+// cx: dónde estará el bocín (metros de lado) cuando caiga el tejo; la ayuda apunta hacia allá.
+// iman: 1 = imán completo cerca del bocín, 0 = sin imán (con polas se debilita)
+function tejoDestino(aim, power, cx, iman) {
+  cx = Number(cx) || 0;
+  iman = iman == null ? 1 : clamp(Number(iman) || 0, 0, 1);
+  const a = ayudar(clamp(aim, -1, 1), clamp(cx / 1.6, -1, 1), 0.35);
   const p = ayudar(clamp(power, 0, 1), 0.5, 0.5);
   let x = a * 1.6;
   let z = lerp(4.2, 9.8, p);
-  const dz = z - TEJO.ZB, d = Math.hypot(x, dz);
+  const dx = x - cx, dz = z - TEJO.ZB, d = Math.hypot(dx, dz);
   if (d < 0.7 && d > 0) {
-    const f = 0.65 + 0.35 * d / 0.7;
-    x *= f; z = TEJO.ZB + dz * f;
+    const f = 1 - iman * 0.35 * (1 - d / 0.7);
+    x = cx + dx * f; z = TEJO.ZB + dz * f;
   }
   return { x, z };
 }
@@ -273,6 +391,35 @@ function tejoVuelo(x, z) {
 function tejoPos(f, t) {
   const tt = clamp(t, 0, f.T), k = tt / f.T;
   return { x: f.x * k, z: f.z * k, y: Math.max(0, TEJO.Y0 + f.vy * tt - G * tt * tt / 2) };
+}
+
+// Lanzamiento completo de tejo: polas + cancha que se mueve + ayuda. Determinista con la misma semilla.
+//   op: { polas, sobrio, semilla, t (vaivén), ronda, tau (reloj de la cancha al soltar), mueve }
+//   x, z: dónde cae · ox: dónde está la cancha al caer · lx: x medida desde el bocín · sc: puntaje
+function tejoLanzar(aim, power, op) {
+  op = op || {};
+  const ap = aplicarPolas(aim, power, op);
+  const ronda = op.ronda || 1, mueve = !!op.mueve, tau = Number(op.tau) || 0;
+  const iman = 1 - POLAS.IMAN * ap.desvio.nivel;
+  const cae = d => tau + tejoVuelo(d.x, d.z).T / TEJO.VEL;  // cuándo cae (reloj de la cancha)
+  let d = tejoDestino(ap.aim, ap.power, objetivoX("tejo", ronda, tau, mueve), iman);
+  d = tejoDestino(ap.aim, ap.power, objetivoX("tejo", ronda, cae(d), mueve), iman);
+  const f = tejoVuelo(d.x, d.z), tCae = tau + f.T / TEJO.VEL;
+  const ox = objetivoX("tejo", ronda, tCae, mueve), lx = d.x - ox;
+  return { x: d.x, z: d.z, ox, lx, f, tCae, vel: objetivoVel("tejo", ronda, tCae, mueve),
+    sc: tejoPuntaje(lx, d.z), hip: ap.hip, desvio: ap.desvio };
+}
+
+// Qué dicho merece un tejo que cayó en (x, z), con x medida desde el bocín
+function dichoTejo(sc, x, z) {
+  const k = sc && sc.kind;
+  if (k === "monona" || k === "embocinada" || k === "mecha") return k;
+  if (sc && sc.enCaja) {
+    const rozaMecha = TEJO.MECHAS.some(m => Math.hypot(x - m.x, z - m.z) <= 0.3);
+    return sc.dist <= 0.45 || rozaMecha ? "cerca" : "greda";
+  }
+  const fuera = Math.max(Math.abs(x) - TEJO.HALF, Math.abs(z - TEJO.ZB) - TEJO.HALF);
+  return fuera > 0.3 ? "lejos" : "afuera";
 }
 
 // ---------- BOLOS ----------
@@ -408,10 +555,13 @@ const DARDOS = {
     { r: 1.0, points: 2, color: "#334155" },
   ],
   T: 0.95,  // segundos de vuelo
+  VEL: 0.8,  // el vuelo se ve a 0,8×: segundos reales = T / VEL
 };
 // El dardo va hacia donde apunta el deslizamiento; la rapidez decide la altura.
-function dardoDestino(aim, power) {
-  const a = ayudar(clamp(aim, -1, 1), 0, 0.35);
+// cx: dónde estará el centro de la diana (en radios) cuando llegue el dardo; la ayuda apunta hacia allá.
+function dardoDestino(aim, power, cx) {
+  cx = Number(cx) || 0;
+  const a = ayudar(clamp(aim, -1, 1), clamp(cx / (1.25 * 0.88), -1, 1), 0.35);
   const p = ayudar(clamp(power, 0, 1), 0.5, 0.45);
   return { x: a * 1.25 * 0.88, y: (p - 0.5) * 2.4 * 0.88 };
 }
@@ -420,6 +570,16 @@ function dardoPuntaje(x, y) {
   for (let i = 0; i < DARDOS.RINGS.length; i++) if (r <= DARDOS.RINGS[i].r) return { points: DARDOS.RINGS[i].points, ring: i, r };
   return { points: 0, ring: -1, r };
 }
+// Lanzamiento completo de dardo (polas + diana que se mueve). x, y: dónde se clava · ox: la diana · lx: desde su centro
+function dardoLanzar(aim, power, op) {
+  op = op || {};
+  const ap = aplicarPolas(aim, power, op);
+  const tCae = (Number(op.tau) || 0) + DARDOS.T / DARDOS.VEL;
+  const ox = objetivoX("dardos", op.ronda || 1, tCae, !!op.mueve);
+  const d = dardoDestino(ap.aim, ap.power, ox), lx = d.x - ox;
+  return { x: d.x, y: d.y, ox, lx, tCae, sc: dardoPuntaje(lx, d.y), hip: ap.hip, desvio: ap.desvio };
+}
+function dichoDardos(points) { return points >= 50 ? "diana" : points >= 25 ? "cercaDardos" : points <= 0 ? "lejosDardos" : ""; }
 // Posición durante el vuelo: sale de abajo (cerca de quien mira) y entra en arco a la diana.
 // Devuelve x, y en radios de diana y la escala (3 = muy cerca, 1 = clavado).
 function dardoPos(d, t) {
@@ -431,6 +591,8 @@ function dardoPos(d, t) {
 // ---------- Consejos amables después de cada lanzamiento ----------
 function consejo(juego, info) {
   if (juego === "tejo") {
+    // lag: la cancha se movió y el tejo quedó atrás (hay que lanzar hacia donde va)
+    if (info.lag && (info.kind === "fuera" || info.kind === "greda") && Math.abs(info.x) > 0.3) return "La cancha se le adelantó: láncele hacia donde va";
     if (info.kind === "corto") return "Le faltó fuerza: desliza un poquito más rápido";
     if (info.kind === "largo") return "Se pasó: desliza un poquito más suave";
     if (info.kind === "fuera") return info.x > 0 ? "Se fue a la derecha: desliza más derechito" : "Se fue a la izquierda: desliza más derechito";
@@ -459,22 +621,37 @@ function consejo(juego, info) {
 // ---------- Partida y turnos ----------
 function activo(slot, conectados) { return !conectados || conectados.length === 0 || conectados.includes(slot); }
 
-function nuevaPartida(juego, slots, conectados) {
+// op: { polas: true (no = modo sobrio), mueve: true (el blanco se mueve) }
+function nuevaPartida(juego, slots, conectados, op) {
   const order = [...new Set((slots || []).map(Number))].filter(s => s >= 1 && s <= 4).sort((a, b) => a - b);
   if (!order.length) order.push(1);
-  const scores = {};
-  order.forEach(s => { scores[s] = 0; });
+  const scores = {}, polas = {};
+  order.forEach(s => { scores[s] = 0; polas[s] = 0; });
   let idx = order.findIndex(s => activo(s, conectados));
   if (idx < 0) idx = 0;
-  return { juego, order, scores, round: 1, idx, shot: 0, over: false };
+  const opciones = { polas: !(op && op.polas === false), mueve: !(op && op.mueve === false) };
+  return { juego, order, scores, polas, op: opciones, round: 1, idx, shot: 0, over: false };
 }
 function jugadorActual(m) { return m.order[m.idx]; }
 function sumarJugador(m, slot) {
   if (slot < 1 || slot > 4 || m.order.includes(slot)) return false;
   m.order.push(slot); m.scores[slot] = 0;
+  if (m.polas) m.polas[slot] = 0;  // llega sobrio
   return true;
 }
 function darPuntos(m, slot, pts) { m.scores[slot] = (m.scores[slot] || 0) + pts; return m.scores[slot]; }
+// Al terminar cada ronda: una polita para todos. Devuelve a quiénes (vacío en modo sobrio).
+function polasRonda(m) {
+  if (!m.op || !m.op.polas) return [];
+  m.order.forEach(s => { m.polas[s] = (m.polas[s] || 0) + 1; });
+  return m.order.slice();
+}
+// Una mecha, embocinada, chuza o diana «se celebra con una polita». Devuelve cuántas lleva (0 = sobrio).
+function polasCelebrar(m, slot) {
+  if (!m.op || !m.op.polas) return 0;
+  m.polas[slot] = (m.polas[slot] || 0) + 1;
+  return m.polas[slot];
+}
 
 // Pasa al siguiente jugador conectado. Avisa si terminó la ronda o la partida.
 function pasarTurno(m, conectados) {
@@ -507,12 +684,181 @@ function clasificacion(m) {
   return arr;
 }
 
+// ---------- Dichos: la voz del Mac los dice y salen grandes en la pantalla ----------
+// {n} = Oso · {el} = el Oso / la Ardilla · {El} = El Oso / La Ardilla · {a} = al Oso / a la Ardilla
+// Las listas «…Polas» solo salen con polas: en modo sobrio no se habla de trago.
+const DICHOS = {
+  turno: [
+    "¡Le toca {a}, hágale pues!",
+    "¡Hágale, {n}, que usted puede!",
+    "¡Abran cancha, que ahí viene {el}!",
+    "¡Con toda, {n}!",
+    "¡Silencio en la cancha, que lanza {el}!",
+    "¡Venga, {n}, muéstrenos cómo es la cosa!",
+    "¡Pilas, {n}, que le toca!",
+    "¡Turno para {el}! ¡Ojo pues!",
+  ],
+  mecha: [
+    "¡MECHAAA!",
+    "¡Mecha, mecha, mechaaa!",
+    "¡Toteó esa mecha, papá!",
+    "¡Pum! ¡Reventó la mecha!",
+    "¡Eso, mijo! ¡Mecha!",
+    "¡Qué totazo tan berraco!",
+    "¡Mecha! ¡Se oyó hasta en la plaza!",
+  ],
+  embocinada: [
+    "¡Embocinada, papá!",
+    "¡Adentro del bocín, como en la casa!",
+    "¡De una al bocín! ¡Qué puntería!",
+    "¡Embocinada! ¡Usted sí sabe!",
+    "¡Eso es tejo, mijo! ¡Embocinada!",
+  ],
+  monona: [
+    "¡MOÑONA! ¡Qué berraquera!",
+    "¡Moñona! ¡Llamen a la prensa!",
+    "¡Moñona, mijo! ¡Usted es un berraco!",
+    "¡Moñona! ¡Esto no se ve todos los días!",
+  ],
+  lejos: [
+    "¡Uy, acabó con el nido de la perra!",
+    "¡Ese tejo llegó hasta Girardot!",
+    "¡Uy, le quebró la teja al vecino!",
+    "¡Mijo, la cancha es para el otro lado!",
+    "¡Ese tejo cogió taxi y se fue!",
+    "¡Avisen en el barrio que va tejo!",
+    "¡Uy, casi le da al perro!",
+    "¡Ese tejo se fue de paseo a Melgar!",
+    "¡Ave María, ese tejo voló más que cometa en agosto!",
+    "¡Llamen a los bomberos, que ese tejo no aparece!",
+    "¡Uy, qué pena con los vecinos!",
+    "¡Ese tejo se fue a saludar a la abuela!",
+  ],
+  lejosPolas: [
+    "¡Le falta pola, mijo!",
+    "¡Mucha pola y poca puntería!",
+    "¡Ya está viendo dos canchas, mijo!",
+    "¡Ese tejo salió más prendido que usted!",
+  ],
+  afuera: [
+    "¡Uy, se salió de la caja!",
+    "¡Pegó en el marco, qué pecado!",
+    "¡Ay, se le fue de la greda por poquito!",
+    "¡Le faltó un tantico!",
+    "¡Uy, se fue de lado!",
+    "¡Casi cae en la greda, casi!",
+  ],
+  cerca: [
+    "¡Uy, por un pelito!",
+    "¡Ay, ahí no más!",
+    "¡Casi, casi, mijo!",
+    "¡Uy, le pasó rozando!",
+    "¡A nada de la mecha!",
+    "¡Por poquito, papá!",
+    "¡Eso estuvo cerquitica!",
+    "¡Uy, se me paró el corazón!",
+  ],
+  greda: [
+    "¡Bueno, por lo menos cayó en la greda!",
+    "¡Ahí quedó, clavadito en el barro!",
+    "¡Para la mano puede servir!",
+    "¡Ni fu ni fa!",
+    "¡Tranquilo, que la greda no muerde!",
+    "¡Ahí va, calentando el brazo!",
+  ],
+  mano: [
+    "¡La mano es para {el}!",
+    "¡Mano para {el}, por cerquita!",
+    "¡{El} se lleva la mano!",
+  ],
+  nadieMano: ["¡Nadie quedó en la greda! ¡Qué pecado!"],
+  ronda: [],
+  rondaPolas: [
+    "¡Otra polita!",
+    "¡Ronda de polas para todos!",
+    "¡Salud, mi gente!",
+    "¡Que siga la fiesta! ¡Otra ronda!",
+    "¡Destapen otra, que esto se puso bueno!",
+    "¡Una fría para todos!",
+  ],
+  celebra: [],  // solo en la pantalla (sin voz), junto al puntaje
+  celebraPolas: ["¡Eso se celebra!", "¡Una fría por esa!", "¡Polita de premio!"],
+  cancha: [
+    "¡Ojo, que la cancha se mueve más rápido!",
+    "¡La cancha se puso bailarina!",
+    "¡Agárrense, que la cancha va más rápido!",
+  ],
+  dianaMueve: ["¡Ojo, que la diana se mueve más rápido!", "¡La diana se puso bailarina!"],
+  inicio: ["¡A jugar, pues!", "¡Que empiece el juego!"],
+  inicioPolas: ["¡Que empiece la fiesta!", "¡Saquen las polas, que empieza el juego!"],
+  fin: ["¡Ganó {el}! ¡Qué berraquera!", "¡Ganó {el}! ¡Un aplauso, pues!"],
+  finPolas: ["¡Ganó {el}! ¡Los demás pagan las polas!", "¡Ganó {el}! ¡El que perdió paga la ronda!"],
+  empate: ["¡Empate! ¡Toca la revancha!"],
+  solo: ["¡Muy bien jugado!"],
+  chuza: ["¡Chuza! ¡Qué berraquera!", "¡Chuza, papá! ¡Los diez de una!", "¡Chuuuza!"],
+  limpio: ["¡Limpió la pista, mijo!", "¡Eso, no dejó ni uno!"],
+  ninguno: ["¡Uy, ni uno! ¡Esos pinos están pegados con colbón!", "¡Ni cosquillas les hizo!"],
+  diana: ["¡Diana! ¡Qué puntería, mijo!", "¡Al centro, como un relojito!", "¡Diana, papá!"],
+  cercaDardos: ["¡Uy, por un pelito!", "¡Ahí no más del centro!", "¡Casi, casi, mijo!"],
+  lejosDardos: ["¡Uy, acabó con el nido de la perra!", "¡Ese dardo llegó hasta Girardot!", "¡Uy, casi le da al perro!", "¡Mijo, la diana es para el otro lado!"],
+  lejosDardosPolas: ["¡Le falta pola, mijo!", "¡Ya está viendo dos dianas, mijo!"],
+};
+const DICHOS_MUDOS = ["celebra"];  // solo se leen en la pantalla
+function dichosDe(cat, conPolas) {
+  return [...(DICHOS[cat] || []), ...(conPolas ? DICHOS[cat + "Polas"] || [] : [])];
+}
+// Un dicho al azar que no esté entre los últimos usados. rnd: función 0…1 (makeRng en las pruebas).
+function elegirDicho(cat, rnd, recientes, conPolas) {
+  const lista = dichosDe(cat, conPolas);
+  if (!lista.length) return "";
+  const usados = recientes || [];
+  const frescos = lista.filter(d => !usados.includes(d));
+  if (!frescos.length) {  // ya se dijeron todos hace poco: el que se dijo hace más tiempo
+    let viejo = lista[0], i0 = Infinity;
+    for (const d of lista) { const i = usados.lastIndexOf(d); if (i < i0) { i0 = i; viejo = d; } }
+    return viejo;
+  }
+  const r = clamp(Number(typeof rnd === "function" ? rnd() : Math.random()) || 0, 0, 0.999999);
+  return frescos[Math.floor(r * frescos.length)];
+}
+function rellenarDicho(texto, slot) {
+  const J = JUGADORES[slot] || JUGADORES[1];
+  const el = `${J.art} ${J.name}`;
+  const a = J.art === "el" ? `al ${J.name}` : `a ${el}`;
+  return String(texto || "").replace(/\{n\}/g, J.name).replace(/\{el\}/g, el)
+    .replace(/\{El\}/g, el.charAt(0).toUpperCase() + el.slice(1)).replace(/\{a\}/g, a);
+}
+// Texto para la voz: sin emojis y sin MAYÚSCULAS sostenidas (la voz las leería letra por letra)
+function paraVoz(texto) {
+  return String(texto || "")
+    .replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}\u{20E3}×]/gu, "")
+    .replace(/\p{Lu}{2,}/gu, w => w.charAt(0) + w.slice(1).toLowerCase())
+    .replace(/\s+/g, " ").trim();
+}
+// Todas las frases que puede decir la voz, ya listas para ella (el Mac las genera al abrir el juego)
+function listaDichos(conPolas) {
+  const out = [];
+  const add = t => { if (t && !out.includes(t)) out.push(t); };
+  for (const cat of Object.keys(DICHOS)) {
+    if (cat.endsWith("Polas") || DICHOS_MUDOS.includes(cat)) continue;
+    for (const t of dichosDe(cat, conPolas)) {
+      if (/\{(n|el|El|a)\}/.test(t)) for (let s = 1; s <= 4; s++) add(paraVoz(rellenarDicho(t, s)));
+      else add(paraVoz(t));
+    }
+  }
+  Object.keys(JUEGOS).forEach(id => add(JUEGOS[id].name));
+  return out;
+}
+
 const LOGICA = {
-  JUGADORES, JUEGOS, TEJO, BOLOS, DARDOS, clamp, lerp, makeRng, leerLanzamiento, ayudar,
-  tejoDestino, tejoPuntaje, tejoMano, tejoVuelo, tejoPos,
+  JUGADORES, JUEGOS, TEJO, BOLOS, DARDOS, POLAS, MOVIMIENTO, DICHOS, clamp, lerp, makeRng, leerLanzamiento, ayudar,
+  polasNivel, vaiven, desvioPolas, aplicarPolas, objetivoMov, objetivoX, objetivoVel, objetivoRefase,
+  tejoDestino, tejoPuntaje, tejoMano, tejoVuelo, tejoPos, tejoLanzar, dichoTejo,
   bolosNuevo, bolosPaso, bolosSimular, bolosTumbados, bolosEnPie, bolosBono,
-  dardoDestino, dardoPuntaje, dardoPos, consejo,
-  activo, nuevaPartida, jugadorActual, sumarJugador, darPuntos, pasarTurno, terminarLanzamiento, clasificacion,
+  dardoDestino, dardoPuntaje, dardoPos, dardoLanzar, dichoDardos, consejo,
+  activo, nuevaPartida, jugadorActual, sumarJugador, darPuntos, polasRonda, polasCelebrar,
+  pasarTurno, terminarLanzamiento, clasificacion,
+  dichosDe, elegirDicho, rellenarDicho, paraVoz, listaDichos,
 };
 // </logica>
 
@@ -558,9 +904,12 @@ let AC = null, master = null, noiseBuf = null;
 function audio() {
   try {
     if (!AC) {
-      const C = window.AudioContext || window.webkitAudioContext;
-      if (!C) return null;
-      AC = new C();
+      if (window.CMVoz && CMVoz.ctx) AC = CMVoz.ctx();  // el mismo AudioContext que la voz
+      else {
+        const C = window.AudioContext || window.webkitAudioContext;
+        if (!C) return null;
+        AC = new C();
+      }
       master = AC.createGain(); master.gain.value = 0.85; master.connect(AC.destination);
       noiseBuf = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate);
       const d = noiseBuf.getChannelData(0);
@@ -600,13 +949,44 @@ function noise(dur, vol, type, freq, q = 1, when = 0, f1 = 0) {
   src.connect(f); f.connect(g); g.connect(master);
   src.start(t, Math.random() * Math.max(0, 1.9 - dur)); src.stop(t + dur + 0.03);
 }
+// Voces de la gente: sierras por dos filtros de formantes (la vocal) y un soplo de aire.
+// «¡uyyy!» = u→i bajando; «¡eeeh!» = e subiendo; risas = sílabas «ja» cortas.
+function gente({ dur = 1.1, f1 = 380, f2a = 800, f2b = 2000, sube = 0.8, vol = 0.5, when = 0, n = 7, aire = 0.4 } = {}) {
+  const a = audio(); if (!a) return;
+  const t = a.currentTime + when;
+  const out = a.createGain();
+  out.gain.setValueAtTime(0.0001, t);
+  out.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.09, dur * 0.3));
+  out.gain.setValueAtTime(vol, t + dur * 0.55);
+  out.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  out.connect(master);
+  const fa = a.createBiquadFilter(); fa.type = "bandpass"; fa.Q.value = 5; fa.frequency.value = f1;
+  const fb = a.createBiquadFilter(); fb.type = "bandpass"; fb.Q.value = 7;
+  fb.frequency.setValueAtTime(f2a, t); fb.frequency.linearRampToValueAtTime(f2b, t + dur * 0.8);
+  const mix = a.createGain(); mix.gain.value = 0.6;
+  mix.connect(fa); mix.connect(fb); fa.connect(out); fb.connect(out);
+  for (let i = 0; i < n; i++) {
+    const o = a.createOscillator();
+    o.type = "sawtooth";
+    const f0 = (i % 3 === 0 ? 235 : 140) * (0.88 + Math.random() * 0.3), t0 = t + Math.random() * Math.min(0.1, dur * 0.3);
+    o.frequency.setValueAtTime(f0, t0);
+    o.frequency.exponentialRampToValueAtTime(f0 * sube, t + dur);
+    o.connect(mix); o.start(t0); o.stop(t + dur + 0.05);
+  }
+  if (aire) noise(dur * 0.8, vol * 0.35 * aire, "bandpass", 1500, 0.8, when);
+}
 const SFX = {
   whoosh() { noise(0.55, 0.3, "bandpass", 450, 1.3, 0, 2400); },
   thud() { tone("sine", 150, 45, 0.55, 0.32); noise(0.2, 0.35, "lowpass", 600); },
+  // El tejo se clava en la greda: golpe sordo y húmedo
+  greda() { tone("sine", 118, 36, 0.7, 0.36); noise(0.22, 0.45, "lowpass", 420); noise(0.14, 0.18, "bandpass", 850, 1.4, 0.015, 380); },
   clink() { tone("triangle", 1860, 1860, 0.28, 0.7); tone("sine", 2790, 2790, 0.12, 0.55, 0.01); tone("triangle", 1240, 1240, 0.14, 0.45); },
+  // La mecha: chasquido de pólvora, estallido con retumbo y chispitas
   boom() {
+    noise(0.05, 0.7, "highpass", 1800);
     noise(1.3, 1.0, "lowpass", 1600, 0.7, 0, 110);
     tone("sine", 95, 28, 0.9, 0.8);
+    tone("sine", 62, 30, 0.5, 0.6, 0.14);
     noise(0.07, 0.6, "highpass", 2500);
     for (let i = 0; i < 8; i++) noise(0.05, 0.3, "bandpass", 2500 + Math.random() * 3000, 2, 0.12 + Math.random() * 0.7);
   },
@@ -627,12 +1007,27 @@ const SFX = {
   },
   meh() { tone("sine", 392, 330, 0.16, 0.4); },
   click() { tone("sine", 880, 880, 0.14, 0.09); },
-  applause(sec = 4) {
+  palmas(sec = 2, vol = 1) {
     for (let i = 0; i < sec * 45; i++) {
       const w = Math.random() * sec;
-      noise(0.03 + Math.random() * 0.05, (0.1 + Math.random() * 0.2) * (1 - 0.6 * w / sec), "bandpass", 900 + Math.random() * 1700, 1.3, w);
+      noise(0.03 + Math.random() * 0.05, vol * (0.1 + Math.random() * 0.2) * (1 - 0.6 * w / sec), "bandpass", 900 + Math.random() * 1700, 1.3, w);
     }
+  },
+  applause(sec = 4) {
+    this.palmas(sec);
     [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone("triangle", f, f, 0.15, i === 5 ? 0.9 : 0.3, i * 0.15));
+  },
+  // La gente de la cancha
+  uy() { gente({ dur: 1.25, f1: 360, f2a: 760, f2b: 2150, sube: 0.78, vol: 0.55 }); },
+  cheer() { gente({ dur: 1.5, f1: 620, f2a: 1750, f2b: 1950, sube: 1.22, vol: 0.5, when: 0.35 }); this.palmas(1.6, 0.8); },
+  risas(when = 0) {
+    for (let k = 0; k < 5; k++) gente({ dur: 0.17, f1: 760, f2a: 1250, f2b: 1200, sube: 0.92 - k * 0.02, vol: 0.42 - k * 0.04, when: when + k * 0.19, n: 4, aire: 0.9 });
+  },
+  hip() { tone("sine", 250, 780, 0.42, 0.085); noise(0.035, 0.22, "highpass", 2600); tone("sine", 520, 940, 0.16, 0.06, 0.11); },
+  // Destapar una pola (psss) y brindar (clin, clin)
+  pola() {
+    noise(0.42, 0.26, "highpass", 3600, 0.7, 0, 7000);
+    [[2620, 0.5], [2480, 0.66]].forEach(([f, w]) => { tone("triangle", f, f, 0.22, 0.55, w); tone("sine", f * 1.5, f * 1.5, 0.08, 0.4, w); });
   },
 };
 // Rodar de la bola: ruido grave continuo que sube con la velocidad
@@ -651,8 +1046,9 @@ function rollStop() {
   try { roll.g.gain.setTargetAtTime(0.0001, AC.currentTime, 0.08); roll.src.stop(AC.currentTime + 0.4); } catch (e) {}
   roll.src = null; roll.g = null;
 }
-// Voz en español (solo si el sistema tiene una)
-function decir(txt) {
+// ---------- Voz: Piper en el Mac (/assets/voz.js: natural y sin internet); si no está, la del navegador ----------
+const VOZ_RAPIDEZ = 1;
+function decirNavegador(txt) {
   try {
     if (!("speechSynthesis" in window)) return;
     const vs = speechSynthesis.getVoices();
@@ -662,6 +1058,26 @@ function decir(txt) {
     const u = new SpeechSynthesisUtterance(txt.replace(/[^\p{L}\p{N}\s¡!¿?,.:-]/gu, ""));
     u.voice = v; u.lang = v.lang; u.rate = 0.95; u.volume = 0.9;
     speechSynthesis.speak(u);
+  } catch (e) {}
+}
+// cortar = callar lo que esté diciendo; si no, la frase espera su turno
+function hablar(txt, cortar) {
+  const t = paraVoz(txt);
+  if (!t) return;
+  try {
+    if (window.CMVoz) { if (cortar) CMVoz.callar(); CMVoz.decir(t, { rapidez: VOZ_RAPIDEZ }); return; }
+  } catch (e) {}
+  decirNavegador(t);
+}
+function callar() {
+  try { if (window.CMVoz) CMVoz.callar(); else if ("speechSynthesis" in window) speechSynthesis.cancel(); } catch (e) {}
+}
+// El Mac genera de una vez todas las frases (la primera vez tarda un rato; después quedan guardadas)
+function precargarVoz() {
+  try {
+    if (!window.CMVoz || !location.host) return;
+    const lista = listaDichos(true);
+    for (let i = 0; i < lista.length; i += 200) CMVoz.precargar(lista.slice(i, i + 200), { rapidez: VOZ_RAPIDEZ });
   } catch (e) {}
 }
 
@@ -813,9 +1229,19 @@ function pintarAmbiente(g, yPiso, colPared) {
 // ====================================================================================
 // TEJO
 // ====================================================================================
-const CAM_TEJO = camara(3.4, -0.5, 22, 1500, SCX, 330);  // detrás de quien lanza: se ve todo el arco
-const CAM_TEJO_R = camara(1.6, 4.4, 24, 1250, SCX, 230);  // repetición: cerca del bocín
+const CAM_TEJO = camara(3.4, -0.5, 22, 1500, SCX, 330);        // detrás de quien lanza: se ve todo el arco
+const camTejoR = x => camara(1.6, 4.4, 24, 1250, SCX, 230, x);  // repetición: cerca del bocín (sigue a la cancha)
+const CAM_TEJO_R = camTejoR(0);
 
+// Correr de lado (d metros) lo que está pintado en el piso (y = 0): en perspectiva es solo un sesgo de la
+// imagen, así la cancha que se mueve cuesta un drawImage por cuadro (la greda no se vuelve a pintar).
+function sesgoPiso(g, C, d) {
+  if (!d) return;
+  const A = d * C.c / C.h, yh = C.cy - C.f * C.s / C.c;  // yh = horizonte
+  g.transform(1, 0, A, 1, -A * yh, 0);
+}
+
+// Fondo fijo: pared, piso, pasillo y los rieles por donde se desliza la cancha
 function fondoTejo(C) {
   const T = TEJO;
   return offscreen(W, H, g => {
@@ -824,17 +1250,23 @@ function fondoTejo(C) {
     const gr = g.createLinearGradient(0, yw, 0, H);
     gr.addColorStop(0, "#4a2f1c"); gr.addColorStop(1, "#9a6a3f");
     g.fillStyle = gr; g.fillRect(0, yw, W, H - yw);
-    quad(g, C, [[-2.1, 0, 0.6], [2.1, 0, 0.6], [2.1, 0, 10.5], [-2.1, 0, 10.5]], "rgba(190,140,90,0.35)");
-    // tablero del fondo (madera)
-    const zt = T.ZB + T.HALF + 0.2, xt = T.HALF + 0.4;
-    quad(g, C, [[-xt, 0, zt], [xt, 0, zt], [xt, 1.1, zt], [-xt, 1.1, zt]], "#8b5a2b");
-    g.strokeStyle = "rgba(0,0,0,0.3)"; g.lineWidth = 2;
-    for (const y of [0.28, 0.55, 0.82]) {
-      const a = proj(C, -xt, y, zt), b = proj(C, xt, y, zt);
-      g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke();
-    }
-    // marco y caja de greda
+    quad(g, C, [[-2.9, 0, 0.6], [2.9, 0, 0.6], [2.9, 0, 10.5], [-2.9, 0, 10.5]], "rgba(190,140,90,0.35)");
     const m = T.HALF + 0.16;
+    for (const z of [T.ZB - m + 0.25, T.ZB + m - 0.25]) {
+      quad(g, C, [[-2.7, 0, z - 0.035], [2.7, 0, z - 0.035], [2.7, 0, z + 0.035], [-2.7, 0, z + 0.035]], "rgba(35,24,16,0.6)");
+    }
+  });
+}
+// La caja de greda (marco, greda, piedritas y bocín) en su propio lienzo, recortado a lo que se ve
+function cajaTejo(C) {
+  const T = TEJO, m = T.HALF + 0.16;
+  const esq = [[-m, T.ZB - m], [m, T.ZB - m], [m, T.ZB + m], [-m, T.ZB + m]].map(([x, z]) => proj(C, x, 0, z)).filter(Boolean);
+  const x0 = Math.max(-500, Math.floor(Math.min(...esq.map(p => p.x))) - 4);
+  const x1 = Math.min(W + 500, Math.ceil(Math.max(...esq.map(p => p.x))) + 4);
+  const y0 = Math.max(0, Math.floor(Math.min(...esq.map(p => p.y))) - 4);
+  const y1 = Math.min(H, Math.ceil(Math.max(...esq.map(p => p.y))) + 4);
+  const img = offscreen(Math.max(1, x1 - x0), Math.max(1, y1 - y0), g => {
+    g.translate(-x0, -y0);
     quad(g, C, [[-m, 0, T.ZB - m], [m, 0, T.ZB - m], [m, 0, T.ZB + m], [-m, 0, T.ZB + m]], "#6b3f1d");
     quad(g, C, [[-T.HALF, 0, T.ZB - T.HALF], [T.HALF, 0, T.ZB - T.HALF], [T.HALF, 0, T.ZB + T.HALF], [-T.HALF, 0, T.ZB + T.HALF]], "#80776c");
     const rng = makeRng(7);
@@ -848,20 +1280,39 @@ function fondoTejo(C) {
     groundCircle(g, C, 0, T.ZB, T.RB - 0.02); g.fillStyle = "#26262b"; g.fill();
     groundCircle(g, C, 0, T.ZB, T.RB + 0.035); g.strokeStyle = "rgba(255,255,255,0.6)"; g.lineWidth = 2; g.stroke();
   });
+  return { img, x: x0, y: y0 };
 }
-let BG_TEJO = null, BG_TEJO_R = null;
+let BG_TEJO = null, BG_TEJO_R = null, CAJA = null, CAJA_R = null;
 
-function dibujarMecha(g, C, i, armed) {
-  const m = TEJO.MECHAS[i], a = i * Math.PI / 2, s = TEJO.MECHA_SIZE;
+// Tablero de madera del fondo (se mueve con la cancha)
+function dibujarTablero(g, C, o) {
+  const T = TEJO, zt = T.ZB + T.HALF + 0.2, xt = T.HALF + 0.4;
+  quad(g, C, [[-xt + o, 0, zt], [xt + o, 0, zt], [xt + o, 1.1, zt], [-xt + o, 1.1, zt]], "#8b5a2b");
+  g.strokeStyle = "rgba(0,0,0,0.3)"; g.lineWidth = 2;
+  for (const y of [0.28, 0.55, 0.82]) {
+    const a = proj(C, -xt + o, y, zt), b = proj(C, xt + o, y, zt);
+    if (a && b) { g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); }
+  }
+}
+function dibujarCaja(g, C, caja, d, alpha) {
+  g.save();
+  if (alpha != null) g.globalAlpha = alpha;
+  sesgoPiso(g, C, d);
+  g.drawImage(caja.img, caja.x, caja.y);
+  g.restore();
+}
+
+function dibujarMecha(g, C, i, armed, o = 0) {
+  const m = TEJO.MECHAS[i], a = i * Math.PI / 2, s = TEJO.MECHA_SIZE, mx = m.x + o;
   const ox = Math.sin(a), oz = -Math.cos(a), px = Math.cos(a), pz = Math.sin(a);
   if (!armed) {
-    groundCircle(g, C, m.x, m.z, s * 0.6, 0.005, 12);
+    groundCircle(g, C, mx, m.z, s * 0.6, 0.005, 12);
     g.fillStyle = "rgba(20,15,10,0.75)"; g.fill();
     return;
   }
-  const pts = [[m.x + ox * s * 0.6, 0.01, m.z + oz * s * 0.6],
-    [m.x - ox * s * 0.4 + px * s * 0.55, 0.01, m.z - oz * s * 0.4 + pz * s * 0.55],
-    [m.x - ox * s * 0.4 - px * s * 0.55, 0.01, m.z - oz * s * 0.4 - pz * s * 0.55]];
+  const pts = [[mx + ox * s * 0.6, 0.01, m.z + oz * s * 0.6],
+    [mx - ox * s * 0.4 + px * s * 0.55, 0.01, m.z - oz * s * 0.4 + pz * s * 0.55],
+    [mx - ox * s * 0.4 - px * s * 0.55, 0.01, m.z - oz * s * 0.4 - pz * s * 0.55]];
   quad(g, C, pts, "#fefce8");
   g.strokeStyle = "#dc2626"; g.lineWidth = Math.max(2, C.f * 0.02 / 6); g.stroke();
 }
@@ -880,16 +1331,34 @@ function dibujarTejo(g, C, x, y, z, color, spin = 0, maxR = 80) {
   g.restore();
 }
 
+// Dónde está la cancha ahora (metros de lado; 0 = al centro). En el menú se mece despacito.
+function canchaAhora() {
+  if (S.m && S.juego === "tejo") return objetivoX("tejo", S.m.round, S.tau, S.m.op.mueve);
+  return S.fase === "menu" ? objetivoX("tejo", 1, S.reloj, true) : 0;
+}
+
 const Tejo = {
+  // tejos: { slot, lx (desde el bocín), x (mundo), z, sz (z dibujada), local (se mueve con la cancha) }
   tejos: [], fly: null, mechas: [true, true, true, true], replaying: false, mano: -1, manoT: 0,
   init() { this.tejos = []; this.fly = null; this.mechas = [true, true, true, true]; this.mano = -1; this.replaying = false; },
   nuevaRonda() { this.tejos = []; this.mano = -1; },
-  lanzar(slot, aim, power) {
-    const d = tejoDestino(aim, power);
-    this.fly = { slot, d, f: tejoVuelo(d.x, d.z), sc: tejoPuntaje(d.x, d.z), t: 0, landed: false, after: 0, idx: -1 };
+  // En la repetición la cancha vuelve a hacer el mismo recorrido (en cámara lenta)
+  offset() {
+    const F = this.fly;
+    if (this.replaying && F) return objetivoX("tejo", F.op.ronda, F.op.tau + F.t / TEJO.VEL, F.op.mueve);
+    return canchaAhora();
+  },
+  cam() { return this.replaying && this.fly ? camTejoR(this.fly.L.ox) : CAM_TEJO; },
+  lanzar(slot, aim, power, op) {
+    op = Object.assign({ ronda: 1, tau: 0, mueve: false }, op);
+    const L = tejoLanzar(aim, power, op);
+    this.tejos = this.tejos.filter(t => t.local);  // los que quedaron fuera de la caja se recogen
+    this.fly = { slot, L, op, d: { x: L.x, z: L.z }, f: L.f, sc: L.sc, t: 0, landed: false, after: 0, idx: -1 };
     this.mechas = [true, true, true, true];
+    this.mano = -1;
     this.replaying = false;
     SFX.whoosh();
+    return { hip: L.hip };
   },
   repetir() {
     const F = this.fly; if (!F) return;
@@ -899,16 +1368,15 @@ const Tejo = {
     SFX.whoosh();
   },
   impacto(F) {
-    const C = this.replaying ? CAM_TEJO_R : CAM_TEJO;
-    let { x, z } = F.d;
-    if (F.sc.kind === "largo") z = Math.min(z, TEJO.ZB + TEJO.HALF + 0.12);  // rebota en el tablero
-    F.show = { x, z };
-    if (!this.replaying) { this.tejos.push({ slot: F.slot, x: F.d.x, z: F.d.z, sx: x, sz: z }); F.idx = this.tejos.length - 1; }
-    const q = proj(C, x, 0, z) || { x: SCX, y: 500, k: 100 };
+    const C = this.cam();
+    const { x, z } = F.d, o = F.L.ox, lx = F.L.lx, k = F.sc.kind;
+    const sz = k === "largo" ? Math.min(z, TEJO.ZB + TEJO.HALF + 0.12) : z;  // rebota en el tablero
+    const local = F.sc.enCaja || (k === "largo" && Math.abs(lx) <= TEJO.HALF + 0.3);
+    if (!this.replaying) { this.tejos.push({ slot: F.slot, lx, x, z, sz, local }); F.idx = this.tejos.length - 1; }
+    const q = proj(C, local ? lx + o : x, 0, sz) || { x: SCX, y: 500, k: 100 };
     const enCaja = F.sc.enCaja;
     burst(q.x, q.y, enCaja ? 26 : 16, { color: enCaja ? ["#8a8178", "#6b635b", "#a39a90"] : ["#9a6a3f", "#7a4b2a"], speed: 260, spread: 2.2, size: 5, life: 0.7, grav: 700 });
-    SFX.thud();
-    const k = F.sc.kind;
+    if (enCaja) SFX.greda(); else SFX.thud();
     if (k === "embocinada" || k === "monona") {
       SFX.clink();
       burst(q.x, q.y, 30, { color: ["#fde047", "#fff7ae", "#ffffff"], speed: 380, size: 4, life: 0.9, grav: 200 });
@@ -916,7 +1384,7 @@ const Tejo = {
     if (F.sc.mechas.length) {
       F.sc.mechas.forEach(i => {
         this.mechas[i] = false;
-        const m = TEJO.MECHAS[i], p = proj(C, m.x, 0, m.z) || q;
+        const m = TEJO.MECHAS[i], p = proj(C, m.x + o, 0, m.z) || q;
         burst(p.x, p.y, 70, { color: ["#fde047", "#fb923c", "#f97316", "#ffffff", "#ef4444"], speed: 620, size: 6, life: 1.0, grav: 380, drag: 1.2 });
         burst(p.x, p.y - 20, 26, { color: ["#9ca3af", "#6b7280", "#d1d5db"], speed: 120, size: 16, life: 1.8, grav: -60, drag: 0.8, smoke: true });
       });
@@ -924,11 +1392,12 @@ const Tejo = {
       flash("#fff3c4", 0.85);
       escena.shake = 0.55;
     }
+    if (!this.replaying) alImpacto(F);  // el dicho sale justo al caer (¡MECHAAA!)
   },
   update(dt) {
     const F = this.fly;
     if (!F) return null;
-    F.t += dt * (this.replaying ? 0.4 : 0.85);
+    F.t += dt * (this.replaying ? 0.4 : TEJO.VEL);
     if (!F.landed && F.t >= F.f.T) { F.landed = true; this.impacto(F); }
     if (!F.landed) return null;
     F.after += dt;
@@ -938,38 +1407,45 @@ const Tejo = {
   },
   resultado(F) {
     const sc = F.sc, k = sc.kind;
-    const R = { points: sc.points, kind: k, turnOver: false, replay: sc.points >= 3 };
+    const R = { points: sc.points, kind: k, turnOver: false, replay: sc.points >= 3, celebra: sc.points >= 6 };  // embocinada o moñona: ¡polita!
     if (k === "monona") Object.assign(R, { label: "🎆 ¡MOÑONA!", sub: "Mecha y bocín al tiempo", color: "#f472b6", big: true });
     else if (k === "embocinada") Object.assign(R, { label: "⭕ ¡EMBOCINADA!", sub: "¡Adentro del bocín!", color: "#fde047", big: true });
     else if (k === "mecha") Object.assign(R, { label: "💥 ¡MECHA!", sub: "¡Reventó la mecha!", color: "#fb923c" });
     else if (k === "greda") Object.assign(R, { label: "En la greda", sub: "Puede ganar la mano", color: "#e2e8f8" });
     else Object.assign(R, { label: "¡Uy, afuera!", sub: "", color: "#cbd5e1" });
-    R.hint = consejo("tejo", { kind: k, x: F.d.x, z: F.d.z });
+    // lag: la cancha iba para un lado y el tejo quedó atrás
+    const lag = !!F.op.mueve && Math.abs(F.L.vel) > 0.08 && F.L.lx * F.L.vel < 0;
+    R.hint = consejo("tejo", { kind: k, x: F.L.lx, z: F.d.z, lag });
     return R;
   },
-  // Fin de ronda: el tejo más cerca del bocín gana la mano
+  // Fin de ronda: el tejo más cerca del bocín (dentro de la greda) gana la mano
   calcularMano() {
-    this.mano = tejoMano(this.tejos);
+    this.mano = tejoMano(this.tejos.map(t => (t.local ? { slot: t.slot, x: t.lx, z: t.z } : null)));
     this.manoT = 0;
     return this.mano >= 0 ? this.tejos[this.mano].slot : 0;
   },
   draw(g, dt) {
-    const C = this.replaying ? CAM_TEJO_R : CAM_TEJO;
-    if (!BG_TEJO) { BG_TEJO = fondoTejo(CAM_TEJO); BG_TEJO_R = fondoTejo(CAM_TEJO_R); }
-    g.drawImage(this.replaying ? BG_TEJO_R : BG_TEJO, 0, 0);
-    for (let i = 0; i < 4; i++) dibujarMecha(g, C, i, this.mechas[i]);
-    const F = this.fly;
-    const list = this.tejos.map((t, i) => ({ t, i })).filter(o => !(this.replaying && F && o.i === F.idx && !F.landed));
+    const F = this.fly, rep = !!(this.replaying && F);
+    if (!BG_TEJO) { BG_TEJO = fondoTejo(CAM_TEJO); BG_TEJO_R = fondoTejo(CAM_TEJO_R); CAJA = cajaTejo(CAM_TEJO); CAJA_R = cajaTejo(CAM_TEJO_R); }
+    const C = this.cam(), o = this.offset(), caja = rep ? CAJA_R : CAJA;
+    g.drawImage(rep ? BG_TEJO_R : BG_TEJO, 0, 0);
+    dibujarTablero(g, C, o);
+    dibujarCaja(g, C, caja, o - C.x);
+    if (!rep && S.vista > 0.25) {  // con muchas polas se ve doble
+      dibujarCaja(g, C, caja, o - C.x + vaiven(S.wobT * 1.3 + 2) * 0.24 * S.vista, Math.min(0.3, (S.vista - 0.25) * 0.6));
+    }
+    for (let i = 0; i < 4; i++) dibujarMecha(g, C, i, this.mechas[i], o);
+    const list = this.tejos.map((t, i) => ({ t, i, x: t.local ? t.lx + o : t.x })).filter(e => !(rep && e.i === F.idx && !F.landed));
     list.sort((a, b) => b.t.sz - a.t.sz);
-    for (const { t } of list) {
-      groundCircle(g, C, t.sx, t.sz, TEJO.R * 1.35, 0.002, 16); g.fillStyle = "rgba(30,20,15,0.35)"; g.fill();
-      dibujarTejo(g, C, t.sx, 0.01, t.sz, P(t.slot).color);
+    for (const { t, x } of list) {
+      groundCircle(g, C, x, t.sz, TEJO.R * 1.35, 0.002, 16); g.fillStyle = "rgba(30,20,15,0.35)"; g.fill();
+      dibujarTejo(g, C, x, 0.01, t.sz, P(t.slot).color);
     }
     if (this.mano >= 0 && this.tejos[this.mano]) {
       this.manoT += dt;
       const t = this.tejos[this.mano];
       const pul = 1 + 0.25 * Math.sin(this.manoT * 6);
-      groundCircle(g, C, t.sx, t.sz, TEJO.R * 2.4 * pul, 0.01, 24);
+      groundCircle(g, C, t.lx + o, t.sz, TEJO.R * 2.4 * pul, 0.01, 24);
       g.strokeStyle = "#fde047"; g.lineWidth = 5; g.stroke();
     }
     if (F && !F.landed) {
@@ -1037,10 +1513,12 @@ const Bolos = {
   nuevaRonda() {},
   nuevoTurno(slot) { this.slot = slot; this.standing = Array(10).fill(true); this.phase = 0; this.first = 0; this.sim = null; this.camZ = -2.4; },
   preparar() { this.sim = null; this.camZ = -2.4; },  // la barredora deja solo los pinos en pie
-  lanzar(slot, aim, power) {
+  lanzar(slot, aim, power, op) {
     this.slot = slot;
-    this.shot = { standing: this.standing.slice(), aim, power, seed: (Math.random() * 2147483647) | 0 };
+    const ap = aplicarPolas(aim, power, op);  // con polas la bola también tiembla
+    this.shot = { standing: this.standing.slice(), aim: ap.aim, power: ap.power, seed: (Math.random() * 2147483647) | 0 };
     this.arrancar(false);
+    return { hip: ap.hip };
   },
   arrancar(replay) {
     const s = this.shot;
@@ -1086,14 +1564,14 @@ const Bolos = {
       this.first = knocked;
       if (knocked >= 10) {
         const b = bolosBono(10, 0);
-        return { points: 10 + b.bono, label: "🎳 ¡CHUZA!", sub: "¡Los 10 de una! +10 de premio", color: "#fde047", replay: true, turnOver: true, big: true };
+        return { points: 10 + b.bono, label: "🎳 ¡CHUZA!", sub: "¡Los 10 de una! +10 de premio", color: "#fde047", replay: true, turnOver: true, big: true, dicho: "chuza", celebra: true };
       }
       this.standing = ahora; this.phase = 1;
-      return { points: knocked, label: knocked ? `Tumbó ${knocked} ${knocked === 1 ? "pino" : "pinos"}` : "¡Ninguno!", sub: "Le queda otro tiro", color: knocked >= 7 ? "#4ade80" : "#e2e8f8", replay: false, turnOver: false, hint };
+      return { points: knocked, label: knocked ? `Tumbó ${knocked} ${knocked === 1 ? "pino" : "pinos"}` : "¡Ninguno!", sub: "Le queda otro tiro", color: knocked >= 7 ? "#4ade80" : "#e2e8f8", replay: false, turnOver: false, hint, dicho: knocked ? "" : "ninguno" };
     }
     const b = bolosBono(this.first, knocked);
     this.standing = ahora;
-    if (b.bono) return { points: knocked + b.bono, label: "✨ ¡Limpió la pista!", sub: `Tumbó los ${knocked} que quedaban · +5 de premio`, color: "#4ade80", replay: true, turnOver: true };
+    if (b.bono) return { points: knocked + b.bono, label: "✨ ¡Limpió la pista!", sub: `Tumbó los ${knocked} que quedaban · +5 de premio`, color: "#4ade80", replay: true, turnOver: true, dicho: "limpio" };
     return { points: knocked, label: knocked ? `Tumbó ${knocked} más` : "Esta vez no", sub: `En total: ${this.first + knocked} pinos`, color: "#e2e8f8", replay: false, turnOver: true, hint };
   },
   cam() { return camara(1.25 + (this.camZ > 6 ? (this.camZ - 6) * 0.04 : 0), this.camZ, 8, 1150, SCX, 330); },
@@ -1186,7 +1664,12 @@ function fondoDardos() {
     pintarAmbiente(g, H, "#4a2c17");
     g.fillStyle = "rgba(0,0,0,0.18)";
     for (let x = 0; x < W; x += 86) g.fillRect(x, 150, 3, H);  // tablas de madera
-    const { x, y, R } = DIANA;
+  });
+}
+// La diana con su brillo, en su propio lienzo: cuando se mueve se dibuja corrida de lado
+function dianaImg() {
+  const R = DIANA.R, N = Math.ceil(R * 1.6) * 2, x = N / 2, y = N / 2;
+  return offscreen(N, N, g => {
     const halo = g.createRadialGradient(x, y, R * 0.8, x, y, R * 1.6);
     halo.addColorStop(0, "rgba(255,230,160,0.35)"); halo.addColorStop(1, "rgba(255,230,160,0)");
     g.fillStyle = halo; g.beginPath(); g.arc(x, y, R * 1.6, 0, Math.PI * 2); g.fill();
@@ -1207,7 +1690,7 @@ function fondoDardos() {
     });
   });
 }
-let BG_DARDOS = null;
+let BG_DARDOS = null, DIANA_IMG = null;
 
 function dibujarDardo(g, x, y, color, wob = 0) {
   g.save(); g.translate(x, y); g.scale(1.4, 1.4); g.rotate(-0.5 + Math.sin(wob * 50) * 0.12 * wob);
@@ -1222,16 +1705,25 @@ function dibujarDardo(g, x, y, color, wob = 0) {
 }
 
 const Dardos = {
+  // darts: { slot, lx (desde el centro de la diana), x (mundo), y, wob, local (clavado en la diana: se mueve con ella) }
   darts: [], fly: null, replaying: false,
   init() { this.darts = []; this.fly = null; this.replaying = false; },
   nuevaRonda() {},
   nuevoTurno() { this.darts = []; },
   preparar() {},
-  lanzar(slot, aim, power) {
-    const d = dardoDestino(aim, power);
-    this.fly = { slot, d, sc: dardoPuntaje(d.x, d.y), t: 0, landed: false, after: 0, idx: -1 };
+  offset() {
+    const F = this.fly;
+    if (this.replaying && F) return objetivoX("dardos", F.op.ronda, F.op.tau + F.t / DARDOS.VEL, F.op.mueve);
+    return S.m && S.juego === "dardos" ? objetivoX("dardos", S.m.round, S.tau, S.m.op.mueve) : 0;
+  },
+  lanzar(slot, aim, power, op) {
+    op = Object.assign({ ronda: 1, tau: 0, mueve: false }, op);
+    const L = dardoLanzar(aim, power, op);
+    this.darts = this.darts.filter(d => d.local);  // los que quedaron en la pared se recogen
+    this.fly = { slot, L, op, d: { x: L.x, y: L.y }, sc: L.sc, t: 0, landed: false, after: 0, idx: -1 };
     this.replaying = false;
     SFX.whoosh();
+    return { hip: L.hip };
   },
   repetir() {
     const F = this.fly; if (!F) return;
@@ -1241,10 +1733,11 @@ const Dardos = {
   update(dt) {
     const F = this.fly;
     if (!F) return null;
-    F.t += dt * (this.replaying ? 0.35 : 0.8);
+    F.t += dt * (this.replaying ? 0.35 : DARDOS.VEL);
     if (!F.landed && F.t >= DARDOS.T) {
       F.landed = true;
-      if (!this.replaying) { this.darts.push({ slot: F.slot, x: F.d.x, y: F.d.y, wob: 0.5 }); F.idx = this.darts.length - 1; }
+      const local = Math.hypot(F.L.lx, F.d.y) <= 1.15;
+      if (!this.replaying) { this.darts.push({ slot: F.slot, lx: F.L.lx, x: F.d.x, y: F.d.y, wob: 0.5, local }); F.idx = this.darts.length - 1; }
       else if (this.darts[F.idx]) this.darts[F.idx].wob = 0.5;
       SFX.thunk();
       const px = DIANA.x + F.d.x * DIANA.R, py = DIANA.y - F.d.y * DIANA.R;
@@ -1259,7 +1752,8 @@ const Dardos = {
     if (F.after < (this.replaying ? 1.5 : 1.0)) return null;
     if (this.replaying) { this.replaying = false; return { replayDone: true }; }
     const p = F.sc.points;
-    const R = { points: p, replay: p >= 25, turnOver: false, hint: consejo("dardos", { points: p, x: F.d.x, y: F.d.y }) };
+    const R = { points: p, replay: p >= 25, turnOver: false, hint: consejo("dardos", { points: p, x: F.L.lx, y: F.d.y }),
+      dicho: dichoDardos(p), celebra: p === 50 };
     if (p === 50) Object.assign(R, { label: "🎯 ¡DIANA!", sub: "¡Justo en el centro!", color: "#fde047", big: true });
     else if (p === 25) Object.assign(R, { label: "¡Muy bien!", sub: "Muy cerquita del centro", color: "#4ade80" });
     else if (p >= 10) Object.assign(R, { label: "¡Bien!", sub: "", color: "#93c5fd" });
@@ -1268,7 +1762,7 @@ const Dardos = {
     return R;
   },
   draw(g) {
-    if (!BG_DARDOS) BG_DARDOS = fondoDardos();
+    if (!BG_DARDOS) { BG_DARDOS = fondoDardos(); DIANA_IMG = dianaImg(); }
     const F = this.fly;
     const zoom = this.replaying && F;
     if (zoom) {
@@ -1276,9 +1770,16 @@ const Dardos = {
       g.save(); g.translate(SCX, 400); g.scale(k, k); g.translate(-tx, -ty);
     }
     g.drawImage(BG_DARDOS, 0, 0);
+    const o = this.offset(), N = DIANA_IMG.width;
+    g.drawImage(DIANA_IMG, DIANA.x + o * DIANA.R - N / 2, DIANA.y - N / 2);
+    if (!zoom && S.vista > 0.25) {  // con muchas polas se ve doble
+      g.save(); g.globalAlpha = Math.min(0.3, (S.vista - 0.25) * 0.6);
+      g.drawImage(DIANA_IMG, DIANA.x + (o + vaiven(S.wobT * 1.3 + 2) * 0.16 * S.vista) * DIANA.R - N / 2, DIANA.y - N / 2);
+      g.restore();
+    }
     this.darts.forEach((d, i) => {
       if (zoom && i === F.idx && !F.landed) return;
-      dibujarDardo(g, DIANA.x + d.x * DIANA.R, DIANA.y - d.y * DIANA.R, P(d.slot).color, d.wob);
+      dibujarDardo(g, DIANA.x + (d.local ? d.lx + o : d.x) * DIANA.R, DIANA.y - d.y * DIANA.R, P(d.slot).color, d.wob);
     });
     if (F && !F.landed) {
       const p = dardoPos(F.d, F.t);
@@ -1296,12 +1797,32 @@ const ESCENAS = { tejo: Tejo, bolos: Bolos, dardos: Dardos };
 
 // ====================================================================================
 // Estado general
-//   fase: menu → listo → apuntar → vuelo → resultado → (repeticion) → … → podio
+//   fase: menu → listo → apuntar → vuelo → resultado → (repeticion) → … → finRonda → … → podio
 // ====================================================================================
 const escena = { shake: 0 };
+const QS = new URLSearchParams(location.search);
+// Solo para probar sin celulares: ?demo=3 simula 3 jugadores que lanzan solos (?juego=dardos elige el juego)
+const DEMO = clamp(parseInt(QS.get("demo") || "0", 10) || 0, 0, 4);
+const OBJETIVO = { tejo: { nom: "Cancha", la: "La cancha" }, dardos: { nom: "Diana", la: "La diana" } };  // lo que se mueve
+
+// Opciones de la partida (se recuerdan en este Mac): polas (no = modo sobrio, para niños) y blanco que se mueve
+function cargarOpciones() {
+  let o = null;
+  try { o = JSON.parse(localStorage.getItem("lanza_op") || "null"); } catch (e) {}
+  return { polas: !(o && o.polas === false), mueve: !(o && o.mueve === false) };
+}
+function guardarOpciones() { try { localStorage.setItem("lanza_op", JSON.stringify(S.op)); } catch (e) {} }
+
 const S = {
   fase: "menu", juego: null, m: null, pausa: false, conectados: new Set(),
   t: 0, res: null, bannerT: 0, espera: 0, siguiente: null, menuFocus: 0, consejo: null,
+  op: cargarOpciones(),
+  tau: 0,        // reloj del blanco que se mueve (se detiene en la pausa y en la repetición)
+  reloj: 0,      // reloj general (la cancha del menú)
+  wobT: 0,       // reloj del vaivén de las polas
+  vista: 0,      // cuánto se ladea la vista: 0…1, sigue las polas de quien lanza
+  finPaso: "", rondaNueva: false, recientes: [], dichoT: 0,
+  demoT: 0, demoFase: "", demoEspera: 2,
 };
 const conectadosArr = () => [...S.conectados].sort((a, b) => a - b);
 const enPartida = () => ["apuntar", "vuelo", "resultado", "repeticion", "finRonda"].includes(S.fase);
@@ -1309,10 +1830,10 @@ const escenaActual = () => ESCENAS[S.juego] || Tejo;
 
 const RULES = {
   tejo: [
-    "Lancen el tejo a la caja de greda: deslicen el dedo hacia arriba",
+    "Deslicen el dedo hacia arriba para lanzar el tejo a la greda",
     "💥 <b>Mecha</b> = 3 · ⭕ <b>Embocinada</b> = 6 · 🎆 <b>Moñona</b> (las dos) = 9",
-    "✋ El tejo más cerca del bocín en cada ronda gana <b>1</b> (la mano)",
-    "3 tejos por turno · 3 rondas",
+    "✋ <b>La mano</b>: el tejo más cerquita del bocín en cada ronda gana <b>1</b>",
+    "3 tejos por turno · 4 rondas",
   ],
   bolos: [
     "Deslicen hacia arriba: más rápido = más fuerza",
@@ -1355,7 +1876,36 @@ function renderSeats() {
   setTxt($("menu-foot"), S.conectados.size ? "Para unirse, escaneen el QR del Centro Multimedia · Pueden jugar de 1 a 4"
     : "Conecten los celulares con el QR del Centro Multimedia (o jueguen con el mouse del Mac)");
 }
+// Opciones en la pantalla de instrucciones (también se tocan con el mouse)
+function renderOpciones() {
+  const box = $("rd-opts");
+  if (!S.juego) { box.innerHTML = ""; return; }
+  const obj = OBJETIVO[S.juego];
+  const ops = [S.op.polas
+    ? { id: "polas", on: true, e: "🍺", t: "Polas: Sí", s: "Cada ronda una polita… y la puntería tiembla" }
+    : { id: "polas", on: false, e: "🧃", t: "Modo sobrio", s: "Sin polas: pura puntería" }];
+  if (obj) ops.push(S.op.mueve
+    ? { id: "mueve", on: true, e: "↔️", t: `${obj.la} se mueve`, s: "Cada ronda va más rápido" }
+    : { id: "mueve", on: false, e: "🛑", t: `${obj.la} quieta`, s: "No se mueve" });
+  box.innerHTML = ops.map(o => `<div class="opt${o.on ? " on" : ""}" data-id="${o.id}"><b>${o.e}</b>
+    <div><div class="ot">${o.t}</div><div class="os">${o.s}</div></div></div>`).join("");
+  box.querySelectorAll(".opt").forEach(el => { el.onclick = () => alternar(el.dataset.id); });
+}
+function alternar(id) {
+  if (S.fase !== "listo" || !(id in S.op)) return;
+  if (id === "mueve" && !OBJETIVO[S.juego]) return;
+  S.op[id] = !S.op[id];
+  guardarOpciones();
+  SFX.click();
+  if (id === "polas" && S.op.polas) SFX.pola();
+  renderOpciones(); syncPads();
+}
 
+function polasDe(slot) { return S.m && S.m.op.polas ? S.m.polas[slot] || 0 : 0; }
+function textoPolas(n, corto) {
+  if (!n) return "";
+  return corto || n > 3 ? `🍺×${n}` : "🍺".repeat(n);
+}
 const scoreEls = {};
 function renderScores() {
   const box = $("scores");
@@ -1366,7 +1916,8 @@ function renderScores() {
     S.m.order.forEach(s => {
       const el = document.createElement("div");
       el.className = "sc"; el.style.setProperty("--c", P(s).color);
-      el.innerHTML = `<div class="av">${P(s).emo}</div><div class="info"><div class="nm">${P(s).name}</div><div class="pts">0</div></div>`;
+      el.innerHTML = `<div class="av">${P(s).emo}</div><div class="info"><div class="nm">${P(s).name}</div>
+        <div class="row"><span class="pts">0</span><span class="pol"></span></div></div>`;
       box.appendChild(el); scoreEls[s] = el;
     });
     box.dataset.sig = sig;
@@ -1375,18 +1926,20 @@ function renderScores() {
   S.m.order.forEach(s => {
     const el = scoreEls[s];
     setTxt(el.querySelector(".pts"), String(S.m.scores[s] || 0));
+    setTxt(el.querySelector(".pol"), textoPolas(polasDe(s)));
     el.classList.toggle("now", s === cur && enPartida());
     el.classList.toggle("off", S.conectados.size > 0 && !S.conectados.has(s));
   });
 }
-function mostrarGanancia(slot, pts) {
+function flotar(slot, txt, abajo) {
   const el = scoreEls[slot];
-  if (!el || pts <= 0) return;
+  if (!el || !txt) return;
   const g = document.createElement("div");
-  g.className = "gain"; g.textContent = "+" + pts;
+  g.className = "gain" + (abajo ? " g2" : ""); g.textContent = txt;
   el.appendChild(g);
   setTimeout(() => g.remove(), 1700);
 }
+function mostrarGanancia(slot, pts) { if (pts > 0) flotar(slot, "+" + pts); }
 function renderHud() {
   const J = S.juego ? JUEGOS[S.juego] : null;
   const jugando = !!(S.m && enPartida());
@@ -1399,6 +1952,7 @@ function renderHud() {
     pill.style.setProperty("--c", P(cur).color);
     setTxt($("pill-av"), P(cur).emo);
     setTxt($("pill-tx"), `Lanza ${P(cur).name}`);
+    setTxt($("pill-pol"), textoPolas(polasDe(cur), true));
     const usados = S.m.shot + (S.fase === "apuntar" ? 0 : 1);
     const html = Array.from({ length: J.throws }, (_, i) => `<i class="${i < usados ? "used" : ""}">${J.emoji}</i>`).join("");
     if ($("pill-shots")._h !== html) { $("pill-shots")._h = html; $("pill-shots").innerHTML = html; }
@@ -1407,9 +1961,11 @@ function renderHud() {
   show($("replay"), S.fase === "repeticion");
   let hint = "";
   if (jugando && S.fase === "apuntar" && S.bannerT <= 0) {
-    const cur = jugadorActual(S.m);
+    const cur = jugadorActual(S.m), n = polasDe(cur), obj = OBJETIVO[S.juego];
     if (S.espera > 0) hint = `Esperando a ${nombre(cur)}… se desconectó (salta en ${Math.max(0, Math.ceil(20 - S.espera))} s)`;
     else if (S.consejo) hint = `💡 ${S.consejo}`;
+    else if (n >= 2) hint = `🍺 ${P(cur).name} lleva ${n} polas: ¡lance cuando la vista esté derechita!`;
+    else if (obj && S.m.op.mueve && objetivoMov(S.juego, S.m.round, true).amp > 0) hint = `↔️ ¡${obj.la} se mueve! ${P(cur).name}: láncele a donde va a estar`;
     else hint = `${P(cur).name}: desliza el dedo hacia arriba en tu celular 📱`;
   }
   setTxt($("hint-tx"), hint);
@@ -1436,6 +1992,52 @@ function popup(txt, sub, color) {
 }
 function ocultarPopup() { show($("popup"), false); }
 
+// ---------- Dichos: globo grande en la pantalla + la voz del Mac ----------
+function mostrarDicho(txt) {
+  const el = $("dicho");
+  setTxt($("dicho-tx"), txt);
+  el.classList.remove("show"); void el.offsetWidth; el.classList.add("show");
+  S.dichoT = 3.2;
+}
+// op: { cortar (default sí: calla lo anterior), mostrar (default sí), prob (0…1: a veces no dice nada) }
+function dicho(cat, slot, op = {}) {
+  if (op.prob != null && Math.random() > op.prob) return "";
+  const conPolas = S.m ? !!S.m.op.polas : !!S.op.polas;
+  const base = elegirDicho(cat, Math.random, S.recientes, conPolas);
+  if (!base) return "";
+  S.recientes.push(base);
+  if (S.recientes.length > 14) S.recientes.shift();
+  const txt = rellenarDicho(base, slot || 1);
+  if (op.mostrar !== false) mostrarDicho(txt);
+  hablar(txt, op.cortar !== false);
+  return txt;
+}
+// La gente de la cancha reacciona
+function reaccion(cat) {
+  if (["mecha", "embocinada", "monona", "diana", "chuza", "limpio"].includes(cat)) SFX.cheer();
+  else if (["cerca", "afuera", "cercaDardos"].includes(cat)) SFX.uy();
+  else if (["lejos", "lejosDardos", "ninguno"].includes(cat)) { SFX.uy(); SFX.risas(0.8); }
+}
+// El tejo acaba de caer: dicho y reacción en el mismo instante (lo llama Tejo.impacto)
+function alImpacto(F) {
+  const cat = dichoTejo(F.sc, F.L.lx, F.d.z);
+  reaccion(cat);
+  dicho(cat, F.slot, { prob: cat === "greda" ? 0.5 : 1 });
+}
+function hipo(slot) {
+  const el = $("hipo");
+  el.classList.remove("show"); void el.offsetWidth; el.classList.add("show");
+  SFX.hip();
+  aviso(slot, { toast: "¡hip! 🫧 Se le movió la mano", buzz: [30, 40, 30] });
+}
+function animarPola(slot) {
+  if (!S.m) return;
+  const n = S.m.polas[slot] || 0, el = scoreEls[slot];
+  flotar(slot, "+🍺", true);
+  if (el) { el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump"); }
+  aviso(slot, { toast: `🍺 ¡Otra polita! Ya lleva ${n}`, buzz: [40, 30, 40] });
+}
+
 // ---------- Lo que muestra cada celular ----------
 const lastUI = {}, prevTurn = {};
 function uiPara(slot) {
@@ -1447,9 +2049,14 @@ function uiPara(slot) {
       { id: "g:dardos", label: "Dardos", emoji: "🎯", color: "#dc2626" }] };
   }
   if (S.fase === "listo") {
-    return { ui: "buttons", title: `${J.emoji} ${J.name}`, sub: "Cuando estén todos, toquen Empezar", buttons: [
-      { id: "start", label: "¡Empezar!", emoji: "▶️", color: "#16a34a" },
-      { id: "menu", label: "Cambiar de juego", emoji: "🎲", color: "#475569" }] };
+    const obj = OBJETIVO[J.id];
+    const btns = [{ id: "start", label: "¡Empezar!", emoji: "▶️", color: "#16a34a" },
+      S.op.polas ? { id: "polas", label: "Polas: Sí", emoji: "🍺", color: "#d97706" }
+        : { id: "polas", label: "Polas: No (sobrio)", emoji: "🧃", color: "#0891b2" }];
+    if (obj) btns.push(S.op.mueve ? { id: "mueve", label: `${obj.nom}: se mueve`, emoji: "↔️", color: "#7c3aed" }
+      : { id: "mueve", label: `${obj.nom}: quieta`, emoji: "🛑", color: "#475569" });
+    btns.push({ id: "menu", label: "Cambiar de juego", emoji: "🎲", color: "#475569" });
+    return { ui: "buttons", title: `${J.emoji} ${J.name}`, sub: "Toquen las opciones para cambiarlas y luego Empezar", buttons: btns };
   }
   if (S.fase === "podio") {
     const top = clasificacion(S.m)[0];
@@ -1465,10 +2072,12 @@ function uiPara(slot) {
   const cur = jugadorActual(S.m);
   const mio = slot === cur && S.fase === "apuntar";
   const cosa = J.cosa === "bola" ? "la bola" : `el ${J.cosa}`;
-  return { ui: "swipe", emoji: J.emoji, turn: mio,
+  const n = polasDe(slot);
+  return { ui: "swipe", emoji: n ? `${J.emoji} ${textoPolas(n, true)}` : J.emoji, turn: mio,
     hint: mio ? `¡Te toca! Desliza hacia arriba para lanzar ${cosa}` : "Espera tu turno",
-    waitText: slot === cur ? "¡Lanzado! Mira la pantalla 👀" : `Turno de ${nombre(cur)}` };
+    waitText: slot === cur ? "¡Lanzado! Mira la pantalla 👀" : `Turno de ${nombre(cur)}${n ? ` · tú vas en ${textoPolas(n, true)}` : ""}` };
 }
+function aviso(slot, data) { send({ t: "to_pad", slot, data }); }
 function syncPads(force) {
   for (const s of S.conectados) {
     const d = uiPara(s), js = JSON.stringify(d);
@@ -1492,23 +2101,26 @@ function elegir(id) {
   setTxt($("rd-emo"), JUEGOS[id].emoji);
   setTxt($("rd-name"), JUEGOS[id].name);
   $("rd-rules").innerHTML = RULES[id].map(r => `<div>${r}</div>`).join("");
-  SFX.click(); decir(JUEGOS[id].name);
-  renderSeats(); syncPads();
+  SFX.click(); hablar(JUEGOS[id].name, true);
+  renderOpciones(); renderSeats(); syncPads();
 }
 function aMenu() {
   S.fase = "menu"; S.m = null; S.pausa = false; S.res = null; S.bannerT = 0; S.consejo = null; S.espera = 0;
-  rollStop(); ocultarPopup(); show($("banner"), false);
+  rollStop(); ocultarPopup(); show($("banner"), false); show($("dicho"), false);
+  callar();
   confetti.length = 0; parts.length = 0;
   renderSeats(); renderMenuFocus(); syncPads();
 }
 function empezar() {
   if (!S.juego) return;
   const con = conectadosArr();
-  S.m = nuevaPartida(S.juego, con, con);
+  S.m = nuevaPartida(S.juego, con, con, S.op);
   S.pausa = false; S.res = null; S.consejo = null; confetti.length = 0; parts.length = 0;
+  S.tau = 0; S.vista = 0; S.recientes = []; S.rondaNueva = false;
   const sc = escenaActual();
   sc.init(); sc.nuevaRonda();
   ocultarPopup();
+  dicho("inicio", 0, { mostrar: false });
   iniciarTurno(true);
 }
 function iniciarTurno(nuevoJugador) {
@@ -1516,8 +2128,14 @@ function iniciarTurno(nuevoJugador) {
   if (nuevoJugador) {
     if (sc.nuevoTurno) sc.nuevoTurno(cur);
     S.consejo = null;
-    banner(cur, `Ronda ${S.m.round} de ${J.rounds} · ${J.throws} ${J.cosas}`);
-    SFX.turn(); decir(`Turno de ${P(cur).name}`);
+    const obj = OBJETIVO[S.juego];
+    const rapido = !!obj && S.m.op.mueve && S.rondaNueva && objetivoMov(S.juego, S.m.round, true).amp > 0;
+    banner(cur, `Ronda ${S.m.round} de ${J.rounds} · ${rapido ? `↔️ ¡${obj.la} va más rápido!` : `${J.throws} ${J.cosas}`}`);
+    SFX.turn();
+    // Con polas la ronda ya se anunció brindando; sin polas se avisa que el blanco va más rápido
+    if (rapido && !S.m.op.polas) dicho(S.juego === "tejo" ? "cancha" : "dianaMueve", cur, { cortar: false });
+    else dicho("turno", cur, { cortar: false });
+    S.rondaNueva = false;
   }
   if (sc.preparar) sc.preparar();
   S.fase = "apuntar"; S.t = 0; S.espera = 0;
@@ -1529,19 +2147,27 @@ function lanzamiento(slot, d) {
   if (slot !== cur) return;
   const { aim, power } = leerLanzamiento(d.dx, d.dy, d.speed);
   show($("banner"), false); S.bannerT = 0;
-  escenaActual().lanzar(cur, aim, power);
+  const op = { polas: S.m.polas[cur] || 0, sobrio: !S.m.op.polas, semilla: (Math.random() * 2147483647) | 0,
+    t: S.wobT, ronda: S.m.round, tau: S.tau, mueve: S.m.op.mueve };
+  const r = escenaActual().lanzar(cur, aim, power, op) || {};
   S.fase = "vuelo"; S.t = 0;
+  if (r.hip) hipo(cur);
   syncPads();
 }
 function alResultado(r) {
   const cur = jugadorActual(S.m);
   S.res = r; S.fase = "resultado"; S.t = 0;
   if (r.points > 0) { darPuntos(S.m, cur, r.points); mostrarGanancia(cur, r.points); }
-  const pts = r.points > 0 ? `+${r.points} ${r.points === 1 ? "punto" : "puntos"}` : "";
-  popup(r.label, [r.sub, pts].filter(Boolean).join(" · "), r.color);
-  if (r.big) { SFX.great(); decir(r.label); lanzarConfeti(70); }
+  const partes = [r.sub, r.points > 0 ? `+${r.points} ${r.points === 1 ? "punto" : "puntos"}` : ""];
+  if (r.celebra && polasCelebrar(S.m, cur)) {  // «eso se celebra con una polita»
+    animarPola(cur);
+    partes.push(`🍺 ${elegirDicho("celebra", Math.random, [], true)}`);
+  }
+  popup(r.label, partes.filter(Boolean).join(" · "), r.color);
+  if (r.big) { SFX.great(); lanzarConfeti(70); }
   else if (r.points >= 3 || r.replay) SFX.good();
   else if (r.points === 0) SFX.meh();
+  if (r.dicho) { reaccion(r.dicho); dicho(r.dicho, cur); }  // bolos y dardos (el tejo ya habló al caer)
   S.consejo = r.hint || null;
 }
 function avanzar() {
@@ -1553,21 +2179,41 @@ function seguir(ev) {
   if (ev.tipo === "otro") { iniciarTurno(false); return; }
   if (S.juego === "tejo" && ev.finRonda) {  // fin de ronda en el tejo: la mano
     const slot = Tejo.calcularMano();
-    S.fase = "finRonda"; S.t = 0; S.siguiente = ev;
+    S.fase = "finRonda"; S.finPaso = "mano"; S.t = 0; S.siguiente = ev;
     if (slot) {
       darPuntos(S.m, slot, 1); mostrarGanancia(slot, 1);
       popup(`✋ Mano para ${nombre(slot)}`, "El tejo más cerquita del bocín · +1 punto", P(slot).color);
       SFX.good();
-    } else popup("Fin de la ronda", "Ningún tejo quedó en la greda", "#e2e8f8");
+      dicho("mano", slot);
+    } else {
+      popup("Fin de la ronda", "Ningún tejo quedó en la greda", "#e2e8f8");
+      dicho("nadieMano", 0);
+    }
     syncPads();
     return;
   }
+  if (ev.finRonda && rondaDePolas(ev)) return;
   continuar(ev);
+}
+// Entre ronda y ronda: una polita para cada uno (no al final, ni en modo sobrio)
+function rondaDePolas(ev) {
+  if (!S.m || !S.m.op.polas || !ev || ev.tipo === "fin") return false;
+  S.fase = "finRonda"; S.finPaso = "polas"; S.t = 0; S.siguiente = ev;
+  polasRonda(S.m).forEach((s, i) => setTimeout(() => animarPola(s), 250 * i));
+  popup("🍻 ¡Ronda de polas!", "Una polita para cada uno · la puntería empieza a temblar", "#fbbf24");
+  SFX.pola();
+  dicho("ronda", 0);
+  syncPads();
+  return true;
 }
 function continuar(ev) {
   ocultarPopup();
   if (ev.tipo === "fin") { podio(); return; }
-  if (ev.finRonda) escenaActual().nuevaRonda();
+  if (ev.finRonda) {
+    escenaActual().nuevaRonda();
+    S.tau = objetivoRefase(S.juego, S.m.round - 1, S.m.round, S.tau, S.m.op.mueve);  // sin saltos
+    S.rondaNueva = true;
+  }
   iniciarTurno(true);
 }
 function podio() {
@@ -1580,11 +2226,11 @@ function podio() {
   const orden = [cl[1], cl[0], cl[2]].filter(Boolean);
   const alto = { 1: 210, 2: 150, 3: 105 };
   $("podium").innerHTML = orden.map(e => `<div class="pod" style="--c:${P(e.slot).color}"><div class="pav">${P(e.slot).emo}</div>
-    <div class="pn">${P(e.slot).name}</div><div class="pp">${e.score} puntos</div>
+    <div class="pn">${P(e.slot).name}</div><div class="pp">${e.score} puntos${polasDe(e.slot) ? ` · ${textoPolas(polasDe(e.slot), true)}` : ""}</div>
     <div class="blk" style="height:${alto[e.place] || 80}px">${e.place}</div></div>`).join("");
   setTxt($("pd-rest"), cl.slice(3).map(e => `${e.place}.º ${nombre(e.slot)} · ${e.score} puntos`).join("     "));
   lanzarConfeti(220); SFX.applause(4.5);
-  decir(cl.length === 1 ? "¡Muy bien!" : empate ? "¡Empate!" : `¡Ganó ${P(top.slot).name}!`);
+  dicho(cl.length === 1 ? "solo" : empate ? "empate" : "fin", top.slot, { mostrar: false });
   syncPads();
 }
 function pausar(on) {
@@ -1607,6 +2253,7 @@ function accion(a) {
 function boton(id) {
   if (id.startsWith("g:") && S.fase === "menu") elegir(id.slice(2));
   else if (id === "start" && S.fase === "listo") empezar();
+  else if ((id === "polas" || id === "mueve") && S.fase === "listo") alternar(id);
   else if (id === "again" && S.fase === "podio") empezar();
   else if (id === "resume" && S.pausa) pausar(false);
   else if (id === "menu" && (S.fase === "listo" || S.fase === "podio" || S.pausa)) aMenu();
@@ -1616,7 +2263,7 @@ function entra(slot) {
   if (!S.conectados.has(slot)) SFX.click();
   S.conectados.add(slot);
   delete lastUI[slot]; prevTurn[slot] = false;
-  if (S.m && S.fase !== "podio") sumarJugador(S.m, slot);  // se puede entrar a mitad de partida
+  if (S.m && S.fase !== "podio") sumarJugador(S.m, slot);  // se puede entrar a mitad de partida (llega sobrio)
   renderSeats(); syncPads();
 }
 function sale(slot) {
@@ -1672,6 +2319,7 @@ setInterval(() => send({ t: "ping" }), 15000);
 
 // ====================================================================================
 // Teclado y mouse del Mac (para probar o jugar sin celular)
+//   Menú: ← → y 1-3 · Instrucciones: B = polas, M = blanco que se mueve · Enter = empezar · Esc/P = pausa
 // ====================================================================================
 addEventListener("keydown", e => {
   if (e.repeat) return;
@@ -1680,6 +2328,9 @@ addEventListener("keydown", e => {
     if (k === "ArrowLeft") { S.menuFocus = (S.menuFocus + CARDS.length - 1) % CARDS.length; renderMenuFocus(); }
     else if (k === "ArrowRight") { S.menuFocus = (S.menuFocus + 1) % CARDS.length; renderMenuFocus(); }
     else if (k >= "1" && k <= "3") elegir(CARDS[Number(k) - 1].id);
+  } else if (S.fase === "listo") {
+    if (k === "b" || k === "B") alternar("polas");
+    else if (k === "m" || k === "M") alternar("mueve");
   }
   if (k === "Enter" || k === " ") { e.preventDefault(); accion("start"); }
   else if (k === "Escape" || k === "p" || k === "P") { e.preventDefault(); accion("pause"); }
@@ -1696,16 +2347,47 @@ addEventListener("pointerup", e => {
   lanzamiento(jugadorActual(S.m), { dx: dx / 300, dy: dy / 300, speed: Math.min(3, Math.hypot(dx, dy) / dt) });
 });
 
+// ---------- ?demo=N: jugadores simulados que lanzan solos (con algo de torpeza) ----------
+function demoSwipe() {
+  const ronda = S.m.round, mueve = S.m.op.mueve;
+  let meta = 0.15;  // bolos: al bolsillo
+  if (S.juego === "tejo") meta = objetivoX("tejo", ronda, S.tau + 1.5, mueve) / 1.6;
+  else if (S.juego === "dardos") meta = objetivoX("dardos", ronda, S.tau + DARDOS.T / DARDOS.VEL, mueve) / 1.1;
+  const aim = clamp(meta + (Math.random() - 0.5) * 0.4, -1, 1);
+  const t = Math.sign(aim) * (0.15 + 0.85 * Math.pow(Math.abs(aim), 1 / 1.5));  // inverso de leerLanzamiento
+  const dy = -0.55 - Math.random() * 0.2;
+  return { dx: Math.tan(t * 0.9) * -dy, dy, speed: 0.7 + Math.random() * 0.5 };
+}
+function demoTick(dt) {
+  if (S.pausa) return;
+  if (S.demoFase !== S.fase) { S.demoFase = S.fase; S.demoT = 0; S.demoEspera = 1.2 + Math.random() * 1.8; }
+  S.demoT += dt;
+  if (S.fase === "menu" && S.demoT > 2.5) elegir(JUEGOS[QS.get("juego")] ? QS.get("juego") : "tejo");
+  else if (S.fase === "listo" && S.demoT > 3) empezar();
+  else if (S.fase === "podio" && S.demoT > 10) empezar();
+  else if (S.fase === "apuntar" && S.bannerT <= 0 && S.demoT > S.demoEspera) { S.demoFase = ""; lanzamiento(jugadorActual(S.m), demoSwipe()); }
+}
+
 // ====================================================================================
 // Bucle principal (60 fps)
 // ====================================================================================
+// Cuánto se ladea la vista: las polas de quien está lanzando (no en la repetición)
+function vistaObjetivo() {
+  if (!S.m || !S.m.op.polas || !["apuntar", "vuelo", "resultado"].includes(S.fase)) return 0;
+  if (escenaActual().replaying) return 0;
+  return polasNivel(S.m.polas[jugadorActual(S.m)] || 0, false);
+}
 let last = performance.now(), syncT = 0;
 function tick(dt) {
   if (S.bannerT > 0) { S.bannerT -= dt; if (S.bannerT <= 0) show($("banner"), false); }
+  if (S.dichoT > 0) { S.dichoT -= dt; if (S.dichoT <= 0) show($("dicho"), false); }
   syncT += dt;
   if (syncT > 0.25) { syncT = 0; syncPads(); }
+  if (DEMO) demoTick(dt);
   if (S.pausa) return;
-  S.t += dt;
+  S.t += dt; S.reloj += dt; S.wobT += dt;
+  if (S.m && enPartida() && S.fase !== "repeticion") S.tau += dt;
+  S.vista += (vistaObjetivo() - S.vista) * Math.min(1, dt * 1.5);
   const sc = escenaActual();
   switch (S.fase) {
     case "apuntar": {
@@ -1733,7 +2415,8 @@ function tick(dt) {
       break;
     }
     case "finRonda":
-      if (S.t > 3) continuar(S.siguiente);
+      if (S.finPaso === "mano" && S.t > 3) { if (!rondaDePolas(S.siguiente)) continuar(S.siguiente); }
+      else if (S.finPaso !== "mano" && S.t > 2.8) continuar(S.siguiente);
       break;
   }
 }
@@ -1745,6 +2428,14 @@ function draw(dt) {
     escena.shake = Math.max(0, escena.shake - dt);
     const a = escena.shake * 22;
     ctx.translate((Math.random() - 0.5) * a, (Math.random() - 0.5) * a);
+  }
+  const nv = S.vista;
+  if (nv > 0.01) {  // con polas la vista se mece (y un poquito de zoom para no ver los bordes)
+    const w = vaiven(S.wobT), w2 = vaiven(S.wobT * 0.83 + 4), cy = 420;
+    ctx.translate(SCX + w * nv * 16, cy + w2 * nv * 6);
+    ctx.rotate(w * nv * 0.03);
+    ctx.scale(1 + 0.1 * nv, 1 + 0.1 * nv);
+    ctx.translate(-SCX, -cy);
   }
   sc.draw(ctx, vivo ? dt : 0);
   if (vivo) updParts(parts, dt);
@@ -1759,9 +2450,11 @@ function frame(now) {
 }
 
 construirMenu();
+if (DEMO) for (let s = 1; s <= DEMO; s++) S.conectados.add(s);
 renderSeats();
 renderMenuFocus();
-if (location.host) conectar();
+precargarVoz();
+if (location.host && !DEMO) conectar();
 requestAnimationFrame(frame);
 window.LANZA = { S, recibir, lanzamiento, LOGICA };  // para depurar desde la consola
 </script>

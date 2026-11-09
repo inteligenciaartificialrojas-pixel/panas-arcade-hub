@@ -89,7 +89,9 @@
   .l-act .w { transition: color 0.12s; } .l-act .w.on { color: var(--gold); }
   .l-act.pausa { color: var(--gold); letter-spacing: 0.4em; font-size: 3.4rem; }
   .l-sig { font-family: "Outfit", sans-serif; font-weight: 700; font-size: 2.2rem; color: rgba(230,226,255,0.55); max-width: 92%; min-height: 1.2em; line-height: 1.15; }
-  .l-cuenta { font-size: 1.5rem; color: var(--gold); font-weight: 800; min-height: 1.6rem; }
+  .l-cuenta { font-size: 2rem; color: var(--gold); font-weight: 800; min-height: 2.4rem; }
+  .pista { display: block; width: 100%; height: 7.6rem; margin: 0 0 0.7rem; border-radius: 1rem;
+    background: linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.02)); border: 1px solid var(--line); }
   .cantantes { display: flex; justify-content: center; gap: 1.2rem; }
   .cn-card { display: flex; align-items: center; gap: 0.9rem; padding: 0.7rem 1.1rem; border-radius: 1.1rem; min-width: 22rem;
     background: var(--panel); border: 2px solid color-mix(in srgb, var(--pc) 70%, transparent); }
@@ -168,249 +170,18 @@
     <div class="l-act" id="l-act"></div>
     <div class="l-sig" id="l-sig"></div>
   </div>
+  <canvas class="pista" id="pista" width="1300" height="150"></canvas>
   <div class="cantantes" id="cantantes"></div>
 </div>
 
 <div class="ov" id="ov"><div class="ov-box" id="ov-box"></div></div>
 <div class="toast" id="toast"></div>
 
+<script src="/assets/canciones.js"></script>
 <script>
 // Lógica pura (sin DOM): la usan la pantalla y pruebas/karaoke.test.mjs
 // <logica>
-// Catálogo curado: solo título y artista (nada de letras). La letra sincronizada la trae el Mac de LRCLIB.
-const GENEROS = [
-  { id: "boleros", nombre: "Boleros", corto: "Boleros", emoji: "🌹", azar: "Un bolero sorpresa", colores: ["#be123c", "#6d28d9"] },
-  { id: "vallenatos", nombre: "Vallenatos clásicos", corto: "Vallenatos", emoji: "🪗", azar: "Un vallenato sorpresa", colores: ["#a16207", "#1e40af"] },
-  { id: "baladas", nombre: "Baladas en español (70-90)", corto: "Baladas", emoji: "💖", azar: "Una balada sorpresa", colores: ["#be185d", "#7c3aed"] },
-  { id: "rancheras", nombre: "Rancheras", corto: "Rancheras", emoji: "🤠", azar: "Una ranchera sorpresa", colores: ["#9a3412", "#166534"] },
-  { id: "salsa", nombre: "Salsa", corto: "Salsa", emoji: "💃", azar: "Una salsa sorpresa", colores: ["#dc2626", "#c2410c"] },
-  { id: "cumbias", nombre: "Cumbias y tropicales", corto: "Cumbias", emoji: "🌴", azar: "Una tropical sorpresa", colores: ["#047857", "#a16207"] },
-  { id: "pop", nombre: "Pop y rock en español", corto: "Pop y rock", emoji: "🎸", azar: "Una de pop o rock", colores: ["#1d4ed8", "#7e22ce"] },
-  { id: "ingles", nombre: "Clásicos en inglés", corto: "En inglés", emoji: "🎷", azar: "Una en inglés, sorpresa", colores: ["#0e7490", "#4338ca"] },
-];
-
-const CANCIONES = {
-  boleros: [
-    ["Contigo en la distancia", "Luis Miguel"],
-    ["La barca", "Luis Miguel"],
-    ["Inolvidable", "Luis Miguel"],
-    ["No sé tú", "Luis Miguel"],
-    ["Somos novios", "Armando Manzanero"],
-    ["Esta tarde vi llover", "Armando Manzanero"],
-    ["Contigo aprendí", "Armando Manzanero"],
-    ["Adoro", "Armando Manzanero"],
-    ["Sabor a mí", "Eydie Gormé y Los Panchos"],
-    ["Piel canela", "Eydie Gormé y Los Panchos"],
-    ["Sin ti", "Trío Los Panchos"],
-    ["Rayito de luna", "Trío Los Panchos"],
-    ["El reloj", "Lucho Gatica"],
-    ["Bésame mucho", "Lucho Gatica"],
-    ["Dos gardenias", "Antonio Machín"],
-    ["Angelitos negros", "Antonio Machín"],
-    ["Lágrimas negras", "Trío Matamoros"],
-    ["Noche de ronda", "Agustín Lara"],
-    ["Solamente una vez", "Agustín Lara"],
-    ["Quizás, quizás, quizás", "Nat King Cole"],
-    ["Cachito", "Nat King Cole"],
-    ["Nuestro juramento", "Julio Jaramillo"],
-    ["Sombras", "Javier Solís"],
-  ],
-  vallenatos: [
-    ["La gota fría", "Carlos Vives"],
-    ["Alicia adorada", "Carlos Vives"],
-    ["Matilde Lina", "Carlos Vives"],
-    ["El cantor de Fonseca", "Carlos Vives"],
-    ["La hamaca grande", "Carlos Vives"],
-    ["Jaime Molina", "Carlos Vives"],
-    ["La tierra del olvido", "Carlos Vives"],
-    ["Pedazo de acordeón", "Alejo Durán"],
-    ["Tú eres la reina", "Diomedes Díaz"],
-    ["Sin medir distancias", "Diomedes Díaz"],
-    ["La ventana marroncita", "Diomedes Díaz"],
-    ["El cóndor herido", "Diomedes Díaz"],
-    ["Momentos de amor", "Binomio de Oro"],
-    ["Relicario de besos", "Binomio de Oro"],
-    ["La creciente", "Binomio de Oro"],
-    ["Dime pajarito", "Binomio de Oro"],
-    ["Olvídala", "Binomio de Oro de América"],
-    ["Nido de amor", "Jorge Oñate"],
-    ["El más fuerte", "Jorge Oñate"],
-    ["Los caminos de la vida", "Los Diablitos"],
-  ],
-  baladas: [
-    ["El triste", "José José"],
-    ["Gavilán o paloma", "José José"],
-    ["Almohada", "José José"],
-    ["Hey", "Julio Iglesias"],
-    ["Soy un truhán, soy un señor", "Julio Iglesias"],
-    ["Me olvidé de vivir", "Julio Iglesias"],
-    ["Vivir así es morir de amor", "Camilo Sesto"],
-    ["Algo de mí", "Camilo Sesto"],
-    ["Un millón de amigos", "Roberto Carlos"],
-    ["Te quiero, te quiero", "Nino Bravo"],
-    ["Libre", "Nino Bravo"],
-    ["Yo soy aquel", "Raphael"],
-    ["Escándalo", "Raphael"],
-    ["¿Y cómo es él?", "José Luis Perales"],
-    ["Todo se derrumbó dentro de mí", "Emmanuel"],
-    ["Ella ya me olvidó", "Leonardo Favio"],
-    ["Rosa, rosa", "Sandro"],
-    ["Cómo te extraño mi amor", "Leo Dan"],
-    ["Querida", "Juan Gabriel"],
-    ["Hasta que te conocí", "Juan Gabriel"],
-    ["Eres tú", "Mocedades"],
-    ["Como una ola", "Rocío Jurado"],
-    ["La gata bajo la lluvia", "Rocío Dúrcal"],
-    ["Mudanzas", "Lupita D'Alessio"],
-    ["Quién como tú", "Ana Gabriel"],
-    ["Te amo", "Franco De Vita"],
-    ["Tu cárcel", "Los Bukis"],
-    ["Agárrense de las manos", "José Luis Rodríguez"],
-    ["Olvídame y pega la vuelta", "Pimpinela"],
-    ["Y volveré", "Los Ángeles Negros"],
-    ["Esclavo y amo", "Los Pasteles Verdes"],
-    ["Puerto Montt", "Los Iracundos"],
-  ],
-  rancheras: [
-    ["El rey", "José Alfredo Jiménez"],
-    ["Si nos dejan", "José Alfredo Jiménez"],
-    ["Paloma querida", "José Alfredo Jiménez"],
-    ["Caminos de Guanajuato", "José Alfredo Jiménez"],
-    ["Ella", "José Alfredo Jiménez"],
-    ["Volver, volver", "Vicente Fernández"],
-    ["Hermoso cariño", "Vicente Fernández"],
-    ["Mujeres divinas", "Vicente Fernández"],
-    ["Lástima que seas ajena", "Vicente Fernández"],
-    ["De qué manera te olvido", "Vicente Fernández"],
-    ["Acá entre nos", "Vicente Fernández"],
-    ["Amorcito corazón", "Pedro Infante"],
-    ["Cien años", "Pedro Infante"],
-    ["Las mañanitas", "Pedro Infante"],
-    ["México lindo y querido", "Jorge Negrete"],
-    ["¡Ay, Jalisco, no te rajes!", "Jorge Negrete"],
-    ["Amor eterno", "Rocío Dúrcal"],
-    ["Costumbres", "Rocío Dúrcal"],
-    ["Cucurrucucú paloma", "Lola Beltrán"],
-    ["Triste recuerdo", "Antonio Aguilar"],
-    ["Payaso", "Javier Solís"],
-    ["Nadie es eterno", "Darío Gómez"],
-    ["Como quien pierde una estrella", "Alejandro Fernández"],
-    ["La llorona", "Chavela Vargas"],
-  ],
-  salsa: [
-    ["Pedro Navaja", "Rubén Blades"],
-    ["Plástico", "Willie Colón y Rubén Blades"],
-    ["Decisiones", "Rubén Blades"],
-    ["El cantante", "Héctor Lavoe"],
-    ["Periódico de ayer", "Héctor Lavoe"],
-    ["Juanito Alimaña", "Héctor Lavoe"],
-    ["Idilio", "Willie Colón"],
-    ["Oiga, mire, vea", "Guayacán Orquesta"],
-    ["Cali pachanguero", "Grupo Niche"],
-    ["Una aventura", "Grupo Niche"],
-    ["Gotas de lluvia", "Grupo Niche"],
-    ["El preso", "Fruko y sus Tesos"],
-    ["Rebelión", "Joe Arroyo"],
-    ["En Barranquilla me quedo", "Joe Arroyo"],
-    ["La vida es un carnaval", "Celia Cruz"],
-    ["Quimbara", "Celia Cruz"],
-    ["Llorarás", "Oscar D'León"],
-    ["Te conozco bien", "Marc Anthony"],
-    ["Brujería", "El Gran Combo de Puerto Rico"],
-    ["Un verano en Nueva York", "El Gran Combo de Puerto Rico"],
-    ["Que alguien me diga", "Gilberto Santa Rosa"],
-    ["Amores como el nuestro", "Jerry Rivera"],
-    ["Lluvia", "Eddie Santiago"],
-    ["Anacaona", "Cheo Feliciano"],
-    ["Sonido bestial", "Richie Ray y Bobby Cruz"],
-  ],
-  cumbias: [
-    ["La pollera colorá", "Pedro Salcedo y su Orquesta"],
-    ["Colombia, tierra querida", "Lucho Bermúdez"],
-    ["Prende la vela", "Lucho Bermúdez"],
-    ["San Fernando", "Lucho Bermúdez"],
-    ["El año viejo", "Tony Camargo"],
-    ["Los sabanales", "Calixto Ochoa"],
-    ["La colegiala", "Rodolfo y su Típica RA7"],
-    ["Qué bello", "La Sonora Dinamita"],
-    ["Mi cucu", "La Sonora Dinamita"],
-    ["Se me perdió la cadenita", "La Sonora Dinamita"],
-    ["Que nadie sepa mi sufrir", "La Sonora Dinamita"],
-    ["El ausente", "Pastor López"],
-    ["Traicionera", "Pastor López"],
-    ["Golpe con golpe", "Pastor López"],
-    ["El africano", "Wilfrido Vargas"],
-    ["Ojalá que llueva café", "Juan Luis Guerra"],
-    ["Burbujas de amor", "Juan Luis Guerra"],
-    ["La bilirrubina", "Juan Luis Guerra"],
-    ["17 años", "Los Ángeles Azules"],
-    ["Cómo te voy a olvidar", "Los Ángeles Azules"],
-    ["Como la flor", "Selena"],
-    ["Suavemente", "Elvis Crespo"],
-  ],
-  pop: [
-    ["De música ligera", "Soda Stereo"],
-    ["Persiana americana", "Soda Stereo"],
-    ["Rayando el sol", "Maná"],
-    ["Oye mi amor", "Maná"],
-    ["Vivir sin aire", "Maná"],
-    ["Clavado en un bar", "Maná"],
-    ["En el muelle de San Blas", "Maná"],
-    ["Matador", "Los Fabulosos Cadillacs"],
-    ["Lamento boliviano", "Enanitos Verdes"],
-    ["La muralla verde", "Enanitos Verdes"],
-    ["Devuélveme a mi chica", "Hombres G"],
-    ["Venezia", "Hombres G"],
-    ["Tren al sur", "Los Prisioneros"],
-    ["Entre dos tierras", "Héroes del Silencio"],
-    ["Hijo de la luna", "Mecano"],
-    ["Un año más", "Mecano"],
-    ["Bolero falaz", "Aterciopelados"],
-    ["Florecita rockera", "Aterciopelados"],
-    ["Antología", "Shakira"],
-    ["Estoy aquí", "Shakira"],
-    ["A Dios le pido", "Juanes"],
-    ["La camisa negra", "Juanes"],
-    ["Corazón partío", "Alejandro Sanz"],
-    ["Mi tierra", "Gloria Estefan"],
-    ["Amante bandido", "Miguel Bosé"],
-    ["La flaca", "Jarabe de Palo"],
-    ["La felicidad", "Palito Ortega"],
-    ["Eres", "Café Tacvba"],
-  ],
-  ingles: [
-    ["My Way", "Frank Sinatra"],
-    ["Strangers in the Night", "Frank Sinatra"],
-    ["New York, New York", "Frank Sinatra"],
-    ["Fly Me to the Moon", "Frank Sinatra"],
-    ["Can't Help Falling in Love", "Elvis Presley"],
-    ["Love Me Tender", "Elvis Presley"],
-    ["Unchained Melody", "The Righteous Brothers"],
-    ["Yesterday", "The Beatles"],
-    ["Let It Be", "The Beatles"],
-    ["Hey Jude", "The Beatles"],
-    ["Imagine", "John Lennon"],
-    ["Dancing Queen", "ABBA"],
-    ["Mamma Mia", "ABBA"],
-    ["Chiquitita", "ABBA"],
-    ["I Will Survive", "Gloria Gaynor"],
-    ["Stand by Me", "Ben E. King"],
-    ["What a Wonderful World", "Louis Armstrong"],
-    ["Yesterday Once More", "Carpenters"],
-    ["Bridge over Troubled Water", "Simon & Garfunkel"],
-    ["Hotel California", "Eagles"],
-    ["Careless Whisper", "George Michael"],
-    ["I Just Called to Say I Love You", "Stevie Wonder"],
-    ["Endless Love", "Diana Ross y Lionel Richie"],
-    ["Only You", "The Platters"],
-    ["Take Me Home, Country Roads", "John Denver"],
-    ["How Deep Is Your Love", "Bee Gees"],
-    ["My Heart Will Go On", "Céline Dion"],
-    ["I Will Always Love You", "Whitney Houston"],
-  ],
-};
-
-const CATALOGO = GENEROS.flatMap(g => (CANCIONES[g.id] || []).map(([titulo, artista]) => ({ titulo, artista, genero: g.id })));
+// El catálogo (GENEROS, CANCIONES, CATALOGO) está en /assets/canciones.js
 
 const URL_BUSQUEDA = "https://www.youtube.com/results?search_query=";
 const JUGADORES = {
@@ -650,6 +421,271 @@ function sugerirTurno(conectados, r) {
   const ultima = s => items.reduce((a, it, k) => (it.slot === s ? k : a), -1);
   const lista = [...(conectados || [])].sort((a, b) => veces(a) - veces(b) || ultima(a) - ultima(b) || a - b);
   return lista.length ? lista[0] : null;
+}
+
+// ==== Análisis de la canción (una vez, al prepararla): dónde canta el cantante original y qué nota ====
+// La voz suele ir en el centro de la mezcla estéreo: centro = |medio| − |lado| deja sobre todo la voz.
+const AN = { sr: 16000, n: 2048, hop: 512 };     // 32 ms por cuadro
+const AN_HOP = AN.hop / AN.sr;
+
+// FFT compleja in situ (radix 2). Se usa con la parte real = canal medio e imaginaria = canal lado.
+function fftPlan(n) {
+  const rev = new Uint32Array(n), bits = Math.log2(n);
+  for (let i = 0; i < n; i++) { let r = 0; for (let b = 0; b < bits; b++) r |= ((i >> b) & 1) << (bits - 1 - b); rev[i] = r; }
+  const cos = new Float64Array(n / 2), sin = new Float64Array(n / 2);
+  for (let i = 0; i < n / 2; i++) { cos[i] = Math.cos(2 * Math.PI * i / n); sin[i] = -Math.sin(2 * Math.PI * i / n); }
+  return { n, rev, cos, sin };
+}
+function fft(p, re, im) {
+  const { n, rev, cos, sin } = p;
+  for (let i = 0; i < n; i++) { const j = rev[i]; if (j > i) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
+  for (let size = 2; size <= n; size <<= 1) {
+    const half = size >> 1, paso = n / size;
+    for (let s = 0; s < n; s += size) {
+      for (let k = 0; k < half; k++) {
+        const c = cos[k * paso], si = sin[k * paso], a = s + k, b = a + half;
+        const tr = re[b] * c - im[b] * si, ti = re[b] * si + im[b] * c;
+        re[b] = re[a] - tr; im[b] = im[a] - ti; re[a] += tr; im[a] += ti;
+      }
+    }
+  }
+}
+
+// Notas candidatas de la melodía: de La2 (110 Hz, midi 45) a Sol#5 (830 Hz, midi 80), cada cuarto de tono
+const MEL_MIN = 45, MEL_MAX = 80, MEL_PASO = 0.25;
+
+// Analiza los cuadros [desde, hasta) de una canción estéreo (L, R a 16 kHz). Devuelve por cuadro:
+// ve = energía del centro (voz), mel = nota (midi) más probable del centro y pico = qué tan clara es.
+function analizarTramo(L, R, desde, hasta, plan, salida) {
+  const { n } = plan, hz = AN.sr / n;
+  const re = new Float64Array(n), im = new Float64Array(n), C = new Float64Array(n / 2);
+  const win = salida._win || (salida._win = Float64Array.from({ length: n }, (_, i) => 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (n - 1))));
+  const kv0 = Math.floor(200 / hz), kv1 = Math.ceil(3500 / hz), kc1 = Math.ceil(4200 / hz);
+  for (let f = desde; f < hasta; f++) {
+    const s0 = f * AN.hop;
+    for (let i = 0; i < n; i++) {
+      const l = L[s0 + i] || 0, r = R[s0 + i] || 0;
+      re[i] = (l + r) * 0.5 * win[i]; im[i] = (l - r) * 0.5 * win[i];
+    }
+    fft(plan, re, im);
+    let ve = 0;
+    for (let k = 1; k <= kc1; k++) {
+      const rk = re[k], ik = im[k], rn = re[n - k], inn = im[n - k];
+      const mr = (rk + rn) * 0.5, mi = (ik - inn) * 0.5;          // medio
+      const sr = (ik + inn) * 0.5, si = (rn - rk) * 0.5;          // lado
+      const c = Math.max(0, Math.hypot(mr, mi) - Math.hypot(sr, si));
+      C[k] = c;
+      if (k >= kv0 && k <= kv1) ve += c * c;
+    }
+    // Suma de armónicos: la nota cuya serie (f, 2f, 3f…) tiene más energía en el centro
+    let mejor = 0, mejorM = 0, suma = 0, cuenta = 0;
+    for (let m = MEL_MIN; m <= MEL_MAX; m += MEL_PASO) {
+      const f0 = 440 * Math.pow(2, (m - 69) / 12);
+      let s = 0, w = 1;
+      for (let h = 1; h <= 5; h++) {
+        const x = (h * f0) / hz, k0 = Math.floor(x), fr = x - k0;
+        if (k0 + 1 > kc1) break;
+        s += w * (C[k0] * (1 - fr) + C[k0 + 1] * fr);
+        w *= 0.85;
+      }
+      suma += s; cuenta++;
+      if (s > mejor) { mejor = s; mejorM = m; }
+    }
+    salida.ve[f] = ve;
+    salida.mel[f] = mejorM;
+    salida.pico[f] = cuenta && suma > 0 ? mejor / (suma / cuenta) : 0;
+  }
+}
+
+function percentil(arr, p) {
+  const s = Array.from(arr).filter(Number.isFinite).sort((a, b) => a - b);
+  return s.length ? s[Math.min(s.length - 1, Math.max(0, Math.floor(s.length * p)))] : 0;
+}
+
+// ¿En qué cuadros canta el cantante original? Se elige el umbral que mejor separa las líneas de la letra
+// (ahí se canta) de las pausas (ahí no). Huecos cortos se rellenan y destellos sueltos se quitan.
+function actividadVocal(an, segs) {
+  const nf = an.ve.length, db = new Float64Array(nf);
+  for (let f = 0; f < nf; f++) db[f] = 10 * Math.log10(an.ve[f] + 1e-12);
+  const dentro = new Uint8Array(nf);
+  for (const s of segs || []) for (let f = Math.max(0, Math.floor(s.t0 / AN_HOP)); f < Math.min(nf, Math.ceil(s.t1 / AN_HOP)); f++) dentro[f] = 1;
+  let mejor = { score: -1, thr: percentil(db, 0.5) };
+  for (let p = 0.2; p <= 0.81; p += 0.05) {
+    const thr = percentil(db, p);
+    let a = 0, na = 0, b = 0, nb = 0;
+    for (let f = 0; f < nf; f++) {
+      const on = db[f] > thr && an.pico[f] > 1.5;
+      if (dentro[f]) { na++; if (on) a++; } else { nb++; if (on) b++; }
+    }
+    const score = (na ? a / na : 0) - (nb ? b / nb : 0);
+    if (score > mejor.score) mejor = { score, thr };
+  }
+  const act = new Uint8Array(nf);
+  for (let f = 0; f < nf; f++) act[f] = db[f] > mejor.thr && an.pico[f] > 1.5 ? 1 : 0;
+  // Rellenar huecos de ≤ 4 cuadros (respiros, consonantes) y quitar destellos de ≤ 2
+  for (let f = 1; f < nf; f++) {
+    if (act[f] || !act[f - 1]) continue;
+    let g = f; while (g < nf && !act[g] && g - f <= 4) g++;
+    if (g < nf && act[g] && g - f <= 4) for (let k = f; k < g; k++) act[k] = 1;
+  }
+  for (let f = 0; f < nf; f++) {
+    if (!act[f] || (f > 0 && act[f - 1])) continue;
+    let g = f; while (g < nf && act[g]) g++;
+    if (g - f <= 2) for (let k = f; k < g; k++) act[k] = 0;
+  }
+  return { act, separacion: mejor.score };
+}
+
+// Melodía limpia: mediana de 5 cuadros donde canta el original; NaN donde no.
+function melodiaLimpia(an, act) {
+  const nf = act.length, mel = new Float32Array(nf).fill(NaN);
+  for (let f = 0; f < nf; f++) {
+    if (!act[f]) continue;
+    const v = [];
+    for (let k = f - 2; k <= f + 2; k++) if (k >= 0 && k < nf && act[k]) v.push(an.mel[k]);
+    v.sort((a, b) => a - b);
+    mel[f] = v[v.length >> 1];
+  }
+  return mel;
+}
+
+// Notas para la pista: tramos de la melodía sin saltos de más de 0,7 semitonos (≥ 0,12 s). Doradas = ≥ 1 s.
+function notasDe(mel) {
+  const notas = [];
+  let ini = -1, suma = 0, n = 0, ref = 0;
+  const cerrar = f => {
+    if (ini >= 0 && (f - ini) * AN_HOP >= 0.12) {
+      const t0 = ini * AN_HOP, t1 = f * AN_HOP;
+      notas.push({ t0, t1, midi: Math.round(suma / n), dorada: t1 - t0 >= 1.0 });
+    }
+    ini = -1; suma = 0; n = 0;
+  };
+  for (let f = 0; f <= mel.length; f++) {
+    const m = f < mel.length ? mel[f] : NaN;
+    if (!Number.isFinite(m)) { cerrar(f); continue; }
+    if (ini >= 0 && Math.abs(m - ref) > 0.7) cerrar(f);
+    if (ini < 0) { ini = f; ref = m; }
+    suma += m; n++; ref = suma / n;
+  }
+  return notas;
+}
+
+// Desfase de la letra: mediana de (inicio real de la voz − inicio de la línea) en las entradas claras.
+// Positivo = la voz entra después de lo que dice la letra (la letra iría adelantada).
+function desfaseLetra(segs, act) {
+  const ds = [];
+  for (let k = 0; k < segs.length; k++) {
+    const s = segs[k], previa = k ? segs[k - 1].t1 : -99;
+    if (s.t0 - previa < 0.4) continue;            // entrada pegada a la anterior: no se ve el inicio
+    const f0 = Math.floor((s.t0 - 1.2) / AN_HOP), f1 = Math.ceil((s.t0 + 1.2) / AN_HOP);
+    if (f0 < 6 || f1 >= act.length) continue;
+    let silencio = 0, inicio = -1;
+    for (let f = f0 - 6; f <= f1; f++) {
+      if (!act[f]) silencio++;
+      else { if (silencio >= 6 && f >= f0) { inicio = f; break; } silencio = 0; }
+    }
+    if (inicio >= 0) ds.push(inicio * AN_HOP - s.t0);
+  }
+  if (ds.length < 6) return 0;
+  ds.sort((a, b) => a - b);
+  const med = ds[ds.length >> 1];
+  return Math.abs(med) < 0.12 ? 0 : Math.max(-1.5, Math.min(1.5, Math.round(med * 100) / 100));
+}
+
+// Sílabas aproximadas (grupos de vocales): sirven para repartir el tiempo entre las palabras
+function silabas(palabra) {
+  const g = String(palabra).toLowerCase().match(/[aeiouáéíóúüy]+/g);
+  return Math.max(1, g ? g.length : 1);
+}
+
+// Momento en que se canta cada palabra de una línea: se reparten por sílabas sobre el tiempo en que
+// la voz original de verdad está sonando (se detiene en los respiros). Sin análisis: ritmo por sílabas.
+function tiemposPalabras(seg, act) {
+  const palabras = String(seg.text).split(/\s+/).filter(Boolean);
+  const pesos = palabras.map(silabas), total = pesos.reduce((a, b) => a + b, 0);
+  const fallback = () => {
+    const dur = Math.min(seg.t1 - seg.t0, 0.25 + total * 0.21);
+    let acc = 0;
+    return { fin: seg.t0 + dur, t: pesos.map(p => { const t = seg.t0 + (acc / total) * dur; acc += p; return t; }) };
+  };
+  if (!act) return { palabras, ...fallback() };
+  const f0 = Math.max(0, Math.floor((seg.t0 - 0.1) / AN_HOP)), f1 = Math.min(act.length - 1, Math.ceil(seg.t1 / AN_HOP));
+  const activos = [];
+  for (let f = f0; f <= f1; f++) if (act[f]) activos.push(f);
+  if (activos.length < 4) return { palabras, ...fallback() };
+  let acc = 0;
+  const t = pesos.map(p => { const k = Math.min(activos.length - 1, Math.floor((acc / total) * activos.length)); acc += p; return Math.max(seg.t0 - 0.1, activos[k] * AN_HOP); });
+  return { palabras, t, fin: Math.min(seg.t1, activos[activos.length - 1] * AN_HOP + 0.15) };
+}
+
+// Distancia entre dos notas sin importar la octava (un hombre puede cantar una octava abajo): 0-6 semitonos
+function distanciaTono(a, b) {
+  const d = (((a - b) % 12) + 12) % 12;
+  return Math.min(d, 12 - d);
+}
+function calidadTono(d) {
+  return d <= 0.6 ? 1 : d <= 1.5 ? 0.6 : d <= 2.5 ? 0.25 : 0;
+}
+
+// Puntaje de una línea comparando con la melodía real. Muestras: {voz, midi, mel (midi del original o
+// NaN si el original no canta), match (croma, respaldo)}. Ritmo 35 % · Afinación 50 % · Firmeza 15 %.
+function puntuarLineaMelodia(muestras) {
+  const conMel = (muestras || []).filter(m => Number.isFinite(m.mel));
+  if (conMel.length < 4) return puntuarLinea(muestras);   // sin melodía clara: el método de la croma
+  const cantadas = conMel.filter(m => m.voz);
+  const ritmo = Math.min(1, cantadas.length / conMel.length / 0.6);
+  if (cantadas.length < 2) return { presencia: ritmo, ritmo, tono: 0, firmeza: 0, total: Math.round(35 * ritmo) };
+  const q = cantadas.map(m => Math.max(calidadTono(distanciaTono(m.midi, m.mel)),
+    0.7 * Math.max(0, Math.min(1, ((m.match || 0) - AFINA_BASE) / AFINA_RANGO))));
+  const tono = q.reduce((a, b) => a + b, 0) / q.length;
+  // Firmeza: sostener la nota CORRECTA sin temblar (sostener una nota equivocada no suma)
+  let pares = 0, firmes = 0;
+  for (let k = 1; k < muestras.length; k++) {
+    const a = muestras[k - 1], b = muestras[k];
+    if (!a.voz || !b.voz) continue;
+    pares++;
+    if (Math.abs(a.midi - b.midi) < 0.8 && (!Number.isFinite(b.mel) || distanciaTono(b.midi, b.mel) <= 1)) firmes++;
+  }
+  const firmeza = pares ? Math.max(0, Math.min(1, (firmes / pares - 0.3) / 0.5)) : 0;
+  return { presencia: ritmo, ritmo, tono, firmeza, total: Math.round(100 * (0.35 * ritmo + 0.5 * tono + 0.15 * firmeza)) };
+}
+
+// Nota dorada lograda: ≥ 60 % de sus medidas cantadas a menos de 1,5 semitonos
+function doradaLograda(muestras) {
+  if (!muestras || muestras.length < 4) return false;
+  const bien = muestras.filter(m => m.voz && Number.isFinite(m.mel) && distanciaTono(m.midi, m.mel) <= 1.5).length;
+  return bien / muestras.length >= 0.6;
+}
+
+// Qué línea mostrar en el instante T (tiempo de la letra, ya corregido):
+//  · «canta»: la línea que se canta (aparece `lead` s antes de que empiece y se queda hasta poco después
+//    de que el original termina de cantarla)
+//  · «espera»: la próxima línea ya se ve, sin pintar, con cuenta regresiva (`previo` s antes)
+//  · «pausa»: parte instrumental larga (se ve la que viene debajo)
+function vistaLetra(segs, T, lead = 0.45, previo = 3.5) {
+  let i = -1;
+  for (let k = 0; k < segs.length; k++) { if (segs[k].t0 - lead <= T) i = k; else break; }
+  if (i >= 0 && T < Math.max(segs[i].fin || segs[i].t1, segs[i].t0 + 0.6) + 0.9) {
+    return { i, modo: "canta", sig: i + 1 < segs.length ? i + 1 : -1, falta: 0 };
+  }
+  const k = i + 1;
+  if (k < segs.length) {
+    const falta = segs[k].t0 - T;
+    if (falta <= previo) return { i: k, modo: "espera", sig: k + 1 < segs.length ? k + 1 : -1, falta };
+    return { i: -1, modo: "pausa", sig: k, falta };
+  }
+  return { i: -1, modo: "fin", sig: -1, falta: 99 };
+}
+
+// Bonos: rachas de líneas buenas (≥ 70) y notas doradas. Total máximo 100.
+function bonos(lineas, doradas) {
+  let racha = 0, maxRacha = 0;
+  for (const l of lineas || []) {
+    if (!l) continue;
+    racha = l.total >= 70 ? racha + 1 : 0;
+    maxRacha = Math.max(maxRacha, racha);
+  }
+  return { maxRacha, doradas: doradas || 0, extra: Math.min(6, Math.max(0, maxRacha - 2)) + Math.min(10, 2 * (doradas || 0)) };
 }
 // </logica>
 
@@ -1056,13 +1092,49 @@ async function preparar(c) {
     let r = null;
     try { r = await (await fetch(`/api/karaoke/song?artist=${encodeURIComponent(c.artista)}&title=${encodeURIComponent(c.titulo)}`)).json(); } catch (e) {}
     if (!prep || prep.gen !== gen) return;
-    if (r && r.state === "listo" && r.meta) { prep.estado = "listo"; prep.meta = r.meta; prep.msg = "✅ Canción lista"; pintarPrep(); revisarArranque(); return; }
+    if (r && r.state === "listo" && r.meta) {
+      // Lista en el Mac: se analiza aquí (dónde y qué canta el original) mientras se activan los micrófonos
+      prep.meta = r.meta; prep.estado = "analizando"; prep.msg = "🎼 Analizando la melodía…"; pintarPrep();
+      prep.an = await analizarCancion(r.meta, gen);
+      if (!prep || prep.gen !== gen) return;
+      prep.estado = "listo"; prep.msg = "✅ Canción lista"; pintarPrep(); revisarArranque(); return;
+    }
     if (r && r.state === "error") { prep.estado = "error"; prep.error = r.error; mostrarError(); return; }
     if (r) { prep.estado = r.state; prep.msg = { letra: "🔎 Buscando la letra…", buscando: "🎵 Buscando la canción…", bajando: "⬇️ Bajando la canción (solo la primera vez)…" }[r.state] || "⏳ Preparando…"; }
     else prep.msg = "⏳ Esperando al Mac…";
     if (Date.now() - t0 > 240000) { prep.estado = "error"; prep.error = "tiempo"; mostrarError(); return; }
     pintarPrep();
     await new Promise(ok => setTimeout(ok, 900));
+  }
+}
+// Baja el audio guardado, lo pasa a 16 kHz y lo analiza por partes (sin congelar la pantalla).
+// null si algo falla: la canción se canta igual, con el ritmo por sílabas y el puntaje por croma.
+async function analizarCancion(meta, gen) {
+  try {
+    const inicio = performance.now();
+    const ab = await (await fetch("/api/karaoke/audio?key=" + encodeURIComponent(meta.key))).arrayBuffer();
+    const buf = await new OfflineAudioContext(2, AN.sr, AN.sr).decodeAudioData(ab);
+    const L = buf.getChannelData(0), R = buf.numberOfChannels > 1 ? buf.getChannelData(1) : L;
+    const nf = Math.max(0, Math.floor((L.length - AN.n) / AN.hop));
+    const an = { ve: new Float64Array(nf), mel: new Float32Array(nf), pico: new Float32Array(nf) };
+    const plan = fftPlan(AN.n);
+    for (let f = 0; f < nf; f += 300) {
+      analizarTramo(L, R, f, Math.min(nf, f + 300), plan, an);
+      if (!prep || prep.gen !== gen) return null;
+      prep.msg = `🎼 Analizando la melodía… ${Math.round(100 * f / Math.max(1, nf))} %`;
+      pintarPrep();
+      await new Promise(ok => setTimeout(ok, 0));
+    }
+    const segsLrc = segmentosDe(meta.lines, meta.duration);
+    const { act, separacion } = actividadVocal(an, segsLrc);
+    const mel = melodiaLimpia(an, act);
+    // Doradas: el 10 % de notas más largas de ESTA canción (≥ 0,6 s); en muchas canciones ninguna dura 1 s
+    const notas = notasDe(mel), largo = Math.max(0.6, percentil(notas.map(n => n.t1 - n.t0), 0.9));
+    for (const n of notas) n.dorada = n.t1 - n.t0 >= largo;
+    return { act, mel, notas, desfase: desfaseLetra(segsLrc, act), separacion, mono: buf.numberOfChannels < 2,
+      ms: Math.round(performance.now() - inicio) };
+  } catch (e) {
+    return null;
   }
 }
 function pintarPrep() {
@@ -1091,11 +1163,22 @@ async function abrirVideo() {
 function empezarCuenta(forzar) {
   if (fase !== "mic" || !prep || prep.estado !== "listo") { if (forzar) toast("La canción todavía se está preparando…"); return; }
   const meta = prep.meta;
+  // Con buen análisis: la letra se corre a donde de verdad entra la voz y cada palabra tiene su momento
+  const an = prep.an && prep.an.separacion >= 0.15 ? prep.an : null;
+  const desfase = an ? an.desfase : 0;
+  const segs = segmentosDe(meta.lines, meta.duration).map(s => ({ ...s, t0: s.t0 + desfase, t1: s.t1 + desfase }));
+  for (const s of segs) Object.assign(s, tiemposPalabras(s, an && an.act));
+  const notas = an ? an.notas.map(n => ({ ...n })) : [];
   canto = {
-    meta, segs: segmentosDe(meta.lines, meta.duration), ajuste: leer("karaoke_ajuste_" + meta.key, 0),
-    est: {}, croma: [], actual: -2, vistaAct: "", vistaSig: "", mono: false, lado: [], ultimoCroma: 0, terminado: false,
+    meta, segs, an, notas, m0: notas.length ? percentil(notas.map(n => n.midi), 0.5) : 60, desfase,
+    ajuste: leer("karaoke_ajuste_" + meta.key, 0), puntuada: 0, vistaK: "",
+    est: {}, croma: [], vistaAct: "", vistaSig: "", mono: false, lado: [], ultimoCroma: 0, terminado: false,
   };
-  for (const s of cantantes) canto.est[s] = { muestras: [], dbs: [], lineas: [], fb: "", prom: null, nivel: 0, conMic: micOk.has(s) };
+  for (const s of cantantes) canto.est[s] = { muestras: [], dbs: [], lineas: [], fb: "", prom: null, nivel: 0, conMic: micOk.has(s),
+    estela: [], doradas: 0, vistas: new Set(), racha: 0 };
+  const pista = $("pista");
+  pista.style.display = notas.length >= 8 ? "" : "none";
+  if (notas.length >= 8) { pista.width = pista.clientWidth || 1300; pista.height = pista.clientHeight || 150; }
   montarMusica();
   audio.src = "/api/karaoke/audio?key=" + encodeURIComponent(meta.key);
   audio.currentTime = 0;
@@ -1104,6 +1187,11 @@ function empezarCuenta(forzar) {
   document.body.classList.add("cantando");
   $("c-tit").textContent = meta.title; $("c-art").textContent = meta.artist;
   pintarCantantes();
+  if (DEMO) {   // datos del análisis para revisar (solo en la demostración)
+    const a = prep.an;
+    $("c-voz").textContent = a ? `🔬 separación ${a.separacion.toFixed(2)} · desfase ${a.desfase >= 0 ? "+" : ""}${a.desfase.toFixed(2)} s · ${a.notas.length} notas (${a.notas.filter(n => n.dorada).length} doradas) · ${a.ms} ms`
+      : "🔬 sin análisis";
+  }
   let n = 3;
   const paso = () => {
     if (fase !== "cuenta") return;
@@ -1129,19 +1217,36 @@ function pintarCantantes() {
   }).join("");
 }
 
+// Tiempo de la canción que se está OYENDO (los parlantes van un poco detrás de lo que reproduce el navegador)
+function tiempoOido() {
+  const sal = ac ? (ac.outputLatency || 0) + (ac.baseLatency || 0) : 0;
+  return Math.max(0, audio.currentTime - Math.min(0.5, sal));
+}
+
 function registrarVoz(s, d) {
   if (!canto || fase !== "canta" || !cantantes.includes(s)) return;
   const e = canto.est[s];
   e.conMic = true;
-  const t = audio.currentTime + canto.ajuste - LATENCIA;
+  const tau = tiempoOido() - LATENCIA;       // lo que sonaba cuando cantó (tiempo de la canción)
   e.dbs.push(+d.db || -99);
   if (e.dbs.length > 190) e.dbs.shift();
   const m = muestraDeVoz(d, umbralDe(e.dbs));
-  m.t = t;
-  m.match = m.voz ? coincidencia(m.pc, cromaCerca(canto.croma, audio.currentTime - LATENCIA)) : 0;
+  m.t = tau;
+  m.tl = tau + canto.ajuste;                  // en el tiempo de la letra (para saber a qué línea va)
+  m.match = m.voz ? coincidencia(m.pc, cromaCerca(canto.croma, tau)) : 0;
+  m.mel = canto.an ? canto.an.mel[Math.round(tau / AN_HOP)] : NaN;
   e.muestras.push(m);
-  if (e.muestras.length > 400) e.muestras.splice(0, 100);
+  if (e.muestras.length > 500) e.muestras.splice(0, 100);
   e.nivel = Math.max(0, Math.min(1, (m.db + 60) / 45));
+  if (m.voz) {
+    e.estela.push({ t: tau, midi: m.midi });
+    while (e.estela.length && e.estela[0].t < tau - 2) e.estela.shift();
+    // La barra de la nota se ilumina cuando alguien la canta bien
+    if (Number.isFinite(m.mel) && distanciaTono(m.midi, m.mel) <= 1) {
+      const n = canto.notas.find(x => x.t0 <= tau && tau <= x.t1);
+      if (n) n.hecha = true;
+    }
+  }
 }
 
 // Croma de la música cada ~100 ms y comprobación de grabación mono (no se puede bajar la voz)
@@ -1175,17 +1280,15 @@ function cuadro() {
   ultimoCuadro = ahora;
   {
     analizarMusica();
-    const t = audio.currentTime + canto.ajuste;
-    const segs = canto.segs;
-    const i = segmentoEn(segs, t);
-    const j = i >= 0 ? i + 1 : siguienteSegmento(segs, t);
-    // Al terminar cada línea: su puntaje para cada cantante
-    if (i !== canto.actual) { cerrarLinea(canto.actual); canto.actual = i; }
-    const act = i >= 0 ? segs[i].text : "";
-    const sig = j >= 0 && j < segs.length ? segs[j].text : "";
-    const la = $("l-act");
-    if (la.dataset.k !== String(i) + "|" + act) {
-      la.dataset.k = String(i) + "|" + act;
+    const oido = tiempoOido(), T = oido + canto.ajuste, segs = canto.segs;
+    // Cada línea se califica cuando el original terminó de cantarla
+    while (canto.puntuada < segs.length && T > (segs[canto.puntuada].fin || segs[canto.puntuada].t1) + 0.35) cerrarLinea(canto.puntuada++);
+    const v = vistaLetra(segs, T);
+    const seg = v.i >= 0 ? segs[v.i] : null;
+    const act = seg ? seg.text : "", sig = v.sig >= 0 ? segs[v.sig].text : "";
+    const la = $("l-act"), k = `${v.modo === "pausa" ? "p" : ""}${v.i}|${act}`;
+    if (la.dataset.k !== k) {
+      la.dataset.k = k;
       la.className = "l-act" + (!act ? " pausa" : act.length > 46 ? " long" : act.length > 28 ? " mid" : "");
       la.innerHTML = act ? act.split(/\s+/).filter(Boolean).map(w => `<span class="w">${esc(w)}</span>`).join(" ") : "♪ ♪ ♪";
       la._n = 0;
@@ -1193,39 +1296,85 @@ function cuadro() {
       canto.vistaAct = act; canto.vistaSig = sig;
       for (const s of conectados) aPad(s, uiCanto(s));
     }
-    if (act) {
-      const n = palabrasCantadas(act, t, segs[i]);
+    // Palabras en amarillo cuando el cantante original las canta
+    if (v.modo === "canta" && seg && seg.t) {
+      let n = 0;
+      while (n < seg.t.length && T >= seg.t[n]) n++;
       if (la._n !== n) {
         const ws_ = la.children;
-        for (let k = la._n || 0; k < n && k < ws_.length; k++) ws_[k].classList.add("on");
+        for (let q = la._n || 0; q < n && q < ws_.length; q++) ws_[q].classList.add("on");
         la._n = n;
       }
-    } else la._n = 0;
-    const falta = j >= 0 && j < segs.length ? segs[j].t0 - t : 99;
-    poner($("l-cuenta"), "text", !act && falta < 60 ? (falta <= 3.2 ? `Prepárate… ${Math.max(1, Math.ceil(falta))}` : `La letra sigue en ${Math.ceil(falta)} s`) : "");
+    }
+    poner($("l-cuenta"), "text", v.modo === "espera" ? (v.falta > 2 ? "● ● ●" : v.falta > 1 ? "● ●" : "●")
+      : v.modo === "pausa" && v.falta < 60 ? `♪ La letra sigue en ${Math.ceil(v.falta)} s` : "");
+    poner($("l-cuenta"), "letterSpacing", v.modo === "espera" ? "0.25em" : "0");
     poner($("c-prog"), "transform", `scaleX(${Math.min(1, audio.currentTime / (canto.meta.duration || audio.duration || 1)).toFixed(3)})`);
     for (const s of cantantes) {
       const e = canto.est[s];
       poner($("cm-" + s), "transform", `scaleX(${(Math.round(e.nivel * 20) / 20).toFixed(2)})`);
       e.nivel *= 0.85;
     }
-    if (DEMO) demoVoz(t, i);
-    if (!canto.terminado && segs.length && t > segs[segs.length - 1].t1 + 4 && audio.duration && audio.currentTime > audio.duration - 0.5) terminar();
+    if (canto.notas.length >= 8) pintarPista(oido);
+    if (DEMO) demoVoz(oido, v.modo === "canta" ? v.i : -1);
+    if (!canto.terminado && segs.length && T > segs[segs.length - 1].t1 + 4 && audio.duration && audio.currentTime > audio.duration - 0.5) terminar();
   }
   requestAnimationFrame(cuadro);
 }
 
-function cerrarLinea(k) {
-  if (k < 0 || !canto || !canto.segs[k]) return;
-  const seg = canto.segs[k];
+// Pista de notas estilo concurso: barras de la melodía del original (doradas = notas largas) y una
+// bolita por cantante con su voz. Las octavas se doblan: hombres, mujeres y niños cantan en la misma pista.
+function pintarPista(t) {
+  const cv = $("pista"), g = cv.getContext("2d"), W = cv.width, H = cv.height;
+  const t0 = t - 1.2, t1 = t + 3.8, px = s => ((s - t0) / (t1 - t0)) * W;
+  const doblar = (m, ref) => { while (m - ref > 6) m -= 12; while (ref - m > 6) m += 12; return m; };
+  const y = m => H / 2 - (doblar(m, canto.m0) - canto.m0) * (H / 15);
+  g.clearRect(0, 0, W, H);
+  for (const n of canto.notas) {
+    if (n.t1 < t0 || n.t0 > t1) continue;
+    const x0 = px(n.t0), w = Math.max(5, px(n.t1) - x0), yy = y(n.midi);
+    g.fillStyle = n.dorada ? (n.hecha ? "#fde047" : "rgba(253,224,71,0.55)") : (n.hecha ? "#ddd6fe" : "rgba(167,139,250,0.5)");
+    g.beginPath();
+    g.roundRect ? g.roundRect(x0, yy - 7, w, 14, 7) : g.rect(x0, yy - 7, w, 14);
+    g.fill();
+  }
+  g.fillStyle = "rgba(255,255,255,0.75)";
+  g.fillRect(px(t) - 1.5, 6, 3, H - 12);
   for (const s of cantantes) {
     const e = canto.est[s];
-    const r = puntuarLinea(e.muestras.filter(m => m.t >= seg.t0 && m.t < seg.t1));
+    g.fillStyle = jug(s).color;
+    for (const p of e.estela) {
+      if (p.t < t0) continue;
+      const mel = canto.an ? canto.an.mel[Math.round(p.t / AN_HOP)] : NaN;
+      const m = doblar(p.midi, Number.isFinite(mel) ? mel : canto.m0);
+      g.beginPath();
+      g.arc(px(p.t), y(m), 5, 0, 2 * Math.PI);
+      g.fill();
+    }
+  }
+}
+
+function cerrarLinea(k) {
+  if (k < 0 || !canto || !canto.segs[k]) return;
+  const seg = canto.segs[k], fin = seg.fin || seg.t1;
+  for (const s of cantantes) {
+    const e = canto.est[s];
+    const ms = e.muestras.filter(m => m.tl >= seg.t0 - 0.1 && m.tl < fin + 0.3);
+    const r = canto.an ? puntuarLineaMelodia(ms) : puntuarLinea(ms);
     e.lineas.push(r);
+    // Notas doradas que terminaron durante esta línea
+    let dorada = false;
+    for (let q = 0; q < canto.notas.length; q++) {
+      const n = canto.notas[q];
+      if (!n.dorada || e.vistas.has(q) || n.t1 + canto.ajuste > fin + 0.3) continue;  // nota en tiempo de la letra
+      e.vistas.add(q);
+      if (doradaLograda(e.muestras.filter(m => m.t >= n.t0 && m.t <= n.t1))) { e.doradas++; dorada = true; }
+    }
     if (!r) continue;
-    const v = e.lineas.filter(Boolean);
-    e.prom = Math.round(v.reduce((a, x) => a + x.total, 0) / v.length);
-    e.fb = mensajeLinea(r);
+    e.racha = r.total >= 70 ? e.racha + 1 : 0;
+    const vs = e.lineas.filter(Boolean);
+    e.prom = Math.round(vs.reduce((a, x) => a + x.total, 0) / vs.length);
+    e.fb = dorada ? "✨ ¡Nota dorada!" : e.racha >= 3 ? `🔥 ¡Racha de ${e.racha}!` : mensajeLinea(r);
     const pts = $("cp-" + s), fb = $("cf-" + s);
     if (pts) pts.textContent = e.prom;
     if (fb) fb.textContent = e.fb;
@@ -1263,10 +1412,17 @@ function seguir() {
 function terminar() {
   if (!canto || canto.terminado) return;
   canto.terminado = true;
-  cerrarLinea(canto.actual); canto.actual = -2;
+  const T = tiempoOido() + canto.ajuste;
+  while (canto.puntuada < canto.segs.length && canto.segs[canto.puntuada].t0 < T) cerrarLinea(canto.puntuada++);
   audio.pause();
   const meta = canto.meta;
-  resultado = cantantes.map(s => ({ slot: s, final: puntajeFinal(canto.est[s].lineas) }));
+  // Puntaje final: promedio de las líneas con curva amable + bonos por rachas y notas doradas (máximo 100)
+  resultado = cantantes.map(s => {
+    const e = canto.est[s], f = puntajeFinal(e.lineas);
+    if (!f) return { slot: s, final: null };
+    const b = bonos(e.lineas, e.doradas);
+    return { slot: s, final: { ...f, base: f.puntos, puntos: Math.min(100, f.puntos + b.extra), ...b } };
+  });
   for (const r of resultado) {
     ranking = agregarAlRanking(ranking, { slot: r.slot, titulo: meta.title, artista: meta.artist, puntos: r.final ? r.final.puntos : null, ts: Date.now() }, Date.now());
   }
@@ -1279,7 +1435,8 @@ function terminar() {
       const p = jug(r.slot), f = r.final;
       return `<div class="res-card" style="--pc:${p.color}"><div class="av">${p.emo}</div><div class="nm">${esc(p.nombre)}</div>
         ${f ? `<div class="pt">${f.puntos}</div><div class="st">${"⭐".repeat(estrellas(f.puntos))}</div><div class="fr">${esc(fraseFinal(f.puntos))}</div>
-        <div class="det">🎯 A tiempo ${f.tiempo} · 🎶 Afinación ${f.afinacion} · 💪 Firmeza ${f.firmeza}</div>`
+        <div class="det">🎯 Ritmo ${f.tiempo} · 🎶 Afinación ${f.afinacion} · 💪 Firmeza ${f.firmeza}</div>
+        ${f.extra ? `<div class="det">🔥 Mejor racha ${f.maxRacha} · ✨ Doradas ${f.doradas} · <b>+${f.extra}</b> de bono</div>` : ""}`
         : `<div class="fr">${esc(fraseFinal(null))}</div><div class="det">Sin puntaje: no se escuchó la voz (¿micrófono apagado?)</div>`}</div>`;
     }).join("")}</div>
     <div class="ov-sub">▶ <b>START</b> en el celular vuelve a la lista de canciones</div>`);
@@ -1289,16 +1446,19 @@ function terminar() {
 }
 
 // ---------- Modo demostración (?demo=1 o 2): voces simuladas para ver la pantalla sin celulares
+// El Oso sigue la melodía del original (con algún error); la Ardilla canta a ratos y con notas al azar
 function demoVoz(t, i) {
   const ahora = performance.now();
   if (ahora - (canto.demoT || 0) < 80) return;
   canto.demoT = ahora;
   const c = canto.croma.length ? canto.croma[canto.croma.length - 1].c : null;
+  const mel = canto.an ? canto.an.mel[Math.round((t - LATENCIA) / AN_HOP)] : NaN;
   for (const s of cantantes) {
-    const canta = i >= 0 && Math.random() < (s === 1 ? 0.85 : 0.6);
-    let pc = c ? c.indexOf(Math.max(...c)) : 0;
-    if (s !== 1 && Math.random() < 0.5) pc = Math.floor(Math.random() * 12);
-    registrarVoz(s, canta ? { f0: 261.63 * Math.pow(2, pc / 12), cl: 0.9, db: -18 } : { f0: 0, cl: 0, db: -55 });
+    let midi = null;
+    if (s === 1 && Number.isFinite(mel)) midi = mel - 12 + (Math.random() < 0.15 ? 1 : 0);
+    else if (s === 1 && i >= 0) midi = 60 + (c ? c.indexOf(Math.max(...c)) : 0);
+    else if (s !== 1 && i >= 0 && Math.random() < 0.55) midi = 57 + Math.floor(Math.random() * 12);
+    registrarVoz(s, midi != null ? { f0: 440 * Math.pow(2, (midi - 69) / 12), cl: 0.9, db: -18 } : { f0: 0, cl: 0, db: -55 });
   }
 }
 
@@ -1311,6 +1471,11 @@ function reloj() { $("clock").textContent = new Date().toLocaleTimeString("es-CO
 setInterval(reloj, 15000); reloj();
 if (DEMO) conectados = new Set(Array.from({ length: DEMO }, (_, k) => k + 1));
 pintarMenu(); cargarCacheadas(); conectar();
+// Demostración de una canción concreta: ?demo=2&cancion=Juanes|La camisa negra
+if (DEMO && QS.get("cancion")) {
+  const [artista, titulo] = QS.get("cancion").split("|");
+  if (artista && titulo) setTimeout(() => elegir({ titulo, artista, genero: "libre" }, 1), 800);
+}
 </script>
 </body>
 </html>

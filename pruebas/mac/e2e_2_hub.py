@@ -88,12 +88,14 @@ check("volumen inicial recibido", v and isinstance(v.get("level"), int), v)
 
 # Volumen
 start_level = v["level"] if v else 50
-p.send({"t": "vol", "dir": "up"})
+# Si el Mac ya está al 100 % (o casi), primero se baja y luego se sube: así siempre vuelve al nivel inicial
+primero, luego = ("down", "up") if start_level > 95 else ("up", "down")
+p.send({"t": "vol", "dir": primero})
 v2 = p.wait_for(lambda m: m.get("t") == "vol")
-check("volumen +5", v2 and v2["level"] == min(100, start_level + 5), v2)
-p.send({"t": "vol", "dir": "down"})
+check(f"volumen {'-' if primero == 'down' else '+'}5", v2 and v2["level"] == (start_level - 5 if primero == "down" else start_level + 5), v2)
+p.send({"t": "vol", "dir": luego})
 v3 = p.wait_for(lambda m: m.get("t") == "vol")
-check("volumen -5 (vuelve al inicial)", v3 and v3["level"] == start_level, v3)
+check("volumen de vuelta al inicial", v3 and v3["level"] == start_level, v3)
 
 # Pestaña «En casa» (tecla 2 del Mac): su primera tarjeta es siempre el Bingo, que tiene sala de jugadores.
 # Luego el celular navega: derecha y vuelta a la izquierda (el Bingo queda enfocado)

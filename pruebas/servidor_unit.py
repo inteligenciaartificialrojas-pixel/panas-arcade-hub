@@ -271,6 +271,15 @@ check("karaoke_cached rechaza claves raras (sin salir de la carpeta)",
       srv.karaoke_cached("../../etc/passwd") is None and srv.karaoke_cached("") is None)
 check("karaoke: perfil custom (micrófono y letra en el celular)", srv.profile_for_app("karaoke") == "custom")
 
+# --- Voz (Piper): sin texto o sin Piper instalado no hay archivo (el juego usa la voz del navegador)
+check("tts: texto vacío -> None", srv.tts_file("   ") is None)
+_piper = srv.PIPER
+srv.PIPER = srv.Path("/no/existe/piper")
+check("tts: sin Piper -> None", srv.tts_file("Hola") is None)
+srv.PIPER = _piper
+check("tts: precargar recorta la lista (máx. 200) y descarta vacías",
+      srv.tts_precargar(["", "  ", *["x"] * 250]) == 200)
+
 
 print(f"\n{'TODO OK' if not fails else str(fails) + ' FALLOS'}")
 sys.exit(1 if fails else 0)
