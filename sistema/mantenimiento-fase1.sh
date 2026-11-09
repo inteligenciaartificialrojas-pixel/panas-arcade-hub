@@ -16,16 +16,32 @@ sudo -v || { echo "ERROR: no se pudo obtener permiso de administrador."; sleep 3
 KEEPALIVE=$!
 trap 'kill $KEEPALIVE 2>/dev/null' EXIT
 
-APT=(sudo DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a apt-get -y
+# Lock::Timeout: si la actualizacion automatica de Ubuntu esta trabajando, esperar hasta 1 hora
+APT=(sudo DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a apt-get -y -o DPkg::Lock::Timeout=3600
      -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold)
 
 echo
 echo "--- [1/4] Actualizando el sistema (puede tardar 10-30 minutos) ---"
-sudo apt-get update
+if pgrep -x unattended-upgr >/dev/null || pgrep -f /usr/bin/unattended-upgrade >/dev/null; then
+    echo "La actualizacion automatica de Ubuntu esta trabajando; se espera a que termine..."
+fi
+sudo apt-get -o DPkg::Lock::Timeout=3600 update
 "${APT[@]}" full-upgrade
 echo "RESULTADO_FULL_UPGRADE=$?"
 "${APT[@]}" install xdotool wmctrl
 echo "RESULTADO_INSTALL=$?"
+
+# "solo-paquetes": la segunda pasada no vuelve a tocar firewall ni SSH
+if [ "$1" = "solo-paquetes" ]; then
+    echo
+    echo "Brave: $(dpkg-query -W -f='${Version}' brave-browser)"
+    echo "Actualizaciones pendientes: $(apt list --upgradable 2>/dev/null | tail -n +2 | wc -l)"
+    dkms status
+    echo
+    echo "LISTO: mantenimiento terminado ($(date '+%T')). Esta ventana se cierra en 2 minutos."
+    sleep 120
+    exit 0
+fi
 
 echo
 echo "--- [2/4] Firewall (ufw) ---"
