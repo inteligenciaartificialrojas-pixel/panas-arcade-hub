@@ -131,9 +131,22 @@ Plan completo (auditoría + menú de opciones elegido por el usuario): `C:\Users
 - Izquierda/derecha del stick ahora **se desplazan de lado** (`+moveleft/+moveright`, `+2moveleft`…); girar sigue en ↺/↻ y en la mira. El lanzador ya no duplica `autoexec.cfg` dentro de `config.cfg`. Respaldos `*.bak-20261108` junto a cada archivo; copia en el repo: `sistema/openarena/`.
 - La config de Spearmint ya trae controles por mando (`2JOY_…`, `3JOY_…`): base para los mandos virtuales (C1, Fase 3).
 
-### Pendiente de permiso del usuario (bloqueado por el clasificador de seguridad del modo automático)
-- **A1/A2/A4** — `sistema/mantenimiento-fase1.sh`: `apt full-upgrade` (367 paquetes, incluye Brave 1.99 que quita el aviso «No se puede actualizar Brave»), instala `xdotool` y `wmctrl`, activa **ufw** (hub 19870, LocalSend 53317, BombSquad 43210/udp y mDNS desde redes privadas; SSH solo desde 192.168.0.0/24 y Tailscale) y SSH **solo con llave**. Se ejecuta en una ventana en la pantalla del Mac porque pide la contraseña.
-- **A3** — quitar el bloqueo con contraseña del protector de pantalla y al suspender (`xfconf-query -c xfce4-screensaver -p /lock/enabled -n -t bool -s false`, `/saver/enabled false`, `xfce4-power-manager … /lock-screen-suspend-hibernate false`).
+### Mantenimiento y seguridad del Mac (A1-A4, autorizados por el usuario el 2026-11-08)
+- **A3 (sin bloqueo):** `xfce4-screensaver` con `/lock/enabled`, `/saver/enabled`, `/saver/idle-activation/enabled` y `/lock/saver-activation/enabled` en `false`; `xfce4-power-manager/lock-screen-suspend-hibernate=false`. La tapa sigue suspendiendo, pero al despertar entra directo al hub. La pantalla aún se apaga por DPMS (20 min en corriente) si nadie usa teclado/ratón/mandos.
+- **A1/A2 (actualizaciones):** `sistema/mantenimiento-fase1.sh` (`solo-paquetes` = segunda pasada solo con apt). Se actualizaron ~397 paquetes, Brave **1.99.55** (desapareció el aviso «No se puede actualizar Brave» de la esquina), `xdotool` y `wmctrl` instalados. Las actualizaciones automáticas de seguridad **sí funcionan** (`apt-daily-upgrade.timer`); antes no corrían porque el Mac casi no pasaba tiempo encendido. El script espera hasta 1 h (`DPkg::Lock::Timeout`) si la automática está trabajando. Registro: `~/.local/share/centro-multimedia/sistema/mantenimiento-fase1.log`.
+- **A4 (firewall y SSH):** **ufw activo**: entra el hub 19870/tcp, LocalSend 53317, BombSquad 43210/udp y mDNS 5353/udp desde redes privadas (192.168/16, 10/8, 172.16/12); SSH 22/tcp solo desde `192.168.0.0/24` y todo por `tailscale0` (más 41641/udp). SSH **solo con llave** (`/etc/ssh/sshd_config.d/10-centro-multimedia.conf`). La huella del Mac por Tailscale ya está en `known_hosts` de Windows, así que `deploy.ps1 -Remoto` funciona.
+
+### ⚠️ Arranque colgado por plymouth (arreglado el 2026-11-08)
+- Tras actualizar **plymouth 24.004.60-1ubuntu7.1 → 7.2** (más libdrm/Mesa/Xorg), `plymouthd` se colgaba con el kernel 7.0: LightDM esperaba en `plymouth quit`, se agotaba el tiempo y se reiniciaba en bucle (sin escritorio).
+- Arreglo: `sistema/arreglar-arranque.sh` añade **`plymouth.enable=0`** a `GRUB_CMDLINE_LINUX_DEFAULT` (respaldo `/etc/default/grub.bak-20261108`), `update-grub`, mata el `plymouthd` colgado y reinicia LightDM. Verificado con un reinicio en frío: arranque en 11,4 s, LightDM al instante, hub abierto. Ya no se ve el logo de Zorin al encender.
+- Para deshacer: `sudo cp /etc/default/grub.bak-20261108 /etc/default/grub && sudo update-grub`.
+
+### BombSquad (B14)
+- Verificado: arranca, la primera vez descarga sus recursos (~1 min) y llega al menú en español (cuenta «no registrado», sirve para jugar en local). Se controla con la app «BombSquad Remote» de cada celular (puerto 43210/udp abierto en el firewall); el hub lo detecta como app nativa y no le envía teclas.
+
+### Cómo pedirle la contraseña al usuario (actualizado)
+- Con escritorio: ventana en la pantalla del Mac (`xfce4-terminal --disable-server -x <script>`, ver §1.1). Ojo: no usar `pkill -f` con un texto que aparezca en el propio comando SSH (se mata la sesión).
+- Sin escritorio (p.ej. LightDM caído): el usuario abre **su propia ventana de PowerShell** y ejecuta `ssh -t -i C:\Users\USER\.ssh\macbook_zorin_ed25519 a3n@192.168.0.183 "bash <script>"`. La pestaña de Terminal de la app de Claude no le pasa lo que escribe a `sudo`.
 
 ### Pruebas
 - Unitarias de mapas/ventanas/slots (44) y de punta a punta contra el Mac (20: 404 de archivos internos, PIN, `/api/qr` local, 4 mandos sin repetir, 5º «full», cambio a J ocupado). Los scripts de prueba están en el scratchpad de la sesión, no en el repo.
