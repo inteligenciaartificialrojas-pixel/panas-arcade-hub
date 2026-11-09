@@ -274,5 +274,22 @@ Selección del usuario: todo lo que quedaba del menú **menos Familia (I1-I5) y 
 - Cámara suave (el giro del dedo se reparte en varios cuadros, 40 % menos sensible) y **apuntado automático** activado de serie (gira hacia el rival visible más cercano, marcado con esquinas amarillas; izquierda/derecha giran). Bots que rodean paredes.
 - Dibuja menos cuadros cuando nadie juega (inicio, pausa, marcador, arena vacía): el Mac estaba a 75-77 °C y bajaba su velocidad. 60 fps con 4 vistas y bots.
 
-### Juegos nativos (C3, C4, C6)
-- `sistema/fase4-juegos-nativos.sh` (🔑) instala Hedgewars, Armagetron Advanced y Frozen Bubble (repositorio universe de Ubuntu).
+### Juegos nativos (C3, C4, C6; instalados el 2026-11-09)
+- `sistema/fase4-juegos-nativos.sh` (🔑) instaló Hedgewars 1.0.2, Armagetron Advanced 0.2.9.1 y Frozen Bubble 2.212 (universe de Ubuntu). Armagetron y Frozen Bubble usan SDL 1.2 por `sdl12-compat`: la pantalla completa se escala sin cambiar la resolución del Mac.
+- `sistema/juegos-nativos/configurar.py` (sin contraseña, con los juegos cerrados; respalda cada archivo como `*.bak-AAAAMMDD-HHMM`; se puede repetir):
+  - Armagetron (`~/.armagetronad/var/user.cfg`, Latin-1): español, jugadores Oso/Ardilla/Raton/Burro con sus colores, **todos contra todos** (`SP_TEAM_MAX_PLAYERS 1`) y una tecla por jugador (borra todas las de los jugadores 1-4, incluida Enter = chat): J1 ← → ↓, J2 `a d s`, J3 `j l k`, J4 `v m b` (girar izq., der., frenar). Las globales `f`/`n` (pantalla completa), `p` (pausa) y Tab quedan libres.
+  - Frozen Bubble (`~/.frozen-bubble/rc`): el Oso juega a la izquierda con las flechas (↑ lanza, ↓ centra; también mueven el menú) y la Ardilla a la derecha con `x v` (apuntar), `c` lanza, `d` centra.
+  - Hedgewars (`~/.hedgewars/settings.ini` y `Teams/`): español, pantalla completa 1366×768, colores 0-3 = los 4 animales, sin el aviso de bienvenida; equipos **Osos, Ardillas, Ratones y Burros** (8 erizos con nombre, sombrero, bandera de Colombia y voces en español). Los equipos de prueba del primer arranque quedaron en `Teams.bak-*`.
+- `sistema/juegos-nativos/lanzar.sh <juego> <jugadores>`: el servidor le pasa los celulares conectados (`SLOT_ARG_APPS`, `connected_slots()`, p.ej. `1,3`).
+  - Armagetron: escribe `VIEWPORT_CONF` (1 = una vista, 2 = partida arriba/abajo, 3 = tres, 4 = cuatro) y `VIEWPORT_TO_PLAYER_n` antes de abrir el juego, así cada celular maneja su moto aunque falte un jugador intermedio.
+  - Frozen Bubble: con 2 celulares abre la partida de 2 directa (`--direct`); con 1 sale el menú. Siempre `--fullscreen --no-time-limit` (sin reloj para disparar) y `SDL_VIDEO_X11_WMCLASS=frozen-bubble` (si no, la ventana se llama `perl` y el hub no la reconoce).
+- Copias en el Mac: `~/.local/share/centro-multimedia/sistema/juegos-nativos/` (también en el respaldo).
+- Servidor: perfiles `armagetron` (◀ ▶ y ↺ ↻ = **un pulso por toque**, mantener no da vueltas; ▼ frena; START = Enter del menú), `frozenbubble` (solo J1 y J2) y `hedgewars` (por turnos: todos los celulares manejan al equipo de turno; cruceta = caminar/apuntar, DISPARAR = espacio mantenido, SALTAR = Enter, VOLTERETA = Retroceso, CAMBIAR = Tab, **ARMAS = clic derecho**, touchpad = ratón y toque = clic, PAUSA = `p`). START/PAUSA ahora usan `start`/`select` del mapa del juego si lo tiene (si no, Enter/Esc).
+- Ventanas: `armagetronad.real`, `frozen-bubble` (con la clase propia), `hedgewars` (menú Qt) y `hwengine` (la partida). 🏠 cierra las dos de Hedgewars.
+- Mando: diseños `moto` (cruceta + ↺ IZQUIERDA / ↻ DERECHA grandes + FRENAR), `bubble` (cruceta + 🔵 LANZAR + ◎ CENTRAR) y `hogs` (cruceta + touchpad + DISPARAR, SALTAR, ARMAS, VOLTERETA, CAMBIAR).
+- Hub: **Motos de luz** y **Hedgewars** en «Los 4 en la misma pantalla» (Motos con sala de 4); **Frozen Bubble** en «🌻 Para jugar sin prisa» (sala de 2, sin límite de tiempo). Carátulas: arte del título de Armagetron (`/usr/share/games/armagetronad/textures/title.jpg`) y capturas reales de Frozen Bubble y Hedgewars.
+- Cómo se juega:
+  - Motos de luz: en el menú del juego el Oso usa la cruceta y START: «Juego» → «Juego local». La primera tecla en los primeros segundos se pierde en «Press any key». Hay una moto de la computadora (Word, Excel, Outlook…).
+  - Hedgewars: «Juego local» (dibujo del erizo con teclado) → «Multijugador» (dos erizos peleando) → tocar el erizo de cada equipo para agregarlo (el primero toma el azul, el segundo el rojo…) → Empezar. Todo con el touchpad del celular.
+- Medido en el Mac: Armagetron ~250 fps con 2 vistas; Hedgewars ~20 % de un núcleo; Frozen Bubble liviano.
+- Pruebas: `pruebas/servidor_unit.py` (18 casos nuevos) y `pruebas/mac/e2e_13_nativos.py` (abre los 3 con 2 celulares, comprueba vistas, ronda con Oso y Ardilla en `ladderlog.txt`, partida directa de Frozen Bubble, touchpad en Hedgewars y que 🏠 los cierre).

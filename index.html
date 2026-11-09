@@ -556,7 +556,7 @@ const PLAYERS = [
   { slot: 4, name: "Burro", emo: "🫏", c: "#eab308" },
 ];
 
-const COVERS = new Set(["bombas","fiesta","carreras","bingo","esquiva","preguntas","lanza","karaoke","gunmayhem1","supertuxkart","basketrandom","bombsquad","colonist","cyberarena4p","deadshot","fireboy",
+const COVERS = new Set(["armagetron","frozenbubble","hedgewars","bombas","fiesta","carreras","bingo","esquiva","preguntas","lanza","karaoke","gunmayhem1","supertuxkart","basketrandom","bombsquad","colonist","cyberarena4p","deadshot","fireboy",
   "gamingcouch","garticphone","gunmayhem2","krunker","minibattles","openarena4p","padconsole","plutotv","poki",
   "shellshockers","skribbl","smashkarts","stremio","tanktrouble","tetrio","vix","ytcinema","ytmusic"]);
 
@@ -596,6 +596,8 @@ const ITEMS = [
     how: { pad: "swipe", tip: "<b>Desliza el dedo hacia arriba</b> cuando sea tu turno: más rápido, más lejos; inclina el trazo para apuntar." } },
   { id: "karaoke", cat: "family", group: G.calm, icon: "🎤", title: "Karaoke", isNew: "2026-11-08", chips: ["Para todos", "Internet"], desc: "Canciones de siempre con la letra en la pantalla: boleros, vallenatos, salsa, baladas y más.", grad: "linear-gradient(135deg,#db2777,#7c3aed)" },
   { id: "lichess", cat: "family", group: G.calm, icon: "♟️", title: "Ajedrez", isNew: "2026-11-08", chips: ["1-2 jugadores", "Internet", "Sin anuncios"], desc: "Ajedrez contra la computadora o entre dos en la misma pantalla (Lichess, gratis). Mueve las fichas con el touchpad del celular.", grad: "linear-gradient(135deg,#64748b,#0f172a)" },
+  { id: "frozenbubble", cat: "family", group: G.calm, icon: "🫧", title: "Frozen Bubble", isNew: "2026-11-09", chips: ["1-2 jugadores", "Sin internet", "Sin límite de tiempo"], desc: "Lanza burbujas y junta 3 del mismo color para reventarlas. Entre dos, lo que revientas le cae al otro. Sin reloj: cada uno dispara cuando quiera.", grad: "linear-gradient(135deg,#38bdf8,#a855f7)", lobby: 2,
+    how: { pad: "dpad", btns: [["🔵", "Lanzar", "#3b82f6"], ["◎", "Centrar", "#a855f7"]], tip: "<b>◀ ▶</b> apuntan y <b>LANZAR</b> dispara. Junta 3 burbujas del mismo color. Con un solo celular sale el menú: elige «1 jugador»." } },
 
   { id: "fiesta", cat: "family", group: G.local4, icon: "🎉", title: "Fiesta 4J", isNew: "2026-11-08", chips: ["1-4 jugadores", "Sin internet", "Todas las edades"], desc: "5 minijuegos al azar: tambor, búho dormilón, lluvia de frutas, globos, campanitas, contar animales, carrera de patitas y pintar el piso.", grad: "linear-gradient(135deg,#ec4899,#f59e0b)", lobby: 4,
     how: { pad: "touch", tip: "Antes de cada minijuego sale una frase con dibujo y tu celular cambia solo: <b>toca, desliza o inclina</b> según el juego. Nadie queda eliminado." } },
@@ -617,6 +619,10 @@ const ITEMS = [
     how: { pad: "stick", btns: [["⏫", "Acelerar", "#22c55e"], ["⏬", "Frenar", "#ef4444"], ["🎁", "Objeto", "#3b82f6"], ["🔥", "Nitro", "#f59e0b"]], tip: "Elijan «Multijugador en pantalla dividida» y cada jugador toca <b>ACELERAR</b> para unirse." } },
   { id: "bombsquad", cat: "family", group: G.local4, icon: "💣", title: "BombSquad", chips: ["2-4 jugadores", "Sin internet", "Hasta 8 con su app"], desc: "Batallas, capturas y deportes 3D. Cada celular es un mando: pulsa cualquier botón dentro del juego para unirte.", grad: "linear-gradient(135deg,#ef4444,#f59e0b)", lobby: 4,
     how: { pad: "stick", btns: [["👊", "Golpe", "#ef4444"], B.jump, ["💣", "Bomba", "#3b82f6"], ["✊", "Agarrar", "#a855f7"]], tip: "Dentro del juego toca <b>cualquier botón</b> para unirte a la partida." } },
+  { id: "armagetron", cat: "family", group: G.local4, icon: "🏍️", title: "Motos de luz", isNew: "2026-11-09", chips: ["1-4 jugadores", "Sin internet", "Pantalla dividida"], desc: "Armagetron Advanced: cada moto deja una pared de luz. Encierra a los demás y no choques con ninguna pared. La pantalla se divide según cuántos celulares haya.", grad: "linear-gradient(135deg,#06b6d4,#7c3aed)", lobby: 4,
+    how: { pad: "dpad", btns: [["↺", "Izquierda", "#3b82f6"], ["↻", "Derecha", "#22c55e"], ["⏬", "Frenar", "#ef4444"]], tip: "Cada toque en <b>↺</b> o <b>↻</b> gira la moto 90°. En el menú del juego el Oso usa la cruceta y <b>START</b>: «Juego» → «Juego local»." } },
+  { id: "hedgewars", cat: "family", group: G.local4, icon: "🦔", title: "Hedgewars", isNew: "2026-11-09", chips: ["2-4 equipos", "Sin internet", "Por turnos"], desc: "Erizos con armas disparatadas, por turnos y sin afán. Ya están los equipos Osos, Ardillas, Ratones y Burros: en «Juego local» → «Multijugador» elijan sus equipos y a jugar.", grad: "linear-gradient(135deg,#a855f7,#f59e0b)",
+    how: { pad: "dpad", btns: [["💥", "Disparar", "#ef4444"], B.jump, ["🎒", "Armas", "#3b82f6"]], tip: "Cada equipo juega en su turno. Mantén <b>DISPARAR</b> para lanzar más lejos; el touchpad del celular mueve el ratón para elegir armas y blancos." } },
 
   { id: "tanktrouble", cat: "family", group: G.local2, icon: "🛡️", title: "Tank Trouble", chips: ["Hasta 3 jugadores", "Internet"], desc: "Tanques en un laberinto con balas que rebotan. Ratón 🐭 apunta deslizando el dedo.", grad: "linear-gradient(135deg,#16a34a,#0f766e)", lobby: 3,
     how: { pad: "dpad", btns: [["💥", "Disparar", "#ef4444"]], tip: "Las balas rebotan en las paredes. <b>Ratón 🐭</b> mueve su tanque deslizando el dedo." } },

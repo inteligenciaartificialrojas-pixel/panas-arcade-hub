@@ -119,6 +119,41 @@ EVENTS.clear(); srv.handle_pad_packet("c2", 2, {"t": "aim", "dx": -4, "dy": 0})
 check("OA J2 mira izquierda = pulso 'u'", EVENTS == [("pulse", "u")])
 check("OA J1 izquierda = a (strafe en el cfg)", stick("c1", 1, lx=-1) == ["a"])
 
+# --- Juegos nativos de la Fase 4: Motos de luz (Armagetron), Frozen Bubble y Hedgewars
+for (wm, title), want in {
+    ("armagetronad.real armagetronad.real", "Armagetron Advanced"): "armagetron",
+    ("frozen-bubble frozen-bubble", "Frozen-Bubble 2"): "frozenbubble",
+    ("hedgewars hedgewars", "Hedgewars 1.0.2"): "hedgewars",
+    ("hwengine hwengine", "Hedgewars"): "hedgewars",
+    ("perl perl", "Frozen-Bubble 2"): "blocked",  # abierto fuera del hub, sin su clase propia
+}.items():
+    check(f"ventana {wm.split()[0]} -> {want}", srv.classify_window(wm, title) == want)
+set_active("armagetron")
+EVENTS.clear()
+srv.handle_pad_packet("c2", 2, {"t": "stick", "lx": -1, "ly": 0, "rx": 0, "ry": 0})
+srv.handle_pad_packet("c2", 2, {"t": "stick", "lx": -1, "ly": 0, "rx": 0, "ry": 0})  # sigue apretado
+check("Motos J2 ◀ = un solo giro (pulso 'a')", [e for e in EVENTS if e[0] == "pulse"] == [("pulse", "a")])
+srv.handle_pad_packet("c2", 2, {"t": "stick", "lx": 0, "ly": 0, "rx": 0, "ry": 0})
+EVENTS.clear()
+srv.handle_pad_packet("c4", 4, {"t": "act", "act": "turnR", "down": True})
+srv.handle_pad_packet("c4", 4, {"t": "act", "act": "turnR", "down": False})
+check("Motos J4 ↻ = pulso 'm'", EVENTS == [("pulse", "m")])
+check("Motos J3 ▼ = frenar con k", stick("c3", 3, ly=1) == ["k"])
+check("Motos J1 START = Return (menú)", press("c1", 1, "start") == [("key", "Return", True)])
+set_active("frozenbubble")
+check("FB J1 lanzar = Up", press("c1", 1, "fire") == [("key", "Up", True)])
+check("FB J2 izquierda = x", stick("c2", 2, lx=-1) == ["x"])
+check("FB J3 no juega", press("c3", 3, "fire") == [] and not srv.slot_is_active("frozenbubble", 3))
+set_active("hedgewars")
+check("HW J3 disparar = espacio", press("c3", 3, "fire") == [("key", "space", True)])
+check("HW ARMAS = clic derecho", press("c2", 2, "weapon") == [("btn", 3, True)])
+check("HW PAUSA = p", press("c1", 1, "select") == [("key", "p", True)])
+EVENTS.clear()
+srv.handle_pad_packet("c4", 4, {"t": "aim", "dx": 6, "dy": 2})
+check("HW touchpad = mover ratón", EVENTS == [("move", 6, 2)])
+check("HW toque = clic", press("c1", 1, "click") == [("btn", 1, True)])
+check("Jugadores conectados para el lanzador = 1,2,3,4", srv.connected_slots() == [1, 2, 3, 4])
+
 # --- Hub, media y bloqueado
 set_active("hub")
 check("Hub J3 derecha = Right", stick("c3", 3, lx=1) == ["Right"])

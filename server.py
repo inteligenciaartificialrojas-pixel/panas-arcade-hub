@@ -416,6 +416,27 @@ TANKTROUBLE_BINDS = {
     2: {"up": "e", "down": "d", "left": "s", "right": "f", "fire": "q", "jump": "q", "weapon": "q"},
 }
 
+# Armagetron Advanced (motos de luz, hasta 4 en pantalla dividida): deben coincidir con
+# sistema/juegos-nativos/configurar.py. Girar es un pulso corto: dejar el dedo no da vueltas sin parar.
+ARMAGETRON_BINDS = {
+    1: {"turnL": "Left", "turnR": "Right", "down": "Down", "crouch": "Down", "up": "Up"},  # flechas = menú
+    2: {"turnL": "a", "turnR": "d", "down": "s", "crouch": "s"},
+    3: {"turnL": "j", "turnR": "l", "down": "k", "crouch": "k"},
+    4: {"turnL": "v", "turnR": "m", "down": "b", "crouch": "b"},
+}
+
+# Frozen Bubble (2 jugadores): el Oso a la izquierda con las flechas (también mueven el menú),
+# la Ardilla a la derecha con x/v; LANZAR = ↑ / c, CENTRAR = ↓ / d
+FROZENBUBBLE_BINDS = {
+    1: {"up": "Up", "down": "Down", "left": "Left", "right": "Right", "fire": "Up", "jump": "Up", "crouch": "Down"},
+    2: {"up": "c", "down": "d", "left": "x", "right": "v", "fire": "c", "jump": "c", "crouch": "d"},
+}
+
+# Hedgewars (por turnos): todos los celulares manejan al equipo que tiene el turno.
+# Touchpad = ratón, toque = clic, ARMAS = clic derecho (menú de armas), PAUSA = p, CAMBIAR = Tab
+HEDGEWARS_BINDS = {"up": "Up", "down": "Down", "left": "Left", "right": "Right", "fire": "space",
+                   "jump": "Return", "crouch": "BackSpace", "zoom": "Tab", "select": "p"}
+
 # Juegos de un solo botón por jugador: cualquier botón del celular pulsa la tecla de su jugador
 ONE_BUTTON_KEYS = {
     "minibattles": {1: "c", 2: "n", 3: "q", 4: "p"},
@@ -465,7 +486,10 @@ APP_PROFILE = {
     "localsend": "blocked", "vscode": "blocked", "geany": "blocked", "terminal": "blocked", "files": "blocked",
     "bombsquad": "gamepad_bs",       # mandos virtuales (o la app «BombSquad Remote»)
     "supertuxkart": "gamepad_stk",   # mandos virtuales
-    "lobby": "lobby",                # sala de jugadores del hub: los botones marcan «listo»
+    "armagetron": "armagetron",      # juegos nativos con teclas por jugador (Fase 4)
+    "frozenbubble": "frozenbubble",
+    "hedgewars": "hedgewars",
+    "lobby": "lobby",               # sala de jugadores del hub: los botones marcan «listo»
     # Juegos propios: el celular muestra lo que el juego pide (cartón, respuestas, inclinar, lanzar…)
     "bingo": "custom", "preguntas": "custom", "esquiva": "custom", "lanza": "custom",
     "bombas": "custom", "carreras": "custom", "fiesta": "custom",
@@ -490,6 +514,8 @@ WINDOW_RULES = [
     ("haxball", "haxball"), ("tetr.io", "tetrio"), ("lichess", "lichess"),
     ("bombsquad", "bombsquad"), ("ballistica", "bombsquad"),
     ("supertuxkart", "supertuxkart"),
+    ("armagetron", "armagetron"), ("frozen-bubble", "frozenbubble"),
+    ("hedgewars", "hedgewars"), ("hwengine", "hedgewars"),
     # Juegos propios del hub (127.0.0.1__<archivo>.html): reciben a los celulares por WebSocket
     ("bingo.html", "bingo"), ("preguntas.html", "preguntas"), ("esquiva.html", "esquiva"),
     ("lanza.html", "lanza"), ("bombas.html", "bombas"), ("carreras.html", "carreras"),
@@ -1272,6 +1298,12 @@ def get_binds_for_profile(profile: str, slot: int):
         return GUNMAYHEM1_BINDS.get(slot)
     if profile == "tanktrouble":
         return TANKTROUBLE_BINDS.get(slot)
+    if profile == "armagetron":
+        return ARMAGETRON_BINDS.get(slot)
+    if profile == "frozenbubble":
+        return FROZENBUBBLE_BINDS.get(slot)
+    if profile == "hedgewars":
+        return HEDGEWARS_BINDS
     if profile in ONE_BUTTON_KEYS:
         key = ONE_BUTTON_KEYS[profile].get(slot)
         return {a: key for a in ("up", "fire", "jump", "weapon", "zoom", "reload", "crouch")} if key else None
@@ -1594,6 +1626,23 @@ def handle_pad_packet(cid: str, slot: int, msg: dict):
         if is_cyber_arena or not binds:
             sync_x11_keys_for_client(cid, new_stick_keys=set())
             return
+        if profile == "armagetron":
+            # Motos de luz: ◀ ▶ giran una sola vez por toque (pulso; mantener no da vueltas),
+            # ▼ frena mientras se mantiene y ▲ sube en el menú (J1)
+            hdir = -1 if lx < -0.5 else 1 if lx > 0.5 else 0
+            with STATE_LOCK:
+                c = CLIENTS.get(cid)
+                prev = c.get("moto_dir", 0) if c else 0
+                if c:
+                    c["moto_dir"] = hdir
+            if hdir and hdir != prev:
+                turn = binds.get("turnL" if hdir < 0 else "turnR")
+                if turn:
+                    pulse_key(turn)
+            held = {binds.get("down")} if ly > 0.5 else {binds.get("up")} if ly < -0.5 else set()
+            held.discard(None)
+            sync_x11_keys_for_client(cid, new_stick_keys=held)
+            return
         th = 0.26
         new_stick = set()
         if profile in ONE_BUTTON_KEYS:
@@ -1620,8 +1669,8 @@ def handle_pad_packet(cid: str, slot: int, msg: dict):
         if is_cyber_arena:
             return
         if (profile == "fps1p" and slot == 1) or (profile == "openarena4p" and slot == 1) \
-                or (profile == "tanktrouble" and slot == 3) or profile == "media":
-            # media: el touchpad del control remoto mueve el ratón
+                or (profile == "tanktrouble" and slot == 3) or profile in ("media", "hedgewars"):
+            # media y Hedgewars: el touchpad del celular mueve el ratón
             move_x11_mouse_rel(dx, dy)
         elif profile == "openarena4p" and binds and abs(dx) > 1.2:
             tkey = binds.get("turnL") if dx < 0 else binds.get("turnR")
@@ -1652,13 +1701,20 @@ def handle_pad_packet(cid: str, slot: int, msg: dict):
             return  # los juegos propios reciben los botones solo por WebSocket
 
         if act == "click":
-            if profile == "media" and down:
-                click_x11_mouse_btn(1)  # toque en el touchpad del control remoto
+            if profile in ("media", "hedgewars") and down:
+                click_x11_mouse_btn(1)  # toque en el touchpad del celular
             return
         if act == "start":
-            key = "Return"
+            key = (binds or {}).get("start", "Return")
         elif act == "select":
-            key = "Escape"
+            key = (binds or {}).get("select", "Escape")
+        elif profile == "armagetron" and act in ("turnL", "turnR"):
+            if down and binds and binds.get(act):
+                pulse_key(binds[act])  # un toque = un giro de 90°
+            return
+        elif profile == "hedgewars" and act == "weapon":
+            sync_mouse_btn_for_client(cid, 3, down)  # clic derecho: menú de armas
+            return
         elif profile == "fps1p" and slot == 1 and act in ("fire", "zoom"):
             sync_mouse_btn_for_client(cid, 1 if act == "fire" else 3, down)
             return
@@ -1710,6 +1766,17 @@ def build_qr_svg(url: str) -> str:
         return ""
 
 
+NATIVOS = HOME / ".local/share/centro-multimedia/sistema/juegos-nativos"
+SLOT_ARG_APPS = {"armagetron", "frozenbubble"}  # reciben los jugadores conectados: «1,3»
+
+
+def connected_slots() -> list:
+    """Jugadores con celular conectado ahora mismo (1-4, en orden)."""
+    with STATE_LOCK:
+        return sorted({v["slot"] for v in CLIENTS.values()
+                       if v.get("ws") is not None and v.get("slot") in (1, 2, 3, 4)})
+
+
 APPS = {
     "cyberarena4p": ["brave-browser", "--autoplay-policy=no-user-gesture-required", "--app=http://127.0.0.1:19870/shooter4p.html"],
     "openarena4p": [str(HOME / ".local/opt/spearmint/run_openarena_4p.sh")],
@@ -1719,6 +1786,10 @@ APPS = {
 
     "bombsquad": [str(HOME / ".local/opt/bombsquad/run_bombsquad.sh")],
     "supertuxkart": ["supertuxkart"],
+    # Juegos nativos de la Fase 4: el lanzador abre una vista por celular conectado (SLOT_ARG_APPS)
+    "armagetron": [str(NATIVOS / "lanzar.sh"), "armagetron"],
+    "frozenbubble": [str(NATIVOS / "lanzar.sh"), "frozenbubble"],
+    "hedgewars": ["hedgewars"],
     # Juegos propios del hub (sin internet)
     **{g: ["brave-browser", "--autoplay-policy=no-user-gesture-required",
            f"--app=http://127.0.0.1:19870/{g}.html"] for g in CUSTOM_GAMES},
@@ -2270,6 +2341,8 @@ class HubHandler(SimpleHTTPRequestHandler):
             else:
                 app_id = body.get("id", "")
                 cmd = APPS.get(app_id)
+                if cmd and app_id in SLOT_ARG_APPS:
+                    cmd = list(cmd) + [",".join(str(s) for s in connected_slots()) or "1"]
                 RETURN_TO["app"] = None
             if not cmd:
                 return self._send_json({"error": "not_found"}, 404)

@@ -39,7 +39,8 @@ PATHS=(
     "$H/.config/supertuxkart/config-0.10/config.xml"
     "$H/.config/supertuxkart/config-0.10/input.xml"
     "$H/.config/supertuxkart/config-0.10/players.xml"
-    "$H/.hedgewars/Data/settings.ini"
+    "$H/.hedgewars/settings.ini"
+    "$H/.hedgewars/Teams"
     "$H/.armagetronad/var/user.cfg"
     "$H/.frozen-bubble/rc"
     # Escritorio, dock, iconos, gestos, video

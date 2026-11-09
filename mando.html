@@ -388,6 +388,7 @@ const NAMES = {
   bingo: "Bingo familiar", preguntas: "Concurso de preguntas", esquiva: "¡Esquiva!", lanza: "Lanza y gana",
   bombas: "Arena de Bombas", carreras: "Carreras 4J", fiesta: "Fiesta 4J", karaoke: "Karaoke", deadshot: "Deadshot.io", shellshockers: "Shell Shockers",
   smashkarts: "Smash Karts", haxball: "HaxBall", tetrio: "TETR.IO", lichess: "Ajedrez (Lichess)",
+  armagetron: "Motos de luz", frozenbubble: "Frozen Bubble", hedgewars: "Hedgewars",
 };
 const $ = id => document.getElementById(id);
 const store = {
@@ -660,6 +661,9 @@ function layoutFor(s) {
     case "openarena4p": case "cyberarena4p": case "fps1p": return "shooter";
     case "gamepad_bs": return "bombsquad";
     case "gamepad_stk": return "kart";
+    case "armagetron": return "moto";
+    case "frozenbubble": return "bubble";
+    case "hedgewars": return "hogs";
     case "custom": return "custom";
     default: return "arcade";
   }
@@ -671,6 +675,7 @@ function inactiveText() {
   if (st.profile === "fps1p" || st.profile === "arcade1p") return ["Este juego es de 1 jugador", `Lo controla ${PLAYERS[1].name} ${PLAYERS[1].emo} (J1). ¡Espera tu turno!`];
   if (st.profile === "tanktrouble") return ["Tank Trouble es para 3 jugadores", "Esta ronda la juegan Oso, Ardilla y Ratón."];
   if (st.profile === "basketrandom") return ["Basket Random es para 2 jugadores", "Esta ronda la juegan Oso y Ardilla."];
+  if (st.profile === "frozenbubble") return ["Frozen Bubble es para 2 jugadores", "Esta ronda la juegan Oso y Ardilla."];
   return ["Tu jugador no participa en este juego", "Toca 🏠 para volver al menú."];
 }
 
@@ -765,6 +770,35 @@ function build() {
           ${key("weapon", "k-zoom", "🔥", "NITRO", "width:72px;height:72px;right:48px;top:10px")}
           <div class="key" data-act="zoom" style="position:absolute;left:16px;bottom:22px;width:84px;height:66px"><i>↯</i><span>DERRAPE</span></div>
         </div></div>`;
+      break;
+    case "moto":
+      // Motos de luz: cada toque gira 90° (también ◀ ▶ de la cruceta); ▼ o FRENAR frena
+      html = `<div class="zone left">${moveZone(false)}</div>
+        <div class="zone right"><div class="acts">
+          ${key("turnL", "k-weapon", "↺", "IZQUIERDA", "width:118px;height:118px;right:150px;bottom:40px")}
+          ${key("turnR", "k-jump", "↻", "DERECHA", "width:118px;height:118px;right:18px;bottom:40px")}
+          ${key("crouch", "k-fire", "⏬", "FRENAR", "width:76px;height:60px;right:99px;top:8px;border-radius:16px")}
+        </div><div class="hint">Cada toque = un giro</div></div>`;
+      break;
+    case "bubble":
+      html = `<div class="zone left">${moveZone(false)}</div>
+        <div class="zone right"><div class="acts">
+          ${key("fire", "k-weapon", "🔵", "LANZAR", "width:136px;height:136px;right:30px;bottom:30px")}
+          ${key("crouch", "k-zoom", "◎", "CENTRAR", "width:76px;height:76px;right:178px;bottom:34px")}
+        </div><div class="hint">◀ ▶ apuntan</div></div>`;
+      break;
+    case "hogs":
+      // Hedgewars: cruceta = caminar y apuntar; touchpad = ratón (menú de armas y blancos)
+      html = `<div class="zone left">${moveZone(false)}</div>
+        <div class="zone right" style="flex-direction:column;gap:10px;padding:10px 14px 12px 0">
+          <div class="touchpad" data-touchpad="click" style="width:100%;flex:1">🖱️ Touchpad<br>desliza = mover · toca = clic</div>
+          <div class="remote-btns">
+            ${key("fire", "k-fire", "💥", "DISPARAR", "border-radius:16px")}
+            ${key("jump", "k-jump", "⤒", "SALTAR", "border-radius:16px")}
+            ${key("weapon", "k-weapon", "🎒", "ARMAS", "border-radius:16px")}
+            ${key("crouch", "", "↶", "VOLTERETA", "border-radius:16px")}
+            ${key("zoom", "", "⇄", "CAMBIAR", "border-radius:16px")}
+          </div></div>`;
       break;
     case "arcade":
       html = `<div class="zone left">${moveZone(false)}</div>
