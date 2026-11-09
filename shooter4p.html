@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Cyber Arena 4J — Shooter Pantalla Dividida</title>
+<link rel="icon" href="data:,">
+
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
   body {
@@ -197,18 +199,23 @@
 // ==================== SYNTHESIZED WEBAUDIO SFX ====================
 let audioCtx = null;
 function ensureAudio() {
-  if (!audioCtx) {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (AC) audioCtx = new AC();
-  }
-  if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+  try {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+  } catch (e) {}
 }
+// Se crea una sola vez al cargar: el lanzador abre Brave con --autoplay-policy=no-user-gesture-required.
+ensureAudio();
+// Respaldo: si el navegador lo dejó suspendido, el primer clic o tecla en el Mac lo reanuda.
 window.addEventListener("pointerdown", ensureAudio, { once: true });
+window.addEventListener("keydown", ensureAudio, { once: true });
 
 function playSfx(type) {
   try {
-    ensureAudio();
-    if (!audioCtx) return;
+    if (!audioCtx || audioCtx.state !== "running") return;
     const now = audioCtx.currentTime;
     const osc = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
@@ -279,6 +286,13 @@ function isWall(x, y) {
   return MAP[gy * MAP_W + gx];
 }
 
+// Radio de colisión de un jugador: la caja de ±0.30 es más pequeña que una celda,
+// así que basta con mirar el centro y las 4 esquinas.
+const PLAYER_RADIUS = 0.30;
+function touchesWall(x, y, r = PLAYER_RADIUS) {
+  return !!(isWall(x, y) || isWall(x - r, y - r) || isWall(x + r, y - r) || isWall(x - r, y + r) || isWall(x + r, y + r));
+}
+
 const WEAPONS = [
   { id: 0, name: "Rifle Plasma", icon: "🔫", cd: 0.13, dmg: 18, pellets: 1, spread: 0.02, mag: 30, color: "#38bdf8", sfx: "rifle" },
   { id: 1, name: "Escopeta", icon: "💥", cd: 0.56, dmg: 14, pellets: 7, spread: 0.13, mag: 8, color: "#fb923c", sfx: "shotgun" },
@@ -295,14 +309,24 @@ const PICKUPS = [
   { x: 8.0, y: 13.5, type: "shield", timer: 0 },
 ];
 
+// Puntos de aparición en celdas libres (radio 0.30 despejado). Los ángulos miran a un pasillo
+// abierto en vez de a la columna más cercana.
 const SPAWNS = [
-  { x: 2.2, y: 2.2, ang: 0.78 },
-  { x: 13.8, y: 2.2, ang: 2.35 },
-  { x: 2.2, y: 13.8, ang: -0.78 },
-  { x: 13.8, y: 13.8, ang: -2.35 },
-  { x: 2.2, y: 8.0, ang: 0.0 },
-  { x: 13.8, y: 8.0, ang: 3.14 },
+  { x: 1.5, y: 1.5, ang: 0.25 },
+  { x: 14.5, y: 1.5, ang: Math.PI - 0.25 },
+  { x: 1.5, y: 14.5, ang: -0.25 },
+  { x: 14.5, y: 14.5, ang: -(Math.PI - 0.25) },
+  { x: 3.5, y: 8.0, ang: -0.6 },
+  { x: 12.5, y: 8.0, ang: -(Math.PI - 0.6) },
 ];
+
+// Validación al arrancar: avisa en consola si un punto de aparición o un objeto cae en una pared.
+SPAWNS.forEach((s, i) => {
+  if (touchesWall(s.x, s.y)) console.warn(`[Cyber Arena] El punto de aparición #${i} (${s.x}, ${s.y}) toca una pared`);
+});
+PICKUPS.forEach((pk, i) => {
+  if (touchesWall(pk.x, pk.y)) console.warn(`[Cyber Arena] El objeto #${i} (${pk.type} en ${pk.x}, ${pk.y}) toca una pared`);
+});
 
 const PLAYER_COLORS = ["#3b82f6", "#ef4444", "#22c55e", "#eab308", "#a855f7", "#ec4899"];
 const PLAYER_NAMES = ["J1 Azul", "J2 Rojo", "J3 Verde", "J4 Amarillo", "CyberBot Alfa", "CyberBot Beta"];
@@ -310,7 +334,13 @@ const PLAYER_NAMES = ["J1 Azul", "J2 Rojo", "J3 Verde", "J4 Amarillo", "CyberBot
 let gameMode = "ffa"; // "ffa" | "tdm" | "coop"
 let botsEnabled = false; // Default false so human viewports wait cleanly for their phone without spinning!
 let matchOver = false;
+let paused = false;
 let projectiles = [];
+
+const SPAWN_INVULN = 2.0;     // segundos de protección al aparecer
+const ROCKET_RADIUS = 2.4;    // radio de la explosión del cohete (daño y alcance usan el mismo)
+const COOP_FAMILY_GOAL = 25;  // bajas que necesita la familia para ganar en cooperativo
+const COOP_BOTS_GOAL = 20;    // bajas que necesitan los CyberBots para ganar en cooperativo
 
 function clearInputObj() {
   return {
@@ -320,40 +350,58 @@ function clearInputObj() {
   };
 }
 
+function freshBotState() {
+  return { lx: 0, ly: 0, fire: false, timer: 0, strafe: 1 };
+}
+
+// Coloca a la entidad viva en un punto: vida, escudo, arma inicial y temporizadores a cero.
+function placeEntity(p, sp) {
+  p.x = sp.x;
+  p.y = sp.y;
+  p.z = 0;
+  p.vz = 0;
+  p.ang = sp.ang;
+  p.pitch = 0;
+  p.hp = 100;
+  p.shield = 25;
+  p.deadTimer = 0;
+  p.weap = 0;
+  p.owned = WEAPONS.map((w, i) => i === 0);   // al aparecer solo se tiene el rifle
+  p.mags = WEAPONS.map(w => w.mag);           // munición en el cargador de cada arma
+  p.reloadTimer = 0;
+  p.fireCd = 0;
+  p.recoil = 0;
+  p.hitMarker = 0;
+  p.hurtFlash = 0;
+  p.invuln = SPAWN_INVULN;
+  p.botState = freshBotState();
+}
+
 function makeEntity(idx, isBot = false) {
-  const sp = SPAWNS[idx % SPAWNS.length];
-  return {
+  const p = {
     idx,
     slot: idx + 1,
     name: PLAYER_NAMES[idx] || `Bot ${idx}`,
     color: PLAYER_COLORS[idx % PLAYER_COLORS.length],
     human: false,
     isExtraBot: isBot,
-    x: sp.x,
-    y: sp.y,
-    z: 0,
-    vz: 0,
-    ang: sp.ang,
-    pitch: 0,
-    hp: 100,
-    shield: 25,
-    deadTimer: 0,
+    wasActive: isBot,
     kills: 0,
     deaths: 0,
-    weap: 0,
-    ammo: 30,
-    reloadTimer: 0,
-    fireCd: 0,
-    recoil: 0,
-    hitMarker: 0,
-    hurtFlash: 0,
     input: clearInputObj(),
-    botState: { lx: 0, ly: 0, fire: false, timer: 0, strafe: 1 },
   };
+  placeEntity(p, SPAWNS[idx % SPAWNS.length]);
+  return p;
 }
 
 let players = [makeEntity(0), makeEntity(1), makeEntity(2), makeEntity(3)];
 let extraBots = [];
+
+// Un puesto J1-J4 solo existe en la arena si lo maneja un celular o un bot.
+// Sin dueño ni bot no es blanco, no dispara y no suma puntos.
+function isActive(p) {
+  return p.isExtraBot || p.human || botsEnabled;
+}
 
 function sameTeam(a, b) {
   if (a === b) return true;
@@ -363,35 +411,65 @@ function sameTeam(a, b) {
   return false;
 }
 
+// Elige el punto de aparición más alejado de los enemigos vivos y evita los ocupados.
+function pickSpawn(p) {
+  const others = allEntities().filter(e => e !== p && e.deadTimer <= 0);
+  let best = SPAWNS[0], bestScore = -Infinity;
+  for (const sp of SPAWNS) {
+    let nearestFoe = 30, crowded = false;
+    for (const e of others) {
+      const d = Math.hypot(e.x - sp.x, e.y - sp.y);
+      if (d < 1.0) crowded = true;
+      if (!sameTeam(p, e)) nearestFoe = Math.min(nearestFoe, d);
+    }
+    const score = nearestFoe - (crowded ? 100 : 0) + Math.random() * 2;
+    if (score > bestScore) { bestScore = score; best = sp; }
+  }
+  return best;
+}
+
 function respawnEntity(p) {
-  const sp = SPAWNS[Math.floor(Math.random() * SPAWNS.length)];
-  p.x = sp.x;
-  p.y = sp.y;
-  p.z = 0;
-  p.vz = 0;
-  p.ang = sp.ang;
-  p.pitch = 0;
-  p.hp = 100;
-  p.shield = 25;
-  p.weap = 0;
-  p.ammo = WEAPONS[0].mag;
-  p.reloadTimer = 0;
-  p.deadTimer = 0;
+  placeEntity(p, pickSpawn(p));
+}
+
+// Al entrar a la arena se usa la esquina propia (J1-J4) salvo que haya alguien cerca.
+function spawnOnJoin(p) {
+  const home = SPAWNS[p.idx % SPAWNS.length];
+  const busy = allEntities().some(e => e !== p && e.deadTimer <= 0 && Math.hypot(e.x - home.x, e.y - home.y) < 4);
+  placeEntity(p, busy ? pickSpawn(p) : home);
+}
+
+// Entradas y salidas de la arena (celular que se conecta o se va, bots que se activan).
+// Se revisa en cada fotograma: quien entra aparece en un punto libre con protección.
+function syncActivation() {
+  for (const p of players) {
+    const active = isActive(p);
+    if (active && !p.wasActive) {
+      spawnOnJoin(p);
+    } else if (!active && p.wasActive) {
+      p.input = clearInputObj();
+      p.deadTimer = 0;
+    }
+    p.wasActive = active;
+  }
 }
 
 function resetMatch() {
   matchOver = false;
+  paused = false;
   document.getElementById("win-banner").classList.remove("show");
+  document.getElementById("killfeed").innerHTML = "";
   projectiles = [];
+  PICKUPS.forEach(pk => { pk.timer = 0; });
+  extraBots = gameMode === "coop" ? [makeEntity(4, true), makeEntity(5, true)] : [];
   players.forEach((p, i) => {
     p.kills = 0;
     p.deaths = 0;
-    const sp = SPAWNS[i];
-    p.x = sp.x; p.y = sp.y; p.ang = sp.ang; p.pitch = 0;
-    p.hp = 100; p.shield = 25; p.weap = 0; p.ammo = 30; p.deadTimer = 0;
-    p.input = clearInputObj();
+    placeEntity(p, SPAWNS[i]);
+    // A los celulares conectados se les respeta lo que tienen apretado; al resto se le limpia.
+    if (!p.human) p.input = clearInputObj();
+    p.wasActive = isActive(p);
   });
-  extraBots = gameMode === "coop" ? [makeEntity(4, true), makeEntity(5, true)] : [];
 }
 
 function addKillFeed(killer, victim, wIcon) {
@@ -406,14 +484,117 @@ function addKillFeed(killer, victim, wIcon) {
 // ==================== WEBSOCKET GAME RECEIVER ====================
 let gameWS = null;
 
+function validSlot(s) {
+  return Number.isInteger(s) && s >= 1 && s <= 4;
+}
+
 function setSlotOnline(slot, online) {
-  if (slot >= 1 && slot <= 4) {
-    const p = players[slot - 1];
-    if (!online || !p.human) {
-      p.input = clearInputObj();
+  if (!validSlot(slot)) return;
+  const p = players[slot - 1];
+  if (!online || !p.human) {
+    p.input = clearInputObj();
+  }
+  p.human = online;
+  document.getElementById(`pb-${slot}`)?.classList.toggle("online", online);
+}
+
+function setAllOffline() {
+  for (let s = 1; s <= 4; s++) setSlotOnline(s, false);
+}
+
+function num(v, lim) {
+  const n = Number(v);
+  return Number.isFinite(n) ? Math.max(-lim, Math.min(lim, n)) : 0;
+}
+
+// ¿El mensaje es una pulsación real? (los "soltar" que manda el servidor al desconectar no cuentan)
+function isPressInput(m) {
+  if (m.t === "stick") return Math.abs(num(m.lx, 1)) + Math.abs(num(m.ly, 1)) + Math.abs(num(m.rx, 1)) + Math.abs(num(m.ry, 1)) > 0.05;
+  if (m.t === "aim") return num(m.dx, 500) !== 0 || num(m.dy, 500) !== 0;
+  return !!m.down;
+}
+
+function setPaused(v) {
+  paused = !!v && !matchOver;
+}
+
+function cycleWeapon(p) {
+  for (let k = 1; k < WEAPONS.length; k++) {
+    const w = (p.weap + k) % WEAPONS.length;
+    if (p.owned[w]) {
+      p.weap = w;
+      p.reloadTimer = 0;
+      return;
     }
-    p.human = online;
-    document.getElementById(`pb-${slot}`)?.classList.toggle("online", online);
+  }
+}
+
+function startReload(p) {
+  if (p.reloadTimer <= 0 && p.mags[p.weap] < WEAPONS[p.weap].mag) p.reloadTimer = 0.9;
+}
+
+const GAME_INPUT_TYPES = new Set(["stick", "aim", "act", "btn", "join", "leave"]);
+
+function handleGameMessage(m) {
+  if (!m || typeof m !== "object") return;
+  if (m.t === "hello") {
+    // El servidor manda la lista completa de celulares conectados: se parte de cero.
+    setAllOffline();
+    if (Array.isArray(m.slots)) m.slots.forEach(s => setSlotOnline(s, true));
+    return;
+  }
+  // Cualquier otro tipo (pong, app, ...) o un slot que no sea 1-4 se ignora. Nunca se asume J1.
+  if (!GAME_INPUT_TYPES.has(m.t) || !validSlot(m.slot)) return;
+  if (m.t === "join") { setSlotOnline(m.slot, true); return; }
+  if (m.t === "leave") { setSlotOnline(m.slot, false); return; }
+
+  const p = players[m.slot - 1];
+  // Un mando sin "join" (respaldo HTTP) se da por conectado solo al apretar algo de verdad.
+  if (!p.human) {
+    if (!isPressInput(m)) return;
+    setSlotOnline(p.slot, true);
+  }
+
+  if (m.t === "stick") {
+    p.input.lx = num(m.lx, 1);
+    p.input.ly = num(m.ly, 1);
+    p.input.rx = num(m.rx, 1);
+    p.input.ry = num(m.ry, 1);
+    return;
+  }
+  if (m.t === "aim") {
+    if (paused || matchOver || p.deadTimer > 0) return;
+    const sensScale = p.input.zoom ? 0.0032 : 0.0058;
+    p.ang += num(m.dx, 500) * sensScale;
+    p.pitch = Math.max(-0.38, Math.min(0.38, p.pitch - num(m.dy, 500) * 0.0032));
+    return;
+  }
+
+  // act / btn
+  const act = String(m.act || m.btn || "");
+  const d = !!m.down;
+  // Lo que se mantiene apretado se registra siempre (también en pausa) para que nada quede pegado.
+  if (act === "fire" || act === "b") { p.input.fire = d; return; }
+  if (act === "zoom") { p.input.zoom = d; return; }
+  if (act === "up" || act === "down" || act === "left" || act === "right") { p.input.dpad[act] = d; return; }
+  if (!d) return;   // el resto solo reacciona al apretar
+
+  if (act === "select") {
+    if (!matchOver) setPaused(!paused);
+    return;
+  }
+  if (act === "start") {
+    if (matchOver) resetMatch();
+    else if (paused) setPaused(false);
+    return;
+  }
+  if (paused || matchOver || p.deadTimer > 0) return;
+  if (act === "jump" || act === "a") {
+    if (p.z <= 0.01) p.vz = 4.3;
+  } else if (act === "reload" || act === "x") {
+    startReload(p);
+  } else if (act === "weapon" || act === "y") {
+    cycleWeapon(p);
   }
 }
 
@@ -432,56 +613,23 @@ function connectGameWS() {
   gameWS = new WebSocket(`${proto}//${location.host}/ws?role=game`);
   gameWS.onopen = () => sendFocusState();
   gameWS.onmessage = (ev) => {
-    ensureAudio();
-    const m = JSON.parse(ev.data);
-    if (m.t === "hello" && Array.isArray(m.slots)) {
-      m.slots.forEach(s => setSlotOnline(s, true));
+    let m;
+    try {
+      m = JSON.parse(ev.data);
+    } catch (e) {
       return;
     }
-    if (m.t === "join") {
-      setSlotOnline(m.slot, true);
-      return;
-    }
-    if (m.t === "leave") {
-      setSlotOnline(m.slot, false);
-      return;
-    }
-    const p = players[(m.slot || 1) - 1];
-    if (!p) return;
-    setSlotOnline(p.slot, true);
-
-    if (m.t === "stick") {
-      p.input.lx = m.lx || 0;
-      p.input.ly = m.ly || 0;
-      p.input.rx = m.rx || 0;
-      p.input.ry = m.ry || 0;
-    } else if (m.t === "aim") {
-      const sensScale = p.input.zoom ? 0.0032 : 0.0058;
-      p.ang += (m.dx || 0) * sensScale;
-      p.pitch = Math.max(-0.38, Math.min(0.38, p.pitch - (m.dy || 0) * 0.0032));
-    } else if (m.t === "act" || m.t === "btn") {
-      const act = m.act || m.btn;
-      const d = !!m.down;
-      if (act === "fire" || act === "b") p.input.fire = d;
-      else if (act === "zoom") p.input.zoom = d;
-      else if (act === "up") p.input.dpad.up = d;
-      else if (act === "down") p.input.dpad.down = d;
-      else if (act === "left") p.input.dpad.left = d;
-      else if (act === "right") p.input.dpad.right = d;
-      else if ((act === "jump" || act === "a") && d && p.z <= 0.01 && p.deadTimer <= 0) {
-        p.vz = 4.3;
-      } else if ((act === "reload" || act === "x") && d && p.reloadTimer <= 0) {
-        p.reloadTimer = 0.9;
-      } else if ((act === "weapon" || act === "y") && d) {
-        p.weap = (p.weap + 1) % WEAPONS.length;
-        p.ammo = WEAPONS[p.weap].mag;
-        p.reloadTimer = 0;
-      } else if (act === "start" && d && matchOver) {
-        resetMatch();
-      }
+    try {
+      handleGameMessage(m);
+    } catch (e) {
+      console.error("[Cyber Arena] Error procesando mensaje", m, e);
     }
   };
-  gameWS.onclose = () => setTimeout(connectGameWS, 1200);
+  gameWS.onclose = () => {
+    // Sin conexión no hay mandos: todos desconectados y sin teclas pegadas.
+    setAllOffline();
+    setTimeout(connectGameWS, 1200);
+  };
 }
 connectGameWS();
 setInterval(() => {
@@ -490,7 +638,8 @@ setInterval(() => {
 
 // ==================== COMBAT & PHYSICS UPDATE ====================
 function allEntities() {
-  return extraBots.length ? players.concat(extraBots) : players;
+  const active = players.filter(isActive);
+  return extraBots.length ? active.concat(extraBots) : active;
 }
 
 function lineOfSight(x1, y1, x2, y2) {
@@ -505,7 +654,7 @@ function lineOfSight(x1, y1, x2, y2) {
 }
 
 function damageEntity(attacker, target, dmg, weapObj) {
-  if (target.deadTimer > 0 || sameTeam(attacker, target)) return;
+  if (target.deadTimer > 0 || target.invuln > 0 || sameTeam(attacker, target)) return;
   let rem = dmg;
   if (target.shield > 0) {
     const s = Math.min(target.shield, rem);
@@ -539,12 +688,15 @@ function checkWinCondition() {
     else if (tB >= 20) finishMatch("🏆 ¡Equipo Rojo + Amarillo Gana! (20 Bajas)", "#f87171");
   } else if (gameMode === "coop") {
     const famKills = players.reduce((s, p) => s + p.kills, 0);
-    if (famKills >= 25) finishMatch("🏆 ¡La Familia Derrotó a los CyberBots! (25 Bajas)", "#4ade80");
+    const botKills = extraBots.reduce((s, b) => s + b.kills, 0);
+    if (famKills >= COOP_FAMILY_GOAL) finishMatch(`🏆 ¡La Familia Derrotó a los CyberBots! (${COOP_FAMILY_GOAL} Bajas)`, "#4ade80");
+    else if (botKills >= COOP_BOTS_GOAL) finishMatch(`💀 ¡Ganaron los CyberBots! (${COOP_BOTS_GOAL} Bajas)`, "#f43f5e");
   }
 }
 
 function finishMatch(title, col) {
   matchOver = true;
+  paused = false;
   const h1 = document.getElementById("win-title");
   h1.textContent = title;
   h1.style.color = col;
@@ -567,11 +719,11 @@ function findClosestVisibleEnemy(p, maxConeRad) {
 
 function fireWeapon(p) {
   const w = WEAPONS[p.weap];
-  if (p.ammo <= 0) {
-    p.reloadTimer = 0.9;
+  if (p.mags[p.weap] <= 0) {
+    startReload(p);
     return;
   }
-  p.ammo--;
+  p.mags[p.weap]--;
   p.fireCd = w.cd;
   p.recoil = 1.0;
   playSfx(w.sfx);
@@ -596,6 +748,10 @@ function fireWeapon(p) {
     return;
   }
 
+  // Los perdigones se suman por blanco y se aplican de una vez:
+  // la escopeta hace un solo daño (y un solo sonido de impacto) por disparo.
+  const ents = allEntities();
+  const dmgByTarget = new Map();
   for (let pel = 0; pel < w.pellets; pel++) {
     const rayAng = aimAng + (Math.random() - 0.5) * w.spread;
     const cos = Math.cos(rayAng), sin = Math.sin(rayAng);
@@ -604,7 +760,7 @@ function fireWeapon(p) {
       if (isWall(p.x + cos * d, p.y + sin * d)) { hitDist = d; break; }
     }
     let hitTarget = null;
-    for (const e of allEntities()) {
+    for (const e of ents) {
       if (e === p || e.deadTimer > 0 || sameTeam(p, e)) continue;
       const vx = e.x - p.x, vy = e.y - p.y;
       const proj = vx * cos + vy * sin;
@@ -616,7 +772,20 @@ function fireWeapon(p) {
         }
       }
     }
-    if (hitTarget) damageEntity(p, hitTarget, w.dmg, w);
+    if (hitTarget) dmgByTarget.set(hitTarget, (dmgByTarget.get(hitTarget) || 0) + w.dmg);
+  }
+  dmgByTarget.forEach((dmg, target) => damageEntity(p, target, dmg, w));
+}
+
+// La explosión solo daña a quien esté dentro del radio Y a la vista del punto de impacto.
+function explodeRocket(r, ents) {
+  playSfx("boom");
+  for (const e of ents) {
+    if (e.deadTimer > 0 || sameTeam(r.owner, e)) continue;
+    const d = Math.hypot(e.x - r.x, e.y - r.y);
+    if (d >= ROCKET_RADIUS || !lineOfSight(r.x, r.y, e.x, e.y)) continue;
+    const splash = Math.round(r.weap.dmg * (1 - d / ROCKET_RADIUS));
+    if (splash > 5) damageEntity(r.owner, e, splash, r.weap);
   }
 }
 
@@ -646,13 +815,8 @@ function updateBotAI(p, dt) {
 }
 
 function tryMove(p, nx, ny) {
-  const r = 0.30;
-  if (!isWall(nx - r, p.y - r) && !isWall(nx + r, p.y - r) && !isWall(nx - r, p.y + r) && !isWall(nx + r, p.y + r)) {
-    p.x = nx;
-  }
-  if (!isWall(p.x - r, ny - r) && !isWall(p.x + r, ny - r) && !isWall(p.x - r, ny + r) && !isWall(p.x + r, ny + r)) {
-    p.y = ny;
-  }
+  if (!touchesWall(nx, p.y)) p.x = nx;
+  if (!touchesWall(p.x, ny)) p.y = ny;
 }
 
 function stepSimulation(dt) {
@@ -711,8 +875,9 @@ function stepSimulation(dt) {
 
     if (p.reloadTimer > 0) {
       p.reloadTimer -= dt;
-      if (p.reloadTimer <= 0) p.ammo = WEAPONS[p.weap].mag;
+      if (p.reloadTimer <= 0) p.mags[p.weap] = WEAPONS[p.weap].mag;
     }
+    if (p.invuln > 0) p.invuln = Math.max(0, p.invuln - dt);
     if (p.fireCd > 0) p.fireCd -= dt;
     if (p.recoil > 0) p.recoil = Math.max(0, p.recoil - dt * 6);
     if (p.hitMarker > 0) p.hitMarker = Math.max(0, p.hitMarker - dt * 4);
@@ -732,8 +897,9 @@ function stepSimulation(dt) {
           p.shield = Math.min(75, p.shield + 50);
           pk.timer = 10;
         } else if (pk.type === "weapon") {
+          p.owned[pk.wid] = true;
           p.weap = pk.wid;
-          p.ammo = WEAPONS[pk.wid].mag;
+          p.mags[pk.wid] = WEAPONS[pk.wid].mag;
           p.reloadTimer = 0;
           pk.timer = 7;
         }
@@ -747,11 +913,16 @@ function stepSimulation(dt) {
 
   for (let i = projectiles.length - 1; i >= 0; i--) {
     const r = projectiles[i];
-    r.x += r.vx * dt;
-    r.y += r.vy * dt;
     r.life -= dt;
-    let explode = r.life <= 0 || isWall(r.x, r.y);
-    if (!explode) {
+    let explode = r.life <= 0;
+    // Avance en pasos de 0.1 como máximo: el cohete se queda en el último punto libre
+    // antes de la pared, así la explosión no nace dentro del muro.
+    const steps = Math.max(1, Math.ceil(Math.hypot(r.vx, r.vy) * dt / 0.1));
+    for (let s = 0; s < steps && !explode; s++) {
+      const nx = r.x + r.vx * dt / steps, ny = r.y + r.vy * dt / steps;
+      if (isWall(nx, ny)) { explode = true; break; }
+      r.x = nx;
+      r.y = ny;
       for (const e of ents) {
         if (e !== r.owner && e.deadTimer <= 0 && !sameTeam(r.owner, e) && Math.hypot(e.x - r.x, e.y - r.y) < 0.5) {
           explode = true;
@@ -760,15 +931,7 @@ function stepSimulation(dt) {
       }
     }
     if (explode) {
-      playSfx("boom");
-      for (const e of ents) {
-        if (e.deadTimer > 0 || sameTeam(r.owner, e)) continue;
-        const d = Math.hypot(e.x - r.x, e.y - r.y);
-        if (d < 2.4) {
-          const splash = Math.round(r.weap.dmg * (1 - d / 2.6));
-          if (splash > 5) damageEntity(r.owner, e, splash, r.weap);
-        }
-      }
+      explodeRocket(r, ents);
       projectiles.splice(i, 1);
     }
   }
@@ -785,8 +948,17 @@ const WALL_PALETTE = {
   4: ["#78350f", "#451a03", "#fbbf24"],
 };
 
+// save/restore envuelven todo el dibujo: si algo falla a mitad, el recorte del cuadro no se queda puesto.
 function renderViewport(p, vx, vy, vw, vh) {
   ctx.save();
+  try {
+    drawViewport(p, vx, vy, vw, vh);
+  } finally {
+    ctx.restore();
+  }
+}
+
+function drawViewport(p, vx, vy, vw, vh) {
   ctx.beginPath();
   ctx.rect(vx, vy, vw, vh);
   ctx.clip();
@@ -879,6 +1051,8 @@ function renderViewport(p, vx, vy, vw, vh) {
 
     if (sp.kind === "player") {
       const w = sprH * 0.46;
+      // Parpadea mientras dura la protección de aparición.
+      ctx.globalAlpha = o.invuln > 0 ? 0.35 + 0.3 * Math.abs(Math.sin(performance.now() * 0.015)) : 1;
       ctx.fillStyle = o.color;
       ctx.fillRect(screenX - w * 0.5, baseY - sprH * 0.78, w, sprH * 0.52);
       ctx.fillStyle = "#0f172a";
@@ -895,6 +1069,7 @@ function renderViewport(p, vx, vy, vw, vh) {
       ctx.fillRect(screenX - bw * 0.5, baseY - sprH * 1.12, bw, 5);
       ctx.fillStyle = sameTeam(p, o) ? "#4ade80" : "#f43f5e";
       ctx.fillRect(screenX - bw * 0.5, baseY - sprH * 1.12, bw * (o.hp / 100), 5);
+      ctx.globalAlpha = 1;
     } else if (sp.kind === "pickup") {
       const r = Math.max(6, sprH * 0.18);
       ctx.fillStyle = o.type === "health" ? "#22c55e" : (o.type === "shield" ? "#38bdf8" : "#f59e0b");
@@ -961,13 +1136,18 @@ function renderViewport(p, vx, vy, vw, vh) {
     ctx.font = "bold 18px sans-serif";
     ctx.textAlign = "center";
     ctx.fillText(`💥 Reapareciendo en ${p.deadTimer.toFixed(1)}s`, cx, cy);
-  } else if (!p.human && !botsEnabled) {
+  } else if (!isActive(p)) {
     ctx.fillStyle = "rgba(7, 10, 20, 0.48)";
     ctx.fillRect(vx, vy + vh * 0.36, vw, 44);
     ctx.fillStyle = "#e2e8f0";
     ctx.font = "bold 13px sans-serif";
     ctx.textAlign = "center";
     ctx.fillText(`📱 Escanea el QR para activar ${p.name}`, cx, cy + 4);
+  } else if (p.invuln > 0) {
+    ctx.fillStyle = "#7dd3fc";
+    ctx.font = "bold 13px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(`🛡️ Protegido ${p.invuln.toFixed(1)}s`, cx, cy + 34);
   }
 
   // Viewport HUD Bar
@@ -990,13 +1170,12 @@ function renderViewport(p, vx, vy, vw, vh) {
   ctx.fillStyle = "rgba(6, 10, 22, 0.78)";
   ctx.fillRect(vx + vw - 168, vy + vh - 34, 160, 26);
   ctx.fillStyle = "#f8fafc";
-  const ammoTxt = p.reloadTimer > 0 ? "RECARGANDO..." : `${wObj.icon} ${wObj.name.split(" ")[0]} ${p.ammo}`;
+  const ammoTxt = p.reloadTimer > 0 ? "RECARGANDO..." : `${wObj.icon} ${wObj.name.split(" ")[0]} ${p.mags[p.weap]}`;
   ctx.fillText(ammoTxt, vx + vw - 160, vy + vh - 16);
 
   ctx.strokeStyle = p.color;
   ctx.lineWidth = 3;
   ctx.strokeRect(vx + 1.5, vy + 1.5, vw - 3, vh - 3);
-  ctx.restore();
 }
 
 function resize() {
@@ -1007,19 +1186,38 @@ function resize() {
 window.addEventListener("resize", resize);
 resize();
 
+function drawPauseOverlay(W, H) {
+  ctx.fillStyle = "rgba(4, 7, 16, 0.62)";
+  ctx.fillRect(0, 0, W, H);
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = "bold 40px sans-serif";
+  ctx.fillText("⏸ PAUSA", W / 2, H / 2 - 6);
+  ctx.fillStyle = "#cbd5e1";
+  ctx.font = "bold 16px sans-serif";
+  ctx.fillText("Pulsa PAUSA o START en cualquier celular para seguir", W / 2, H / 2 + 28);
+}
+
 let lastT = performance.now();
+let loopErrors = 0;
 function loop(now) {
-  const dt = Math.min(0.05, (now - lastT) / 1000);
-  lastT = now;
-  stepSimulation(dt);
+  // Una excepción en un fotograma se registra y el juego sigue: nunca se corta el requestAnimationFrame.
+  try {
+    const dt = Math.min(0.05, Math.max(0, (now - lastT) / 1000));
+    lastT = now;
+    syncActivation();
+    if (!paused) stepSimulation(dt);
 
-  const W = canvas.width, H = canvas.height;
-  const hw = Math.floor(W / 2), hh = Math.floor(H / 2);
-  renderViewport(players[0], 0, 0, hw, hh);
-  renderViewport(players[1], hw, 0, W - hw, hh);
-  renderViewport(players[2], 0, hh, hw, H - hh);
-  renderViewport(players[3], hw, hh, W - hw, H - hh);
-
+    const W = canvas.width, H = canvas.height;
+    const hw = Math.floor(W / 2), hh = Math.floor(H / 2);
+    renderViewport(players[0], 0, 0, hw, hh);
+    renderViewport(players[1], hw, 0, W - hw, hh);
+    renderViewport(players[2], 0, hh, hw, H - hh);
+    renderViewport(players[3], hw, hh, W - hw, H - hh);
+    if (paused) drawPauseOverlay(W, H);
+  } catch (err) {
+    if (loopErrors++ < 10) console.error("[Cyber Arena] Error en el bucle del juego:", err);
+  }
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
