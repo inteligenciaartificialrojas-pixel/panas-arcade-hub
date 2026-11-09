@@ -12,6 +12,7 @@ import io
 import json
 import logging
 import os
+import re
 import secrets
 import socket
 import struct
@@ -348,9 +349,12 @@ APP_PROFILE = {
     # Cine, TV y música: control remoto
     "stremio": "media", "iptvnator": "media", "ytcinema": "media", "plutotv": "media",
     "vix": "media", "offline_videos": "media", "spotify": "media", "ytmusic": "media",
-    # Herramientas: los celulares no envían teclas
+    # Herramientas y apps con su propio control: los celulares del hub no envían teclas
     "localsend": "blocked", "vscode": "blocked", "geany": "blocked", "terminal": "blocked", "files": "blocked",
+    "bombsquad": "blocked",  # se juega con la app «BombSquad Remote»
+    "lobby": "lobby",        # sala de jugadores del hub: los botones marcan «listo»
 }
+TOOLS = {"localsend", "vscode", "geany", "terminal", "files"}  # no se cierran al abrir otro juego
 
 # Reconocimiento de la ventana activa: texto buscado en "instancia clase título" (en minúsculas)
 WINDOW_RULES = [
@@ -365,6 +369,7 @@ WINDOW_RULES = [
     ("shellshock", "shellshockers"), ("shell shockers", "shellshockers"),
     ("smashkarts", "smashkarts"), ("smash karts", "smashkarts"),
     ("haxball", "haxball"), ("tetr.io", "tetrio"),
+    ("bombsquad", "bombsquad"), ("ballistica", "bombsquad"),
     ("youtube", "media"), ("stremio", "media"), ("pluto", "media"), ("vix", "media"),
     ("spotify", "media"), ("iptvnator", "media"), ("mpv", "media"),
     ("127.0.0.1", "hub"),
@@ -382,6 +387,8 @@ CURRENT_APP = "hub"   # último lanzado desde el hub (respaldo si no se puede le
 ACTIVE = {"app": None, "wm": "", "ts": 0.0}  # detectado en la ventana activa
 LAUNCH = {"app": None, "ts": 0.0}             # último lanzamiento desde el hub
 LAUNCH_GRACE = 10.0                           # segundos que se tarda en abrir la ventana
+LOBBY = {"active": False, "app": None, "ready": set(), "start": False, "cancel": False, "ts": 0.0}
+LOBBY_TTL = 600.0                             # la sala se cierra sola a los 10 min
 SPEARMINT_CACHE = {"ts": 0.0, "running": False}
 STALE_SECONDS = 45
 
@@ -423,9 +430,30 @@ class ActiveWindowWatcher(threading.Thread):
         if not self.disp:
             return False
         self.root = X11_LIB.XDefaultRootWindow(self.disp)
-        for name in ("_NET_ACTIVE_WINDOW", "WM_CLASS", "_NET_WM_NAME", "WM_NAME"):
+        for name in ("_NET_ACTIVE_WINDOW", "WM_CLASS", "_NET_WM_NAME", "WM_NAME", "_NET_WM_STATE",
+                     "_NET_WM_STATE_FULLSCREEN"):
             self.atoms[name] = X11_LIB.XInternAtom(self.disp, name.encode(), 0)
+        self.last_fs_try = 0.0
         return True
+
+    def is_fullscreen(self, win) -> bool:
+        """Lee _NET_WM_STATE de la ventana (lista de átomos) y busca _NET_WM_STATE_FULLSCREEN."""
+        actual_type = ctypes.c_ulong()
+        actual_format = ctypes.c_int()
+        nitems = ctypes.c_ulong()
+        after = ctypes.c_ulong()
+        data = ctypes.POINTER(ctypes.c_ubyte)()
+        status = X11_LIB.XGetWindowProperty(
+            self.disp, win, self.atoms["_NET_WM_STATE"], 0, 64, 0, 0,
+            ctypes.byref(actual_type), ctypes.byref(actual_format),
+            ctypes.byref(nitems), ctypes.byref(after), ctypes.byref(data))
+        if status != 0 or not data:
+            return False
+        try:
+            atoms = ctypes.cast(data, ctypes.POINTER(ctypes.c_ulong))
+            return any(atoms[i] == self.atoms["_NET_WM_STATE_FULLSCREEN"] for i in range(nitems.value))
+        finally:
+            X11_LIB.XFree(data)
 
     def _prop(self, win, atom_name, fmt32=False):
         actual_type = ctypes.c_ulong()
@@ -452,10 +480,10 @@ class ActiveWindowWatcher(threading.Thread):
     def read_active(self):
         win = self._prop(self.root, "_NET_ACTIVE_WINDOW", fmt32=True)
         if not win:
-            return None, ""
+            return None, None, ""
         wm_class = self._prop(win, "WM_CLASS") or ""
         title = self._prop(win, "_NET_WM_NAME") or self._prop(win, "WM_NAME") or ""
-        return wm_class, title
+        return win, wm_class, title
 
     def run(self):
         global CURRENT_APP
@@ -464,8 +492,11 @@ class ActiveWindowWatcher(threading.Thread):
                 if self.disp is None and not self._connect():
                     time.sleep(3)
                     continue
-                wm_class, title = self.read_active()
+                win, wm_class, title = self.read_active()
                 app = classify_window(wm_class, title)
+                if app == "hub" and win and time.time() - self.last_fs_try > 5 and not self.is_fullscreen(win):
+                    self.last_fs_try = time.time()
+                    make_fullscreen(win)  # el hub siempre a pantalla completa, sin barra ni panel
                 if not app:
                     with STATE_LOCK:
                         if ACTIVE["app"]:
@@ -477,7 +508,7 @@ class ActiveWindowWatcher(threading.Thread):
                     if changed:
                         LOG.info("Ventana activa: %s (%s)", app, title[:60])
                         release_all_clients()
-                        broadcast_to_pads({"t": "app", "app": app})
+                        notify_pads_app()
             except Exception:
                 LOG.exception("Error leyendo la ventana activa")
                 time.sleep(2)
@@ -499,26 +530,255 @@ def classify_window(wm_class: str, title: str):
     return "blocked"      # terminal, editor, archivos…: los celulares no envían teclas
 
 
-def get_effective_profile(cid: str) -> str:
-    override = CLIENTS.get(cid, {}).get("mode_override", "auto")
-    if override and override != "auto":
-        return override
+# =====================================================================
+# Ventanas: un juego a la vez, botón Inicio y pantalla completa (wmctrl)
+# =====================================================================
+WM_LOCK = threading.Lock()
+APP_WINDOWS = {}      # id de app -> ventanas abiertas desde el hub
+LAST_HOME = [0.0]
+
+
+def _desktop_env() -> dict:
+    env = os.environ.copy()
+    env.setdefault("DISPLAY", ":0")
+    return env
+
+
+def wm(*args):
+    try:
+        subprocess.run(["wmctrl", *args], env=_desktop_env(), timeout=3,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except Exception:
+        LOG.warning("wmctrl %s falló", " ".join(args))
+
+
+def make_fullscreen(win: int):
+    wm("-i", "-r", hex(win), "-b", "add,fullscreen")
+
+
+def list_windows():
+    """Ventanas normales del escritorio: [(id, pid, clase, título)] (sin panel ni fondo de escritorio)."""
+    try:
+        out = subprocess.run(["wmctrl", "-lpx"], env=_desktop_env(), capture_output=True,
+                             text=True, timeout=3).stdout
+    except Exception:
+        return []
+    wins = []
+    for line in out.splitlines():
+        parts = line.split(None, 5)
+        if len(parts) < 5 or parts[1] == "-1":
+            continue
+        try:
+            wins.append((int(parts[0], 16), int(parts[2]), parts[3], parts[5] if len(parts) > 5 else ""))
+        except ValueError:
+            continue
+    return wins
+
+
+def window_app(win: int, wm_class: str, title: str):
+    with WM_LOCK:
+        for app, ws in APP_WINDOWS.items():
+            if win in ws:
+                return app
+    return classify_window(wm_class, title)
+
+
+def live_windows_of(app_id: str) -> list:
+    alive = {w for w, _, _, _ in list_windows()}
+    with WM_LOCK:
+        ws = APP_WINDOWS.get(app_id, set()) & alive
+        APP_WINDOWS[app_id] = ws
+        return sorted(ws)
+
+
+def close_app_windows() -> int:
+    """Cierra con cortesía los juegos y apps del catálogo abiertos. Nunca el hub ni las herramientas."""
+    closed = []
+    for win, _pid, wm_class, title in list_windows():
+        app = window_app(win, wm_class, title)
+        if app in (None, "hub", "blocked") or app in TOOLS:
+            continue
+        wm("-i", "-c", hex(win))
+        closed.append(app)
+    if closed:
+        LOG.info("Cerrando: %s", ", ".join(closed))
+        for _ in range(20):  # esperar hasta 2 s a que desaparezcan
+            time.sleep(0.1)
+            if not any(window_app(w, c, t) in closed for w, _, c, t in list_windows()):
+                break
+    return len(closed)
+
+
+def track_new_windows(app_id: str, before: set):
+    """Tras lanzar una app, apunta sus ventanas nuevas, las pone a pantalla completa y las enfoca."""
+    found_at = None
+    deadline = time.time() + 25
+    while time.time() < deadline and (found_at is None or time.time() - found_at < 5):
+        time.sleep(0.5)
+        for win, _pid, wm_class, title in list_windows():
+            if win in before:
+                continue
+            app = classify_window(wm_class, title)
+            if app == "hub" or (app == "blocked" and app_id not in TOOLS):
+                continue  # p.ej. el aviso de OpenArena (zenity): no es la ventana del juego
+            with WM_LOCK:
+                if any(win in ws for ws in APP_WINDOWS.values()):
+                    continue
+                APP_WINDOWS.setdefault(app_id, set()).add(win)
+            if app_id not in TOOLS:
+                make_fullscreen(win)
+            wm("-i", "-a", hex(win))
+            found_at = found_at or time.time()
+            LOG.info("Ventana de %s: %s (%s)", app_id, hex(win), title[:50])
+
+
+def focus_hub():
+    for win, _pid, wm_class, title in list_windows():
+        if classify_window(wm_class, title) == "hub":
+            wm("-i", "-a", hex(win))
+            return True
+    return False
+
+
+def go_home():
+    """Botón Inicio del celular: cierra el juego o app del catálogo y vuelve al hub."""
+    global CURRENT_APP
+    now = time.time()
+    if now - LAST_HOME[0] < 2:
+        return
+    LAST_HOME[0] = now
+    release_all_clients()
+    close_app_windows()
+    focus_hub()
+    with STATE_LOCK:
+        LAUNCH.update(app=None, ts=0.0)
+        LOBBY["active"] = False
+    CURRENT_APP = "hub"
+    LOG.info("Inicio: de vuelta al hub")
+    notify_pads_app()
+
+
+# =====================================================================
+# Volumen del Mac y texto del control remoto
+# =====================================================================
+VOLUME = {"level": None, "muted": False, "ts": 0.0}
+
+
+def read_volume() -> dict:
+    env = _desktop_env()
+    try:
+        out = subprocess.run(["pactl", "get-sink-volume", "@DEFAULT_SINK@"], env=env,
+                             capture_output=True, text=True, timeout=3).stdout
+        mute = subprocess.run(["pactl", "get-sink-mute", "@DEFAULT_SINK@"], env=env,
+                              capture_output=True, text=True, timeout=3).stdout
+        pcts = [int(p) for p in re.findall(r"(\d+)%", out)]
+        VOLUME.update(level=max(pcts) if pcts else None,
+                      muted=any(w in mute.lower() for w in ("yes", "sí", "si")), ts=time.time())
+    except Exception:
+        LOG.warning("No se pudo leer el volumen con pactl")
+    return {"level": VOLUME["level"], "muted": VOLUME["muted"]}
+
+
+def change_volume(direction: str) -> dict:
+    cur = VOLUME["level"] if VOLUME["level"] is not None else read_volume()["level"] or 0
+    if direction == "up":
+        args = ["set-sink-volume", "@DEFAULT_SINK@", f"{min(100, cur + 5)}%"]
+    elif direction == "down":
+        args = ["set-sink-volume", "@DEFAULT_SINK@", f"{max(0, cur - 5)}%"]
+    elif direction == "mute":
+        args = ["set-sink-mute", "@DEFAULT_SINK@", "toggle"]
+    else:
+        return read_volume()
+    try:
+        subprocess.run(["pactl", *args], env=_desktop_env(), timeout=3,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except Exception:
+        LOG.warning("No se pudo cambiar el volumen")
+    return read_volume()
+
+
+def type_text(text: str, mode: str = "type") -> bool:
+    """Escribe texto solo si en pantalla hay una app de cine, TV o música.
+    mode="search": pulsa «/» (abre la búsqueda en YouTube), escribe y pulsa Enter."""
+    if profile_for_app(current_app()) != "media":
+        return False
+    clean = "".join(ch for ch in text if ch.isprintable())[:120]
+    if not clean:
+        return False
+
+    def run():
+        env = _desktop_env()
+        steps = []
+        if mode == "search":
+            steps.append(["xdotool", "key", "--clearmodifiers", "slash"])
+        steps.append(["xdotool", "type", "--delay", "25", "--", clean])
+        if mode == "search":
+            steps.append(["xdotool", "key", "--clearmodifiers", "Return"])
+        for cmd in steps:
+            try:
+                subprocess.run(cmd, env=env, timeout=15, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            except Exception:
+                return
+            time.sleep(0.25)
+
+    threading.Thread(target=run, daemon=True, name="texto").start()
+    return True
+
+
+def current_app() -> str:
+    """Id de la app que está en pantalla: sala de jugadores, ventana activa (con margen tras lanzar) o respaldo."""
     now = time.time()
     with STATE_LOCK:
+        if LOBBY["active"] and now - LOBBY["ts"] < LOBBY_TTL:
+            return "lobby"
         active_app = ACTIVE["app"] if now - ACTIVE["ts"] < 5 else None
         launching = LAUNCH["app"] if now - LAUNCH["ts"] < LAUNCH_GRACE else None
     if active_app == "hub" and launching:
-        active_app = launching  # el juego recién lanzado aún no abre su ventana
+        return launching  # el juego recién lanzado aún no abre su ventana
     if active_app:
-        if active_app == "browser":
-            return "standard4p"
-        return APP_PROFILE.get(active_app, "standard4p")
+        return active_app
     # Respaldo si no se puede leer la ventana activa
     if is_spearmint_running():
         return "openarena4p"
     if GAME_CLIENTS and (GAME_FOCUSED or CURRENT_APP == "cyberarena4p"):
         return "cyberarena4p"
-    return APP_PROFILE.get(CURRENT_APP, "standard4p")
+    return CURRENT_APP
+
+
+def profile_for_app(app: str) -> str:
+    if app == "browser":
+        return "standard4p"
+    return APP_PROFILE.get(app, "standard4p")
+
+
+def get_effective_profile(cid: str) -> str:
+    override = CLIENTS.get(cid, {}).get("mode_override", "auto")
+    if override and override != "auto":
+        return override
+    return profile_for_app(current_app())
+
+
+def slot_is_active(profile: str, slot: int) -> bool:
+    """¿Ese jugador controla algo en el juego actual? (el mando muestra un aviso si no)."""
+    if profile in ("hub", "media", "lobby", "cyberarena4p"):
+        return True
+    if profile == "tanktrouble" and slot == 3:
+        return True
+    return get_binds_for_profile(profile, slot) is not None
+
+
+def pad_state(slot: int) -> dict:
+    app = current_app()
+    profile = profile_for_app(app)
+    return {"app": app, "profile": profile, "active": slot_is_active(profile, slot)}
+
+
+def notify_pads_app():
+    """Avisa a cada celular qué hay en pantalla para que el mando cambie de diseño."""
+    with STATE_LOCK:
+        targets = [(v["ws"], v["slot"]) for v in CLIENTS.values() if v.get("ws") is not None]
+    for sock, slot in targets:
+        ws_send_json(sock, {"t": "app", **pad_state(slot)})
 
 
 def get_binds_for_profile(profile: str, slot: int):
@@ -540,7 +800,7 @@ def get_binds_for_profile(profile: str, slot: int):
         return HUB_BINDS
     if profile == "media":
         return MEDIA_BINDS
-    if profile in ("blocked", "cyberarena4p"):
+    if profile in ("blocked", "cyberarena4p", "lobby"):
         return None
     return STANDARD4_BINDS.get(slot)
 
@@ -854,7 +1114,8 @@ def handle_pad_packet(cid: str, slot: int, msg: dict):
         if is_cyber_arena:
             return
         if (profile == "fps1p" and slot == 1) or (profile == "openarena4p" and slot == 1) \
-                or (profile == "tanktrouble" and slot == 3):
+                or (profile == "tanktrouble" and slot == 3) or profile == "media":
+            # media: el touchpad del control remoto mueve el ratón
             move_x11_mouse_rel(dx, dy)
         elif profile == "openarena4p" and binds and abs(dx) > 1.2:
             tkey = binds.get("turnL") if dx < 0 else binds.get("turnR")
@@ -865,12 +1126,29 @@ def handle_pad_packet(cid: str, slot: int, msg: dict):
         # Acciones del mando: up, down, left, right, turnL, turnR, fire, zoom, jump, reload, weapon, crouch, start, select
         act = str(msg.get("act", ""))
         down = bool(msg.get("down", False))
+        if profile == "lobby":
+            # Sala de jugadores: START empieza, PAUSA cancela, cualquier otro botón = «¡listo!»
+            if down:
+                with STATE_LOCK:
+                    if act == "start":
+                        LOBBY["start"] = True
+                    elif act == "select":
+                        LOBBY["cancel"] = True
+                    else:
+                        LOBBY["ready"].add(slot)
+                    ready = sorted(LOBBY["ready"])
+                broadcast_to_pads({"t": "lobby", "ready": ready})
+            return
         broadcast_to_games({"t": "act", "slot": slot, "act": act, "down": down})
         if is_cyber_arena and act != "select":
             return
         if profile == "blocked":
             return
 
+        if act == "click":
+            if profile == "media" and down:
+                click_x11_mouse_btn(1)  # toque en el touchpad del control remoto
+            return
         if act == "start":
             key = "Return"
         elif act == "select":
@@ -997,9 +1275,19 @@ def get_system_status():
         pass
 
     now = time.time()
+    if now - VOLUME["ts"] > 15:
+        read_volume()
+    app = current_app()
     with STATE_LOCK:
         active_slots = sorted({v["slot"] for v in CLIENTS.values() if v["ws"] is not None or (now - v["ts"] < STALE_SECONDS)})
-        active_app = ACTIVE["app"] or CURRENT_APP
+        online_slots = sorted({v["slot"] for v in CLIENTS.values() if v["ws"] is not None})
+        lobby = {
+            "active": LOBBY["active"] and now - LOBBY["ts"] < LOBBY_TTL,
+            "app": LOBBY["app"],
+            "ready": sorted(LOBBY["ready"]),
+            "start": LOBBY["start"],
+            "cancel": LOBBY["cancel"],
+        }
 
     return {
         "battery": bat_pct,
@@ -1007,7 +1295,10 @@ def get_system_status():
         "ram_free_gb": mem_avail_gb,
         "controllers": len(active_slots),
         "slots": active_slots,
-        "app": active_app,
+        "online": online_slots,
+        "app": app,
+        "lobby": lobby,
+        "volume": {"level": VOLUME["level"], "muted": VOLUME["muted"]},
     }
 
 
@@ -1091,7 +1382,7 @@ class HubHandler(SimpleHTTPRequestHandler):
             CURRENT_APP = "cyberarena4p"
             slots_now = sorted({v["slot"] for v in CLIENTS.values() if v["ws"] is not None})
         LOG.info("Cyber Arena conectado")
-        broadcast_to_pads({"t": "app", "app": "cyberarena4p"})
+        notify_pads_app()
         try:
             ws_send_json(sock, {"t": "hello", "slots": slots_now})
             while True:
@@ -1138,7 +1429,8 @@ class HubHandler(SimpleHTTPRequestHandler):
         LOG.info("Mando %s (%s) conectado como J%d", cid, ip, slot)
         broadcast_to_games({"t": "join", "slot": slot})
         try:
-            ws_send_json(sock, {"t": "welcome", "slot": slot, "taken": taken, "app": get_effective_profile(cid)})
+            ws_send_json(sock, {"t": "welcome", "slot": slot, "taken": taken, **pad_state(slot)})
+            ws_send_json(sock, {"t": "vol", **read_volume()})
             while True:
                 opcode, data = ws_read_frame(sock)
                 if opcode is None or opcode == 8:
@@ -1171,9 +1463,16 @@ class HubHandler(SimpleHTTPRequestHandler):
                         broadcast_to_games({"t": "leave", "slot": old_slot})
                         broadcast_to_games({"t": "join", "slot": slot})
                         LOG.info("Mando %s cambió de J%d a J%d", cid, old_slot, slot)
-                    ws_send_json(sock, {"t": "welcome", "slot": slot, "taken": taken, "app": get_effective_profile(cid)})
+                    ws_send_json(sock, {"t": "welcome", "slot": slot, "taken": taken, **pad_state(slot)})
                 elif msg.get("t") == "ping":
-                    ws_send_json(sock, {"t": "pong", "slot": slot, "app": get_effective_profile(cid)})
+                    ws_send_json(sock, {"t": "pong", "slot": slot, **pad_state(slot)})
+                elif msg.get("t") == "home":
+                    threading.Thread(target=go_home, daemon=True, name="inicio").start()
+                elif msg.get("t") == "vol":
+                    ws_send_json(sock, {"t": "vol", **change_volume(str(msg.get("dir", "")))})
+                elif msg.get("t") == "text":
+                    ok = type_text(str(msg.get("text", "")), str(msg.get("mode", "type")))
+                    ws_send_json(sock, {"t": "text", "ok": ok})
                 else:
                     try:
                         handle_pad_packet(cid, slot, msg)
@@ -1255,17 +1554,46 @@ class HubHandler(SimpleHTTPRequestHandler):
             if not cmd:
                 return self._send_json({"error": "not_found"}, 404)
             release_all_clients()
+            with STATE_LOCK:
+                LOBBY.update(active=False, start=False, cancel=False)
+            # Un juego a la vez: si ya está abierto se trae al frente; si no, se cierra el anterior
+            live = live_windows_of(app_id)
+            if live:
+                wm("-i", "-a", hex(live[0]))
+                LOG.info("%s ya estaba abierto: al frente", app_id)
+                notify_pads_app()
+                return self._send_json({"ok": True, "focused": app_id})
+            if app_id not in TOOLS:
+                close_app_windows()
             CURRENT_APP = app_id
             with STATE_LOCK:
                 LAUNCH.update(app=app_id, ts=time.time())
             if app_id != "cyberarena4p":
                 GAME_FOCUSED = False
-            broadcast_to_pads({"t": "app", "app": app_id})
-            env = os.environ.copy()
-            env.setdefault("DISPLAY", ":0")
-            subprocess.Popen(cmd, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+            notify_pads_app()
+            before = {w for w, _, _, _ in list_windows()}
+            subprocess.Popen(cmd, env=_desktop_env(), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                             start_new_session=True)
+            threading.Thread(target=track_new_windows, args=(app_id, before), daemon=True).start()
             LOG.info("Abriendo %s", app_id)
             return self._send_json({"ok": True, "launched": app_id})
+
+        if self.path == "/api/lobby":
+            # Sala de jugadores antes de un juego local (la abre y cierra el hub)
+            if not self.is_local:
+                return self._send_json({"error": "local_only"}, 403)
+            action = body.get("action")
+            with STATE_LOCK:
+                if action == "open":
+                    LOBBY.update(active=True, app=str(body.get("app", ""))[:32], ready=set(),
+                                 start=False, cancel=False, ts=time.time())
+                elif action == "close":
+                    LOBBY.update(active=False, start=False, cancel=False)
+                else:
+                    return self._send_json({"error": "bad_action"}, 400)
+            release_all_clients()
+            notify_pads_app()
+            return self._send_json({"ok": True})
 
         return self._send_json({"error": "unknown"}, 404)
 
@@ -1273,6 +1601,13 @@ class HubHandler(SimpleHTTPRequestHandler):
 class DaemonHTTPServer(ThreadingHTTPServer):
     daemon_threads = True
     allow_reuse_address = True
+
+    def handle_error(self, request, client_address):
+        # El navegador corta descargas al recargar o cerrar: no es un error del servidor
+        exc = sys.exc_info()[1]
+        if isinstance(exc, (BrokenPipeError, ConnectionResetError, TimeoutError)):
+            return
+        super().handle_error(request, client_address)
 
 
 if __name__ == "__main__":

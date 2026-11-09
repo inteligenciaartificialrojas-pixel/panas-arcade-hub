@@ -150,3 +150,36 @@ Plan completo (auditoría + menú de opciones elegido por el usuario): `C:\Users
 
 ### Pruebas
 - Unitarias de mapas/ventanas/slots (44) y de punta a punta contra el Mac (20: 404 de archivos internos, PIN, `/api/qr` local, 4 mandos sin repetir, 5º «full», cambio a J ocupado). Los scripts de prueba están en el scratchpad de la sesión, no en el repo.
+
+---
+
+## 6. Fase 2 (2026-11-08) — hub estilo consola, mando adaptable y gestión de ventanas
+
+Selección ⭐ del plan: D1 + E1-E7, E14, E16, F1-F4.
+
+### Hub (`index.html`, estilo «consola moderna»)
+- Portada grande del juego enfocado (título, chips de jugadores/internet, descripción) + filas horizontales de carátulas por grupo; la tarjeta enfocada crece con anillo de color; el fondo es la carátula desenfocada (se dibuja al 25 % y se escala: desenfoque barato para la HD 6000) más una «aurora» con los colores del juego (`@property --g1/--g2`).
+- Sin `backdrop-filter`. Tipografía **Outfit** local (`assets/fonts/outfit-latin-wght.woff2`, licencia OFL en `assets/fonts/OFL.txt`); el texto usa Inter (instalada en el Mac). Tamaños en `rem` con `html { font-size: clamp(13px, 1.32vw, 24px) }` (18 px a 1366 px).
+- Navegación: flechas/cruceta (el celular en modo hub), 🔥/Enter abre, ARMA/Tab = siguiente sección, teclas 1-6 = secciones, Esc vuelve a Inicio, M = silenciar los sonidos del menú (WebAudio, sin archivos).
+- **QR siempre visible** abajo a la derecha con el PIN (`/api/qr`).
+- **Sala de jugadores** (`ITEMS[].lobby` = máximo de jugadores) para los juegos locales con el mando del hub: abre `/api/lobby` (open/close), muestra los asientos J1-J4 (🐬🦊🐸🐥), cualquier botón del celular = «¡Listo!», START = empezar ya, PAUSA = cancelar; cuando todos los conectados están listos hay cuenta regresiva 3-2-1 y se lanza el juego.
+- Carátulas en `assets/covers/<id>.jpg` (640×360). Las de la web se bajan con `python herramientas/bajar_caratulas.py` (og:image); las de Cyber Arena, OpenArena y BombSquad son capturas reales del Mac. Las apps sin imagen (HaxBall, Spotify, Rocketcrab, catálogo CrazyGames, herramientas) usan una carátula de diseño (degradado + emoji) generada por el propio hub.
+
+### Servidor (`server.py`)
+- `current_app()` (sala > ventana activa > margen de lanzamiento > respaldo) y `notify_pads_app()`: cada celular recibe `{"t":"app","app","profile","active"}` para cambiar de diseño (`active` = si su jugador participa: `slot_is_active`).
+- **Un juego a la vez** (`/api/launch`): si la app ya tiene ventana se trae al frente; si no, `close_app_windows()` cierra con `wmctrl -c` los juegos/apps del catálogo abiertos (nunca el hub ni `TOOLS` = LocalSend, VS Code, Geany, Terminal, Archivos) y `track_new_windows()` apunta las ventanas nuevas de la app, las pone a **pantalla completa** y las enfoca.
+- **Botón Inicio** (`{"t":"home"}`): `go_home()` cierra lo abierto y enfoca el hub. El hub se mantiene a pantalla completa (el detector lee `_NET_WM_STATE` y lo corrige si hace falta).
+- **Volumen** (`{"t":"vol","dir":"up|down|mute"}` → `pactl`, ±5 %, máx. 100 %) y nivel en `/api/status`.
+- **Control remoto** (perfil `media`: YouTube, Stremio, Pluto, ViX, Spotify, IPTVnator, mpv): cruceta = flechas, OK = Enter, ⏯ = espacio, ⛶ = `f`, 🔇 = `m`, ↩ = Esc, touchpad = ratón (`aim`) y toque = clic (`act:"click"`), **texto** `{"t":"text","text","mode"}` con `xdotool` (`search` = pulsa `/`, escribe y Enter; solo con una app de cine/TV/música en pantalla).
+- BombSquad se reconoce (`bombsquad`) y queda en perfil `blocked` (se juega con la app «BombSquad Remote»).
+- `DaemonHTTPServer.handle_error` ignora `BrokenPipe`/`ConnectionReset` (recargas del navegador).
+
+### Mando (`mando.html`)
+- Diseño según `layoutFor()`: `hub` (cruceta con OK + ABRIR/ATRÁS/SECCIÓN), `media` (cruceta + touchpad + ⏯ ↩ ⛶ 🔇 ⌨️), `lobby` (¡Estoy listo! / Empezar ya / Cancelar), `one` (botón gigante: MiniBattles, Basket Random), `platform` (Gun Mayhem 2), `tank` / `tankmouse` (Tank Trouble; el J3 usa touchpad), `arcade`, `shooter` (OpenArena, Cyber Arena, shooters online) e `inactive` (explica por qué ese jugador no participa).
+- Barra superior: avatar y color del jugador (toca para cambiar de J), nombre del juego, START/PAUSA (solo en juegos), volumen −/nivel/＋ (tocar el nivel = silencio), 🏠 con confirmación, ⛶ pantalla completa (y bloqueo horizontal en Android).
+- Entrada táctil unificada y multitáctil (`classify()` → act/turn/dpad/stick/touchpad/aim), con giro de 90° en vertical.
+
+### Otros cambios en el Mac
+- **OpenArena**: al arrancar sale un aviso de `zenity` («Default Pk3 files are corrupt or modified», solo importa en servidores oficiales) que quedaba abierto encima del hub; `run_openarena_4p.sh` lo busca por su texto y lo cierra con `wmctrl -c` (copia en `sistema/openarena/`).
+- **Brave**: los sitios ya no pueden pedir permiso de notificaciones (el aviso le robaba el foco al control remoto): `sistema/brave-sin-avisos.py` pone `profile.default_content_setting_values.notifications = 2` con Brave cerrado (respaldo `Preferences.bak-*`).
+- Verificar en pruebas: `pkill -f` con patrones como `"[s]pearmint_x86_64 +set"` falla (el `+` es cuantificador); usar `"spearmint_x86_64 [+]set"`.

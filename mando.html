@@ -2,846 +2,707 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#05070d">
 <title>Mando Familiar 4J</title>
 <style>
-  :root {
-    --accent: #3b82f6;
-    --accent-glow: rgba(59, 130, 246, 0.55);
+  @font-face {
+    font-family: "Outfit";
+    src: url("/assets/fonts/outfit-latin-wght.woff2") format("woff2");
+    font-weight: 100 900;
+    font-display: swap;
   }
+  :root { --c: #3b82f6; --c2: #93c5fd; --bg: #05070d; }
   * {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-    user-select: none;
-    -webkit-user-select: none;
-    -webkit-touch-callout: none;
-    touch-action: none;
+    box-sizing: border-box; margin: 0; padding: 0;
+    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+    touch-action: none; -webkit-tap-highlight-color: transparent;
   }
-  html, body {
-    width: 100vw;
-    height: 100dvh;
-    overflow: hidden;
-    background: #060911;
-    color: #f8fafc;
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  }
+  html, body { width: 100vw; height: 100dvh; overflow: hidden; background: var(--bg); color: #f8fafc; font-family: "Outfit", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
   #app {
     position: relative;
-    width: 100vw;
-    height: 100dvh;
-    display: flex;
-    flex-direction: column;
-    background: radial-gradient(circle at 50% 15%, #172036, #060911 80%);
-    border-top: 3px solid var(--accent);
+    width: 100vw; height: 100dvh;
+    display: flex; flex-direction: column;
+    background:
+      radial-gradient(circle at 18% 110%, color-mix(in srgb, var(--c) 30%, transparent), transparent 55%),
+      radial-gradient(circle at 85% -20%, color-mix(in srgb, var(--c) 22%, transparent), transparent 50%),
+      linear-gradient(180deg, #0b1020, #05070d);
     overflow: hidden;
   }
-  /* Auto-landscape even if the phone has Portrait rotation lock enabled */
+  /* Horizontal aunque el celular tenga bloqueada la rotación */
   @media (orientation: portrait) {
-    #app {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100dvh;
-      height: 100vw;
-      transform: rotate(90deg) translateY(-100%);
-      transform-origin: top left;
-    }
+    #app { position: fixed; top: 0; left: 0; width: 100dvh; height: 100vw; transform: rotate(90deg) translateY(-100%); transform-origin: top left; }
   }
 
-  .topbar {
-    height: 44px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 12px;
-    background: rgba(4, 7, 15, 0.86);
-    border-bottom: 1px solid rgba(255,255,255,0.1);
-    gap: 8px;
-    flex-shrink: 0;
-    z-index: 30;
+  /* ---------- BARRA SUPERIOR ---------- */
+  .top {
+    height: 48px; flex-shrink: 0;
+    display: flex; align-items: center; gap: 8px;
+    padding: 0 10px;
+    background: rgba(4, 7, 15, 0.7);
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    position: relative; z-index: 20;
   }
-  .slots { display: flex; gap: 5px; }
-  .slot-btn {
-    padding: 5px 11px;
+  .me {
+    display: flex; align-items: center; gap: 6px;
+    padding: 4px 12px 4px 4px;
     border-radius: 999px;
-    border: 1px solid rgba(255,255,255,0.18);
-    background: rgba(255,255,255,0.06);
-    color: #cbd5e1;
-    font-size: 12px;
-    font-weight: 800;
+    background: color-mix(in srgb, var(--c) 30%, #0b1020);
+    border: 2px solid var(--c);
+    font-weight: 800; font-size: 15px;
+    box-shadow: 0 0 14px color-mix(in srgb, var(--c) 55%, transparent);
   }
-  .slot-btn[data-slot="1"].active { background: #2563eb; border-color: #93c5fd; color: #fff; box-shadow: 0 0 12px rgba(59,130,246,0.7); }
-  .slot-btn[data-slot="2"].active { background: #dc2626; border-color: #fca5a5; color: #fff; box-shadow: 0 0 12px rgba(239,68,68,0.7); }
-  .slot-btn[data-slot="3"].active { background: #16a34a; border-color: #86efac; color: #fff; box-shadow: 0 0 12px rgba(34,197,94,0.7); }
-  .slot-btn[data-slot="4"].active { background: #ca8a04; border-color: #fde047; color: #fff; box-shadow: 0 0 12px rgba(234,179,8,0.7); }
+  .me .av { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 19px; background: rgba(0,0,0,0.25); }
+  .game { flex: 1; min-width: 0; font-weight: 700; font-size: 14px; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tb {
+    min-width: 38px; height: 34px; padding: 0 9px;
+    display: grid; place-items: center;
+    border-radius: 10px;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.14);
+    color: #f1f5f9; font-weight: 800; font-size: 15px;
+  }
+  .tb.small { font-size: 12px; letter-spacing: 0.04em; }
+  .tb:active, .tb.pressed { background: var(--c); transform: scale(0.94); }
+  .vol { display: flex; align-items: center; gap: 4px; }
+  .vol .lvl { min-width: 42px; text-align: center; font-size: 13px; font-weight: 700; color: #e2e8f0; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 8px #4ade80; flex-shrink: 0; }
+  .dot.off { background: #f87171; box-shadow: 0 0 8px #f87171; }
 
-  .layouts { display: flex; gap: 6px; align-items: center; }
-  .lay-btn {
-    padding: 5px 12px;
-    border-radius: 999px;
-    border: 1px solid rgba(255,255,255,0.18);
-    background: rgba(255,255,255,0.07);
-    color: #cbd5e1;
-    font-size: 12px;
-    font-weight: 800;
-  }
-  .lay-btn.active {
-    background: var(--accent);
-    border-color: #fff;
-    color: #fff;
-    box-shadow: 0 0 12px var(--accent-glow);
-  }
+  /* ---------- ZONA DE CONTROLES ---------- */
+  #deck { flex: 1; position: relative; display: flex; }
+  .zone { position: relative; height: 100%; display: flex; align-items: center; justify-content: center; }
+  .zone.left { width: 44%; }
+  .zone.right { flex: 1; }
+  .zone.full { width: 100%; flex-direction: column; gap: 14px; }
+  .hint { position: absolute; top: 8px; left: 12px; font-size: 12px; font-weight: 600; color: rgba(203,213,225,0.55); pointer-events: none; }
 
-  .right-tools { display: flex; align-items: center; gap: 6px; }
-  .sys-btn {
-    padding: 5px 10px;
-    border-radius: 8px;
-    border: 1px solid rgba(255,255,255,0.2);
-    background: rgba(30, 41, 59, 0.9);
-    color: #f1f5f9;
-    font-size: 11px;
-    font-weight: 800;
-  }
-  .sys-btn.pressed { background: var(--accent); transform: scale(0.93); }
-  .conn-dot { font-size: 12px; font-weight: 900; color: #4ade80; }
-  .conn-dot.offline { color: #f87171; }
-
-  /* ==================== MAIN CONTROLLER DECK ==================== */
-  .deck {
-    flex: 1;
-    display: flex;
-    width: 100%;
-    height: calc(100% - 44px);
+  /* Botones con relieve */
+  .key {
     position: relative;
-  }
-
-  /* LEFT HALF: Movement (D-Pad OR Floating Stick) */
-  .left-half {
-    width: 45%;
-    height: 100%;
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-right: 1px dashed rgba(255,255,255,0.09);
-  }
-
-  /* Mode 1: High-Precision Multi-Touch D-Pad */
-  .dpad-box {
-    position: relative;
-    width: 216px;
-    height: 216px;
-    border-radius: 50%;
-    background: radial-gradient(circle, rgba(255,255,255,0.06), rgba(255,255,255,0.015));
-    border: 2px solid rgba(255,255,255,0.12);
-    flex-shrink: 0;
-  }
-  .dbtn {
-    position: absolute;
-    width: 72px;
-    height: 72px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    color: #fff; font-weight: 800;
     border-radius: 18px;
-    background: rgba(30, 41, 59, 0.94);
-    border: 2px solid rgba(255,255,255,0.22);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    font-size: 26px;
-    font-weight: 900;
-    color: #f8fafc;
-    box-shadow: 0 6px 16px rgba(0,0,0,0.5);
+    background: linear-gradient(180deg, #334155, #1e293b);
+    box-shadow: 0 6px 0 #0f172a, 0 10px 18px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.18);
+    transition: transform 0.06s, box-shadow 0.06s, filter 0.06s;
   }
-  .dbtn small { font-size: 8.5px; color: #94a3b8; margin-top: -2px; }
-  .dbtn.pressed {
-    background: var(--accent);
-    border-color: #fff;
-    color: #fff;
-    transform: scale(0.93);
-    box-shadow: 0 0 20px var(--accent-glow);
-  }
-  .dbtn.pressed small { color: #fff; }
-  .d-up    { top: 4px; left: 72px; }
-  .d-down  { bottom: 4px; left: 72px; }
-  .d-left  { left: 4px; top: 72px; }
-  .d-right { right: 4px; top: 72px; }
+  .key i { font-style: normal; font-size: 26px; line-height: 1; }
+  .key span { font-size: 10px; letter-spacing: 0.06em; margin-top: 3px; opacity: 0.9; }
+  .key.pressed { transform: translateY(5px); box-shadow: 0 1px 0 #0f172a, 0 3px 8px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.18); filter: brightness(1.25); }
+  .key.round { border-radius: 50%; }
+  .k-fire { background: radial-gradient(circle at 35% 28%, #fda4af, #e11d48 62%); box-shadow: 0 7px 0 #881337, 0 12px 22px rgba(225,29,72,0.45), inset 0 1px 0 rgba(255,255,255,0.35); }
+  .k-fire.pressed { box-shadow: 0 1px 0 #881337, 0 4px 10px rgba(225,29,72,0.4); }
+  .k-jump { background: radial-gradient(circle at 35% 28%, #86efac, #16a34a 62%); box-shadow: 0 6px 0 #14532d, 0 10px 18px rgba(22,163,74,0.4), inset 0 1px 0 rgba(255,255,255,0.35); }
+  .k-jump.pressed { box-shadow: 0 1px 0 #14532d; }
+  .k-weapon { background: radial-gradient(circle at 35% 28%, #d8b4fe, #7c3aed 62%); box-shadow: 0 6px 0 #4c1d95, 0 10px 18px rgba(124,58,237,0.4), inset 0 1px 0 rgba(255,255,255,0.35); }
+  .k-weapon.pressed { box-shadow: 0 1px 0 #4c1d95; }
+  .k-zoom { background: radial-gradient(circle at 35% 28%, #93c5fd, #2563eb 62%); box-shadow: 0 6px 0 #1e3a8a, 0 10px 18px rgba(37,99,235,0.4), inset 0 1px 0 rgba(255,255,255,0.35); }
+  .k-zoom.pressed { box-shadow: 0 1px 0 #1e3a8a; }
+  .k-me { background: radial-gradient(circle at 35% 28%, var(--c2), var(--c) 62%); box-shadow: 0 8px 0 color-mix(in srgb, var(--c) 45%, black), 0 14px 26px color-mix(in srgb, var(--c) 45%, transparent), inset 0 1px 0 rgba(255,255,255,0.35); }
+  .k-me.pressed { box-shadow: 0 1px 0 color-mix(in srgb, var(--c) 45%, black); }
 
-  /* Mode 2: Floating Origin 360° Joystick */
-  .stick-surface {
-    position: absolute;
-    inset: 0;
-    display: none;
-    align-items: center;
-    justify-content: center;
-  }
-  .stick-ring {
-    width: 156px;
-    height: 156px;
-    border-radius: 50%;
-    background: radial-gradient(circle, rgba(255,255,255,0.09), rgba(255,255,255,0.02));
-    border: 2px solid rgba(255,255,255,0.22);
-    position: absolute;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    pointer-events: none;
-    transition: opacity 0.15s;
-  }
-  .stick-knob {
-    width: 66px;
-    height: 66px;
-    border-radius: 50%;
-    background: radial-gradient(circle at 35% 30%, #fff, var(--accent));
-    border: 2px solid #fff;
-    box-shadow: 0 6px 18px rgba(0,0,0,0.6), 0 0 16px var(--accent-glow);
-    pointer-events: none;
-  }
-  .stick-caption {
-    position: absolute;
-    bottom: 12px;
-    font-size: 11px;
-    font-weight: 700;
-    color: #94a3b8;
-    pointer-events: none;
-  }
+  /* Cruceta */
+  .dpad { position: relative; width: 222px; height: 222px; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,0.07), rgba(255,255,255,0.015)); border: 2px solid rgba(255,255,255,0.1); flex-shrink: 0; }
+  .dpad .key { position: absolute; width: 74px; height: 74px; }
+  .dpad .up { top: 4px; left: 74px; } .dpad .down { bottom: 4px; left: 74px; }
+  .dpad .left { left: 4px; top: 74px; } .dpad .right { right: 4px; top: 74px; }
+  .dpad .key.pressed, .dpad .key.lit { background: linear-gradient(180deg, var(--c2), var(--c)); }
+  .dpad .ok { position: absolute; left: 74px; top: 74px; width: 74px; height: 74px; border-radius: 50%; font-size: 18px; }
 
-  /* RIGHT HALF: 360° Aim Surface + Ergonomic Action Cluster */
-  .right-half {
-    width: 55%;
-    height: 100%;
+  /* Joystick flotante */
+  .stick { position: absolute; inset: 0; }
+  .ring { position: absolute; width: 150px; height: 150px; margin: -75px 0 0 -75px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.22); background: radial-gradient(circle, rgba(255,255,255,0.08), rgba(255,255,255,0.02)); pointer-events: none; display: grid; place-items: center; left: 50%; top: 50%; transition: opacity 0.15s; }
+  .knob { width: 64px; height: 64px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, var(--c)); border: 2px solid #fff; box-shadow: 0 6px 18px rgba(0,0,0,0.6), 0 0 16px var(--c); }
+  .stick .cap { position: absolute; bottom: 10px; width: 100%; text-align: center; font-size: 12px; color: rgba(203,213,225,0.6); pointer-events: none; }
+  .swap { position: absolute; left: 10px; bottom: 10px; z-index: 5; font-size: 12px; padding: 6px 10px; border-radius: 10px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14); color: #cbd5e1; font-weight: 700; touch-action: manipulation; }
+
+  /* Botones de acción a la derecha */
+  .acts { position: absolute; inset: 0; }
+  .acts .key { position: absolute; }
+  .touchpad {
     position: relative;
-    background: radial-gradient(circle at 55% 55%, rgba(255,255,255,0.04), transparent 72%);
+    border-radius: 18px;
+    border: 2px dashed rgba(255,255,255,0.2);
+    background: repeating-linear-gradient(45deg, rgba(255,255,255,0.025) 0 10px, transparent 10px 20px);
+    display: grid; place-items: center;
+    color: rgba(203,213,225,0.55); font-size: 13px; font-weight: 700; text-align: center;
   }
-  .aim-banner {
-    position: absolute;
-    top: 8px;
-    left: 14px;
-    font-size: 11px;
-    font-weight: 700;
-    color: rgba(203, 213, 225, 0.65);
-    pointer-events: none;
-  }
+  .touchpad.active { border-color: var(--c); background-color: color-mix(in srgb, var(--c) 10%, transparent); }
+  .remote-btns { display: flex; gap: 10px; }
+  .remote-btns .key { width: 64px; height: 56px; }
 
-  .act-circle {
-    position: absolute;
-    border-radius: 50%;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    font-weight: 900;
-    color: #fff;
-    border: 2px solid rgba(255,255,255,0.32);
-    box-shadow: 0 6px 18px rgba(0,0,0,0.55);
-  }
-  .act-circle span { font-size: 9px; font-weight: 800; letter-spacing: 0.4px; margin-top: 1px; }
-  .act-circle.pressed {
-    transform: scale(0.91);
-    filter: brightness(1.3);
-    box-shadow: 0 0 22px currentColor;
-  }
+  /* Pantallas de mensaje (sala, jugador que no participa) */
+  .big-av { width: 92px; height: 92px; border-radius: 50%; display: grid; place-items: center; font-size: 52px; background: color-mix(in srgb, var(--c) 30%, transparent); border: 3px solid var(--c); box-shadow: 0 0 28px color-mix(in srgb, var(--c) 55%, transparent); }
+  .msg { font-size: 19px; font-weight: 800; text-align: center; max-width: 560px; line-height: 1.25; }
+  .sub { font-size: 14px; color: #94a3b8; text-align: center; max-width: 520px; }
+  .row-btns { display: flex; gap: 12px; }
+  .pill { padding: 12px 22px; border-radius: 14px; font-size: 16px; }
+  .ready-btn { width: min(360px, 70vw); height: 92px; border-radius: 22px; font-size: 26px; }
+  .ready-btn.done { background: linear-gradient(180deg, #4ade80, #16a34a); box-shadow: 0 2px 0 #14532d; transform: translateY(4px); }
+  .one { width: min(78vh, 62vw); height: min(78vh, 62vw); max-width: 330px; max-height: 330px; font-size: 34px; }
+  .one i { font-size: 64px; }
 
-  /* Primary Fire (Giant button + supports drag-to-aim while firing!) */
-  .btn-fire {
-    width: 102px;
-    height: 102px;
-    right: 22px;
-    bottom: 18px;
-    background: radial-gradient(circle at 35% 30%, #fb7185, #e11d48 72%);
-    border-color: #fda4af;
-    font-size: 28px;
-    color: #ffe4e6;
-  }
-  /* Jump (Green A) */
-  .btn-jump {
-    width: 72px;
-    height: 72px;
-    right: 136px;
-    bottom: 16px;
-    background: radial-gradient(circle at 35% 30%, #4ade80, #16a34a 75%);
-    border-color: #bbf7d0;
-    font-size: 21px;
-    color: #dcfce7;
-  }
-  /* Weapon / Secondary (Purple Y) */
-  .btn-weapon {
-    width: 64px;
-    height: 64px;
-    right: 136px;
-    top: 32px;
-    background: radial-gradient(circle at 35% 30%, #c084fc, #7c3aed 75%);
-    border-color: #ddd6fe;
-    font-size: 19px;
-    color: #f3e8ff;
-  }
-  /* Zoom / Reload (Blue X) */
-  .btn-zoom {
-    width: 64px;
-    height: 64px;
-    right: 26px;
-    top: 32px;
-    background: radial-gradient(circle at 35% 30%, #60a5fa, #2563eb 75%);
-    border-color: #bfdbfe;
-    font-size: 19px;
-    color: #dbeafe;
-  }
-
-  /* Dedicated Turn L / Turn R paddles on left side of right-half (great for OpenArena & Cyber Arena!) */
-  .turn-pair {
-    position: absolute;
-    left: 14px;
-    bottom: 22px;
-    display: flex;
-    gap: 8px;
-  }
-  .turn-btn {
-    width: 58px;
-    height: 64px;
-    border-radius: 14px;
-    background: rgba(30, 41, 59, 0.88);
-    border: 2px solid rgba(255,255,255,0.22);
-    color: #e2e8f0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    font-size: 18px;
-    font-weight: 900;
-    box-shadow: 0 5px 14px rgba(0,0,0,0.45);
-  }
-  .turn-btn span { font-size: 8.5px; color: #94a3b8; margin-top: 2px; }
-  .turn-btn.pressed {
-    background: var(--accent);
-    border-color: #fff;
-    color: #fff;
-    transform: scale(0.92);
-  }
-
-  /* ==================== AVISOS: PIN, MANDOS LLENOS, SLOT OCUPADO ==================== */
-  .overlay {
-    position: absolute;
-    inset: 0;
-    z-index: 50;
-    display: none;
-    align-items: center;
-    justify-content: center;
-    background: rgba(3, 6, 14, 0.94);
-  }
+  /* Avisos */
+  .overlay { position: absolute; inset: 0; z-index: 50; display: none; align-items: center; justify-content: center; background: rgba(3, 6, 14, 0.94); }
   .overlay.show { display: flex; }
-  .ov-card {
-    background: #111827;
-    border: 1px solid rgba(255,255,255,0.18);
-    border-radius: 20px;
-    padding: 18px 26px;
-    text-align: center;
-    max-width: 380px;
-    box-shadow: 0 20px 50px rgba(0,0,0,0.6);
-  }
-  .ov-card h2 { font-size: 19px; margin-bottom: 6px; }
-  .ov-card p { font-size: 13px; color: #cbd5e1; margin-bottom: 12px; line-height: 1.4; }
-  .pin-input {
-    width: 170px;
-    font-size: 30px;
-    font-weight: 800;
-    letter-spacing: 12px;
-    text-align: center;
-    padding: 8px 0 8px 12px;
-    border-radius: 14px;
-    border: 2px solid rgba(255,255,255,0.25);
-    background: #0b1220;
-    color: #fff;
-    user-select: text;
-    -webkit-user-select: text;
-    touch-action: manipulation;
-  }
-  .ov-btn {
-    margin-top: 12px;
-    padding: 10px 24px;
-    border-radius: 12px;
-    border: none;
-    background: var(--accent);
-    color: #fff;
-    font-weight: 800;
-    font-size: 15px;
-    touch-action: manipulation;
-  }
+  .card { background: #111827; border: 1px solid rgba(255,255,255,0.16); border-radius: 20px; padding: 18px 24px; text-align: center; max-width: 420px; box-shadow: 0 20px 50px rgba(0,0,0,0.6); }
+  .card h2 { font-size: 20px; margin-bottom: 6px; }
+  .card p { font-size: 14px; color: #cbd5e1; margin-bottom: 12px; line-height: 1.4; }
+  .field { width: 100%; font-size: 20px; font-weight: 700; padding: 10px 14px; border-radius: 12px; border: 2px solid rgba(255,255,255,0.25); background: #0b1220; color: #fff; user-select: text; -webkit-user-select: text; touch-action: manipulation; }
+  .field.pin { width: 170px; font-size: 30px; letter-spacing: 12px; text-align: center; padding-left: 22px; }
+  .btn { margin-top: 12px; padding: 10px 20px; border-radius: 12px; border: none; background: var(--c); color: #fff; font-weight: 800; font-size: 15px; font-family: inherit; touch-action: manipulation; }
+  .btn.ghost { background: rgba(255,255,255,0.1); }
+  .btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
   .ov-msg { color: #fca5a5; font-size: 12.5px; min-height: 16px; margin-top: 8px; }
-  .toast {
-    position: absolute;
-    left: 50%;
-    top: 54px;
-    z-index: 40;
-    transform: translate(-50%, -16px);
-    opacity: 0;
-    background: rgba(15, 23, 42, 0.96);
-    border: 1px solid rgba(255,255,255,0.25);
-    padding: 8px 16px;
-    border-radius: 12px;
-    font-size: 13px;
-    font-weight: 700;
-    transition: all 0.25s ease;
-    pointer-events: none;
-    white-space: nowrap;
-  }
+  .slots { display: flex; gap: 10px; justify-content: center; margin-top: 6px; }
+  .slot { width: 72px; padding: 10px 0; border-radius: 14px; border: 2px solid var(--sc); background: color-mix(in srgb, var(--sc) 18%, transparent); font-weight: 800; touch-action: manipulation; }
+  .slot b { display: block; font-size: 28px; }
+  .slot.mine { background: var(--sc); }
+  .toast { position: absolute; left: 50%; top: 56px; z-index: 40; transform: translate(-50%, -14px); opacity: 0; background: rgba(15, 23, 42, 0.96); border: 1px solid rgba(255,255,255,0.25); padding: 8px 16px; border-radius: 12px; font-size: 13px; font-weight: 700; transition: all 0.25s ease; pointer-events: none; white-space: nowrap; }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
 </style>
 </head>
 <body>
 <div id="app">
-  <div class="topbar">
-    <div class="slots">
-      <button class="slot-btn active" data-slot="1">🔵 J1</button>
-      <button class="slot-btn" data-slot="2">🔴 J2</button>
-      <button class="slot-btn" data-slot="3">🟢 J3</button>
-      <button class="slot-btn" data-slot="4">🟡 J4</button>
+  <div class="top">
+    <div class="me" id="me" data-ui><span class="av" id="me-av">🐬</span><span id="me-name">J1</span></div>
+    <div class="game" id="game">Conectando…</div>
+    <div class="tb small" id="b-start" data-sys="start">▶ START</div>
+    <div class="tb small" id="b-pause" data-sys="select">⏸ PAUSA</div>
+    <div class="vol">
+      <div class="tb" id="v-down">−</div>
+      <div class="lvl" id="v-lvl">--%</div>
+      <div class="tb" id="v-up">＋</div>
     </div>
-
-    <div class="layouts">
-      <button class="lay-btn active" data-layout="dpad">🕹️ Cruceta (Fácil)</button>
-      <button class="lay-btn" data-layout="stick">🎯 Joystick 360°</button>
-    </div>
-
-    <div class="right-tools">
-      <button class="sys-btn" data-act="start">START</button>
-      <button class="sys-btn" data-act="select">PAUSA</button>
-      <button class="sys-btn" id="fs-btn">⛶</button>
-      <span class="conn-dot" id="conn-dot">●</span>
-    </div>
+    <div class="tb" id="b-home">🏠</div>
+    <div class="tb" id="b-fs">⛶</div>
+    <span class="dot off" id="dot"></span>
   </div>
 
-  <div class="deck">
-    <!-- LEFT HALF: Movement -->
-    <div class="left-half" id="left-half">
-      <div class="dpad-box" id="dpad-box">
-        <div class="dbtn d-up" data-dir="up">▲<small>AVANZAR</small></div>
-        <div class="dbtn d-left" data-dir="left">◀<small>IZQ</small></div>
-        <div class="dbtn d-right" data-dir="right">▶<small>DER</small></div>
-        <div class="dbtn d-down" data-dir="down">▼<small>ATRÁS</small></div>
-      </div>
-
-      <div class="stick-surface" id="stick-surface">
-        <div class="stick-ring" id="stick-ring">
-          <div class="stick-knob" id="stick-knob"></div>
-        </div>
-        <div class="stick-caption">Toca en cualquier punto y desliza para moverte</div>
-      </div>
-    </div>
-
-    <!-- RIGHT HALF: Aim + Actions -->
-    <div class="right-half" id="right-half">
-      <div class="aim-banner">🎯 Desliza el pulgar aquí (o sobre 🔥) para apuntar 360°</div>
-
-      <div class="turn-pair">
-        <div class="turn-btn" data-turn="left">↺<span>GIRAR IZQ</span></div>
-        <div class="turn-btn" data-turn="right">↻<span>GIRAR DER</span></div>
-      </div>
-
-      <div class="act-circle btn-weapon" data-act="weapon">🔀<span>ARMA / B</span></div>
-      <div class="act-circle btn-zoom" data-act="zoom">🔭<span>MIRA / X</span></div>
-      <div class="act-circle btn-jump" data-act="jump">🦘<span>SALTAR</span></div>
-      <div class="act-circle btn-fire" id="btn-fire" data-act="fire">🔥<span>DISPARAR</span></div>
-    </div>
-  </div>
+  <div id="deck"></div>
 
   <div class="toast" id="toast"></div>
 
-  <div class="overlay" id="pin-overlay">
-    <div class="ov-card">
+  <div class="overlay" id="ov-pin">
+    <div class="card">
       <h2>🔒 Código del mando</h2>
-      <p>Escribe el código de 4 números que aparece en la pantalla del Mac (botón <b>📱 Mandos</b>), o vuelve a escanear el QR.</p>
-      <input class="pin-input" id="pin-input" type="tel" inputmode="numeric" maxlength="4" autocomplete="off">
-      <div><button class="ov-btn" id="pin-ok">Conectar</button></div>
+      <p>Escribe el código de 4 números que aparece en la pantalla del Mac (debajo del QR), o vuelve a escanear el QR.</p>
+      <input class="field pin" id="pin-input" type="tel" inputmode="numeric" maxlength="4" autocomplete="off">
+      <div><button class="btn" id="pin-ok">Conectar</button></div>
       <div class="ov-msg" id="pin-msg"></div>
     </div>
   </div>
 
-  <div class="overlay" id="full-overlay">
-    <div class="ov-card">
+  <div class="overlay" id="ov-full">
+    <div class="card">
       <h2>🎮 Ya hay 4 mandos</h2>
       <p>Los 4 jugadores ya están conectados. Cuando alguien salga, toca <b>Reintentar</b>.</p>
-      <button class="ov-btn" id="full-retry">Reintentar</button>
+      <button class="btn" id="full-retry">Reintentar</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="ov-home">
+    <div class="card">
+      <h2>🏠 ¿Volver al menú?</h2>
+      <p id="home-txt">Se cerrará el juego que está abierto en el Mac.</p>
+      <div class="btns"><button class="btn" id="home-yes">Sí, volver</button><button class="btn ghost" id="home-no">No, seguir</button></div>
+    </div>
+  </div>
+
+  <div class="overlay" id="ov-slot">
+    <div class="card">
+      <h2>¿Quién eres?</h2>
+      <p>Elige tu jugador. Si ya lo tiene otro celular, te quedas con el tuyo.</p>
+      <div class="slots" id="slot-list"></div>
+      <button class="btn ghost" id="slot-close">Cerrar</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="ov-kbd">
+    <div class="card" style="max-width: 520px; width: 92%;">
+      <h2>⌨️ Escribir en el Mac</h2>
+      <p>Para buscar en YouTube usa <b>🔍 Buscar</b>. Para escribir en cualquier otro campo, <b>Escribir</b>.</p>
+      <input class="field" id="kbd-input" type="text" maxlength="120" autocomplete="off" enterkeyhint="search">
+      <div class="btns"><button class="btn" id="kbd-search">🔍 Buscar</button><button class="btn" id="kbd-type">Escribir</button><button class="btn ghost" id="kbd-close">Cerrar</button></div>
     </div>
   </div>
 </div>
 
 <script>
-const CLIENT_ID = localStorage.getItem("mando_cid") || ("pad_" + Math.random().toString(36).slice(2, 10));
-localStorage.setItem("mando_cid", CLIENT_ID);
-
-const SLOT_COLORS = {
-  1: ["#3b82f6", "rgba(59,130,246,0.55)"],
-  2: ["#ef4444", "rgba(239,68,68,0.55)"],
-  3: ["#22c55e", "rgba(34,197,94,0.55)"],
-  4: ["#eab308", "rgba(234,179,8,0.55)"]
+// ====================================================================================
+// Identidad, PIN y conexión
+// ====================================================================================
+const PLAYERS = {
+  1: { emo: "🐬", c: "#3b82f6", c2: "#bfdbfe" },
+  2: { emo: "🦊", c: "#ef4444", c2: "#fecaca" },
+  3: { emo: "🐸", c: "#22c55e", c2: "#bbf7d0" },
+  4: { emo: "🐥", c: "#eab308", c2: "#fef08a" },
+};
+const NAMES = {
+  hub: "Menú principal", lobby: "Sala de jugadores", media: "Control remoto", browser: "Juego del navegador",
+  blocked: "App del Mac", cyberarena4p: "Cyber Arena 4J", openarena4p: "OpenArena 4J", gunmayhem2: "Gun Mayhem 2",
+  minibattles: "MiniBattles", tanktrouble: "Tank Trouble", fireboy: "Fuego y Agua", basketrandom: "Basket Random",
+  bombsquad: "BombSquad", krunker: "Krunker.io", deadshot: "Deadshot.io", shellshockers: "Shell Shockers",
+  smashkarts: "Smash Karts", haxball: "HaxBall", tetrio: "TETR.IO",
+};
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d) { try { return localStorage.getItem(k) ?? d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
 };
 
-// PIN de emparejamiento: llega en el QR (?pin=1234) y se recuerda en el celular
-const urlParams = new URLSearchParams(location.search);
-if (/^\d{4}$/.test(urlParams.get("pin") || "")) {
-  localStorage.setItem("mando_pin", urlParams.get("pin"));
-  history.replaceState(null, "", location.pathname);
-}
-let PIN = localStorage.getItem("mando_pin") || "";
-let reconnectBlocked = false;  // con PIN incorrecto o mandos llenos no se reintenta solo
+const CLIENT_ID = store.get("mando_cid", null) || ("pad_" + Math.random().toString(36).slice(2, 10));
+store.set("mando_cid", CLIENT_ID);
+const qs = new URLSearchParams(location.search);
+if (/^\d{4}$/.test(qs.get("pin") || "")) { store.set("mando_pin", qs.get("pin")); history.replaceState(null, "", location.pathname); }
+let PIN = store.get("mando_pin", "");
+let mySlot = parseInt(store.get("mando_slot", "0"), 10) || 0;
+let ws = null, blocked = false;
+let st = { app: null, profile: null, active: true };
+let lobbyReady = [];
 
-let mySlot = parseInt(localStorage.getItem("mando_slot") || "0", 10) || 0;
-let ws = null;
-const connDot = document.getElementById("conn-dot");
-const pinOverlay = document.getElementById("pin-overlay");
-const fullOverlay = document.getElementById("full-overlay");
-const pinInput = document.getElementById("pin-input");
-const pinMsg = document.getElementById("pin-msg");
-let toastTimer = null;
-
-function showToast(text) {
-  const t = document.getElementById("toast");
-  t.textContent = text;
-  t.classList.add("show");
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
-}
-
-function showPinOverlay(waitSeconds) {
-  releaseAll();
-  reconnectBlocked = true;
-  pinMsg.textContent = waitSeconds > 0
-    ? `Demasiados intentos. Espera ${waitSeconds} segundos.`
-    : (PIN ? "Ese código no es correcto." : "");
-  pinInput.value = "";
-  pinOverlay.classList.add("show");
-}
-
-function submitPin() {
-  const v = pinInput.value.trim();
-  if (!/^\d{4}$/.test(v)) {
-    pinMsg.textContent = "Son 4 números.";
-    return;
-  }
-  PIN = v;
-  localStorage.setItem("mando_pin", v);
-  pinOverlay.classList.remove("show");
-  pinInput.blur();
-  reconnectBlocked = false;
-  connectWS();
-}
-document.getElementById("pin-ok").addEventListener("click", submitPin);
-pinInput.addEventListener("keydown", e => { if (e.key === "Enter") submitPin(); });
-document.getElementById("full-retry").addEventListener("click", () => {
-  fullOverlay.classList.remove("show");
-  reconnectBlocked = false;
-  connectWS();
-});
-
-function applySlotUI(slot) {
+function applySlot(slot) {
   mySlot = slot;
-  localStorage.setItem("mando_slot", String(slot));
-  const [col, glow] = SLOT_COLORS[slot] || SLOT_COLORS[1];
-  document.documentElement.style.setProperty("--accent", col);
-  document.documentElement.style.setProperty("--accent-glow", glow);
-  document.querySelectorAll(".slot-btn").forEach(b => {
-    b.classList.toggle("active", parseInt(b.dataset.slot, 10) === slot);
-  });
+  store.set("mando_slot", String(slot));
+  const p = PLAYERS[slot] || PLAYERS[1];
+  document.documentElement.style.setProperty("--c", p.c);
+  document.documentElement.style.setProperty("--c2", p.c2);
+  $("me-av").textContent = p.emo;
+  $("me-name").textContent = "J" + slot;
 }
-if (mySlot >= 1 && mySlot <= 4) applySlotUI(mySlot);
 
-function connectWS() {
-  if (reconnectBlocked) return;
-  if (ws && (ws.readyState === 0 || ws.readyState === 1)) return;
+let toastTimer = null;
+function toast(text) {
+  const t = $("toast");
+  t.textContent = text; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 2400);
+}
+function buzz(ms) { if (navigator.vibrate) navigator.vibrate(ms); }
+
+function connect() {
+  if (blocked || (ws && ws.readyState <= 1)) return;
   const proto = location.protocol === "https:" ? "wss:" : "ws:";
   ws = new WebSocket(`${proto}//${location.host}/ws?role=pad&cid=${encodeURIComponent(CLIENT_ID)}&slot=${mySlot}&pin=${encodeURIComponent(PIN)}`);
-  ws.onopen = () => connDot.classList.remove("offline");
-  ws.onmessage = (ev) => {
-    let msg;
-    try { msg = JSON.parse(ev.data); } catch (e) { return; }
-    if (msg.t === "needpin") {
-      showPinOverlay(msg.wait || 0);
-      return;
+  ws.onopen = () => $("dot").classList.remove("off");
+  ws.onclose = () => { $("dot").classList.add("off"); if (!blocked) setTimeout(connect, 1000); };
+  ws.onmessage = ev => {
+    let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+    switch (m.t) {
+      case "needpin": blocked = true; releaseAll(); showPin(m.wait || 0); break;
+      case "full": blocked = true; releaseAll(); $("ov-full").classList.add("show"); break;
+      case "welcome":
+        applySlot(m.slot);
+        if (m.taken && m.taken !== m.slot) toast(`J${m.taken} ya tiene dueño: sigues como J${m.slot}`);
+        setState(m); break;
+      case "pong": if (m.slot && m.slot !== mySlot) applySlot(m.slot); setState(m); break;
+      case "app": setState(m); break;
+      case "vol": $("v-lvl").textContent = m.level == null ? "--%" : (m.muted ? "🔇" : m.level + "%"); break;
+      case "lobby": lobbyReady = m.ready || []; if (layoutKey === "lobby") renderLobbyState(); break;
+      case "text": toast(m.ok ? "✅ Enviado al Mac" : "Abre YouTube, Stremio u otra app de video primero"); break;
     }
-    if (msg.t === "full") {
-      releaseAll();
-      reconnectBlocked = true;
-      fullOverlay.classList.add("show");
-      return;
-    }
-    if ((msg.t === "welcome" || msg.t === "pong") && msg.slot) {
-      applySlotUI(msg.slot);
-    }
-    if (msg.t === "welcome" && msg.taken && msg.taken !== msg.slot) {
-      showToast(`J${msg.taken} ya tiene dueño: sigues como J${msg.slot}`);
-    }
-  };
-  ws.onclose = () => {
-    connDot.classList.add("offline");
-    if (!reconnectBlocked) setTimeout(connectWS, 1000);
   };
 }
-connectWS();
-setInterval(() => {
-  if (ws && ws.readyState === 1) ws.send('{"t":"ping"}');
-}, 12000);
+function send(obj) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); }
+setInterval(() => send({ t: "ping" }), 12000);
 
-function sendWS(pkt, allowHttpFallback = false) {
-  if (ws && ws.readyState === 1) {
-    ws.send(JSON.stringify(pkt));
-  } else if (allowHttpFallback) {
-    fetch("/api/key", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...pkt, client: CLIENT_ID, slot: mySlot || 1, pin: PIN }),
-      keepalive: true
-    }).catch(() => {});
+function showPin(wait) {
+  $("pin-msg").textContent = wait > 0 ? `Demasiados intentos. Espera ${wait} segundos.` : (PIN ? "Ese código no es correcto." : "");
+  $("pin-input").value = "";
+  $("ov-pin").classList.add("show");
+}
+function submitPin() {
+  const v = $("pin-input").value.trim();
+  if (!/^\d{4}$/.test(v)) { $("pin-msg").textContent = "Son 4 números."; return; }
+  PIN = v; store.set("mando_pin", v);
+  $("ov-pin").classList.remove("show"); $("pin-input").blur();
+  blocked = false; connect();
+}
+$("pin-ok").onclick = submitPin;
+$("pin-input").onkeydown = e => { if (e.key === "Enter") submitPin(); };
+$("full-retry").onclick = () => { $("ov-full").classList.remove("show"); blocked = false; connect(); };
+
+// ====================================================================================
+// Barra superior
+// ====================================================================================
+$("v-up").onclick = () => { send({ t: "vol", dir: "up" }); buzz(10); };
+$("v-down").onclick = () => { send({ t: "vol", dir: "down" }); buzz(10); };
+$("v-lvl").onclick = () => { send({ t: "vol", dir: "mute" }); buzz(10); };
+$("b-home").onclick = () => {
+  if (st.app === "hub") { toast("Ya estás en el menú"); return; }
+  $("home-txt").textContent = st.app === "lobby" ? "Se cerrará la sala de jugadores."
+    : st.app === "media" ? "Se cerrará la app de video o música que está abierta."
+    : `Se cerrará ${NAMES[st.app] || "lo que está abierto"} en el Mac.`;
+  $("ov-home").classList.add("show");
+};
+$("home-yes").onclick = () => {
+  $("ov-home").classList.remove("show");
+  if (st.app === "lobby") tapAct("select"); else send({ t: "home" });
+  buzz(20);
+};
+$("home-no").onclick = () => $("ov-home").classList.remove("show");
+$("b-fs").onclick = async () => {
+  try {
+    if (!document.fullscreenElement) {
+      await document.documentElement.requestFullscreen();
+      if (screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(() => {});
+    } else await document.exitFullscreen();
+  } catch (e) {}
+};
+$("me").onclick = () => {
+  $("slot-list").innerHTML = [1, 2, 3, 4].map(s =>
+    `<div class="slot${s === mySlot ? " mine" : ""}" data-s="${s}" style="--sc:${PLAYERS[s].c}"><b>${PLAYERS[s].emo}</b>J${s}</div>`).join("");
+  $("slot-list").querySelectorAll(".slot").forEach(el => el.onclick = () => {
+    const s = parseInt(el.dataset.s, 10);
+    $("ov-slot").classList.remove("show");
+    if (s !== mySlot) { releaseAll(); send({ t: "slot", slot: s }); }
+  });
+  $("ov-slot").classList.add("show");
+};
+$("slot-close").onclick = () => $("ov-slot").classList.remove("show");
+document.querySelectorAll("[data-sys]").forEach(b => {
+  b.addEventListener("touchstart", e => { e.preventDefault(); b.classList.add("pressed"); pressAct(b.dataset.sys, true); }, { passive: false });
+  b.addEventListener("touchend", e => { e.preventDefault(); b.classList.remove("pressed"); pressAct(b.dataset.sys, false); }, { passive: false });
+  b.addEventListener("mousedown", () => pressAct(b.dataset.sys, true));
+  b.addEventListener("mouseup", () => pressAct(b.dataset.sys, false));
+});
+// Teclado para buscar/escribir (control remoto)
+function openKbd() { $("kbd-input").value = ""; $("ov-kbd").classList.add("show"); setTimeout(() => $("kbd-input").focus(), 50); }
+function sendText(mode) {
+  const v = $("kbd-input").value.trim();
+  if (!v) return;
+  send({ t: "text", text: v, mode });
+  $("ov-kbd").classList.remove("show"); $("kbd-input").blur();
+}
+$("kbd-search").onclick = () => sendText("search");
+$("kbd-type").onclick = () => sendText("type");
+$("kbd-input").onkeydown = e => { if (e.key === "Enter") sendText("search"); };
+$("kbd-close").onclick = () => $("ov-kbd").classList.remove("show");
+
+// ====================================================================================
+// Diseños del mando según lo que hay en pantalla
+// ====================================================================================
+let moveMode = store.get("mando_move", "dpad");
+let layoutKey = null;
+
+function moveZone(withOk) {
+  if (moveMode === "stick" && !withOk) {
+    return `<div class="stick" data-stick><div class="ring" id="ring"><div class="knob" id="knob"></div></div>
+      <div class="cap">Toca en cualquier punto y desliza</div></div>
+      <div class="swap" data-ui id="swap">✚ Cruceta</div>`;
+  }
+  return `<div class="dpad" data-dpad>
+      <div class="key up" data-dir="up"><i>▲</i></div><div class="key left" data-dir="left"><i>◀</i></div>
+      <div class="key right" data-dir="right"><i>▶</i></div><div class="key down" data-dir="down"><i>▼</i></div>
+      ${withOk ? `<div class="key ok k-me" data-act="jump">OK</div>` : ""}
+    </div>${withOk ? "" : `<div class="swap" data-ui id="swap">🎯 Joystick</div>`}`;
+}
+
+function key(act, cls, icon, label, style) {
+  return `<div class="key round ${cls}" data-act="${act}" style="${style}"><i>${icon}</i><span>${label}</span></div>`;
+}
+
+function layoutFor(s) {
+  if (s.profile === "lobby") return "lobby";
+  if (!s.active) return "inactive";
+  switch (s.profile) {
+    case "hub": return "hub";
+    case "media": return "media";
+    case "minibattles": case "basketrandom": return "one";
+    case "gunmayhem2": return "platform";
+    case "tanktrouble": return mySlot === 3 ? "tankmouse" : "tank";
+    case "openarena4p": case "cyberarena4p": case "fps1p": return "shooter";
+    default: return "arcade";
   }
 }
 
-// Throttled 45Hz stick state sender
-let curLX = 0, curLY = 0, curRX = 0;
-let lastSentLX = 0, lastSentLY = 0, lastSentRX = 0;
-let lastStickSendTs = 0;
+function inactiveText() {
+  if (st.app === "bombsquad") return ["BombSquad se juega con la app «BombSquad Remote»", "Descárgala gratis en tu celular y conéctate al Mac desde ella."];
+  if (st.profile === "blocked") return ["Esta app se usa con el teclado del Mac", "Toca 🏠 para volver al menú."];
+  if (st.profile === "fps1p" || st.profile === "arcade1p") return ["Este juego es de 1 jugador", `Lo controla el J1 ${PLAYERS[1].emo}. ¡Espera tu turno!`];
+  if (st.profile === "tanktrouble") return ["Tank Trouble es para 3 jugadores", "Esta ronda la juegan J1, J2 y J3."];
+  if (st.profile === "basketrandom") return ["Basket Random es para 2 jugadores", "Esta ronda la juegan J1 y J2."];
+  return ["Tu jugador no participa en este juego", "Toca 🏠 para volver al menú."];
+}
 
-function flushStick(force = false) {
+function build() {
+  const k = layoutFor(st);
+  if (k === layoutKey) return;
+  releaseAll();
+  layoutKey = k;
+  const deck = $("deck");
+  const gameOnly = !["hub", "media", "lobby", "inactive"].includes(k);
+  $("b-start").style.display = gameOnly ? "" : "none";
+  $("b-pause").style.display = gameOnly ? "" : "none";
+  let html = "";
+  switch (k) {
+    case "hub":
+      html = `<div class="zone left">${moveZone(true)}</div>
+        <div class="zone right"><div class="acts">
+          ${key("fire", "k-fire", "🔥", "ABRIR", "width:112px;height:112px;right:28px;bottom:26px")}
+          ${key("select", "k-zoom", "↩", "ATRÁS", "width:74px;height:74px;right:168px;bottom:30px")}
+          ${key("weapon", "k-weapon", "⇥", "SECCIÓN", "width:74px;height:74px;right:48px;top:24px")}
+        </div><div class="hint">Muévete por el menú del Mac</div></div>`;
+      break;
+    case "media":
+      html = `<div class="zone left">${moveZone(true)}</div>
+        <div class="zone right" style="flex-direction:column;gap:12px;padding:10px 14px 12px 0">
+          <div class="touchpad" data-touchpad="click" style="width:100%;flex:1">🖱️ Touchpad<br>desliza = mover · toca = clic</div>
+          <div class="remote-btns">
+            ${key("fire", "k-fire", "⏯", "PAUSA", "border-radius:16px")}
+            ${key("select", "k-zoom", "↩", "ATRÁS", "border-radius:16px")}
+            ${key("zoom", "k-weapon", "⛶", "PANTALLA", "border-radius:16px")}
+            ${key("weapon", "", "🔇", "SILENCIO", "border-radius:16px")}
+            <div class="key" data-ui id="kbd" style="width:64px;height:56px;border-radius:16px"><i>⌨️</i><span>ESCRIBIR</span></div>
+          </div></div>`;
+      break;
+    case "lobby":
+      html = `<div class="zone full">
+          <div class="big-av">${PLAYERS[mySlot]?.emo || "🎮"}</div>
+          <div class="key k-me ready-btn" data-act="jump" id="ready-btn">¡Estoy listo!</div>
+          <div class="sub" id="lobby-sub">Toca el botón cuando estés listo. La partida empieza cuando todos lo estén.</div>
+          <div class="row-btns">
+            <div class="key pill k-jump" data-act="start">▶ Empezar ya</div>
+            <div class="key pill" data-act="select">✖ Cancelar</div>
+          </div></div>`;
+      break;
+    case "inactive": {
+      const [a, b] = inactiveText();
+      html = `<div class="zone full"><div class="big-av">${PLAYERS[mySlot]?.emo || "🎮"}</div>
+        <div class="msg">${a}</div><div class="sub">${b}</div></div>`;
+      break;
+    }
+    case "one":
+      html = `<div class="zone full">${key("fire", "k-me one", "👆", "¡TOCA!", "")}
+        <div class="sub">Un solo botón: tócalo para jugar</div></div>`;
+      break;
+    case "platform":
+      html = `<div class="zone left">${moveZone(false)}</div>
+        <div class="zone right"><div class="acts">
+          ${key("fire", "k-fire", "🔥", "DISPARAR", "width:118px;height:118px;right:24px;bottom:22px")}
+          ${key("jump", "k-jump", "⤒", "SALTAR", "width:90px;height:90px;right:160px;bottom:26px")}
+          ${key("weapon", "k-weapon", "🔀", "ARMA", "width:74px;height:74px;right:46px;top:20px")}
+        </div></div>`;
+      break;
+    case "tank":
+      html = `<div class="zone left">${moveZone(false)}</div>
+        <div class="zone right"><div class="acts">
+          ${key("fire", "k-fire", "💥", "DISPARAR", "width:136px;height:136px;right:40px;bottom:34px")}
+        </div></div>`;
+      break;
+    case "tankmouse":
+      html = `<div class="zone left" style="padding:12px">
+          <div class="touchpad" data-touchpad="" style="width:100%;height:100%">🎯 Desliza para mover tu tanque (ratón)</div></div>
+        <div class="zone right"><div class="acts">
+          ${key("fire", "k-fire", "💥", "DISPARAR", "width:136px;height:136px;right:40px;bottom:34px")}
+        </div></div>`;
+      break;
+    case "arcade":
+      html = `<div class="zone left">${moveZone(false)}</div>
+        <div class="zone right"><div class="acts">
+          ${key("fire", "k-fire", "🔥", "ACCIÓN", "width:112px;height:112px;right:26px;bottom:24px")}
+          ${key("jump", "k-jump", "⤒", "SALTAR", "width:84px;height:84px;right:158px;bottom:28px")}
+          ${key("weapon", "k-weapon", "B", "BOTÓN B", "width:70px;height:70px;right:50px;top:20px")}
+        </div></div>`;
+      break;
+    case "shooter":
+    default:
+      html = `<div class="zone left">${moveZone(false)}</div>
+        <div class="zone right" data-aim><div class="hint">🎯 Desliza aquí (o sobre 🔥) para apuntar</div><div class="acts">
+          ${key("fire", "k-fire", "🔥", "DISPARAR", "width:108px;height:108px;right:20px;bottom:18px")}
+          ${key("jump", "k-jump", "⤒", "SALTAR", "width:76px;height:76px;right:138px;bottom:16px")}
+          ${key("weapon", "k-weapon", "🔀", "ARMA", "width:66px;height:66px;right:138px;top:30px")}
+          ${key("zoom", "k-zoom", "🔭", "MIRA", "width:66px;height:66px;right:28px;top:30px")}
+          <div class="key" data-turn="left" style="position:absolute;left:14px;bottom:22px;width:60px;height:66px"><i>↺</i><span>GIRAR</span></div>
+          <div class="key" data-turn="right" style="position:absolute;left:84px;bottom:22px;width:60px;height:66px"><i>↻</i><span>GIRAR</span></div>
+        </div></div>`;
+  }
+  deck.innerHTML = html;
+  const swap = $("swap");
+  if (swap) swap.onclick = () => { moveMode = moveMode === "dpad" ? "stick" : "dpad"; store.set("mando_move", moveMode); layoutKey = null; build(); };
+  const kbd = $("kbd");
+  if (kbd) kbd.onclick = openKbd;
+  if (k === "lobby") renderLobbyState();
+}
+
+function setState(m) {
+  st = { app: m.app ?? st.app, profile: m.profile ?? st.profile, active: m.active ?? st.active };
+  $("game").textContent = NAMES[st.app] || "Juego";
+  build();
+}
+
+function renderLobbyState() {
+  const btn = $("ready-btn");
+  if (!btn) return;
+  const ready = lobbyReady.includes(mySlot);
+  btn.classList.toggle("done", ready);
+  btn.textContent = ready ? "✅ ¡Listo!" : "¡Estoy listo!";
+  $("lobby-sub").textContent = ready ? "Esperando a los demás… (o toca «Empezar ya»)" : "Toca el botón cuando estés listo. La partida empieza cuando todos lo estén.";
+}
+
+// ====================================================================================
+// Entrada táctil unificada (multitáctil)
+// ====================================================================================
+const deck = $("deck");
+const touches = new Map();
+const actCount = new Map();
+let curLX = 0, curLY = 0, curRX = 0, sentLX = 0, sentLY = 0, sentRX = 0, lastStick = 0;
+const portrait = () => window.matchMedia("(orientation: portrait)").matches;
+const local = (dx, dy) => portrait() ? { dx: dy, dy: -dx } : { dx, dy };  // el mando está girado 90° en vertical
+
+function flushStick(force) {
   const now = performance.now();
-  const changed = Math.abs(curLX - lastSentLX) > 0.02 || Math.abs(curLY - lastSentLY) > 0.02 || Math.abs(curRX - lastSentRX) > 0.02;
-  const isZero = (curLX === 0 && curLY === 0 && curRX === 0) && (lastSentLX !== 0 || lastSentLY !== 0 || lastSentRX !== 0);
-  if (force || isZero || (changed && now - lastStickSendTs >= 22)) {
-    lastSentLX = curLX;
-    lastSentLY = curLY;
-    lastSentRX = curRX;
-    lastStickSendTs = now;
-    sendWS({ t: "stick", lx: curLX, ly: curLY, rx: curRX, ry: 0 }, isZero);
+  const changed = Math.abs(curLX - sentLX) > 0.02 || Math.abs(curLY - sentLY) > 0.02 || Math.abs(curRX - sentRX) > 0.02;
+  const toZero = curLX === 0 && curLY === 0 && curRX === 0 && (sentLX || sentLY || sentRX);
+  if (force || toZero || (changed && now - lastStick >= 22)) {
+    sentLX = curLX; sentLY = curLY; sentRX = curRX; lastStick = now;
+    send({ t: "stick", lx: curLX, ly: curLY, rx: curRX, ry: 0 });
   }
 }
 
-// ==================== TOPBAR CONTROLS ====================
-document.querySelectorAll(".slot-btn").forEach(btn => {
-  btn.addEventListener("touchstart", e => e.stopPropagation(), { passive: true });
-  btn.addEventListener("click", () => {
-    releaseAll();
-    const s = parseInt(btn.dataset.slot, 10);
-    applySlotUI(s);
-    sendWS({ t: "slot", slot: s }, true);
-  });
-});
-
-document.querySelectorAll(".lay-btn").forEach(btn => {
-  btn.addEventListener("touchstart", e => e.stopPropagation(), { passive: true });
-  btn.addEventListener("click", () => {
-    releaseAll();
-    const lay = btn.dataset.layout;
-    document.querySelectorAll(".lay-btn").forEach(b => b.classList.toggle("active", b === btn));
-    document.getElementById("dpad-box").style.display = lay === "dpad" ? "block" : "none";
-    document.getElementById("stick-surface").style.display = lay === "stick" ? "flex" : "none";
-  });
-});
-
-document.getElementById("fs-btn").addEventListener("touchstart", e => e.stopPropagation(), { passive: true });
-document.getElementById("fs-btn").addEventListener("click", () => {
-  if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
-  else document.exitFullscreen?.();
-});
-
-// ==================== MODE 1: MULTI-TOUCH D-PAD ====================
-const dpadBox = document.getElementById("dpad-box");
-const activeDirs = new Set();
-
-function syncDpadTouches(e) {
-  e.preventDefault();
-  const nextDirs = new Set();
-  for (let i = 0; i < e.touches.length; i++) {
-    const t = e.touches[i];
-    const el = document.elementFromPoint(t.clientX, t.clientY)?.closest("[data-dir]");
-    if (el) nextDirs.add(el.dataset.dir);
+function pressAct(act, down, el) {
+  const n = actCount.get(act) || 0;
+  if (down) {
+    actCount.set(act, n + 1);
+    if (n === 0) { send({ t: "act", act, down: true }); buzz(14); }
+  } else if (n > 0) {
+    actCount.set(act, n - 1);
+    if (n === 1) send({ t: "act", act, down: false });
   }
-  ["up", "down", "left", "right"].forEach(d => {
-    const el = dpadBox.querySelector(`[data-dir="${d}"]`);
-    if (nextDirs.has(d) && !activeDirs.has(d)) {
-      activeDirs.add(d);
-      el?.classList.add("pressed");
-      if (navigator.vibrate) navigator.vibrate(12);
-    } else if (!nextDirs.has(d) && activeDirs.has(d)) {
-      activeDirs.delete(d);
-      el?.classList.remove("pressed");
-    }
+  if (el) el.classList.toggle("pressed", (actCount.get(act) || 0) > 0);
+}
+function tapAct(act) { pressAct(act, true); setTimeout(() => pressAct(act, false), 90); }
+
+function classify(target) {
+  if (!target || !target.closest) return null;
+  let el;
+  if ((el = target.closest("[data-ui]"))) return null;
+  if ((el = target.closest("[data-act]"))) return { kind: "act", el };
+  if ((el = target.closest("[data-turn]"))) return { kind: "turn", el };
+  if (target.closest("[data-dpad]")) return { kind: "dpad" };
+  if ((el = target.closest("[data-stick]"))) return { kind: "stick", el };
+  if ((el = target.closest("[data-touchpad]"))) return { kind: "touchpad", el };
+  if (target.closest("[data-aim]")) return { kind: "aim" };
+  return null;
+}
+
+function recomputeDpad() {
+  const dirs = new Set();
+  for (const t of touches.values()) {
+    if (t.kind !== "dpad") continue;
+    const el = document.elementFromPoint(t.x, t.y)?.closest("[data-dir]");
+    if (el) dirs.add(el.dataset.dir);
+  }
+  deck.querySelectorAll("[data-dir]").forEach(el => {
+    const on = dirs.has(el.dataset.dir);
+    if (on && !el.classList.contains("pressed")) buzz(10);
+    el.classList.toggle("pressed", on);
   });
-  curLY = (activeDirs.has("down") ? 1 : 0) - (activeDirs.has("up") ? 1 : 0);
-  curLX = (activeDirs.has("right") ? 1 : 0) - (activeDirs.has("left") ? 1 : 0);
+  curLY = (dirs.has("down") ? 1 : 0) - (dirs.has("up") ? 1 : 0);
+  curLX = (dirs.has("right") ? 1 : 0) - (dirs.has("left") ? 1 : 0);
   flushStick(true);
 }
 
-dpadBox.addEventListener("touchstart", syncDpadTouches, { passive: false });
-dpadBox.addEventListener("touchmove", syncDpadTouches, { passive: false });
-dpadBox.addEventListener("touchend", syncDpadTouches, { passive: false });
-dpadBox.addEventListener("touchcancel", () => { activeDirs.clear(); curLX = 0; curLY = 0; flushStick(true); }, { passive: false });
-
-// ==================== MODE 2: FLOATING ORIGIN 360° STICK ====================
-const stickSurface = document.getElementById("stick-surface");
-const stickRing = document.getElementById("stick-ring");
-const stickKnob = document.getElementById("stick-knob");
-let stickTouchId = null;
-let originX = 0, originY = 0;
-
-// Map screen delta cleanly even when CSS @media (orientation: portrait) rotates #app 90deg
-function getLocalDelta(dxScreen, dyScreen) {
-  if (window.matchMedia("(orientation: portrait)").matches) {
-    return { dx: dyScreen, dy: -dxScreen };
-  }
-  return { dx: dxScreen, dy: dyScreen };
+function setTurn(dir, down, el) {
+  curRX = down ? (dir === "left" ? -1 : 1) : 0;
+  if (el) el.classList.toggle("pressed", down);
+  flushStick(true);
 }
 
-stickSurface.addEventListener("touchstart", e => {
-  e.preventDefault();
-  if (stickTouchId !== null) return;
-  const t = e.changedTouches[0];
-  stickTouchId = t.identifier;
-  originX = t.clientX;
-  originY = t.clientY;
-  stickKnob.style.transform = "translate(0px, 0px)";
-  if (navigator.vibrate) navigator.vibrate(10);
+deck.addEventListener("touchstart", e => {
+  for (const t of e.changedTouches) {
+    const c = classify(t.target);
+    if (!c) continue;
+    e.preventDefault();
+    const entry = { ...c, x: t.clientX, y: t.clientY, px: t.clientX, py: t.clientY, sx: t.clientX, sy: t.clientY, t0: performance.now(), moved: false };
+    touches.set(t.identifier, entry);
+    if (c.kind === "act") { pressAct(c.el.dataset.act, true, c.el); entry.aims = !!c.el.closest("[data-aim]"); }
+    else if (c.kind === "turn") setTurn(c.el.dataset.turn, true, c.el);
+    else if (c.kind === "dpad") recomputeDpad();
+    else if (c.kind === "stick") {
+      const ring = $("ring"), r = c.el.getBoundingClientRect();
+      // posición del anillo en coordenadas del mando (también girado en vertical)
+      const p = portrait() ? { x: t.clientY - r.top, y: r.right - t.clientX } : { x: t.clientX - r.left, y: t.clientY - r.top };
+      ring.style.left = p.x + "px"; ring.style.top = p.y + "px";
+      $("knob").style.transform = "translate(0,0)";
+      buzz(8);
+    } else if (c.kind === "touchpad") c.el.classList.add("active");
+  }
 }, { passive: false });
 
-stickSurface.addEventListener("touchmove", e => {
-  for (let i = 0; i < e.changedTouches.length; i++) {
-    const t = e.changedTouches[i];
-    if (t.identifier === stickTouchId) {
-      e.preventDefault();
-      let { dx, dy } = getLocalDelta(t.clientX - originX, t.clientY - originY);
-      const maxR = 54;
-      const dist = Math.hypot(dx, dy);
-      if (dist > maxR) {
-        dx = (dx / dist) * maxR;
-        dy = (dy / dist) * maxR;
-      }
-      stickKnob.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
-      const normX = dx / maxR;
-      const normY = dy / maxR;
-      curLX = Math.abs(normX) < 0.16 ? 0 : +normX.toFixed(2);
-      curLY = Math.abs(normY) < 0.16 ? 0 : +normY.toFixed(2);
+deck.addEventListener("touchmove", e => {
+  let dpad = false;
+  for (const t of e.changedTouches) {
+    const en = touches.get(t.identifier);
+    if (!en) continue;
+    e.preventDefault();
+    en.x = t.clientX; en.y = t.clientY;
+    if (en.kind === "dpad") { dpad = true; continue; }
+    if (en.kind === "stick") {
+      let { dx, dy } = local(t.clientX - en.sx, t.clientY - en.sy);
+      const max = 56, d = Math.hypot(dx, dy);
+      if (d > max) { dx = dx / d * max; dy = dy / d * max; }
+      $("knob").style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
+      const nx = dx / max, ny = dy / max;
+      curLX = Math.abs(nx) < 0.16 ? 0 : +nx.toFixed(2);
+      curLY = Math.abs(ny) < 0.16 ? 0 : +ny.toFixed(2);
       flushStick(false);
+      continue;
     }
-  }
-}, { passive: false });
-
-function endStickTouch(e) {
-  for (let i = 0; i < e.changedTouches.length; i++) {
-    if (e.changedTouches[i].identifier === stickTouchId) {
-      stickTouchId = null;
-      stickKnob.style.transform = "translate(0px, 0px)";
-      curLX = 0;
-      curLY = 0;
-      flushStick(true);
-    }
-  }
-}
-stickSurface.addEventListener("touchend", endStickTouch, { passive: false });
-stickSurface.addEventListener("touchcancel", endStickTouch, { passive: false });
-
-// ==================== RIGHT HALF: AIM + TURN + ACTIONS ====================
-const rightHalf = document.getElementById("right-half");
-const activeActs = new Set();
-const touchPrevPos = new Map();
-
-function setActState(act, down, el) {
-  if (!act) return;
-  if (down && !activeActs.has(act)) {
-    activeActs.add(act);
-    el?.classList.add("pressed");
-    if (navigator.vibrate) navigator.vibrate(14);
-    sendWS({ t: "act", act, down: true }, true);
-  } else if (!down && activeActs.has(act)) {
-    activeActs.delete(act);
-    el?.classList.remove("pressed");
-    sendWS({ t: "act", act, down: false }, true);
-  }
-}
-
-// Dedicated Turn Left / Turn Right paddles
-document.querySelectorAll("[data-turn]").forEach(btn => {
-  const dir = btn.dataset.turn;
-  const setTurn = (down) => {
-    btn.classList.toggle("pressed", down);
-    curRX = down ? (dir === "left" ? -1 : 1) : 0;
-    flushStick(true);
-  };
-  btn.addEventListener("touchstart", e => { e.preventDefault(); e.stopPropagation(); setTurn(true); }, { passive: false });
-  btn.addEventListener("touchend", e => { e.preventDefault(); e.stopPropagation(); setTurn(false); }, { passive: false });
-  btn.addEventListener("touchcancel", () => setTurn(false));
-});
-
-// Unified Right-Half Touch Handler: buttons trigger immediately AND dragging any finger on right half aims!
-rightHalf.addEventListener("touchstart", e => {
-  if (e.target.closest("[data-turn]")) return;
-  e.preventDefault();
-  for (let i = 0; i < e.changedTouches.length; i++) {
-    const t = e.changedTouches[i];
-    touchPrevPos.set(t.identifier, { x: t.clientX, y: t.clientY });
-    const actEl = t.target.closest("[data-act]");
-    if (actEl) setActState(actEl.dataset.act, true, actEl);
-  }
-}, { passive: false });
-
-rightHalf.addEventListener("touchmove", e => {
-  if (e.target.closest("[data-turn]")) return;
-  e.preventDefault();
-  for (let i = 0; i < e.changedTouches.length; i++) {
-    const t = e.changedTouches[i];
-    const prev = touchPrevPos.get(t.identifier);
-    if (prev) {
-      const { dx, dy } = getLocalDelta(t.clientX - prev.x, t.clientY - prev.y);
-      prev.x = t.clientX;
-      prev.y = t.clientY;
+    if (en.kind === "aim" || en.kind === "touchpad" || (en.kind === "act" && en.aims)) {
+      const { dx, dy } = local(t.clientX - en.px, t.clientY - en.py);
+      en.px = t.clientX; en.py = t.clientY;
+      if (Math.hypot(t.clientX - en.sx, t.clientY - en.sy) > 9) en.moved = true;
       if (Math.abs(dx) > 0.4 || Math.abs(dy) > 0.4) {
-        sendWS({ t: "aim", dx: +(dx * 2.6).toFixed(1), dy: +(dy * 2.6).toFixed(1) }, false);
+        const k = en.kind === "touchpad" ? 2.2 : 2.6;
+        send({ t: "aim", dx: +(dx * k).toFixed(1), dy: +(dy * k).toFixed(1) });
       }
     }
   }
+  if (dpad) recomputeDpad();
 }, { passive: false });
 
-function syncRightEnd(e) {
-  for (let i = 0; i < e.changedTouches.length; i++) {
-    touchPrevPos.delete(e.changedTouches[i].identifier);
-  }
-  const stillTouchedActs = new Set();
-  for (let i = 0; i < e.touches.length; i++) {
-    const t = e.touches[i];
-    const el = document.elementFromPoint(t.clientX, t.clientY)?.closest("[data-act]");
-    if (el) stillTouchedActs.add(el.dataset.act);
-  }
-  Array.from(activeActs).forEach(act => {
-    if (!stillTouchedActs.has(act)) {
-      const el = document.querySelector(`[data-act="${act}"]`);
-      setActState(act, false, el);
+function endTouch(e) {
+  let dpad = false;
+  for (const t of e.changedTouches) {
+    const en = touches.get(t.identifier);
+    if (!en) continue;
+    e.preventDefault();
+    touches.delete(t.identifier);
+    if (en.kind === "act") pressAct(en.el.dataset.act, false, en.el);
+    else if (en.kind === "turn") setTurn(en.el.dataset.turn, false, en.el);
+    else if (en.kind === "dpad") dpad = true;
+    else if (en.kind === "stick") { $("knob").style.transform = "translate(0,0)"; curLX = 0; curLY = 0; flushStick(true); }
+    else if (en.kind === "touchpad") {
+      en.el.classList.remove("active");
+      if (!en.moved && en.el.dataset.touchpad === "click" && performance.now() - en.t0 < 300) tapAct("click");
     }
-  });
+  }
+  if (dpad) recomputeDpad();
 }
-rightHalf.addEventListener("touchend", syncRightEnd, { passive: false });
-rightHalf.addEventListener("touchcancel", syncRightEnd, { passive: false });
+deck.addEventListener("touchend", endTouch, { passive: false });
+deck.addEventListener("touchcancel", endTouch, { passive: false });
 
-// Topbar START / PAUSA buttons
-document.querySelectorAll(".topbar [data-act]").forEach(btn => {
-  const act = btn.dataset.act;
-  btn.addEventListener("touchstart", e => { e.preventDefault(); e.stopPropagation(); setActState(act, true, btn); }, { passive: false });
-  btn.addEventListener("touchend", e => { e.preventDefault(); e.stopPropagation(); setActState(act, false, btn); }, { passive: false });
-});
+// Ratón (pruebas en computador)
+deck.addEventListener("mousedown", e => { const c = classify(e.target); if (c && c.kind === "act") pressAct(c.el.dataset.act, true, c.el); });
+deck.addEventListener("mouseup", e => { const c = classify(e.target); if (c && c.kind === "act") pressAct(c.el.dataset.act, false, c.el); });
 
 function releaseAll() {
-  activeDirs.clear();
-  stickTouchId = null;
-  curLX = 0; curLY = 0; curRX = 0;
+  touches.clear();
+  for (const [act, n] of actCount) if (n > 0) send({ t: "act", act, down: false });
+  actCount.clear();
+  curLX = curLY = curRX = 0;
   flushStick(true);
-  Array.from(activeActs).forEach(act => {
-    sendWS({ t: "act", act, down: false }, true);
-  });
-  activeActs.clear();
-  touchPrevPos.clear();
   document.querySelectorAll(".pressed").forEach(el => el.classList.remove("pressed"));
 }
-
 window.addEventListener("blur", releaseAll);
 window.addEventListener("pagehide", releaseAll);
-document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState !== "visible") releaseAll();
-  else connectWS();
-});
+document.addEventListener("visibilitychange", () => { if (document.visibilityState !== "visible") releaseAll(); else connect(); });
+
+applySlot(mySlot || 1);
+setState({ app: "hub", profile: "hub", active: true });
+$("game").textContent = "Conectando…";
+connect();
 </script>
 </body>
 </html>
