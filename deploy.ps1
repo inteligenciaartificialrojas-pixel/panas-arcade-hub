@@ -11,7 +11,7 @@
 #>
 param(
     [string[]]$Files = @('server.py', 'index.html', 'mando.html', 'shooter4p.html', 'bingo.html', 'preguntas.html', 'esquiva.html',
-                          'lanza.html', 'karaoke.html', 'bombas.html', 'carreras.html', 'fiesta.html', 'assets'),
+                          'lanza.html', 'karaoke.html', 'bombas.html', 'carreras.html', 'fiesta.html', 'sopa.html', 'tertulia.html', 'assets'),
     [switch]$Remoto,
     [switch]$SinReiniciar
 )

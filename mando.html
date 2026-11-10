@@ -270,6 +270,47 @@
   .sing-fb { font-size: 18px; font-weight: 800; color: #fde047; }
   .sing-score { font-size: 18px; color: #fff; }
   .sing-mic { padding: 6px 14px; margin: 0; font-size: 14px; }
+  /* Sopa de letras: la sopa en el celular; se desliza el dedo de la primera a la última letra */
+  #custom-zone:has(.sopa) { padding: 6px 10px; }
+  .sopa { display: flex; gap: 12px; width: 100%; height: 100%; align-items: center; }
+  .sopa-grid { position: relative; flex-shrink: 0; display: grid; border-radius: 12px; background: #fdf8ec; color: #1e293b; font-weight: 800; box-shadow: 0 0 0 3px rgba(255,255,255,0.14); overflow: hidden; }
+  .sopa-grid b { display: grid; place-items: center; line-height: 1; pointer-events: none; }
+  .sopa-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .sopa-svg .hl { stroke-linecap: round; stroke-width: 0.8; opacity: 0.5; }
+  .sopa-svg .hl.falto { stroke: #64748b; opacity: 0.32; }
+  .sopa-svg .yo { stroke-linecap: round; stroke-width: 0.74; opacity: 0.6; }
+  .sopa-svg .pista { fill: rgba(249,115,22,0.25); stroke: #f97316; stroke-width: 0.12; animation: sopaPulso 0.9s ease-in-out infinite alternate; }
+  @keyframes sopaPulso { from { stroke-opacity: 0.3; } to { stroke-opacity: 1; } }
+  .sopa-lock { position: absolute; inset: 0; display: none; place-items: center; padding: 14px; text-align: center; background: rgba(253,248,236,0.88); color: #0f172a; font-size: 17px; font-weight: 900; line-height: 1.3; }
+  .sopa-lock.on { display: grid; }
+  .sopa-side { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; gap: 6px; padding: 2px 0; }
+  .sopa-tit { font-size: 13px; font-weight: 800; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sopa-sel { min-height: 32px; font-size: 25px; font-weight: 900; letter-spacing: 0.1em; color: var(--c2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sopa-sel.idle { font-size: 15px; letter-spacing: 0; color: #94a3b8; font-weight: 700; }
+  .sopa-words { flex: 1; min-height: 0; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 5px; overflow: hidden; }
+  .sopa-w { padding: 3px 8px; border-radius: 8px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); font-size: 17px; font-weight: 800; letter-spacing: 0.03em; white-space: nowrap; }
+  .sopa-w.gold { border-color: rgba(250,204,21,0.85); background: rgba(250,204,21,0.1); }
+  .sopa-w.ok { text-decoration: line-through; text-decoration-thickness: 2px; color: #cbd5e1; background: color-mix(in srgb, var(--wc) 28%, transparent); border-color: var(--wc); }
+  .sopa-pts { font-size: 15px; font-weight: 800; color: #e2e8f0; }
+  /* Tertulia: tarjeta grande (pregunta o palabra secreta) con botones al lado, y texto con respuestas rápidas */
+  #custom-zone:has(.tj-wrap), #custom-zone:has(.tx-wrap) { padding: 8px 12px; }
+  .tj-wrap { display: flex; gap: 12px; width: 100%; height: 100%; align-items: stretch; }
+  .tj { flex: 1 1 56%; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 12px 16px; border-radius: 18px;
+    background: color-mix(in srgb, var(--tc, var(--c)) 22%, #0b1020); border: 3px solid var(--tc, var(--c)); overflow: hidden; }
+  .tj-tit { font-size: 14px; font-weight: 800; color: #e2e8f0; }
+  .tj-txt { font-size: 24px; font-weight: 900; line-height: 1.15; color: #fff; }
+  .tj-txt.l { font-size: 20px; } .tj-txt.xl { font-size: 36px; letter-spacing: 0.02em; }
+  .tj-line { font-size: 19px; font-weight: 800; color: #fecaca; }
+  .tj-sub { font-size: 13px; color: #cbd5e1; line-height: 1.3; }
+  .tj-btns { flex: 1 1 44%; align-content: center; grid-template-columns: 1fr 1fr; }
+  .tj-btns .gbtn, .tx-btns .gbtn { min-height: 64px; font-size: 15px; border-radius: 16px; }
+  .tj-btns .gbtn i, .tx-btns .gbtn i { font-size: 24px; }
+  .tx-wrap { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; height: 100%; justify-content: center; }
+  .tx-top { display: flex; align-items: center; gap: 12px; width: 100%; }
+  .tx-top .msg { flex: 1; text-align: left; font-size: 18px; }
+  .tx-top .btn { margin: 0; flex-shrink: 0; }
+  .tx-btns { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
+  .tx-sent { font-size: 15px; font-weight: 800; color: #4ade80; text-align: center; }
   #deck.lefty .gpad { flex-direction: row-reverse; }
   .cfg { max-width: 560px; width: 94%; text-align: left; padding: 14px 18px; }
   .cfg h2 { text-align: center; }
@@ -406,7 +447,7 @@ const NAMES = {
   minibattles: "MiniBattles", tanktrouble: "Tank Trouble", fireboy: "Fuego y Agua", basketrandom: "Basket Random",
   bombsquad: "BombSquad", supertuxkart: "SuperTuxKart", krunker: "Krunker.io",
   bingo: "Bingo familiar", preguntas: "Concurso de preguntas", esquiva: "¡Esquiva!", lanza: "Lanza y gana",
-  bombas: "Arena de Bombas", carreras: "Carreras 4J", fiesta: "Fiesta 4J", karaoke: "Karaoke", deadshot: "Deadshot.io", shellshockers: "Shell Shockers",
+  bombas: "Arena de Bombas", carreras: "Carreras 4J", fiesta: "Fiesta 4J", karaoke: "Karaoke", sopa: "Sopa de letras", tertulia: "Tertulia en familia", deadshot: "Deadshot.io", shellshockers: "Shell Shockers",
   smashkarts: "Smash Karts", haxball: "HaxBall", tetrio: "TETR.IO", lichess: "Ajedrez (Lichess)",
   armagetron: "Motos de luz", frozenbubble: "Frozen Bubble", hedgewars: "Hedgewars",
 };
@@ -891,8 +932,8 @@ function renderLobbyState() {
 
 // ====================================================================================
 // Juegos propios: el juego decide qué muestra el celular
-//   ui: "message" | "quiz" | "bingo" | "tilt" | "swipe" | "buttons"   (+ buzz, toast, patch)
-//   El celular responde con {t:"custom", data:{kind:"answer"|"mark"|"bingo"|"throw"|"button", ...}}
+//   ui: "message" | "quiz" | "bingo" | "tilt" | "swipe" | "buttons" | "pad" | "mic" | "sing" | "text" | "sopa" | "tarjeta"   (+ buzz, toast, patch)
+//   El celular responde con {t:"custom", data:{kind:"answer"|"mark"|"bingo"|"throw"|"button"|"voz"|"text"|"drag"|"sel", ...}}
 // ====================================================================================
 let gameUI = null;
 function sendCustom(data) { send({ t: "custom", data }); }
@@ -940,6 +981,8 @@ function renderCustom() {
     case "mic": renderMic(z, d); break;
     case "sing": renderSing(z, d); break;
     case "text": renderTextUI(z, d); break;
+    case "sopa": renderSopa(z, d); break;
+    case "tarjeta": renderTarjeta(z, d); break;
     default:
       z.innerHTML = `<div class="big-av">${esc(d.emoji || me.emo)}</div><div class="msg">${esc(d.text || "")}</div><div class="sub">${esc(d.sub || "")}</div>`;
   }
@@ -1259,10 +1302,186 @@ function renderSing(z, d) {
 }
 // Texto que pide el juego (p. ej. «¿Qué canción quieres cantar?»): abre el teclado del celular
 function renderTextUI(z, d) {
-  z.innerHTML = `<div class="big-av">⌨️</div><div class="msg">${esc(d.title || "Escribe")}</div>
-    <button class="btn big" id="gtext-open">✏️ ${esc(d.button || "Escribir")}</button>
-    <div class="sub">${esc(d.sub || "")}</div>`;
+  const quick = (d.buttons || []).slice(0, 6);
+  if (!quick.length && !d.sent) {
+    z.innerHTML = `<div class="big-av">⌨️</div><div class="msg">${esc(d.title || "Escribe")}</div>
+      <button class="btn big" id="gtext-open">✏️ ${esc(d.button || "Escribir")}</button>
+      <div class="sub">${esc(d.sub || "")}</div>`;
+  } else {
+    // Con respuestas rápidas (botones) para quien no quiera escribir; «sent» = lo que ya mandó este celular
+    z.innerHTML = `<div class="tx-wrap"><div class="tx-top"><div class="msg">${esc(d.title || "Escribe")}</div>
+        <button class="btn big" id="gtext-open">✏️ ${esc(d.button || "Escribir")}</button></div>
+      ${d.sent ? `<div class="tx-sent">✅ Enviaste: «${esc(d.sent)}» (puedes cambiarla)</div>` : ""}
+      <div class="gbtns tx-btns">${gameButtons(quick)}</div>
+      <div class="sub">${esc(d.sub || "")}</div></div>`;
+    bindGameButtons(z);
+  }
   onTap($("gtext-open"), () => openKbd("game", d));
+}
+// Botones del juego (los mismos de la interfaz «buttons»): {kind:"button", id} al primer toque
+function gameButtons(list) {
+  return list.map(b => `<button class="gbtn" data-id="${esc(b.id)}" style="--gc:${esc(b.color || "var(--c)")}">${b.emoji ? `<i>${esc(b.emoji)}</i>` : ""}<span>${esc(b.label || "")}</span></button>`).join("");
+}
+function bindGameButtons(z) {
+  z.querySelectorAll(".gbtn").forEach(b => onTap(b, () => {
+    buzz(20);
+    b.classList.add("hit");
+    setTimeout(() => b.classList.remove("hit"), 150);
+    sendCustom({ kind: "button", id: b.dataset.id });
+  }));
+}
+// Tarjeta grande (una pregunta, o la palabra secreta con sus prohibidas) y hasta 6 botones al lado:
+// {ui:"tarjeta", title?, text, emoji?, lines?: [], sub?, color?, buttons: [{id, label, emoji, color}]} → {kind:"button", id}
+function renderTarjeta(z, d) {
+  const txt = String(d.text || ""), lines = (d.lines || []).slice(0, 5);
+  const size = lines.length && txt.length <= 16 ? " xl" : txt.length > 70 ? " l" : "";
+  z.innerHTML = `<div class="tj-wrap"><div class="tj"${d.color ? ` style="--tc:${esc(d.color)}"` : ""}>
+      ${d.title ? `<div class="tj-tit">${esc(d.title)}</div>` : ""}
+      <div class="tj-txt${size}">${d.emoji ? esc(d.emoji) + " " : ""}${esc(txt)}</div>
+      ${lines.map(l => `<div class="tj-line">${esc(l)}</div>`).join("")}
+      ${d.sub ? `<div class="tj-sub">${esc(d.sub)}</div>` : ""}</div>
+    <div class="gbtns tj-btns">${gameButtons((d.buttons || []).slice(0, 6))}</div></div>`;
+  bindGameButtons(z);
+}
+
+// ---------- Sopa de letras: se desliza el dedo de la primera a la última letra de una palabra ----------
+// El juego manda {ui:"sopa", id, n, letras, palabras, hallado, lineas:[[f1,c1,f2,c2,jugador]], dorada, pista:[[f,c]], titulo,
+// equipo, puntos, bloqueo?}. Mientras se arrastra el celular avisa {kind:"drag", a:[fila,col], b:[fila,col]} (unas
+// 8 veces por segundo, para que la pantalla muestre la línea; sin a/b = soltó) y al soltar {kind:"sel", a, b}.
+const sopa = { n: 0, drag: null, sent: "", sentT: 0, timer: null, keep: 0 };
+const SOPA_DIRS = [[0, 1], [1, 1], [1, 0], [1, -1], [0, -1], [-1, -1], [-1, 0], [-1, 1]];  // [fila, col] cada 45°, desde «derecha»
+function renderSopa(z, d) {
+  const n = Math.max(3, Math.min(16, d.n | 0)), letras = Array.from(String(d.letras || ""));
+  const sig = `${d.id}|${n}|${letras.join("")}`;
+  if (z.dataset.sopaSig !== sig || !z.querySelector(".sopa")) {
+    z.dataset.sopaSig = sig;
+    sopa.n = n; sopa.drag = null; sopa.keep = 0;
+    z.innerHTML = `<div class="sopa"><div class="sopa-grid" id="sopa-grid" style="grid-template-columns:repeat(${n},1fr);grid-template-rows:repeat(${n},1fr)">
+        ${letras.slice(0, n * n).map(ch => `<b>${esc(ch)}</b>`).join("")}
+        <svg class="sopa-svg" viewBox="0 0 ${n} ${n}" preserveAspectRatio="none"><g id="sopa-hl"></g><g id="sopa-pista"></g><g id="sopa-yo"></g></svg>
+        <div class="sopa-lock" id="sopa-lock"></div></div>
+      <div class="sopa-side"><div class="sopa-tit" id="sopa-tit"></div><div class="sopa-sel" id="sopa-sel"></div>
+        <div class="sopa-words" id="sopa-words"></div><div class="sopa-pts" id="sopa-pts"></div></div></div>`;
+    layoutSopa();
+    bindSopa($("sopa-grid"));
+  }
+  $("sopa-hl").innerHTML = (d.lineas || []).map(x => sopaLine(x, x[4] ? "hl" : "hl falto", x[4] ? (PLAYERS[x[4]] || PLAYERS[1]).c : "")).join("");
+  $("sopa-pista").innerHTML = (d.pista || []).map(([r, c]) => `<circle class="pista" cx="${c + 0.5}" cy="${r + 0.5}" r="0.47"/>`).join("");
+  $("sopa-tit").textContent = d.titulo || "";
+  const hall = d.hallado || [], words = d.palabras || [];
+  $("sopa-words").innerHTML = words.map((w, i) => {
+    const p = PLAYERS[hall[i]];
+    return `<span class="sopa-w${i === d.dorada ? " gold" : ""}${p ? " ok" : ""}"${p ? ` style="--wc:${p.c}"` : ""}>${i === d.dorada ? "⭐" : ""}${esc(w)}${p ? " " + p.emo : ""}</span>`;
+  }).join("");
+  const faltan = words.length - hall.filter(Boolean).length;
+  $("sopa-pts").textContent = d.equipo ? `🤝 Entre todos · faltan ${faltan}` : `Tus puntos: ${d.puntos || 0} · faltan ${faltan}`;
+  const lock = $("sopa-lock");
+  lock.textContent = d.bloqueo || "";
+  lock.classList.toggle("on", !!d.bloqueo);
+  if (d.bloqueo) { sopa.drag = null; $("sopa-yo").innerHTML = ""; }
+  if (!sopa.drag && performance.now() > sopa.keep) sopaIdle();
+}
+function sopaIdle() {
+  const sel = $("sopa-sel");
+  if (!sel) return;
+  sel.className = "sopa-sel idle";
+  sel.textContent = gameUI && gameUI.bloqueo ? "" : "👆 Desliza de la primera a la última letra";
+}
+function sopaLine(x, cls, color) {
+  return `<line class="${cls}" x1="${x[1] + 0.5}" y1="${x[0] + 0.5}" x2="${x[3] + 0.5}" y2="${x[2] + 0.5}"${color ? ` stroke="${color}"` : ""}/>`;
+}
+function layoutSopa() {
+  const g = $("sopa-grid"), box = g && g.parentElement;
+  if (!g || !box) return;
+  // tamaños sin girar (clientWidth/Height): sirven igual con el mando girado en vertical
+  const side = Math.max(120, Math.floor(Math.min(box.clientHeight, box.clientWidth * 0.64)));
+  g.style.width = g.style.height = side + "px";
+  g.style.fontSize = (side / sopa.n * 0.58).toFixed(1) + "px";
+}
+addEventListener("resize", () => { if (layoutKey === "custom" && gameUI && gameUI.ui === "sopa") layoutSopa(); });
+// Dedo → posición en casillas (fx = columna, fy = fila, con decimales). El mando puede estar girado 90°.
+function sopaPos(grid, x, y) {
+  const r = grid.getBoundingClientRect();
+  const p = portrait() ? { lx: y - r.top, ly: r.right - x, size: r.height } : { lx: x - r.left, ly: y - r.top, size: r.width };
+  const k = p.size / sopa.n;
+  return { fx: p.lx / k, fy: p.ly / k };
+}
+const sopaClamp = v => Math.max(0, Math.min(sopa.n - 1, v));
+// Última letra: la recta (horizontal, vertical o diagonal) más cercana a donde va el dedo
+function sopaFin(a, fx, fy) {
+  const dx = fx - (a[1] + 0.5), dy = fy - (a[0] + 0.5);
+  if (Math.hypot(dx, dy) < 0.45) return a.slice();
+  const [dr, dc] = SOPA_DIRS[((Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) % 8) + 8) % 8];
+  let steps = Math.max(0, Math.round((dx * dc + dy * dr) / (dr && dc ? 2 : 1)));
+  const fuera = s => a[0] + dr * s < 0 || a[0] + dr * s >= sopa.n || a[1] + dc * s < 0 || a[1] + dc * s >= sopa.n;
+  while (steps > 0 && fuera(steps)) steps--;
+  return [a[0] + dr * steps, a[1] + dc * steps];
+}
+function sopaLetras(a, b) {
+  const L = Array.from(String((gameUI && gameUI.letras) || ""));
+  const dr = Math.sign(b[0] - a[0]), dc = Math.sign(b[1] - a[1]), m = Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])) + 1;
+  let s = "";
+  for (let i = 0; i < m; i++) s += L[(a[0] + dr * i) * sopa.n + a[1] + dc * i] || "";
+  return s;
+}
+function sopaSendDrag(force) {
+  const dg = sopa.drag;
+  if (!dg) return;
+  const key = dg.a.join(",") + ">" + dg.b.join(",");
+  if (key === sopa.sent) return;
+  const now = performance.now();
+  clearTimeout(sopa.timer);
+  if (force || now - sopa.sentT >= 120) { sopa.sent = key; sopa.sentT = now; sendCustom({ kind: "drag", a: dg.a, b: dg.b }); }
+  else sopa.timer = setTimeout(() => sopaSendDrag(true), 120 - (now - sopa.sentT));
+}
+function sopaShowDrag() {
+  const dg = sopa.drag, me = PLAYERS[mySlot] || PLAYERS[1];
+  $("sopa-yo").innerHTML = dg ? sopaLine([dg.a[0], dg.a[1], dg.b[0], dg.b[1]], "yo", me.c) : "";
+  const sel = $("sopa-sel");
+  if (dg && sel) { sel.className = "sopa-sel"; sel.textContent = sopaLetras(dg.a, dg.b); }
+}
+function bindSopa(grid) {
+  grid.addEventListener("pointerdown", e => {
+    if (!gameUI || gameUI.ui !== "sopa" || gameUI.bloqueo || sopa.drag) return;
+    e.preventDefault();
+    try { grid.setPointerCapture(e.pointerId); } catch (err) {}
+    const { fx, fy } = sopaPos(grid, e.clientX, e.clientY);
+    const a = [sopaClamp(Math.floor(fy)), sopaClamp(Math.floor(fx))];
+    sopa.drag = { id: e.pointerId, a, b: a.slice() };
+    sopa.sent = "";
+    buzz(8);
+    sopaShowDrag();
+    sopaSendDrag(true);
+  });
+  grid.addEventListener("pointermove", e => {
+    const dg = sopa.drag;
+    if (!dg || dg.id !== e.pointerId) return;
+    const { fx, fy } = sopaPos(grid, e.clientX, e.clientY);
+    const b = sopaFin(dg.a, fx, fy);
+    if (b[0] === dg.b[0] && b[1] === dg.b[1]) return;
+    dg.b = b;
+    buzz(4);
+    sopaShowDrag();
+    sopaSendDrag(false);
+  });
+  const end = e => {
+    const dg = sopa.drag;
+    if (!dg || dg.id !== e.pointerId) return;
+    sopa.drag = null;
+    clearTimeout(sopa.timer);
+    const len = Math.max(Math.abs(dg.b[0] - dg.a[0]), Math.abs(dg.b[1] - dg.a[1]));
+    if (e.type === "pointerup" && len >= 1) {
+      sendCustom({ kind: "sel", a: dg.a, b: dg.b });
+      sopa.keep = performance.now() + 1300;   // las letras marcadas se quedan un momento a la vista
+      setTimeout(() => { if (!sopa.drag && performance.now() >= sopa.keep) sopaIdle(); }, 1350);
+    } else {
+      sendCustom({ kind: "drag" });
+      sopaIdle();
+    }
+    setTimeout(() => { if (!sopa.drag && $("sopa-yo")) $("sopa-yo").innerHTML = ""; }, 450);
+  };
+  grid.addEventListener("pointerup", end);
+  grid.addEventListener("pointercancel", end);
 }
 
 // ====================================================================================

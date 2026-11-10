@@ -495,8 +495,10 @@ APP_PROFILE = {
     "bingo": "custom", "preguntas": "custom", "esquiva": "custom", "lanza": "custom",
     "bombas": "custom", "carreras": "custom", "fiesta": "custom",
     "karaoke": "custom",             # karaoke con puntaje: micrófono y letra en el celular
+    "sopa": "custom",                # batalla de sopa de letras: la sopa sale en cada celular
+    "tertulia": "custom",            # tertulia en familia: juegos para conversar (preguntas, votos, tarjetas)
 }
-CUSTOM_GAMES = ["bingo", "preguntas", "esquiva", "lanza", "bombas", "carreras", "fiesta", "karaoke"]
+CUSTOM_GAMES = ["bingo", "preguntas", "esquiva", "lanza", "bombas", "carreras", "fiesta", "karaoke", "sopa", "tertulia"]
 TOOLS = {"localsend", "vscode", "geany", "terminal", "files"}  # no se cierran al abrir otro juego
 
 # Reconocimiento de la ventana activa: texto buscado en "instancia clase título" (en minúsculas)
@@ -520,7 +522,8 @@ WINDOW_RULES = [
     # Juegos propios del hub (127.0.0.1__<archivo>.html): reciben a los celulares por WebSocket
     ("bingo.html", "bingo"), ("preguntas.html", "preguntas"), ("esquiva.html", "esquiva"),
     ("lanza.html", "lanza"), ("bombas.html", "bombas"), ("carreras.html", "carreras"),
-    ("fiesta.html", "fiesta"), ("karaoke.html", "karaoke"),
+    ("fiesta.html", "fiesta"), ("karaoke.html", "karaoke"), ("sopa.html", "sopa"),
+    ("tertulia.html", "tertulia"),
     ("youtube", "media"), ("stremio", "media"), ("pluto", "media"), ("vix", "media"),
     ("spotify", "media"), ("iptvnator", "media"), ("mpv", "media"),
     ("127.0.0.1", "hub"),

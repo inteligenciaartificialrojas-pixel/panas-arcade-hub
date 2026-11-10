@@ -270,6 +270,12 @@ check("lrclib_pick: título y artista calzan y tiene letra sincronizada",
 check("karaoke_cached rechaza claves raras (sin salir de la carpeta)",
       srv.karaoke_cached("../../etc/passwd") is None and srv.karaoke_cached("") is None)
 check("karaoke: perfil custom (micrófono y letra en el celular)", srv.profile_for_app("karaoke") == "custom")
+check("sopa de letras: juego propio publicado, perfil custom y ventana reconocida",
+      "sopa" in srv.CUSTOM_GAMES and srv.profile_for_app("sopa") == "custom"
+      and srv.classify_window("127.0.0.1__sopa.html Brave-browser", "Sopa de letras") == "sopa")
+check("tertulia en familia: juego propio publicado, perfil custom y ventana reconocida",
+      "tertulia" in srv.CUSTOM_GAMES and srv.profile_for_app("tertulia") == "custom"
+      and srv.classify_window("127.0.0.1__tertulia.html Brave-browser", "Tertulia en familia") == "tertulia")
 
 # --- Voz (Piper): sin texto o sin Piper instalado no hay archivo (el juego usa la voz del navegador)
 check("tts: texto vacío -> None", srv.tts_file("   ") is None)
