@@ -883,6 +883,9 @@ function pintarMenu() {
   document.documentElement.style.setProperty("--g1", g.colores[0]);
   document.documentElement.style.setProperty("--g2", g.colores[1]);
   $("generos").innerHTML = GENEROS.map((x, k) => `<div class="gen${k === foco.genero ? " sel" : ""}${foco.area === "generos" && k === foco.genero ? " foco" : ""}">${x.emoji} ${esc(x.corto)}</div>`).join("");
+  // Con muchos géneros no caben todos: la fila se corre para que siempre se vea el elegido
+  const nav = $("generos"), gsel = nav.children[foco.genero];
+  if (gsel) nav.scrollLeft = Math.max(0, gsel.offsetLeft - nav.offsetLeft - (nav.clientWidth - gsel.offsetWidth) / 2);
   const lista = listaActual();
   $("grid").innerHTML = lista.map((c, k) => `<div class="card${foco.area === "grid" && k === foco.i ? " foco" : ""}">
     ${cacheadas.has(claveKaraoke(c.artista, c.titulo)) ? `<span class="lista">✓ lista</span>` : ""}

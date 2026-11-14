@@ -2273,6 +2273,51 @@ def karaoke_song(artist: str, title: str) -> dict:
     return {"key": key, **job}
 
 
+# Canciones obligatorias: los géneros con «obligatorio: true» en assets/canciones.js se bajan solos
+# (una vez, en segundo plano) para que siempre estén listas aunque no haya internet.
+# sistema/karaoke-obligatorias.py las baja y las prueba a mano.
+CANCIONES_JS = BASE_DIR / "assets/canciones.js"
+SONG_RE = re.compile(r'^\s*\[\s*"((?:[^"\\]|\\.)*)"\s*,\s*"((?:[^"\\]|\\.)*)"\s*\]', re.M)
+
+
+def karaoke_obligatorias() -> list:
+    """[(artista, título)] de los géneros marcados como obligatorios en el catálogo."""
+    try:
+        js = CANCIONES_JS.read_text(encoding="utf-8")
+    except OSError:
+        return []
+    out = []
+    for gid in re.findall(r'\{\s*id:\s*"([a-z0-9_]+)"[^\n]*\bobligatorio:\s*true', js):
+        m = re.search(rf'^\s*{gid}:\s*\[(.*?)^\s*\],', js, re.S | re.M)
+        for title, artist in SONG_RE.findall(m.group(1) if m else ""):
+            out.append((json.loads(f'"{artist}"'), json.loads(f'"{title}"')))
+    return out
+
+
+def karaoke_esperar(artist: str, title: str, limite: float = 420) -> dict:
+    """Prepara una canción y espera a que quede lista (o falle)."""
+    fin = time.time() + limite
+    while True:
+        r = karaoke_song(artist, title)
+        if r.get("state") in ("listo", "error") or time.time() > fin:
+            return r
+        time.sleep(3)
+
+
+def _karaoke_obligatorias_loop():
+    time.sleep(120)  # que el hub arranque tranquilo
+    for _ in range(4):
+        faltan = [(a, t) for a, t in karaoke_obligatorias() if not karaoke_cached(karaoke_key(a, t))]
+        if not faltan:
+            return
+        LOG.info("Karaoke: bajando %d canciones obligatorias", len(faltan))
+        for a, t in faltan:
+            r = karaoke_esperar(a, t)
+            if r.get("state") != "listo":
+                LOG.warning("Karaoke: obligatoria sin preparar «%s - %s»: %s", a, t, r.get("error") or r.get("state"))
+        time.sleep(1800)  # sin internet o YouTube caído: se reintenta más tarde
+
+
 # =====================================================================
 # Voz del Centro Multimedia: Piper (voz neuronal sin internet, ~/.local/opt/piper)
 # El binguero, los dichos del tejo y las preguntas. Cada frase se genera una vez y queda guardada.
@@ -2924,7 +2969,8 @@ if __name__ == "__main__":
     ActiveWindowWatcher().start()
     Guardian().start()
     threading.Thread(target=_links_loop, daemon=True, name="enlaces").start()
-    server = DaemonHTTPServer(("0.0.0.0", PORT), HubHandler)
+    threading.Thread(target=_karaoke_obligatorias_loop, daemon=True, name="karaoke-obligatorias").start()
+    server =DaemonHTTPServer(("0.0.0.0", PORT), HubHandler)
     start_https()
     LOG.info("Centro Multimedia escuchando en el puerto %d (PIN de mandos: %s)", PORT, PIN)
     server.serve_forever()
