@@ -50,6 +50,7 @@ mando.html           Mando (celular)
 assets/              Fuentes, íconos, portadas, catálogo de canciones, voz y música de fondo
 vendor/qrcode/       Librería qrcode incluida (para el QR de emparejamiento)
 sistema/             Scripts de instalación por fases, mantenimiento, arreglos y respaldo
+instalacion/         Servicio systemd, lanzadores (.desktop) e ícono para instalar en otra máquina
 ```
 
 Fuera del repositorio (no se suben a git):
@@ -63,6 +64,97 @@ Fuera del repositorio (no se suben a git):
 | `~/.config/autostart/centro-multimedia.desktop` | Ejecuta `session-start.sh` al entrar al escritorio |
 | `~/.local/opt/piper/` | Voz neuronal Piper (`es_MX-ald-medium`) |
 | `~/.cache/centro-multimedia/` | Caché de voz y karaoke |
+
+## Instalar en otra máquina
+
+Probado en **Zorin OS 18 Lite** (Ubuntu 24.04, XFCE, sesión X11). Otras distribuciones basadas en Ubuntu
+deberían servir; en sesión **Wayland** no funcionan las teclas simuladas ni la detección de ventanas.
+
+### 1. Paquetes del sistema
+
+```bash
+sudo apt update
+sudo apt install -y git python3 python3-evdev wmctrl xdotool pulseaudio-utils mpv curl
+```
+
+**Brave** (el hub y los juegos web se abren en él), desde su repositorio oficial:
+
+```bash
+curl -fsSL https://dl.brave.com/install.sh | sh
+```
+
+### 2. Descargar el proyecto
+
+La carpeta **debe** quedar en `~/.local/share/centro-multimedia` (el servicio y los scripts la buscan ahí):
+
+```bash
+git clone https://github.com/inteligenciaartificialrojas-pixel/centro-multimedia.git ~/.local/share/centro-multimedia
+cd ~/.local/share/centro-multimedia
+```
+
+El repositorio es privado: inicia sesión antes con `gh auth login` (paquete `gh`) o usa una llave SSH.
+
+### 3. Servicio, arranque automático e ícono
+
+```bash
+cd ~/.local/share/centro-multimedia/instalacion
+
+# Servidor como servicio de usuario (se reinicia solo si falla)
+mkdir -p ~/.config/systemd/user
+cp centro-multimedia.service ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now centro-multimedia.service
+
+# Ícono y acceso en el menú de aplicaciones
+install -Dm644 centro-multimedia.svg ~/.local/share/icons/hicolor/scalable/apps/centro-multimedia.svg
+install -Dm644 centro-multimedia.desktop ~/.local/share/applications/centro-multimedia.desktop
+
+# Abrir el hub al iniciar sesión
+mkdir -p ~/.config/autostart
+sed "s#@HOME@#$HOME#" centro-multimedia-inicio.desktop > ~/.config/autostart/centro-multimedia.desktop
+```
+
+Comprobar: `curl -s http://127.0.0.1:19870/api/status` debe responder, y el PIN de los mandos queda en
+`~/.config/centro-multimedia/pin` (se crea solo, igual que el certificado HTTPS).
+
+### 4. Firewall (si `ufw` está activo)
+
+Los celulares entran por la red de la casa a los puertos **19870** (hub y mandos) y **19443** (mando seguro,
+necesario para los juegos de inclinar el celular):
+
+```bash
+for NET in 192.168.0.0/16 10.0.0.0/8 172.16.0.0/12; do
+  sudo ufw allow from "$NET" to any port 19870 proto tcp comment 'Hub y mandos (con PIN)'
+  sudo ufw allow from "$NET" to any port 19443 proto tcp comment 'Mando seguro'
+done
+```
+
+### 5. Mandos virtuales tipo Xbox (SuperTuxKart, BombSquad)
+
+`bash sistema/fase3-mandos-stk.sh` instala SuperTuxKart y `python3-evdev`, y da acceso a `/dev/uinput`
+al usuario sentado frente a la máquina. Luego: `systemctl --user restart centro-multimedia.service`.
+Después de abrir y cerrar SuperTuxKart una vez, `python3 sistema/configurar-stk.py` deja los controles listos.
+
+### 6. Opcionales
+
+Cada uno se puede saltar: el hub funciona igual y solo esa opción del catálogo no abrirá.
+
+| Qué | Cómo |
+|---|---|
+| Juegos nativos (Hedgewars, Motos de luz, Frozen Bubble) | `bash sistema/fase4-juegos-nativos.sh`; abre y cierra cada juego una vez y luego `python3 sistema/juegos-nativos/configurar.py` |
+| Voz sin internet (bingo, preguntas, tertulia…) | [Piper](https://github.com/rhasspy/piper/releases) en `~/.local/opt/piper/` y la voz `es_MX-ald-medium.onnx` (+ `.json`) de [piper-voices](https://huggingface.co/rhasspy/piper-voices/tree/main/es/es_MX/ald/medium) en `~/.local/opt/piper/voces/` |
+| OpenArena 4J | Spearmint + OpenArena con el lanzador `~/.local/opt/spearmint/run_openarena_4p.sh` |
+| BombSquad | En `~/.local/opt/bombsquad/` con el lanzador `run_bombsquad.sh` |
+| IPTVnator | AppImage en `~/.local/opt/iptvnator/iptvnator` |
+| Stremio | `stremio-service` (el hub abre web.stremio.com) |
+| LocalSend, VS Code, Geany | Desde sus páginas oficiales o el centro de software |
+| Videos descargados | Archivos en `~/Vídeos`; el comando `bajar-video` usa `yt-dlp` en `~/.local/bin` |
+| Brave sin avisos ni ventanas molestas | Con Brave cerrado: `python3 sistema/brave-sin-avisos.py` y `python3 sistema/brave-listas.py` |
+| Entrar directo al hub al encender | Cambiar `autologin-user` en `sistema/50-autologin-a3n.conf` por tu usuario y ejecutar `sh sistema/activar-autologin.sh` (reinicia la máquina) |
+
+> **Cuidado:** `sistema/mantenimiento-fase1.sh` y `sistema/fase4-mantenimiento.sh` son específicos de este
+> MacBook Air: **reinician el firewall**, dejan SSH **solo con llave** y tocan los ventiladores (`mbpfan`).
+> No los ejecutes en otra máquina sin leerlos antes.
 
 ## Uso diario
 
