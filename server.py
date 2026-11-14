@@ -2068,6 +2068,16 @@ YTDLP = HOME / ".local/bin/yt-dlp"
 # El IPv6 de la casa a veces no responde (2026-11-14: la búsqueda tardaba 2 min 42 s y se cortaba a los 60 s;
 # por IPv4 tarda 2 s). YouTube funciona igual por IPv4.
 YTDLP_NET = ["--force-ipv4"]
+# Lo mismo para urllib (LRCLIB, búsqueda del karaoke): Python prueba las direcciones en orden y con el IPv6
+# caído esperaba los 12 s del timeout antes de pasar a IPv4 (búsqueda de 24 s). IPv4 primero; IPv6 queda de respaldo.
+_getaddrinfo_orig = socket.getaddrinfo
+
+
+def _getaddrinfo_ipv4_primero(*args, **kwargs):
+    return sorted(_getaddrinfo_orig(*args, **kwargs), key=lambda r: r[0] != socket.AF_INET)
+
+
+socket.getaddrinfo = _getaddrinfo_ipv4_primero
 KARAOKE_DIR = HOME / ".cache/centro-multimedia/karaoke"
 LRCLIB_API = "https://lrclib.net/api"
 LRCLIB_UA = "CentroMultimedia/1.0 (karaoke casero)"
