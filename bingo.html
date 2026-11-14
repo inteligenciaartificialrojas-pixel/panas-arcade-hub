@@ -84,11 +84,11 @@
   .qrbox .pin { font-size: 19px; font-weight: 700; color: var(--gold); letter-spacing: 0.12em; }
   .opts { display: flex; gap: 18px; margin-top: 22px; }
   .opt {
-    width: 408px; padding: 12px 22px 14px; border-radius: 22px;
+    width: 301px; min-width: 0; padding: 12px 22px 14px; border-radius: 22px;
     background: rgba(255,255,255,0.06); border: 2px solid var(--line); cursor: pointer;
   }
   .opt .k { font-size: 22px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
-  .opt .v { font-size: 46px; font-weight: 800; line-height: 1.15; }
+  .opt .v { font-size: 38px; font-weight: 800; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .opt .d { font-size: 22px; font-weight: 500; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .opt.on { border-color: #a855f7; background: rgba(147,51,234,0.16); }
   .cta { margin-top: auto; font-size: 44px; font-weight: 800; color: var(--gold); cursor: pointer; animation: breathe 2.6s ease-in-out infinite; }
@@ -258,9 +258,10 @@
       <div class="opt" id="opt-mode" data-id="modo"><div class="k">Modo</div><div class="v"></div><div class="d"></div></div>
       <div class="opt" id="opt-speed" data-id="vel"><div class="k">Velocidad</div><div class="v"></div><div class="d"></div></div>
       <div class="opt" id="opt-music" data-id="musica"><div class="k">Música</div><div class="v"></div><div class="d"></div></div>
+      <div class="opt" id="opt-narra" data-id="narra"><div class="k">Canta</div><div class="v"></div><div class="d"></div></div>
     </div>
     <div class="cta" id="setup-cta"></div>
-    <div class="keys">Teclado: Enter = empezar · Espacio = pausa · M = música</div>
+    <div class="keys">Teclado: Enter = empezar · Espacio = pausa · M = música · N = quién canta</div>
   </section>
 
   <!-- Pantalla de juego -->
@@ -269,6 +270,7 @@
       <div class="brand">Bingo familiar</div>
       <div class="chip" id="g-mode"></div>
       <div class="chip" id="g-speed"></div>
+      <div class="chip" id="g-narra"></div>
       <div class="spacer"></div>
       <div class="chip music" id="g-music"></div>
       <div class="hint">⏸ PAUSA = descansar</div>
@@ -304,6 +306,7 @@
 <!-- Compartidos: catálogo de canciones, voz del binguero (Piper) y música de fondo (en este orden) -->
 <script src="/assets/canciones.js"></script>
 <script src="/assets/voz.js"></script>
+<script src="/assets/regiones.js"></script>
 <script src="/assets/musica-fondo.js"></script>
 <script>
 "use strict";
@@ -499,6 +502,147 @@ function voicePhrases() {
     ...names.flatMap(n => [nearText([n]), wrongText(n), winText([n]), lateWinText(n), joinText(n)])];
 }
 const allCalls = () => Array.from({ length: 75 }, (_, i) => callText(i + 1));
+// ---------- Binguero regional (CMRegion): cada balota la canta alguien de una región, con su jerga y su acento ----------
+// {x} = nombre(s). near/win: [uno, varios]. remate: lo que le agrega al canto («¡Doce, sumercé!»).
+// Lo que una región no tenga (o «setup» y «needPlayers», que son instrucciones) sale de las frases de siempre.
+const BINGO_REGION = {
+  paisa: {
+    first: "¡Bueno, pues, y la primera balota es…!", remate: "pues",
+    leads: ["¡Ojo pues, parceros!", "¡Eh, Ave María, ahí va otra!", "¡Pilas, pues, que sale!", "¡Atentos, mijos!"],
+    tense: ["¡Uy, parce, esto se está poniendo bueno!", "¡Ave María, ya huele a bingo, pues!"],
+    start: "¡Bueno, pues, empezamos! ¡Mucha suerte, parceros!",
+    near: ["¡Uy, parce! ¡A {x} le falta una!", "¡Uy, parce! ¡A {x} les falta una!"],
+    wrong: "¡Todavía no, {x}! Revise bien ese cartón, pues.",
+    win: ["¡Bingo, pues! ¡Ganó {x}! ¡Qué berraquera!", "¡Bingo! ¡Ganaron {x}! ¡Qué berraquera, pues!"],
+    late: "¡Ave María, también ganó {x}!", join: "¡Llegó {x}, pues! Ya tiene su cartón.",
+    pause: "¡Pausa, pues! Descansemos un momentico.", resume: "¡Hágale pues, seguimos!",
+    exhausted: "¡Ya salieron todas las balotas, pues! Revisen bien ese cartón.",
+  },
+  costeno: {
+    first: "¡Ajá, y la primera balota es…!", remate: "mi llave",
+    leads: ["¡Eche, ahí va otra!", "¡Pilas, mi llave!", "¡Ajá, pongan cuidado!", "¡Ombe, miren esta!"],
+    tense: ["¡Erda, esto se está calentando!", "¡Ajá, ya huele a bingo, compadre!"],
+    start: "¡Ajá, empezamos! ¡Mucha suerte, mi gente!",
+    near: ["¡Erda! ¡A {x} le falta una!", "¡Erda! ¡A {x} les falta una!"],
+    wrong: "¡Todavía no, {x}! Cógela suave y revisa tu cartón.",
+    win: ["¡Bingo! ¡Ganó {x}! ¡Erda, qué duro!", "¡Bingo! ¡Ganaron {x}! ¡Qué nota, compadre!"],
+    late: "¡Ombe, también ganó {x}!", join: "¡Ajá, llegó {x}! Ya tiene su cartón.",
+    pause: "¡Pausa! Vamos a coger aire, que está haciendo calor.", resume: "¡Ajá, seguimos con el bingo!",
+    exhausted: "¡Erda, ya salieron todas las balotas! Revisen bien ese cartón.",
+  },
+  rolo: {
+    first: "¡Bueno, juicio, y la primera balota es…!", remate: "",
+    leads: ["¡Uy, atentos!", "¡Ojo, chinos!", "¡Ahí va otra, qué chévere!", "¡Pilas, pues!"],
+    tense: ["¡Uy, qué nervios tan tenaces!", "¡Esto se puso severo!"],
+    start: "¡Bueno, empezamos! ¡Muchos éxitos a todos!",
+    near: ["¡Uy, juepucha! ¡A {x} le falta una!", "¡Uy, juepucha! ¡A {x} les falta una!"],
+    wrong: "¡Uy, todavía no, {x}! Revise con calma, qué pena.",
+    win: ["¡Bingo! ¡Ganó {x}! ¡Uy, qué nota!", "¡Bingo! ¡Ganaron {x}! ¡Severo!"],
+    late: "¡Uy, también ganó {x}!", join: "¡Llegó {x}! Bien pueda, ya tiene su cartón.",
+    pause: "¡Pausa! Tomémonos un tintico.", resume: "¡Bueno, seguimos!",
+    exhausted: "¡Uy, ya salieron todas las balotas! Revisen bien ese cartón.",
+  },
+  boyaco: {
+    first: "¡Ala, sumercé, y la primera balota es…!", remate: "sumercé",
+    leads: ["¡Atienda, sumercé!", "¡Ala, ahí va otra!", "¡Pilas, mijitos!", "¡Póngale cuidado, sumercé!"],
+    tense: ["¡Ala, esto se está poniendo bueno!", "¡Juemadre, qué nervios, sumercé!"],
+    start: "¡Bueno, sumercé, empezamos! ¡Mucha suerte a todos!",
+    near: ["¡Ala! ¡A {x} le falta una, sumercé!", "¡Ala! ¡A {x} les falta una!"],
+    wrong: "¡Todavía no, {x}! Revise con calmita, sumercé.",
+    win: ["¡Bingo! ¡Ganó {x}! ¡Ala, qué berraquera, sumercé!", "¡Bingo! ¡Ganaron {x}! ¡Ala, qué alegría!"],
+    late: "¡Ala, también ganó {x}!", join: "¡Llegó {x}! Siga, sumercé, ya tiene su cartón.",
+    pause: "¡Pausa, sumercé! Tomémonos una aguapanelita.", resume: "¡Ala, seguimos con el bingo!",
+    exhausted: "¡Ala, ya salieron todas las balotas! Revise bien su cartón, sumercé.",
+  },
+  pastuso: {
+    first: "¡Bueno, ve, y la primera balota es…!", remate: "ve",
+    leads: ["¡Ve, atentos!", "¡Ahí va otra, ve!", "¡Ayayay, miren esta!", "¡A ver, a ver, ve!"],
+    tense: ["¡Ayayay, esto se pone bueno!", "¡Achichay, qué nervios!"],
+    start: "¡Bueno, ve, empezamos! ¡Mucha suerte!",
+    near: ["¡Ayayay! ¡A {x} le falta una!", "¡Ayayay! ¡A {x} les falta una!"],
+    wrong: "¡Todavía no, {x}! Revisá bien tu cartón, ve.",
+    win: ["¡Bingo! ¡Ganó {x}! ¡Ananay, qué bonito!", "¡Bingo! ¡Ganaron {x}! ¡Ananay!"],
+    late: "¡Ve, también ganó {x}! ¿Mismo?", join: "¡Llegó {x}, ve! Ya tiene su cartón.",
+    pause: "¡Pausa, ve! Un cafecito, que hace frío.", resume: "¡Bueno, ve, seguimos!",
+    exhausted: "¡Ayayay, ya salieron todas las balotas! Revisen bien, ve.",
+  },
+  valluno: {
+    first: "¡Mirá vé, y la primera balota es…!", remate: "oís",
+    leads: ["¡Ush, ahí va otra!", "¡Mirá vé, atentos!", "¡Pilas, oís!", "¡Ve, poné cuidado!"],
+    tense: ["¡Ush, esto se está prendiendo!", "¡Ve, ya huele a bingo!"],
+    start: "¡Bueno, ve, empezamos! ¡Mucha suerte, mi gente!",
+    near: ["¡Ush! ¡A {x} le falta una, ve!", "¡Ush! ¡A {x} les falta una, ve!"],
+    wrong: "¡Todavía no, {x}! Revisá bien ese cartón, oís.",
+    win: ["¡Bingo! ¡Ganó {x}! ¡Ush, qué berraquera, ve!", "¡Bingo! ¡Ganaron {x}! ¡Qué chimba, ve!"],
+    late: "¡Mirá vé, también ganó {x}!", join: "¡Llegó {x}, ve! Ya tiene su cartón.",
+    pause: "¡Pausa, ve! Un pandebono y seguimos.", resume: "¡Dale, ve, seguimos!",
+    exhausted: "¡Ush, ya salieron todas las balotas! Revisen bien, oís.",
+  },
+  santandereano: {
+    first: "¡Bueno, mano, y la primera balota es…!", remate: "mano",
+    leads: ["¡Ojo, mano!", "¡Ahí va otra, mano!", "¡Échele cuidado!", "¡Quiubo, atentos!"],
+    tense: ["¡Ah, no, mano, esto se puso bueno!", "¡Juepucha, qué nervios, mano!"],
+    start: "¡Bueno, mano, empezamos! ¡Mucha suerte a todos!",
+    near: ["¡Ah, no, mano! ¡A {x} le falta una!", "¡Ah, no, mano! ¡A {x} les falta una!"],
+    wrong: "¡Todavía no, {x}! Revise bien, mano.",
+    win: ["¡Bingo! ¡Ganó {x}! ¡Qué verraquera, mano!", "¡Bingo! ¡Ganaron {x}! ¡Así es que es, mano!"],
+    late: "¡Juepucha, también ganó {x}!", join: "¡Quiubo, {x}! Ya tiene su cartón, mano.",
+    pause: "¡Pausa, mano! Descansemos un ratico.", resume: "¡Échele, seguimos!",
+    exhausted: "¡Ah, no, mano, ya salieron todas las balotas! Revisen bien ese cartón.",
+  },
+  llanero: {
+    first: "¡Epa, compadre, y la primera balota es…!", remate: "compadre",
+    leads: ["¡Epa, ahí va otra!", "¡Pilas, compadre!", "¡Ajá, cuñado, atento!", "¡Jajay, miren esta!"],
+    tense: ["¡Ay, mi madre, esto se puso bueno!", "¡Epa, ya huele a bingo, compadre!"],
+    start: "¡Epa, empezamos! ¡Mucha suerte, compadres!",
+    near: ["¡Epa! ¡A {x} le falta una, compadre!", "¡Epa! ¡A {x} les falta una, compadre!"],
+    wrong: "¡Todavía no, {x}! Revise con calma, compadre.",
+    win: ["¡Bingo! ¡Ganó {x}! ¡Jajay, qué cosa tan bonita!", "¡Bingo! ¡Ganaron {x}! ¡Jajay!"],
+    late: "¡Epa, también ganó {x}!", join: "¡Llegó {x}, compadre! Ya tiene su cartón.",
+    pause: "¡Pausa, compadre! Un tinto y seguimos.", resume: "¡Epa, seguimos!",
+    exhausted: "¡Ay, mi madre, ya salieron todas las balotas! Revisen bien, compadres.",
+  },
+  pacifico: {
+    first: "¡Uepa, y la primera balota es…!", remate: "primo",
+    leads: ["¡Ey, primo, ahí va otra!", "¡Uepa, atentos!", "¡Pilas, mi gente!", "¡Ay, mi Dios, miren esta!"],
+    tense: ["¡Uepajé, esto se puso sabroso!", "¡Ey, primo, ya huele a bingo!"],
+    start: "¡Uepa, empezamos! ¡Mucha suerte, mi gente!",
+    near: ["¡Ay, mi Dios! ¡A {x} le falta una!", "¡Ay, mi Dios! ¡A {x} les falta una!"],
+    wrong: "¡Todavía no, {x}! Revisa con calma, primo.",
+    win: ["¡Bingo! ¡Ganó {x}! ¡Uepajé, qué sabrosura!", "¡Bingo! ¡Ganaron {x}! ¡Uepajé!"],
+    late: "¡Ey, también ganó {x}!", join: "¡Llegó {x}, primo! Ya tiene su cartón.",
+    pause: "¡Pausa, primo! Descansemos sabroso.", resume: "¡Uepa, seguimos!",
+    exhausted: "¡Ay, mi Dios, ya salieron todas las balotas! Revisen bien, primo.",
+  },
+};
+const RB = r => BINGO_REGION[r] || null;
+const conX = (t, x) => t.replace(/\{x\}/g, x);
+// «¡Con la be… el doce! ¡Doce, sumercé!» (siempre igual para el mismo número y región: el Mac guarda el audio)
+function callTextRegion(n, r) {
+  const R = RB(r), base = callText(n);
+  return R && R.remate ? base.replace(/!$/, `, ${R.remate}!`) : base;
+}
+// Las frases del binguero en la región r (o las de siempre)
+const SAY_R = {
+  lead: (r, rnd, last) => { const R = RB(r); return R ? pickOther(R.leads, rnd, last) : ""; },
+  tense: (r, rnd, last) => { const R = RB(r); return R ? pickOther(R.tense, rnd, last) : ""; },
+  first: r => (RB(r) ? RB(r).first : FIRST_LEAD),
+  fixed: (r, k) => (RB(r) && RB(r)[k]) || SAY[k],
+  near: (r, names) => (RB(r) ? conX(RB(r).near[names.length > 1 ? 1 : 0], joinNames(names)) : nearText(names)),
+  wrong: (r, name) => (RB(r) ? conX(RB(r).wrong, name) : wrongText(name)),
+  win: (r, names) => (RB(r) ? conX(RB(r).win[names.length > 1 ? 1 : 0], joinNames(names)) : winText(names)),
+  late: (r, name) => (RB(r) ? conX(RB(r).late, name) : lateWinText(name)),
+  join: (r, name) => (RB(r) ? conX(RB(r).join, name) : joinText(name)),
+};
+// Frases fijas de una región para precargar (sin las balotas)
+function voicePhrasesRegion(r) {
+  const R = RB(r);
+  if (!R) return voicePhrases();
+  const names = [1, 2, 3, 4].map(s => PLAYERS[s].name);
+  return [R.start, R.first, ...R.leads, ...R.tense, R.pause, R.resume, R.exhausted,
+    ...names.flatMap(n => [SAY_R.near(r, [n]), SAY_R.wrong(r, n), SAY_R.win(r, [n]), SAY_R.late(r, n), SAY_R.join(r, n)])];
+}
+
 // Línea «🎵 Sonando: …» a partir de CMMusica.estado()
 function musicText(est, waitedMs) {
   if (!est || !est.genero) return "";
@@ -560,6 +704,7 @@ function createBingo(opts) {
         { id: "vel_tranquila", label: sel(st.speed === "tranquila", "Tranquila"), emoji: "🐢", color: st.speed === "tranquila" ? on : off },
         { id: "vel_normal", label: sel(st.speed === "normal", "Normal"), emoji: "🐇", color: st.speed === "normal" ? on : off },
         { id: "musica", label: st.music ? `Música: ${g.nombre}` : "Música: No", emoji: st.music ? "🎵" : "🔇", color: st.music ? "#9333ea" : off },
+        ...(opts.narrador ? [{ id: "narra", label: `Canta: ${opts.narrador.etiqueta()}`, emoji: opts.narrador.emoji(), color: "#0d9488" }] : []),
         { id: "empezar", label: "¡Empezar!", emoji: "▶️", color: "#16a34a" },
       ],
     };
@@ -757,6 +902,7 @@ function createBingo(opts) {
         st.musicNow = "";
         emit("music", { id: st.music });
       }
+      else if (id === "narra" && opts.narrador) opts.narrador.cambiar();
       else if (id === "empezar") { start(); return; }
       else return;
       sendAll();
@@ -916,11 +1062,31 @@ function say(text, opt) {
     if (g !== sayGen) return;
     sayPending++;
     const done = () => { sayPending = Math.max(0, sayPending - 1); };
-    try { Promise.resolve(VOZ.decir(text, { rapidez: RAPIDEZ })).then(done, done); } catch (e) { done(); }
+    try { Promise.resolve(VOZ.decir(text, { rapidez: RAPIDEZ, region: opt.region || "" })).then(done, done); } catch (e) { done(); }
   };
   if (opt.delay) setTimeout(go, opt.delay); else go();
 }
 const namesOf = slots => joinNames(slots.map(s => PLAYERS[s].name));
+
+// ---------- Quién canta el bingo (CMRegion): en «todas» cada balota la canta otra región ----------
+const REG = window.CMRegion || null;
+let plan = [], binguero = REG ? REG.turno() : "";    // plan[k-1] = la región que canta la balota k
+const quien = k => (k && plan[k - 1]) || binguero;
+function cambiarBinguero() {
+  if (!REG) return;
+  const modo = REG.siguienteModo();
+  binguero = REG.turno();
+  sayR(modo === "todas" ? "¡Cantan el bingo todas las regiones de Colombia!" : SAY_R.fixed(binguero, "start"), { flush: true });
+  precargarRegiones();
+}
+const sayR = (text, opt) => say(text, Object.assign({ region: binguero }, opt || {}));
+// Frases fijas de los narradores que pueden salir (las 75 balotas se preparan al empezar, en orden)
+function precargarRegiones() {
+  if (!VOZ) return;
+  VOZ.precargar([SAY.setup, SAY.needPlayers], { rapidez: RAPIDEZ });
+  (REG ? [binguero, ...REG.activos().filter(r => r !== binguero)] : [""])
+    .forEach(r => VOZ.precargar(voicePhrasesRegion(r), { rapidez: RAPIDEZ, region: r }));
+}
 
 // ---------- Sonidos (WebAudio sintetizado, en el mismo AudioContext de la voz y la música) ----------
 const sfx = (() => {
@@ -1127,6 +1293,16 @@ function renderMusic() {
   setText(chip, show ? `🎵 ${txt.replace(/^Sonando: /, "")}` : "");
 }
 
+function renderNarra() {
+  const opt = $("opt-narra"), chip = $("g-narra");
+  if (!REG) { opt.style.display = chip.style.display = "none"; return; }
+  const m = REG.modo(), M = REG.info(m), B = REG.info(binguero);
+  opt.classList.toggle("on", true);
+  setText(opt.querySelector(".v"), `${M.emoji} ${m === "todas" ? "Todas" : M.nombre}`);
+  setText(opt.querySelector(".d"), m === "todas" ? "Uno de cada región" : `De ${M.de}`);
+  setText(chip, binguero ? `🎙️ ${B.emoji} ${B.nombre}` : "");
+}
+
 // ---------- Pintar el estado ----------
 const MODE_TXT = {
   linea: { v: "➖ Línea", d: "5 en fila: de lado, de arriba abajo o en diagonal", chip: "➖ Línea: 5 en fila" },
@@ -1142,6 +1318,7 @@ function render() {
   if (st.phase === "setup") renderSetup(); else renderGame();
   syncMusic();
   renderMusic();
+  renderNarra();
   $("pause").classList.toggle("show", st.phase === "playing" && st.paused);
   $("win").classList.toggle("show", st.phase === "won");
   $("net").classList.toggle("show", st.offline);
@@ -1231,9 +1408,11 @@ function onEvent(type, d) {
       stopConfetti(); hideNote(); rolling = 0;
       buildBoard(); showBall(0, false);
       sfx.start();
-      say(SAY.start, { flush: true, delay: 300 });
-      // Primero las balotas en el orden en que van a salir (las demás ya quedaron guardadas en el Mac)
-      if (VOZ) VOZ.precargar(st.deck.map(callText), { rapidez: RAPIDEZ });
+      plan = st.deck.map(() => (REG ? REG.turno() : ""));
+      binguero = plan[0];
+      sayR(SAY_R.fixed(binguero, "start"), { flush: true, delay: 300 });
+      // Las balotas en el orden en que van a salir, cada una con quien la canta (quedan guardadas en el Mac)
+      if (VOZ) VOZ.precargar(st.deck.map((n, i) => ({ texto: callTextRegion(n, plan[i]), region: plan[i] })), { rapidez: RAPIDEZ });
       break;
     case "setup":
       stopConfetti(); hideNote(); rolling = 0;
@@ -1243,13 +1422,20 @@ function onEvent(type, d) {
       // La tómbola gira; el binguero mete su frase (si no va atrasado con lo que estaba diciendo)
       rolling = d.k;
       sfx.roll();
-      if (d.text && sayPending === 0) say(d.text);
+      binguero = quien(d.k);
+      if (d.text && sayPending === 0) {
+        const r = binguero, rnd = Math.random;
+        const txt = !RB(r) ? d.text : d.kind === "near" ? SAY_R.near(r, d.slots.map(s => PLAYERS[s].name))
+          : d.kind === "tense" ? SAY_R.tense(r, rnd, d.text) : d.k === 1 ? SAY_R.first(r) : d.kind === "lead" ? SAY_R.lead(r, rnd, "") : d.text;
+        sayR(txt);
+      }
       break;
     case "call":
       rolling = 0;
       showBall(d.n, true); markBoard(d.n);
       sfx.call();
-      say(d.text);
+      binguero = quien(d.k);
+      sayR(callTextRegion(d.n, binguero));
       if (DEMO) demoBots(d.n);
       break;
     case "wrong": {
@@ -1258,7 +1444,7 @@ function onEvent(type, d) {
       note(`${p.emo} Todavía no, ${p.name} 😊\nRevisa tu cartón con calma`, 5000);
       // Si toca y toca, la voz no se repite (no debe atrasar las balotas)
       const t = performance.now();
-      if (sayPending <= 1 && t - (wrongSaidAt[d.slot] || -1e9) > 8000) { wrongSaidAt[d.slot] = t; say(wrongText(p.name)); }
+      if (sayPending <= 1 && t - (wrongSaidAt[d.slot] || -1e9) > 8000) { wrongSaidAt[d.slot] = t; sayR(SAY_R.wrong(binguero, p.name)); }
       break;
     }
     case "win": {
@@ -1267,13 +1453,13 @@ function onEvent(type, d) {
       const ws = st.winners;
       confetti([...ws.map(s => PLAYERS[s].color), "#fde047", "#f472b6", "#a78bfa", "#ffffff", "#fb923c"], d.late ? 2500 : 6000);
       sfx.win();
-      if (d.late) say(lateWinText(PLAYERS[d.late].name));
-      else say(winText(ws.map(s => PLAYERS[s].name)), { flush: true, delay: 300 });
+      if (d.late) sayR(SAY_R.late(binguero, PLAYERS[d.late].name));
+      else sayR(SAY_R.win(binguero, ws.map(s => PLAYERS[s].name)), { flush: true, delay: 300 });
       break;
     }
     case "pause":
       sfx.pause();
-      say(d.paused ? SAY.pause : SAY.resume, { flush: true });
+      sayR(SAY_R.fixed(binguero, d.paused ? "pause" : "resume"), { flush: true });
       break;
     case "need-players":
       note("📱 Primero conecta un celular para jugar", 4000);
@@ -1282,14 +1468,14 @@ function onEvent(type, d) {
     case "exhausted":
       rolling = 0;
       note("Ya salieron las 75 balotas:\n¡revisen su cartón y toquen BINGO!", 0);
-      say(SAY.exhausted);
+      sayR(SAY_R.fixed(binguero, "exhausted"));
       break;
     case "join":
       if (st.phase === "playing" && d.dealt) {
         const p = PLAYERS[d.slot];
         note(`${p.emo} ¡Llegó ${p.name}! Ya tiene su cartón`, 3500);
         sfx.tick();
-        if (sayPending === 0) say(joinText(p.name));
+        if (sayPending === 0) sayR(SAY_R.join(binguero, p.name));
       }
       break;
   }
@@ -1319,6 +1505,7 @@ function sendPad(slot, data) {
   else if (DEMO) console.debug("[Bingo → celular]", slot, data);
 }
 const core = createBingo({
+  narrador: REG ? { etiqueta: () => REG.etiqueta(), emoji: () => REG.emoji(), cambiar: cambiarBinguero } : null,
   send: sendPad,
   emit: onEvent,
   now: () => performance.now(),
@@ -1368,11 +1555,13 @@ window.addEventListener("keydown", e => {
   if (k === "enter") core.act(0, "start", true);
   else if (k === " " || k === "p") { e.preventDefault(); core.act(0, "select", true); }
   else if (k === "m") core.button(0, "musica");
+  else if (k === "n") core.button(0, "narra");
   else if (DEMO && /^[1-4]$/.test(k)) core.custom(+k, { kind: "bingo" });
 });
 $("opt-mode").onclick = () => core.button(0, core.st.mode === "linea" ? "modo_lleno" : "modo_linea");
 $("opt-speed").onclick = () => core.button(0, core.st.speed === "tranquila" ? "vel_normal" : "vel_tranquila");
 $("opt-music").onclick = () => core.button(0, "musica");
+$("opt-narra").onclick = () => core.button(0, "narra");
 $("setup-cta").onclick = () => core.button(0, "empezar");
 $("pause").onclick = () => core.togglePause();
 $("win-again").onclick = () => core.button(0, "otra");
@@ -1384,8 +1573,9 @@ window.addEventListener("pagehide", () => {
   try { if (MUS) MUS.apagar(); } catch (e) {}
   try { if (VOZ) VOZ.callar(); } catch (e) {}
 });
-// El Mac va preparando la voz de una vez: frases fijas y las 75 balotas (las guarda para siempre)
-if (VOZ) VOZ.precargar([...voicePhrases(), ...allCalls()], { rapidez: RAPIDEZ });
+// El Mac va preparando la voz de una vez: las frases de los bingueros (las guarda para siempre).
+// Las 75 balotas se preparan al empezar, en el orden en que salen y con la región que las canta.
+precargarRegiones();
 buildBoard();
 showBall(0, false);
 render();
