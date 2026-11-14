@@ -2341,34 +2341,117 @@ def _karaoke_obligatorias_loop():
 # =====================================================================
 # Voz del Centro Multimedia: Piper (voz neuronal sin internet, ~/.local/opt/piper)
 # El binguero, los dichos del tejo y las preguntas. Cada frase se genera una vez y queda guardada.
+#
+# Narradores regionales (?v=paisa, costeno…): no existe voz colombiana para Piper, así que cada región
+# se arma con (1) una de las dos voces latinas, (2) su ritmo y su «cantadito» (length/noise_w),
+# (3) un tono propio (rubberband, sin efecto ardilla) y (4) el texto escrito como se pronuncia
+# allá: el costeño se come la «s» («está» → «etá», «los pinos» → «lo pino»), «pescado» → «pescao»,
+# «usted» → «usté», «para» → «pa». La jerga la ponen los juegos; aquí solo va el acento.
 # =====================================================================
 PIPER = HOME / ".local/opt/piper/piper"
-PIPER_VOZ = HOME / ".local/opt/piper/voces/es_MX-ald-medium.onnx"
+PIPER_VOCES = HOME / ".local/opt/piper/voces"
+PIPER_VOZ = PIPER_VOCES / "es_MX-ald-medium.onnx"
 VOZ_DIR = HOME / ".cache/centro-multimedia/voz"
 TTS_LOCK = threading.Lock()
 TTS_URGENTES = {"n": 0}          # frases que un juego necesita YA: la precarga les cede el paso
 TTS_URG_LOCK = threading.Lock()
 
+# modelo · lento (× length_scale: >1 más pausado) · cantado (noise_w: más = más melódico)
+# expresion (noise_scale) · tono (semitonos) · acento (reglas de pronunciación, ver acento_region)
+# Si falta es_MX-claude-high se usa la voz de siempre (con el tono de la región igual).
+VOCES_REGION = {
+    "paisa":         {"modelo": "es_MX-ald-medium",  "lento": 0.94, "cantado": 1.15, "expresion": 0.75, "tono": 1.5,
+                      "acento": ["pa"]},
+    "costeno":       {"modelo": "es_MX-claude-high", "lento": 0.84, "cantado": 1.0,  "expresion": 0.75, "tono": 0.5,
+                      "acento": ["pa", "s", "ao", "d"]},
+    "rolo":          {"modelo": "es_MX-claude-high", "lento": 1.0,  "cantado": 0.6,  "expresion": 0.6,  "tono": -0.5,
+                      "acento": []},
+    "boyaco":        {"modelo": "es_MX-ald-medium",  "lento": 1.14, "cantado": 0.9,  "expresion": 0.6,  "tono": -2.0,
+                      "acento": ["pa"]},
+    "pastuso":       {"modelo": "es_MX-ald-medium",  "lento": 1.1,  "cantado": 1.25, "expresion": 0.7,  "tono": 2.5,
+                      "acento": []},
+    "valluno":       {"modelo": "es_MX-claude-high", "lento": 0.9,  "cantado": 1.1,  "expresion": 0.72, "tono": 1.0,
+                      "acento": ["pa", "s_suave", "d"]},
+    "santandereano": {"modelo": "es_MX-ald-medium",  "lento": 0.92, "cantado": 0.7,  "expresion": 0.8,  "tono": -1.0,
+                      "acento": ["pa"], "volumen": 1.15},
+    "llanero":       {"modelo": "es_MX-claude-high", "lento": 0.98, "cantado": 1.05, "expresion": 0.7,  "tono": -2.0,
+                      "acento": ["pa", "ao", "d", "s_suave"]},
+    "pacifico":      {"modelo": "es_MX-ald-medium",  "lento": 1.02, "cantado": 1.1,  "expresion": 0.72, "tono": -3.0,
+                      "acento": ["pa", "s", "ao", "d"]},
+}
 
-def tts_file(texto: str, rapidez: float = 1.0, urgente: bool = True):
-    """WAV con la frase dicha por Piper (o None si Piper no está). `rapidez` > 1 = más lento."""
+_VOC = "aeiouáéíóúü"
+_TILDE = {"a": "á", "e": "é", "i": "í", "o": "ó", "u": "ú"}
+_NUMEROS_CON_S = {"dos", "tres", "seis", "dieciséis", "veintidós", "veintitrés", "veintiséis"}
+
+
+def _palabra_acento(w: str, reglas) -> str:
+    """Una palabra como suena en la región. Respeta la mayúscula inicial."""
+    low = w.lower()
+    if len(low) < 2:
+        return w
+    out = low
+    if "d" in reglas and len(out) > 3 and re.search(r"[aeiu]d$", out) and not re.search(r"[áéíóú]", out):
+        out = out[:-2] + _TILDE[out[-2]]                      # usted → usté · verdad → verdá · salud → salú
+    if "ao" in reglas and len(out) > 4:
+        out = re.sub(r"([^aeiou])ado(s?)$", r"\1ao\2", out)   # pescado → pescao · cansados → cansaos
+    if low in _NUMEROS_CON_S:
+        return w                                               # en el bingo los números se dicen completos
+    if "s" in reglas:
+        out = re.sub(r"s(?=[bcdfgjklmnpqrtvyz])", "", out)    # s al final de sílaba casi no suena: está → etá
+        if len(out) > 2 and out.endswith("s") and out[-2] in _VOC:
+            out = out[:-1]                                     # las mismas → la mima
+    elif "s_suave" in reglas:
+        out = re.sub(r"s(?=[ctpk])", "", out)                  # solo antes de c/t/p: está → etá, busca → buca
+    if w[0].isupper():
+        out = out[0].upper() + out[1:]
+    return out
+
+
+def acento_region(texto: str, region: str) -> str:
+    """El texto escrito como se pronuncia en la región (solo para la voz; en pantalla va bien escrito)."""
+    reglas = (VOCES_REGION.get(region) or {}).get("acento") or []
+    texto = texto.replace("'", "").replace("’", "")             # «pa'» → «pa» (Piper no lee el apóstrofo)
+    if not reglas:
+        return texto
+    if "pa" in reglas:
+        texto = re.sub(r"\b([Pp])ara el\b", r"\1al", texto)        # para el → pa'l
+        texto = re.sub(r"\b([Pp])ara\b", r"\1a", texto)            # para → pa
+    return re.sub(r"[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+", lambda m: _palabra_acento(m.group(0), reglas), texto)
+
+
+def _voz_modelo(region: str):
+    v = VOCES_REGION.get(region)
+    if v:
+        m = PIPER_VOCES / (v["modelo"] + ".onnx")
+        if m.exists():
+            return m
+    return PIPER_VOZ
+
+
+def tts_file(texto: str, rapidez: float = 1.0, urgente: bool = True, region: str = ""):
+    """WAV con la frase dicha por Piper (o None si Piper no está). `rapidez` > 1 = más lento.
+    `region`: narrador regional (VOCES_REGION); vacío = la voz de siempre."""
     if urgente:
         with TTS_URG_LOCK:
             TTS_URGENTES["n"] += 1
         try:
-            return _tts_file(texto, rapidez)
+            return _tts_file(texto, rapidez, region)
         finally:
             with TTS_URG_LOCK:
                 TTS_URGENTES["n"] -= 1
-    return _tts_file(texto, rapidez)
+    return _tts_file(texto, rapidez, region)
 
 
-def _tts_file(texto: str, rapidez: float = 1.0):
+def _tts_file(texto: str, rapidez: float = 1.0, region: str = ""):
     texto = re.sub(r"\s+", " ", str(texto or "")).strip()[:300]
     rapidez = max(0.6, min(1.8, float(rapidez or 1.0)))
-    if not texto or not PIPER.exists() or not PIPER_VOZ.exists():
+    region = region if region in VOCES_REGION else ""
+    modelo = _voz_modelo(region)
+    if not texto or not PIPER.exists() or not modelo.exists():
         return None
-    out = VOZ_DIR / (hashlib.sha1(f"{rapidez:.2f}|{texto}".encode("utf-8")).hexdigest()[:24] + ".wav")
+    clave = f"{rapidez:.2f}|{texto}" if not region else f"{region}|{rapidez:.2f}|{texto}"
+    out = VOZ_DIR / (hashlib.sha1(clave.encode("utf-8")).hexdigest()[:24] + ".wav")
     if out.is_file():
         return out
     with TTS_LOCK:  # Piper usa los 2 núcleos: una frase a la vez
@@ -2376,29 +2459,62 @@ def _tts_file(texto: str, rapidez: float = 1.0):
             return out
         VOZ_DIR.mkdir(parents=True, exist_ok=True)
         tmp = out.with_name(out.stem + ".tmp.wav")
+        v = VOCES_REGION.get(region) or {}
+        args = [str(PIPER), "--model", str(modelo), "--output_file", str(tmp),
+                "--length_scale", f"{rapidez * v.get('lento', 1.0):.2f}", "--sentence_silence", "0.2"]
+        if v:
+            args += ["--noise_w", f"{v['cantado']:.2f}", "--noise_scale", f"{v['expresion']:.2f}"]
         try:
-            subprocess.run([str(PIPER), "--model", str(PIPER_VOZ), "--output_file", str(tmp),
-                            "--length_scale", f"{rapidez:.2f}", "--sentence_silence", "0.2"],
-                           input=texto.encode("utf-8"), capture_output=True, timeout=40)
+            subprocess.run(args, input=acento_region(texto, region).encode("utf-8"), capture_output=True, timeout=40)
         except (OSError, subprocess.TimeoutExpired) as e:
             LOG.warning("Piper falló: %s", e)
             return None
-        if tmp.is_file() and tmp.stat().st_size > 2000:
-            tmp.replace(out)
-            return out
-        tmp.unlink(missing_ok=True)
-    return None
+        if not (tmp.is_file() and tmp.stat().st_size > 2000):
+            tmp.unlink(missing_ok=True)
+            return None
+        if v.get("tono") or v.get("volumen"):
+            _tts_timbre(tmp, v)
+        tmp.replace(out)
+        return out
 
 
-def tts_precargar(textos: list, rapidez: float = 1.0):
-    """Genera en segundo plano frases que el juego va a usar (p. ej. las 75 balotas del bingo)."""
-    lista = [str(t)[:300] for t in (textos or []) if str(t).strip()][:200]
+def _tts_timbre(wav, v: dict):
+    """Tono propio de la región (rubberband conserva los formantes: suena a otra persona, no a ardilla)."""
+    filtros = []
+    if v.get("tono"):
+        filtros.append(f"rubberband=pitch={2 ** (v['tono'] / 12):.4f}:formant=preserved")
+    if v.get("volumen"):
+        filtros.append(f"volume={v['volumen']:.2f},alimiter=limit=0.95")
+    tmp2 = wav.with_name(wav.stem + ".tono.wav")
+    try:
+        r = subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-y", "-i", str(wav), "-af", ",".join(filtros),
+                            "-ar", "22050", "-ac", "1", str(tmp2)], capture_output=True, timeout=30)
+        if r.returncode == 0 and tmp2.is_file() and tmp2.stat().st_size > 2000:
+            tmp2.replace(wav)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        LOG.warning("ffmpeg (tono de la voz) falló: %s", e)
+    tmp2.unlink(missing_ok=True)
+
+
+def tts_precargar(textos: list, rapidez: float = 1.0, region: str = ""):
+    """Genera en segundo plano frases que el juego va a usar (p. ej. las 75 balotas del bingo).
+    Cada frase es un texto (con `region`) o {"t": texto, "v": región} si cada una va con su narrador."""
+    lista = []
+    for t in (textos or [])[:1000]:
+        if isinstance(t, dict):
+            t, v = t.get("t"), str(t.get("v") or "")
+        else:
+            v = region
+        if str(t or "").strip():
+            lista.append((str(t)[:300], v))
+            if len(lista) >= 200:  # máximo 200 frases útiles por pedido (las vacías no cuentan)
+                break
 
     def trabajo():
-        for t in lista:
+        for t, v in lista:
             while TTS_URGENTES["n"] > 0:  # la balota que se está cantando va primero
                 time.sleep(0.05)
-            tts_file(t, rapidez, urgente=False)
+            tts_file(t, rapidez, urgente=False, region=v)
     threading.Thread(target=trabajo, daemon=True, name="voz").start()
     return len(lista)
 
@@ -2740,7 +2856,7 @@ class HubHandler(SimpleHTTPRequestHandler):
             self.wfile.write(data)
             return
         if path == "/api/tts":
-            # Voz de Piper para los juegos (solo desde el Mac): ?t=texto&r=rapidez
+            # Voz de Piper para los juegos (solo desde el Mac): ?t=texto&r=rapidez&v=región (paisa, costeno…)
             if not self.is_local:
                 return self.send_error(403)
             q = parse_qs(parsed.query)
@@ -2748,7 +2864,7 @@ class HubHandler(SimpleHTTPRequestHandler):
                 rap = float(q.get("r", ["1"])[0])
             except ValueError:
                 rap = 1.0
-            wav = tts_file(q.get("t", [""])[0], rap)
+            wav = tts_file(q.get("t", [""])[0], rap, region=q.get("v", [""])[0])
             if not wav:
                 return self.send_error(503)
             return self._send_file(wav, "audio/wav")
@@ -2891,7 +3007,7 @@ class HubHandler(SimpleHTTPRequestHandler):
                 rap = float(body.get("r", 1.0))
             except (TypeError, ValueError):
                 rap = 1.0
-            return self._send_json({"ok": True, "n": tts_precargar(textos, rap)})
+            return self._send_json({"ok": True, "n": tts_precargar(textos, rap, str(body.get("v") or ""))})
 
         if self.path == "/api/check_links":
             if not self.is_local:

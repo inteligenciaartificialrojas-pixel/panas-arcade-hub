@@ -37,7 +37,7 @@ ws.send(JSON.stringify({ t: "to_pad", slot: 2, data: { ui: "message", text: "¡T
 | `quiz` | `question?, options: [2-4 textos], locked?, result?: "correct"\|"wrong", points?, score?` | `{kind:"answer", choice: i}` (una vez; el celular se bloquea solo) |
 | `bingo` | `card: [25 números por filas, columnas B I N G O, índice 12 = casilla libre], marked?: [índices], last?, lastLabel?` | `{kind:"mark", idx, on}` y `{kind:"bingo"}` |
 | `tilt` | `title, hint, button?` (texto del botón de acción) | Movimiento como `stick` (`lx`, `ly`) por inclinación — o cruceta si el celular no tiene modo seguro — y `act fire` si hay botón |
-| `swipe` | `emoji, hint, turn?: bool, waitText?` | `{kind:"throw", dx, dy, speed}` — `dx, dy` normalizados por la altura del área (`dy < 0` = hacia arriba), `speed` en px/ms (0…3) |
+| `swipe` | `emoji, hint, turn?: bool, waitText?` | `{kind:"throw", dx, dy, speed, curva}` — `dx, dy` normalizados por la altura del área (`dy < 0` = hacia arriba), `speed` en px/ms (0…3), `curva` = cuánto giró el dedo de principio a fin en radianes (+ = terminó girando a la derecha; 0 si fue recto o muy corto) |
 | `buttons` | `title?, sub?, buttons: [{id, label, emoji, color}]` (máx. 6) | `{kind:"button", id}` al primer toque |
 | `pad` | `title?, buttons: [{act, label, emoji}]` (máx. 3; `act` = `fire` \| `jump` \| `weapon` \| `zoom`) | Mando de acción: cruceta o joystick (el jugador elige) → `stick` (`lx, ly`); cada botón → `act` con `down: true/false` (se puede mantener apretado). Mismo `pad` repetido = no se redibuja |
 | `mic` | `title?, sub?` | Botón «🎤 Activar micrófono» (pasa al modo seguro si hace falta) → `{kind:"mic", ok, error?}`; si el micrófono ya estaba activo responde `ok:true` al instante |

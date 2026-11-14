@@ -290,6 +290,7 @@
      voz natural del Mac (CMVoz) y música de fondo (CMMusica). En ese orden y antes del juego. -->
 <script src="/assets/canciones.js"></script>
 <script src="/assets/voz.js"></script>
+<script src="/assets/regiones.js"></script>
 <script src="/assets/musica-fondo.js"></script>
 <script>
 // <logica>
@@ -793,21 +794,51 @@ function textoCierre(e) {
 
 // ---------- Lo que lee la voz (CMVoz). Mismos textos al precargar y al leer: así suenan sin espera ----------
 const VOZ_PISTA = ["Una ayudita: miren la letra que brilla.", "Otra ayudita: ya brillan dos letras.", "Última ayudita: tres letras brillando."];
-function vozTablero(e) { const t = temaInfo(e.plan[e.idx]); return `${e.plan.length > 1 ? `Tablero ${e.idx + 1}. ` : ""}${t.nombre}. ¡A buscar!`; }
+// Comentarios por región (CMRegion): el narrador cambia en cada tablero. Las palabras halladas se leen
+// con la voz neutra para que se entiendan bien (el acento costeño diría «¡Boque!» por «¡Bosques!»).
+const SOPA_REGION = {
+  paisa: { buscar: "¡A buscar, pues!", pista: ["Una ayudita, pues: miren la letra que brilla.", "Otra ayudita, parce: ya brillan dos letras.", "Última ayudita, pues: tres letras brillando."],
+    completo: "¡Ave María, encontraron todas las palabras, pues!", equipo: "¡Lo lograron, parceros! ¡Todas las palabras!", tiempo: "¡Uy, parce, se acabó el tiempo!", faltan: "Miren pues, estas eran las que faltaban." },
+  costeno: { buscar: "¡Ajá, a buscar!", pista: ["Ajá, una ayudita: miren la letra que brilla.", "Otra ayudita, mi llave: ya brillan dos letras.", "Última ayudita, compadre: tres letras brillando."],
+    completo: "¡Erda, encontraron todas las palabras!", equipo: "¡Ajá, lo lograron! ¡Todas las palabras, mi gente!", tiempo: "¡Eche, se acabó el tiempo!", faltan: "Ajá, estas eran las que faltaban." },
+  rolo: { buscar: "¡Juicio, a buscar!", pista: ["Bien pueda, una ayudita: miren la letra que brilla.", "Otra ayudita, chinos: ya brillan dos letras.", "Última ayudita: tres letras brillando, qué chévere."],
+    completo: "¡Uy, qué nota, encontraron todas las palabras!", equipo: "¡Severo, lo lograron! Todas las palabras.", tiempo: "¡Uy, juepucha, se acabó el tiempo!", faltan: "Bueno, estas eran las que faltaban." },
+  boyaco: { buscar: "¡A buscar, sumercé!", pista: ["Una ayudita, sumercé: mire la letra que brilla.", "Otra ayudita, sumercé: ya brillan dos letras.", "Ala, última ayudita: tres letras brillando."],
+    completo: "¡Ala, encontraron todas las palabras, sumercé!", equipo: "¡Lo lograron, sumercé! Todas las palabras.", tiempo: "¡Ala, se acabó el tiempo!", faltan: "Mire, sumercé, estas eran las que faltaban." },
+  pastuso: { buscar: "¡A buscar, ve!", pista: ["Una ayudita, ve: miren la letra que brilla.", "Otra ayudita, ve: ya brillan dos letras.", "Última ayudita, ve: tres letras brillando."],
+    completo: "¡Ananay, encontraron todas las palabras!", equipo: "¡Lo lograron, ve! Todas las palabras.", tiempo: "¡Ayayay, se acabó el tiempo!", faltan: "Ve, estas eran las que faltaban." },
+  valluno: { buscar: "¡A buscar, oís!", pista: ["Mirá vé, una ayudita: la letra que brilla.", "Otra ayudita, oís: ya brillan dos letras.", "Última ayudita, ve: tres letras brillando."],
+    completo: "¡Ush, encontraron todas las palabras, ve!", equipo: "¡Lo lograron, oís! Todas las palabras.", tiempo: "¡Ush, se acabó el tiempo!", faltan: "Mirá vé, estas eran las que faltaban." },
+  santandereano: { buscar: "¡Échele, a buscar!", pista: ["Una ayudita, mano: miren la letra que brilla.", "Otra ayudita, mano: ya brillan dos letras.", "Última ayudita, mano: tres letras brillando."],
+    completo: "¡Ah, no, mano, encontraron todas las palabras!", equipo: "¡Lo lograron, mano! Así es que es.", tiempo: "¡Juepucha, mano, se acabó el tiempo!", faltan: "Miren, mano, estas eran las que faltaban." },
+  llanero: { buscar: "¡Epa, a buscar!", pista: ["Epa, una ayudita: miren la letra que brilla.", "Otra ayudita, compadre: ya brillan dos letras.", "Última ayudita, compadre: tres letras brillando."],
+    completo: "¡Jajay, encontraron todas las palabras!", equipo: "¡Lo lograron, compadres! Todas las palabras.", tiempo: "¡Ay, mi madre, se acabó el tiempo!", faltan: "Epa, estas eran las que faltaban." },
+  pacifico: { buscar: "¡Uepa, a buscar!", pista: ["Ey, primo, una ayudita: miren la letra que brilla.", "Otra ayudita, primo: ya brillan dos letras.", "Última ayudita, primo: tres letras brillando."],
+    completo: "¡Uepajé, encontraron todas las palabras!", equipo: "¡Lo lograron, primos! ¡Qué sabrosura!", tiempo: "¡Ay, mi Dios, se acabó el tiempo!", faltan: "Ey, primo, estas eran las que faltaban." },
+};
+const SR = r => SOPA_REGION[r] || null;
+/** La pista k (1…3) dicha por la región r (o la de siempre). */
+function vozPista(k, r) { const l = SR(r) ? SR(r).pista : VOZ_PISTA; return l[Math.min(l.length, k) - 1]; }
+function vozTablero(e, r) { const t = temaInfo(e.plan[e.idx]); return `${e.plan.length > 1 ? `Tablero ${e.idx + 1}. ` : ""}${t.nombre}. ${SR(r) ? SR(r).buscar : "¡A buscar!"}`; }
 function vozPalabra(p, dorada) { return dorada ? `¡${p.txt}! ¡Palabra dorada!` : `¡${p.txt}!`; }
-function vozCierre(e) {
-  if (e.motivo === "completo") return e.modo === "equipo" ? "¡Lo lograron! Encontraron todas las palabras." : "¡Encontraron todas las palabras!";
-  if (e.motivo === "tiempo") return "¡Se acabó el tiempo!";
-  return "Estas eran las que faltaban.";
+function vozCierre(e, r) {
+  const R = SR(r);
+  if (e.motivo === "completo") return e.modo === "equipo" ? (R ? R.equipo : "¡Lo lograron! Encontraron todas las palabras.") : (R ? R.completo : "¡Encontraron todas las palabras!");
+  if (e.motivo === "tiempo") return R ? R.tiempo : "¡Se acabó el tiempo!";
+  return R ? R.faltan : "Estas eran las que faltaban.";
 }
 /** Sin emojis ni símbolos, para leer títulos como «🏆 ¡Ganó Oso 🐻!». */
 function vozSinEmojis(t) { return String(t).replace(/[\p{Extended_Pictographic}\u{1F3FB}-\u{1F3FF}‍️]/gu, "").replace(/\s+([!?.,])/g, "$1").replace(/\s+/g, " ").trim(); }
-/** Todo lo que puede leer la voz en el tablero actual (para CMVoz.precargar al armarlo). */
-function textosTablero(e) {
+/** Todo lo que puede leer la voz en el tablero actual (para CMVoz.precargar al armarlo): [{ texto, region }].
+ *  Las palabras van con la voz neutra; lo demás con el narrador r. */
+function textosTablero(e, r) {
   if (!e.tablero) return [];
-  const t = [vozTablero(e)];
-  e.tablero.palabras.forEach((p, i) => t.push(vozPalabra(p, i === e.tablero.dorada)));
-  return t.concat(VOZ_PISTA, ["¡Encontraron todas las palabras!", "¡Lo lograron! Encontraron todas las palabras.", "¡Se acabó el tiempo!"]);
+  r = r || "";
+  const R = SR(r), t = [{ texto: vozTablero(e, r), region: r }];
+  e.tablero.palabras.forEach((p, i) => t.push({ texto: vozPalabra(p, i === e.tablero.dorada), region: "" }));
+  const resto = R ? [...R.pista, R.completo, R.equipo, R.tiempo]
+    : [...VOZ_PISTA, "¡Encontraron todas las palabras!", "¡Lo lograron! Encontraron todas las palabras.", "¡Se acabó el tiempo!"];
+  return t.concat(resto.map(texto => ({ texto, region: r })));
 }
 
 // ---------- Lo que muestra cada celular ----------
@@ -1011,7 +1042,7 @@ const LOGICA = {
   crearEstado, reloj, enFase, unirJugador, salirJugador, fijarConectados, slotsVisibles, empezarPartida, nuevoTablero,
   todasHalladas, cuantasHalladas, tiempoRestante, seleccionar, revisarPista, celdasPista, cerrarTablero, siguienteTablero, avanzar,
   pausar, reanudar, rendirse, terminarPartida, volverAlMenu, clasificacion, resultadoEquipo, tituloFinal, textoCierre, conArticulo,
-  vozTablero, vozPalabra, vozCierre, vozSinEmojis, textosTablero, VOZ_PISTA,
+  vozTablero, vozPalabra, vozCierre, vozSinEmojis, textosTablero, VOZ_PISTA, SOPA_REGION, vozPista,
   listaGeneros, generoInfo, botonesInicio, uiSopa, uiParaSlot, sinAvisos, manejarBoton, siguienteDe, accionStart, accionPausa,
 };
 // </logica>
@@ -1152,20 +1183,22 @@ function callar() {
   vozPendientes = 0;
   try { if (VOZ) VOZ.callar(); } catch (e) {}
 }
-function decir(texto) {
+// Quién comenta este tablero (CMRegion: en «todas las regiones» cambia en cada tablero)
+let narrador = window.CMRegion ? CMRegion.turno() : "";
+function decir(texto, region) {
   if (!E.voz || !VOZ || !texto) return Promise.resolve();
   vozPendientes++;
   let p;
-  try { p = Promise.resolve(VOZ.decir(texto, { rapidez: RAPIDEZ_VOZ })).catch(() => {}); } catch (e) { p = Promise.resolve(); }
+  try { p = Promise.resolve(VOZ.decir(texto, { rapidez: RAPIDEZ_VOZ, region: region || "" })).catch(() => {}); } catch (e) { p = Promise.resolve(); }
   return p.then(() => { vozPendientes = Math.max(0, vozPendientes - 1); });
 }
-function decirLuego(ms, texto) {
+function decirLuego(ms, texto, region) {
   const t = turnoVoz;
-  setTimeout(() => { if (t === turnoVoz && !E.pausado) decir(texto); }, ms);
+  setTimeout(() => { if (t === turnoVoz && !E.pausado) decir(texto, region); }, ms);
 }
 function precargarVoz() {
   if (!E.voz || !VOZ || !E.tablero) return;
-  try { VOZ.precargar(textosTablero(E), { rapidez: RAPIDEZ_VOZ }); } catch (e) {}
+  try { VOZ.precargar(textosTablero(E, narrador), { rapidez: RAPIDEZ_VOZ }); } catch (e) {}
 }
 
 // ---------- Música de fondo ----------
@@ -1458,20 +1491,21 @@ function alCambiarFase() {
   switch (E.fase) {
     case "listos":
       sonar("nueva");
+      if (window.CMRegion) narrador = CMRegion.turno();
       precargarVoz();
       recientes = recientes.filter(w => !E.tablero.palabras.some(p => p.w === w)).concat(E.tablero.palabras.map(p => p.w)).slice(-MAX_RECIENTES);
       almacen.guardar("sopa_recientes", recientes);
       demoEstado = {};
       break;
-    case "jugando": sonar("nueva"); decirLuego(300, vozTablero(E)); break;
+    case "jugando": sonar("nueva"); decirLuego(300, vozTablero(E, narrador), narrador); break;
     case "resumen":
       sonar(E.motivo === "completo" ? "completo" : "tiempo");
-      decirLuego(500, vozCierre(E));
+      decirLuego(500, vozCierre(E, narrador), narrador);
       break;
     case "final":
       if (Object.keys(E.jugadores).length) {
         sonar("fanfarria"); setTimeout(() => sonar("aplausos"), 700); lanzarConfeti();
-        decirLuego(2400, vozSinEmojis(tituloFinal(E)));
+        decirLuego(2400, vozSinEmojis(tituloFinal(E)), narrador);
       }
       break;
   }
@@ -1687,7 +1721,7 @@ setInterval(() => {
   const f = avanzar(E, t, ctx());
   if (f) alCambiarFase();
   if (revisarPista(E, t, azar)) {
-    if (E.pista) { sonar("pista"); decir(VOZ_PISTA[Math.min(VOZ_PISTA.length, E.pista.k) - 1]); }
+    if (E.pista) { sonar("pista"); decir(vozPista(E.pista.k, narrador), narrador); }
     pintarPistas();
     sincronizar();
   }
