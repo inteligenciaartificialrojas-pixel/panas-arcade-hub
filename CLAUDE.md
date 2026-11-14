@@ -356,6 +356,19 @@ Pedido del usuario: karaoke con letra a tiempo y mejor puntaje (sección 9), **B
 - **Dichos** con la voz de Piper (147 precargados) y burbuja grande: lejos «¡Uy, acabó con el nido de la perra!», «¡Ese tejo llegó hasta Girardot!»; cerca «¡Uy, por un pelito!»; mecha «¡MECHAAA!»; embocinada «¡Embocinada, papá!»; moñona «¡MOÑONA! ¡Qué berraquera!»; turnos «¡Le toca a la Ardilla, hágale pues!»; polas «¡Otra polita!»… Sonidos: golpe en la greda, explosión de la mecha, «¡uyyy!» del público, aplausos, hipo, destapar polas.
 - Botones: `g:tejo`, `g:bolos`, `g:dardos`, `start`, `polas`, `mueve`, `menu`, `again`, `resume`. `?demo=N&juego=dardos`. 69 pruebas.
 
+#### Lanza y gana: 12 jugadores, dificultad (viento y curva) y música (2026-11-14, rama `tejo-dificultad`)
+- **Hasta 12 jugadores por turnos** con `/assets/jugadores.js` (mismos nombres, avatares y colores que Bingo y Tertulia; tabla de respaldo en la lógica y una prueba que compara las dos). Marcador de la derecha: normal hasta 4, mediano 5-6 (`#scores.mid`), filas delgadas 7-12 (`#scores.many`). Menos rondas con más gente (`rondasPara`: tejo y dardos 4 → 3 con 5-8 → 2 con 9-12; bolos 5 → 3 → 2): tejo con 12 ≈ 8 min. La voz precarga los dichos con nombre de J5-J12 cuando entran (`listaDichos(…, slots)`).
+- **Dificultad** (opción `nivel`, tecla D, por defecto Normal; `?nivel=experto` para probar):
+  - 🌤️ **Fácil**: sin viento ni efecto (como antes; para mayores y niños).
+  - 💨 **Normal**: viento que cambia **en cada turno** (Calma, Brisa 10 km/h, Viento 20 km/h) y deslizar en curva da efecto.
+  - 🌪️ **Experto**: cambia **en cada tiro** (Brisa a Ventarrón 35 km/h) y la ayuda de puntería es la mitad.
+- **Viento predecible** (`VIENTO`): por punto de fuerza corre el tejo 20 cm de lado y 15 cm a favor/en contra; el dardo 0,12 radios de lado (en contra lo baja); la bola recibe un empujón de lado en toda la pista. Determinista: `vientoDe(nivel, semillaPartida, ronda, turno, tiro)`. Se ve en el letrero `#viento` (flecha que gira, nombre, km/h, «hacia la derecha», «en contra»…), una manga de viento roja y blanca a la derecha de la escena, rayitas de aire y un soplido de fondo; el celular de quien lanza lo dice en el aviso y en la ayuda. El consejo tras el tiro: «El viento lo corrió a la derecha: apunte más a la izquierda o haga curva».
+- **Efecto / curva**: `mando.html` manda `curva` con el `throw` (cuánto giró el dedo, radianes; misma cuenta que `curvaDeTrazo` de `lanza.html`, una prueba lo comprueba; sin `curva` no hay efecto). `leerEfecto`: zona muerta 17° (un trazo normal del pulgar no da efecto), tope 60°. Tejo y dardo vuelan en «comba» (abren al otro lado y se cierran: `desvioVuelo`) y terminan corridos hasta 55 cm / 0,32 radios; la bola de bolos sale hacia un lado y engancha hacia el otro. Sirve para ganarle al viento. El mouse del Mac también hace curva.
+- **Narradores**: dichos nuevos `viento`, `ventarron` («¡Ojo con ese ventarrón!»), `calma`, `seLoLlevo` («¡Se lo llevó el viento!») y `curva` («¡Con efecto, como el Pibe Valderrama!»), en general y en las 9 regiones.
+- **Música de fondo** (`assets/musica-fondo.js`, opción `musica`, tecla C; por defecto Cumbias): suena desde que se elige el juego hasta volver al menú; también se cambia en la pausa («Otra canción») y en el podio.
+- Celular en «listo» (máx. 6 botones): `start`, `nivel`, `polas`, `mas` (⚙️ Más opciones: `mueve`, `narra`, `musica`, `volver`), `menu`. Pausa: `resume`, `menu`, `musica`, `musica-otra`. Podio: además `musica`.
+- Pruebas: 96 en `pruebas/lanza.test.mjs` (viento, curva, 12 jugadores, dichos). Verificado con Playwright en Windows (`?demo=12&nivel=experto`, `?demo=6&juego=bolos`, `?demo=3&juego=dardos&nivel=experto`, `?demo=2&nivel=facil`): sin errores de consola.
+
 ---
 
 ## 11. Batalla de sopa de letras (2026-11-09)
