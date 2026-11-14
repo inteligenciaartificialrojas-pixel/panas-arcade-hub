@@ -1126,8 +1126,14 @@ function renderSwipe(z, d) {
   a.addEventListener("touchstart", e => {
     e.preventDefault();
     const t = e.changedTouches[0];
-    s = { x: t.clientX, y: t.clientY, t: performance.now() };
+    s = { x: t.clientX, y: t.clientY, t: performance.now(), pts: [[0, 0]] };
   }, { passive: false });
+  // El trazo (para la curva: si el dedo va en curva, el juego le da efecto al tiro)
+  a.addEventListener("touchmove", e => {
+    if (!s || s.pts.length > 80) return;
+    const t = e.changedTouches[0], p = local(t.clientX - s.x, t.clientY - s.y);
+    s.pts.push([p.dx, p.dy]);
+  }, { passive: true });
   a.addEventListener("touchend", e => {
     e.preventDefault();
     if (!s) return;
@@ -1135,15 +1141,31 @@ function renderSwipe(z, d) {
     const { dx, dy } = local(t.clientX - s.x, t.clientY - s.y);
     const dt = Math.max(16, performance.now() - s.t);
     const H = a.clientHeight || 300;
+    const pts = s.pts.concat([[dx, dy]]);
     s = null;
     if (gameUI && gameUI.turn === false) { toast(gameUI.waitText || "Espera tu turno"); return; }
     if (dy > -H * 0.12) { toast("Desliza hacia arriba ⬆️"); return; }
     const speed = Math.min(3, Math.hypot(dx, dy) / dt);  // píxeles por milisegundo
     buzz(30);
-    sendCustom({ kind: "throw", dx: +(dx / H).toFixed(3), dy: +(dy / H).toFixed(3), speed: +speed.toFixed(3) });
+    sendCustom({ kind: "throw", dx: +(dx / H).toFixed(3), dy: +(dy / H).toFixed(3), speed: +speed.toFixed(3), curva: curvaTrazo(pts) });
     a.classList.add("thrown");
     setTimeout(() => a.classList.remove("thrown"), 350);
   }, { passive: false });
+}
+// Cuánto giró el dedo de principio a fin (radianes; + = terminó girando a la derecha). Igual que curvaDeTrazo de lanza.html.
+function curvaTrazo(pts) {
+  if (!Array.isArray(pts) || pts.length < 4) return 0;
+  const largo = [0];
+  for (let i = 1; i < pts.length; i++) largo.push(largo[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  const L = largo[largo.length - 1];
+  if (L < 20) return 0;
+  const en = f => { const i = largo.findIndex(v => v >= L * f); return pts[i < 0 ? pts.length - 1 : i]; };
+  const a = pts[0], b = en(0.35), c = en(0.65), d = pts[pts.length - 1];
+  const dir = (p, q) => Math.atan2(q[0] - p[0], -(q[1] - p[1]));
+  let g = dir(c, d) - dir(a, b);
+  while (g > Math.PI) g -= 2 * Math.PI;
+  while (g < -Math.PI) g += 2 * Math.PI;
+  return Math.round(g * 1000) / 1000;
 }
 
 // ---------- Mando con cruceta/joystick y hasta 3 botones que define el juego (Bombas, Carreras…) ----------

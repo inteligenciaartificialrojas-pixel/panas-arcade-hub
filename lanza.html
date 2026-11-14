@@ -88,8 +88,11 @@
     30% { transform: translate(-50%, -12px) scale(1) rotate(-5deg); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -120px) scale(0.9); } }
   /* Opciones antes de empezar */
   #ov-ready { gap: 14px; }
-  #ov-ready .big-emo { font-size: 84px; }
-  #ov-ready .rules { padding: 16px 34px; gap: 8px; font-size: 32px; }
+  #ov-ready .title { font-size: 72px; }
+  #ov-ready.apretado { gap: 10px; }
+  #ov-ready.apretado .big-emo { display: none; }
+  #ov-ready .big-emo { font-size: 70px; }
+  #ov-ready .rules { padding: 14px 32px; gap: 6px; font-size: 29px; }
   .opts { display: flex; gap: 22px; justify-content: center; }
   .opt { display: flex; align-items: center; gap: 14px; padding: 10px 26px 10px 14px; border-radius: 24px; text-align: left; cursor: pointer;
     background: rgba(255,255,255,0.07); border: 3px solid rgba(255,255,255,0.22); }
@@ -97,6 +100,47 @@
   .opt .ot { font-size: 32px; font-weight: 900; line-height: 1.05; }
   .opt .os { font-size: 23px; font-weight: 700; color: var(--muted); }
   .opt.on { border-color: #fbbf24; background: rgba(251,191,36,0.14); }
+  /* Con 4 o más opciones: dos filas más compactas */
+  .opts.muchas { flex-wrap: wrap; max-width: 1300px; gap: 12px 16px; }
+  .opts.muchas .opt { padding: 6px 18px 6px 10px; border-radius: 20px; }
+  .opts.muchas .opt b { font-size: 40px; }
+  .opts.muchas .ot { font-size: 27px; }
+  .opts.muchas .os { font-size: 19px; max-width: 330px; }
+  /* 12 jugadores: marcador compacto (5-6 medianos, 7-12 en filas delgadas) */
+  #scores.mid { gap: 8px; }
+  #scores.mid .sc { padding: 5px 12px 5px 6px; gap: 8px; }
+  #scores.mid .sc .av { width: 52px; height: 52px; font-size: 34px; }
+  #scores.mid .sc .nm { font-size: 27px; }
+  #scores.mid .sc .pts { font-size: 38px; }
+  #scores.many { gap: 5px; top: 12px; }
+  #scores.many .sc { padding: 3px 12px 3px 4px; gap: 8px; border-radius: 16px; border-width: 2px; }
+  #scores.many .sc .av { width: 46px; height: 46px; font-size: 30px; }
+  #scores.many .sc .info { flex-direction: row; align-items: center; justify-content: space-between; gap: 6px; }
+  #scores.many .sc .nm { font-size: 25px; }
+  #scores.many .sc .row { flex-direction: row-reverse; gap: 6px; }
+  #scores.many .sc .pts { font-size: 36px; }
+  #scores.many .sc .pol { font-size: 18px; }
+  #scores.many .sc.now { transform: translateX(-10px) scale(1.03); }
+  #scores.many .sc .gain { font-size: 32px; top: -4px; right: 60px; }
+  .seats { flex-wrap: wrap; max-width: 1320px; }
+  .seats.muchos { gap: 10px; }
+  .seats.muchos .seat { font-size: 24px; padding: 4px 14px 4px 4px; }
+  .seats.muchos .seat b { width: 42px; height: 42px; font-size: 28px; }
+  /* Viento: flecha que gira hacia donde sopla + nombre y fuerza */
+  #viento { position: absolute; left: 22px; top: 118px; display: flex; align-items: center; gap: 12px; padding: 6px 20px 6px 8px; border-radius: 999px;
+    background: rgba(0,0,0,0.58); border: 3px solid rgba(125,211,252,0.55); opacity: 0; transition: opacity 0.35s, border-color 0.35s; }
+  #viento.show { opacity: 1; }
+  #viento.f3 { border-color: #f87171; animation: vSopla 0.9s ease-in-out infinite alternate; }
+  @keyframes vSopla { from { box-shadow: 0 0 0 rgba(248,113,113,0); } to { box-shadow: 0 0 26px rgba(248,113,113,0.8); } }
+  #viento .vfl { width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; font-size: 44px; font-weight: 900; color: #fff;
+    background: radial-gradient(circle at 35% 30%, #7dd3fc, #0369a1); transition: transform 0.7s cubic-bezier(.3,1.4,.5,1); }
+  #viento .vfl.calma { background: radial-gradient(circle at 35% 30%, #bbf7d0, #15803d); font-size: 34px; }
+  #viento .vt { font-size: 30px; font-weight: 900; line-height: 1.05; }
+  #viento .vs { font-size: 21px; font-weight: 700; color: #bae6fd; }
+  #viento .vb { font-size: 18px; letter-spacing: 3px; color: #7dd3fc; }
+  #pill .pef { font-size: 30px; }
+  #pill .pef:empty { display: none; }
+  #pd-rest { max-width: 1240px; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 26px; font-size: 28px; }
 
   /* ---------- Pantallas (menú, instrucciones, pausa, podio) ---------- */
   .ov { position: absolute; inset: 0; z-index: 10; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 22px; background: radial-gradient(ellipse at 50% 0%, rgba(37,99,235,0.28), transparent 60%), rgba(4, 6, 12, 0.93); text-align: center; }
@@ -146,6 +190,7 @@
     <div id="hint"><span id="hint-tx"></span></div>
     <div id="dicho"><small id="dicho-quien"></small><span id="dicho-tx"></span></div>
     <div id="hipo">¡hip! 🫧</div>
+    <div id="viento"><div class="vfl" id="v-fl">↑</div><div><div class="vt" id="v-tx"></div><div class="vs" id="v-sub"></div></div></div>
   </div>
 
   <!-- Menú: elegir juego -->
@@ -154,7 +199,7 @@
     <div class="lead">¿A qué jugamos? Elijan en el celular 📱</div>
     <div class="cards" id="cards"></div>
     <div class="seats" id="seats-menu"></div>
-    <div class="small" id="menu-foot">Para unirse, escaneen el QR del Centro Multimedia · Pueden jugar de 1 a 4</div>
+    <div class="small" id="menu-foot">Para unirse, escaneen el QR del Centro Multimedia · Pueden jugar de 1 a 12</div>
   </div>
 
   <!-- Instrucciones antes de empezar -->
@@ -187,7 +232,11 @@
   <canvas id="fx" width="1366" height="768"></canvas>
 </div>
 
+<!-- Compartidos: los 12 jugadores, catálogo de canciones, voz (Piper), música de fondo (en este orden) y narradores -->
+<script src="/assets/jugadores.js"></script>
+<script src="/assets/canciones.js"></script>
 <script src="/assets/voz.js"></script>
+<script src="/assets/musica-fondo.js"></script>
 <script src="/assets/regiones.js"></script>
 <script>
 "use strict";
@@ -195,12 +244,16 @@
 // Lógica pura: física, puntajes y turnos. No toca el DOM (las pruebas la ejecutan en un vm).
 // ====================================================================================
 // <logica>
-const JUGADORES = {  // art: el artículo para los dichos («le toca al Oso», «a la Ardilla»)
-  1: { slot: 1, name: "Oso", emo: "🐻", color: "#3b82f6", art: "el" },
-  2: { slot: 2, name: "Ardilla", emo: "🐿️", color: "#ef4444", art: "la" },
-  3: { slot: 3, name: "Ratón", emo: "🐭", color: "#22c55e", art: "el" },
-  4: { slot: 4, name: "Burro", emo: "🫏", color: "#eab308", art: "el" },
-};
+// Los 12 puestos, igual que /assets/jugadores.js (en el navegador se toman de CMJugadores; esta tabla es por si
+// no carga, p. ej. en las pruebas). art: el artículo para los dichos («le toca al Oso», «a la Ardilla»)
+const JUGADORES = {};
+[["Oso", "🐻", "#3b82f6", "el"], ["Ardilla", "🐿️", "#ef4444", "la"], ["Ratón", "🐭", "#22c55e", "el"],
+  ["Burro", "🫏", "#eab308", "el"], ["Gato", "🐱", "#a855f7", "el"], ["Perro", "🐶", "#f97316", "el"],
+  ["Conejo", "🐰", "#ec4899", "el"], ["Rana", "🐸", "#84cc16", "la"], ["Pingüino", "🐧", "#06b6d4", "el"],
+  ["Vaca", "🐮", "#94a3b8", "la"], ["León", "🦁", "#b45309", "el"], ["Pulpo", "🐙", "#6366f1", "el"],
+].forEach(([name, emo, color, art], i) => { JUGADORES[i + 1] = { slot: i + 1, name, emo, color, art }; });
+const MAX_JUG = 12;
+const slotValido = s => Number.isInteger(s) && s >= 1 && s <= MAX_JUG;
 const JUEGOS = {
   tejo: { id: "tejo", name: "Tejo", emoji: "🥏", throws: 3, rounds: 4, cosa: "tejo", cosas: "tejos" },
   bolos: { id: "bolos", name: "Bolos", emoji: "🎳", throws: 2, rounds: 5, cosa: "bola", cosas: "bolas" },
@@ -319,6 +372,95 @@ function objetivoRefase(juego, rondaVieja, rondaNueva, tau, mueve) {
   return ph * per / (2 * Math.PI);
 }
 
+// ---------- DIFICULTAD: viento y efecto (curva) ----------
+// Fácil: sin viento ni efecto (como siempre) · Normal: el viento cambia en cada turno (hasta «Viento») y el
+// deslizamiento en curva da efecto · Experto: cambia en cada tiro (hasta «Ventarrón») y la ayuda de puntería es la mitad.
+const NIVELES = {
+  facil: { id: "facil", nombre: "Fácil", emoji: "🌤️", desc: "Sin viento ni efecto: para todos", pesos: [1], cambia: "nunca", efecto: false, ayuda: 1 },
+  normal: { id: "normal", nombre: "Normal", emoji: "💨", desc: "Viento que cambia cada turno · curva = efecto", pesos: [0.2, 0.45, 0.35], cambia: "turno", efecto: true, ayuda: 1 },
+  experto: { id: "experto", nombre: "Experto", emoji: "🌪️", desc: "Ventarrón en cada tiro y menos ayuda", pesos: [0, 0.3, 0.4, 0.3], cambia: "tiro", efecto: true, ayuda: 0.5 },
+};
+const NIVEL_IDS = ["facil", "normal", "experto"];
+const nivelDe = id => NIVELES[id] || NIVELES.normal;
+// Viento: fuerza 0-3 y dirección vista desde quien lanza (ang 0 = a favor, hacia el blanco; 90° = hacia la derecha).
+// El desvío es fijo por cada punto de fuerza: así es predecible («una brisa a la derecha = 20 cm a la derecha»).
+const VIENTO = {
+  NOMBRES: ["Calma", "Brisa", "Viento", "Ventarrón"],
+  KMH: [0, 10, 20, 35],
+  tejo: { x: 0.2, z: 0.15 },      // metros por punto de fuerza (de lado / a favor o en contra)
+  dardos: { x: 0.12, y: 0.05 },   // radios de la diana (de lado / en contra = baja, a favor = sube)
+  bolos: { x: 0.07 },             // empujón de lado en m/s² por punto de fuerza (toda la pista)
+  // Direcciones posibles: más de lado que de frente (es lo que se ve y se corrige mejor)
+  DIRS: [[90, 3], [270, 3], [45, 2], [315, 2], [135, 2], [225, 2], [0, 1], [180, 1]],
+};
+const FLECHAS = { 0: "⬆️", 45: "↗️", 90: "➡️", 135: "↘️", 180: "⬇️", 225: "↙️", 270: "⬅️", 315: "↖️" };
+function vientoNuevo(nivel, semilla) {
+  const N = nivelDe(nivel), r = makeRng(((Number(semilla) || 0) ^ 0x2f6b9c1d) >>> 0);
+  let u = r(), fuerza = N.pesos.length - 1;
+  for (let i = 0; i < N.pesos.length; i++) { if (u < N.pesos[i]) { fuerza = i; break; } u -= N.pesos[i]; }
+  const tot = VIENTO.DIRS.reduce((s, d) => s + d[1], 0);
+  let v = r() * tot, grados = VIENTO.DIRS[0][0];
+  for (const [g, p] of VIENTO.DIRS) { if (v < p) { grados = g; break; } v -= p; }
+  if (!fuerza) grados = 0;
+  const ang = grados * Math.PI / 180;
+  const x = Math.round(Math.sin(ang) * fuerza * 1000) / 1000, z = Math.round(Math.cos(ang) * fuerza * 1000) / 1000;
+  return { fuerza, grados, x, z, nombre: VIENTO.NOMBRES[fuerza], kmh: VIENTO.KMH[fuerza], flecha: fuerza ? FLECHAS[grados] : "🍃" };
+}
+// El viento de un lanzamiento: depende del nivel, la semilla de la partida, la ronda, el turno y (en Experto) el tiro
+function vientoDe(nivel, base, ronda, idx, tiro) {
+  const N = nivelDe(nivel);
+  if (N.cambia === "nunca") return vientoNuevo("facil", 0);
+  const s = ((Number(base) || 0) * 31 + (Number(ronda) || 0) * 1009 + (Number(idx) || 0) * 97 + (N.cambia === "tiro" ? (Number(tiro) || 0) * 7919 : 0)) >>> 0;
+  return vientoNuevo(N.id, s);
+}
+function vientoActual(m) { return vientoDe(m.op.nivel, m.semilla, m.round, m.idx, m.shot); }
+// Hacia dónde sopla, en palabras: «hacia la derecha», «en contra», «a favor y a la izquierda»…
+function vientoTexto(w) {
+  if (!w || !w.fuerza) return "Sin viento";
+  const lado = Math.abs(w.x) > 0.3 ? (w.x > 0 ? "hacia la derecha" : "hacia la izquierda") : "";
+  const frente = Math.abs(w.z) > 0.3 ? (w.z > 0 ? "a favor" : "en contra") : "";
+  return [frente, lado].filter(Boolean).join(" y ");
+}
+
+// Efecto: el celular manda «curva» = cuánto giró el dedo de principio a fin (radianes; + = terminó girando a la
+// derecha). Con zona muerta (un trazo normal del pulgar no da efecto) y tope en 60°. -1…1 (+ = curva a la derecha).
+const EFECTO = {
+  ZONA: 0.3, MAX: 1.05,
+  tejo: 0.55,     // metros que corre el tejo con efecto completo
+  dardos: 0.32,   // radios de la diana
+  bolos: 0.75,    // gancho de la bola (m/s² de lado desde los 4,5 m)
+  SALIDA: 0.21,   // bolos: con gancho la bola sale un poquito hacia el otro lado (m/s)
+  FORMA: 0.6,     // forma de la curva en el aire: primero se abre al otro lado y luego vuelve
+};
+function leerEfecto(curva, nivel) {
+  if (!nivelDe(nivel).efecto) return 0;
+  const c = Number(curva) || 0;
+  const m = clamp((Math.abs(c) - EFECTO.ZONA) / (EFECTO.MAX - EFECTO.ZONA), 0, 1);
+  return Math.round(Math.sign(c) * m * 1000) / 1000 || 0;
+}
+// Curva de un trazo (para el mouse del Mac; el celular hace la misma cuenta): [[x, y], …] en pantalla (y hacia abajo).
+// Compara la dirección del primer tercio del trazo con la del último.
+function curvaDeTrazo(pts) {
+  if (!Array.isArray(pts) || pts.length < 4) return 0;
+  const largo = [0];
+  for (let i = 1; i < pts.length; i++) largo.push(largo[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  const L = largo[largo.length - 1];
+  if (L < 20) return 0;
+  const en = f => { const i = largo.findIndex(v => v >= L * f); return pts[i < 0 ? pts.length - 1 : i]; };
+  const a = pts[0], b = en(0.35), c = en(0.65), d = pts[pts.length - 1];
+  const dir = (p, q) => Math.atan2(q[0] - p[0], -(q[1] - p[1]));  // 0 = hacia arriba, + = hacia la derecha
+  let g = dir(c, d) - dir(a, b);
+  while (g > Math.PI) g -= 2 * Math.PI;
+  while (g < -Math.PI) g += 2 * Math.PI;
+  return Math.round(g * 1000) / 1000;
+}
+// Desvío de lado durante el vuelo (k = 0…1): el viento empuja cada vez más (k²); el efecto primero abre al otro
+// lado y luego vuelve con fuerza (como un tiro con «comba»). Al final (k = 1) suma dv + de.
+function desvioVuelo(k, dv, de) {
+  const F = EFECTO.FORMA;
+  return (dv || 0) * k * k + (de || 0) * (k * k - F * k) / (1 - F);
+}
+
 // ---------- TEJO ----------
 // Cancha vista desde el lanzador: x lateral, z hacia adelante, y altura (metros, versión familiar).
 const TEJO = {
@@ -339,13 +481,16 @@ TEJO.MECHAS = [0, 1, 2, 3].map(i => {
 // Dónde cae el tejo según el lanzamiento (con ayuda generosa e «imán» cerca del bocín).
 // cx: dónde estará el bocín (metros de lado) cuando caiga el tejo; la ayuda apunta hacia allá.
 // iman: 1 = imán completo cerca del bocín, 0 = sin imán (con polas se debilita)
-function tejoDestino(aim, power, cx, iman) {
+// ex: { dv, de, dz, ayuda } = viento de lado, efecto, viento a favor/en contra (metros) y cuánta ayuda (1 = toda)
+function tejoDestino(aim, power, cx, iman, ex) {
   cx = Number(cx) || 0;
-  iman = iman == null ? 1 : clamp(Number(iman) || 0, 0, 1);
-  const a = ayudar(clamp(aim, -1, 1), clamp(cx / 1.6, -1, 1), 0.35);
-  const p = ayudar(clamp(power, 0, 1), 0.5, 0.5);
-  let x = a * 1.6;
-  let z = lerp(4.2, 9.8, p);
+  ex = ex || {};
+  const ay = ex.ayuda == null ? 1 : clamp(Number(ex.ayuda) || 0, 0, 1);
+  iman = (iman == null ? 1 : clamp(Number(iman) || 0, 0, 1)) * ay;
+  const a = ayudar(clamp(Number(aim) || 0, -1, 1), clamp(cx / 1.6, -1, 1), 0.35 * ay);
+  const p = ayudar(clamp(Number(power) || 0, 0, 1), 0.5, 0.5 * ay);
+  let x = a * 1.6 + (Number(ex.dv) || 0) + (Number(ex.de) || 0);
+  let z = lerp(4.2, 9.8, p) + (Number(ex.dz) || 0);
   const dx = x - cx, dz = z - TEJO.ZB, d = Math.hypot(dx, dz);
   if (d < 0.7 && d > 0) {
     const f = 1 - iman * 0.35 * (1 - d / 0.7);
@@ -385,33 +530,42 @@ function tejoMano(tejos) {
 }
 
 // Vuelo en arco (tiro parabólico con ángulo fijo) desde la mano hasta (x, 0, z).
-function tejoVuelo(x, z) {
+// cu: { dv, de, dz } = cuánto lo corrieron el viento y el efecto (el vuelo se ve en curva y termina en x, z)
+function tejoVuelo(x, z, cu) {
   const D = Math.max(0.5, Math.hypot(x, z));
   const c = Math.cos(TEJO.ANG), s = Math.sin(TEJO.ANG), tn = Math.tan(TEJO.ANG);
   const v = Math.sqrt(G * D * D / (2 * c * c * (TEJO.Y0 + D * tn)));
   const T = D / (v * c);
-  return { x, z, D, v, T, vy: v * s };
+  cu = cu || {};
+  return { x, z, D, v, T, vy: v * s, dv: Number(cu.dv) || 0, de: Number(cu.de) || 0, dz: Number(cu.dz) || 0 };
 }
 function tejoPos(f, t) {
   const tt = clamp(t, 0, f.T), k = tt / f.T;
-  return { x: f.x * k, z: f.z * k, y: Math.max(0, TEJO.Y0 + f.vy * tt - G * tt * tt / 2) };
+  const dv = f.dv || 0, de = f.de || 0, dz = f.dz || 0;
+  return { x: (f.x - dv - de) * k + desvioVuelo(k, dv, de), z: (f.z - dz) * k + dz * k * k,
+    y: Math.max(0, TEJO.Y0 + f.vy * tt - G * tt * tt / 2) };
 }
 
-// Lanzamiento completo de tejo: polas + cancha que se mueve + ayuda. Determinista con la misma semilla.
-//   op: { polas, sobrio, semilla, t (vaivén), ronda, tau (reloj de la cancha al soltar), mueve }
+// Lanzamiento completo de tejo: polas + cancha que se mueve + viento + efecto + ayuda. Determinista con la misma semilla.
+//   op: { polas, sobrio, semilla, t (vaivén), ronda, tau (reloj de la cancha al soltar), mueve,
+//         viento: {x, z} (fuerza de lado / a favor), efecto: -1…1, ayuda: 0…1 (1 = toda) }
 //   x, z: dónde cae · ox: dónde está la cancha al caer · lx: x medida desde el bocín · sc: puntaje
+//   dv, de, dz: cuánto lo corrieron el viento de lado, el efecto y el viento a favor/en contra
 function tejoLanzar(aim, power, op) {
   op = op || {};
   const ap = aplicarPolas(aim, power, op);
   const ronda = op.ronda || 1, mueve = !!op.mueve, tau = Number(op.tau) || 0;
   const iman = 1 - POLAS.IMAN * ap.desvio.nivel;
+  const w = op.viento || {};
+  const ex = { dv: VIENTO.tejo.x * (Number(w.x) || 0), dz: VIENTO.tejo.z * (Number(w.z) || 0),
+    de: EFECTO.tejo * clamp(Number(op.efecto) || 0, -1, 1), ayuda: op.ayuda == null ? 1 : op.ayuda };
   const cae = d => tau + tejoVuelo(d.x, d.z).T / TEJO.VEL;  // cuándo cae (reloj de la cancha)
-  let d = tejoDestino(ap.aim, ap.power, objetivoX("tejo", ronda, tau, mueve), iman);
-  d = tejoDestino(ap.aim, ap.power, objetivoX("tejo", ronda, cae(d), mueve), iman);
-  const f = tejoVuelo(d.x, d.z), tCae = tau + f.T / TEJO.VEL;
+  let d = tejoDestino(ap.aim, ap.power, objetivoX("tejo", ronda, tau, mueve), iman, ex);
+  d = tejoDestino(ap.aim, ap.power, objetivoX("tejo", ronda, cae(d), mueve), iman, ex);
+  const f = tejoVuelo(d.x, d.z, ex), tCae = tau + f.T / TEJO.VEL;
   const ox = objetivoX("tejo", ronda, tCae, mueve), lx = d.x - ox;
   return { x: d.x, z: d.z, ox, lx, f, tCae, vel: objetivoVel("tejo", ronda, tCae, mueve),
-    sc: tejoPuntaje(lx, d.z), hip: ap.hip, desvio: ap.desvio };
+    sc: tejoPuntaje(lx, d.z), hip: ap.hip, desvio: ap.desvio, dv: ex.dv, de: ex.de, dz: ex.dz };
 }
 
 // Qué dicho merece un tejo que cayó en (x, z), con x medida desde el bocín
@@ -436,13 +590,19 @@ BOLOS.SPOTS = (() => {
   return out;  // 0 = pino de adelante; 6…9 = fila de atrás
 })();
 
-function bolosNuevo(standing, aim, power, seed) {
-  const a = ayudar(clamp(aim, -1, 1), 0, 0.3);
-  const p = ayudar(clamp(power, 0, 1), 0.65, 0.35);
+// ex: { viento: {x}, efecto: -1…1 (gancho: + = hacia la derecha), ayuda: 0…1 }
+function bolosNuevo(standing, aim, power, seed, ex) {
+  ex = ex || {};
+  const ay = ex.ayuda == null ? 1 : clamp(Number(ex.ayuda) || 0, 0, 1);
+  const e = clamp(Number(ex.efecto) || 0, -1, 1), wx = Number(ex.viento && ex.viento.x) || 0;
+  const a = ayudar(clamp(Number(aim) || 0, -1, 1), 0, 0.3 * ay);
+  const p = ayudar(clamp(Number(power) || 0, 0, 1), 0.65, 0.35 * ay);
   const speed = lerp(5.5, 9.5, p);
   const ang = a * 0.06;
   return {
-    ball: { x: 0, z: 0, vx: speed * Math.sin(ang), vz: speed * Math.cos(ang), spin: -a * 0.25, active: true, rot: 0 },
+    // con gancho la bola sale un poquito hacia el otro lado y al final se cierra hacia el lado del efecto
+    ball: { x: 0, z: 0, vx: speed * Math.sin(ang) - e * EFECTO.SALIDA, vz: speed * Math.cos(ang), spin: -a * 0.25 + e * EFECTO.bolos,
+      wind: wx * VIENTO.bolos.x, active: true, rot: 0, minX: 0, maxX: 0 },
     pins: BOLOS.SPOTS.map((s, i) => ({ i, x: s.x, z: s.z, vx: 0, vz: 0, state: standing[i] ? "up" : "gone", fall: 0, rot: 0, dir: 1, wob: 0, pit: false })),
     t: 0, rng: makeRng(seed >>> 0), done: false, hits: 0, bumps: 0, quiet: 0, speed, aim: a,
   };
@@ -483,7 +643,9 @@ function bolosPaso(s, dt) {
   const B = BOLOS, b = s.ball;
   if (b.active) {
     if (b.z > 4.5) b.vx += b.spin * dt;  // efecto: la bola curva al final de la pista
+    if (b.wind && b.z < B.L) b.vx += b.wind * dt;  // viento: empuja de lado toda la pista
     b.x += b.vx * dt; b.z += b.vz * dt;
+    if (b.z < B.L) { if (b.x < b.minX) b.minX = b.x; if (b.x > b.maxX) b.maxX = b.x; }
     b.rot += Math.hypot(b.vx, b.vz) * dt / B.BALL_R;
     const lim = B.HALF - B.BALL_R;
     if (b.z < B.L + 0.2) {
@@ -563,11 +725,15 @@ const DARDOS = {
 };
 // El dardo va hacia donde apunta el deslizamiento; la rapidez decide la altura.
 // cx: dónde estará el centro de la diana (en radios) cuando llegue el dardo; la ayuda apunta hacia allá.
-function dardoDestino(aim, power, cx) {
+// ex: { dv, de, dy, ayuda } = viento de lado, efecto, viento a favor (sube) / en contra (baja), en radios de diana
+function dardoDestino(aim, power, cx, ex) {
   cx = Number(cx) || 0;
-  const a = ayudar(clamp(aim, -1, 1), clamp(cx / (1.25 * 0.88), -1, 1), 0.35);
-  const p = ayudar(clamp(power, 0, 1), 0.5, 0.45);
-  return { x: a * 1.25 * 0.88, y: (p - 0.5) * 2.4 * 0.88 };
+  ex = ex || {};
+  const ay = ex.ayuda == null ? 1 : clamp(Number(ex.ayuda) || 0, 0, 1);
+  const dv = Number(ex.dv) || 0, de = Number(ex.de) || 0, dy = Number(ex.dy) || 0;
+  const a = ayudar(clamp(Number(aim) || 0, -1, 1), clamp(cx / (1.25 * 0.88), -1, 1), 0.35 * ay);
+  const p = ayudar(clamp(Number(power) || 0, 0, 1), 0.5, 0.45 * ay);
+  return { x: a * 1.25 * 0.88 + dv + de, y: (p - 0.5) * 2.4 * 0.88 + dy, dv, de, dy };
 }
 function dardoPuntaje(x, y) {
   const r = Math.hypot(x, y);
@@ -575,25 +741,52 @@ function dardoPuntaje(x, y) {
   return { points: 0, ring: -1, r };
 }
 // Lanzamiento completo de dardo (polas + diana que se mueve). x, y: dónde se clava · ox: la diana · lx: desde su centro
+// op: como tejoLanzar (polas, ronda, tau, mueve, viento, efecto, ayuda)
 function dardoLanzar(aim, power, op) {
   op = op || {};
   const ap = aplicarPolas(aim, power, op);
   const tCae = (Number(op.tau) || 0) + DARDOS.T / DARDOS.VEL;
   const ox = objetivoX("dardos", op.ronda || 1, tCae, !!op.mueve);
-  const d = dardoDestino(ap.aim, ap.power, ox), lx = d.x - ox;
-  return { x: d.x, y: d.y, ox, lx, tCae, sc: dardoPuntaje(lx, d.y), hip: ap.hip, desvio: ap.desvio };
+  const w = op.viento || {};
+  const ex = { dv: VIENTO.dardos.x * (Number(w.x) || 0), dy: VIENTO.dardos.y * (Number(w.z) || 0),
+    de: EFECTO.dardos * clamp(Number(op.efecto) || 0, -1, 1), ayuda: op.ayuda == null ? 1 : op.ayuda };
+  const d = dardoDestino(ap.aim, ap.power, ox, ex), lx = d.x - ox;
+  return { x: d.x, y: d.y, ox, lx, tCae, sc: dardoPuntaje(lx, d.y), hip: ap.hip, desvio: ap.desvio, dv: d.dv, de: d.de, dy: d.dy };
 }
 function dichoDardos(points) { return points >= 50 ? "diana" : points >= 25 ? "cercaDardos" : points <= 0 ? "lejosDardos" : ""; }
 // Posición durante el vuelo: sale de abajo (cerca de quien mira) y entra en arco a la diana.
 // Devuelve x, y en radios de diana y la escala (3 = muy cerca, 1 = clavado).
+// Con viento o efecto (d.dv, d.de, d.dy) el vuelo se ve en curva y termina igual en el destino.
 function dardoPos(d, t) {
   const k = clamp(t / DARDOS.T, 0, 1);
   const e = 1 - Math.pow(1 - k, 2);
-  return { x: lerp(d.x * 0.3, d.x, e), y: lerp(-1.9, d.y, e) + Math.sin(Math.PI * k) * 0.45, scale: lerp(3.2, 1, e), k };
+  const dv = d.dv || 0, de = d.de || 0, dy = d.dy || 0, lx = d.x - dv - de, ly = d.y - dy;
+  return { x: lerp(lx * 0.3, lx, e) + desvioVuelo(e, dv, de), y: lerp(-1.9, ly, e) + dy * e * e + Math.sin(Math.PI * k) * 0.45,
+    scale: lerp(3.2, 1, e), k };
 }
 
 // ---------- Consejos amables después de cada lanzamiento ----------
+// info.vx: viento de lado (fuerza con signo) e info.curva: si el nivel permite efecto. Si el tiro se fue de lado
+// hacia donde sopla el viento, el consejo es contra el viento.
+function consejoViento(lado, vx, curva) {
+  if (Math.abs(vx || 0) < 0.6 || !lado || Math.sign(lado) !== Math.sign(vx)) return null;
+  const hacia = vx > 0 ? "derecha" : "izquierda", contra = vx > 0 ? "izquierda" : "derecha";
+  return `El viento lo corrió a la ${hacia}: apunte más a la ${contra}${curva ? ` o haga curva a la ${contra} 🌀` : ""}`;
+}
 function consejo(juego, info) {
+  info = info || {};
+  if (juego === "tejo" && info.kind !== "monona" && info.kind !== "embocinada" && info.kind !== "mecha") {
+    const cv = Math.abs(info.x || 0) > 0.3 ? consejoViento(info.x, info.vx, info.curva) : null;
+    if (cv) return cv;
+  }
+  if (juego === "dardos" && info.points < 25 && Math.abs(info.x || 0) > 0.15) {
+    const cv = consejoViento(info.x, info.vx, info.curva);
+    if (cv) return cv;
+  }
+  if (juego === "bolos" && info.knocked < 8 && Math.abs(info.salida || 0) > 0.08) {
+    const cv = consejoViento(info.salida, info.vx, info.curva);
+    if (cv) return cv;
+  }
   if (juego === "tejo") {
     // lag: la cancha se movió y el tejo quedó atrás (hay que lanzar hacia donde va)
     if (info.lag && (info.kind === "fuera" || info.kind === "greda") && Math.abs(info.x) > 0.3) return "La cancha se le adelantó: láncele hacia donde va";
@@ -625,20 +818,30 @@ function consejo(juego, info) {
 // ---------- Partida y turnos ----------
 function activo(slot, conectados) { return !conectados || conectados.length === 0 || conectados.includes(slot); }
 
-// op: { polas: true (no = modo sobrio), mueve: true (el blanco se mueve) }
+// Con muchos jugadores hay menos rondas, para que la partida no se alargue (tejo con 12: ~8 minutos)
+function rondasPara(juego, n) {
+  const base = JUEGOS[juego] ? JUEGOS[juego].rounds : 4;
+  if (n >= 9) return 2;
+  if (n >= 5) return Math.min(base, 3);
+  return base;
+}
+// op: { polas: true (no = modo sobrio), mueve: true (el blanco se mueve), nivel: "normal" (facil | normal | experto),
+//       semilla: número (el viento de toda la partida sale de aquí) }
 function nuevaPartida(juego, slots, conectados, op) {
-  const order = [...new Set((slots || []).map(Number))].filter(s => s >= 1 && s <= 4).sort((a, b) => a - b);
+  const order = [...new Set((slots || []).map(Number))].filter(slotValido).sort((a, b) => a - b);
   if (!order.length) order.push(1);
   const scores = {}, polas = {};
   order.forEach(s => { scores[s] = 0; polas[s] = 0; });
   let idx = order.findIndex(s => activo(s, conectados));
   if (idx < 0) idx = 0;
-  const opciones = { polas: !(op && op.polas === false), mueve: !(op && op.mueve === false) };
-  return { juego, order, scores, polas, op: opciones, round: 1, idx, shot: 0, over: false };
+  const opciones = { polas: !(op && op.polas === false), mueve: !(op && op.mueve === false), nivel: nivelDe(op && op.nivel).id };
+  const semilla = (Number(op && op.semilla) || 1) >>> 0;
+  return { juego, order, scores, polas, op: opciones, semilla, rounds: rondasPara(juego, order.length), round: 1, idx, shot: 0, over: false };
 }
 function jugadorActual(m) { return m.order[m.idx]; }
+const rondasDe = m => m.rounds || JUEGOS[m.juego].rounds;
 function sumarJugador(m, slot) {
-  if (slot < 1 || slot > 4 || m.order.includes(slot)) return false;
+  if (!slotValido(slot) || m.order.includes(slot)) return false;
   m.order.push(slot); m.scores[slot] = 0;
   if (m.polas) m.polas[slot] = 0;  // llega sobrio
   return true;
@@ -669,7 +872,7 @@ function pasarTurno(m, conectados) {
   m.idx = i;
   if (nuevaRonda) {
     m.round++;
-    if (m.round > JUEGOS[m.juego].rounds) { m.over = true; m.round = JUEGOS[m.juego].rounds; return { tipo: "fin", finRonda: true }; }
+    if (m.round > rondasDe(m)) { m.over = true; m.round = rondasDe(m); return { tipo: "fin", finRonda: true }; }
     return { tipo: "turno", finRonda: true };
   }
   return { tipo: "turno", finRonda: false };
@@ -806,6 +1009,32 @@ const DICHOS = {
   cercaDardos: ["¡Uy, por un pelito!", "¡Ahí no más del centro!", "¡Casi, casi, mijo!"],
   lejosDardos: ["¡Uy, acabó con el nido de la perra!", "¡Ese dardo llegó hasta Girardot!", "¡Uy, casi le da al perro!", "¡Mijo, la diana es para el otro lado!"],
   lejosDardosPolas: ["¡Le falta pola, mijo!", "¡Ya está viendo dos dianas, mijo!"],
+  // Viento y efecto (niveles Normal y Experto)
+  viento: [
+    "¡Ojo con ese viento, mijo!",
+    "¡Se levantó la brisa! ¡Calcule bien!",
+    "¡Pilas, que el viento está jugando!",
+    "¡Mire el banderín antes de lanzar!",
+  ],
+  ventarron: [
+    "¡Ojo con ese ventarrón!",
+    "¡Uy, qué ventarrón! ¡Agárrense!",
+    "¡Con este ventarrón vuelan hasta las tejas!",
+    "¡Ventarrón, papá! ¡Láncele con efecto!",
+  ],
+  calma: ["¡Se calmó el viento! ¡Aproveche!", "¡Ni una hojita se mueve! ¡Ahora sí!"],
+  seLoLlevo: [
+    "¡Se lo llevó el viento!",
+    "¡Uy, el viento le hizo la maldad!",
+    "¡Ese viento es del equipo contrario!",
+    "¡Échele la culpa al viento!",
+  ],
+  curva: [
+    "¡Qué curva tan bonita!",
+    "¡Con efecto, como el Pibe Valderrama!",
+    "¡Eso tiene más curva que la Línea!",
+    "¡Uy, qué efecto tan bonito!",
+  ],
 };
 // ---------- Dichos por región: el narrador de turno (CMRegion) habla en su jerga y con su acento ----------
 // Mismas categorías y comodines que DICHOS. Lo que una región no tenga sale de DICHOS (dicho con su voz).
@@ -832,6 +1061,10 @@ const DICHOS_REGION = {
     chuza: ["¡Chuza, parce! ¡Qué chimba!"],
     ninguno: ["¡Uy, parce, ni uno! ¡Esos pinos están pegados con bóxer!"],
     diana: ["¡Diana, parce! ¡Qué puntería tan berraca!"],
+    viento: ["¡Ave María, pues, qué viento tan berraco!"],
+    ventarron: ["¡Eh, parce, ese ventarrón se lleva hasta la arepa!"],
+    seLoLlevo: ["¡Parce, se lo llevó el viento, pues!"],
+    curva: ["¡Ave María, qué curva tan berraca, parce!"],
   },
   costeno: {
     turno: ["¡Ajá, {n}, te toca a ti, mi llave!", "¡Eche, abran campo que ahí viene {el}!", "¡Dale, {n}, cógela suave y tira!"],
@@ -853,6 +1086,10 @@ const DICHOS_REGION = {
     chuza: ["¡Erda, chuza! ¡Los diez de una, mi llave!"],
     ninguno: ["¡Ombe, ni uno! ¡Esos pinos están clavados!"],
     diana: ["¡Diana, compadre! ¡Eso es puntería costeña!"],
+    viento: ["¡Eche, qué brisa tan sabrosa, pero cuidado!"],
+    ventarron: ["¡Erda, esa brisa está más fuerte que en diciembre!"],
+    seLoLlevo: ["¡Ajá, se lo llevó la brisa, compadre!"],
+    curva: ["¡Ombe, qué curva! ¡Como el Pibe!"],
   },
   rolo: {
     turno: ["¡Bien pueda, {n}, que le toca!", "¡Uy, chino, le toca {a}! ¡Hágale!", "¡Atención, que lanza {el}! ¡Juicio, pues!"],
@@ -874,6 +1111,10 @@ const DICHOS_REGION = {
     chuza: ["¡Uy, chuza! ¡Severo!"],
     ninguno: ["¡Uy, qué oso, ni uno!"],
     diana: ["¡Diana, chino! ¡Qué nivel!"],
+    viento: ["¡Uy, chino, qué viento tan helado!"],
+    ventarron: ["¡Juepucha, qué ventarrón tan tenaz!"],
+    seLoLlevo: ["¡Uy, qué boleta, se lo llevó el viento!"],
+    curva: ["¡Uy, qué curva tan severa, chino!"],
   },
   boyaco: {
     turno: ["¡Ala, le toca {a}! ¡Hágale, sumercé!", "¡Atienda, {n}, que le toca a sumercé!", "¡Hágale pues, {n}, con calmita, sumercé!"],
@@ -895,6 +1136,10 @@ const DICHOS_REGION = {
     chuza: ["¡Ala, chuza, sumercé!"],
     ninguno: ["¡Ay, qué pesar, ni uno, sumercé!"],
     diana: ["¡Diana, sumercé! ¡Qué buen pulso!"],
+    viento: ["¡Ala, sumercé, se vino el viento del páramo!"],
+    ventarron: ["¡Juemadre, ese ventarrón tumba hasta las ruanas!"],
+    seLoLlevo: ["¡Ala, se lo llevó el viento, sumercé!"],
+    curva: ["¡Ala, qué curva tan bonita, sumercé!"],
   },
   pastuso: {
     turno: ["¡Ve, {n}, ya te toca, dale nomás!", "¡A ver, {n}, dame haciendo un tirito bonito!", "¡Ve, ve, que lanza {el}!"],
@@ -916,6 +1161,10 @@ const DICHOS_REGION = {
     chuza: ["¡Ananay, chuza! ¡Los diez, ve!"],
     ninguno: ["¡Atatay, ni uno, ve!"],
     diana: ["¡Diana! ¡Ananay, qué tiro tan bonito!"],
+    viento: ["¡Achichay, qué viento tan frío, ve!"],
+    ventarron: ["¡Ayayay, ese ventarrón viene del Galeras!"],
+    seLoLlevo: ["¡Atatay, se lo llevó el viento, ve!"],
+    curva: ["¡Ananay, qué curva tan bonita!"],
   },
   valluno: {
     turno: ["¡Mirá, {n}, te toca a vos, ve!", "¡Ush, abran que ahí viene {el}!", "¡Dale, {n}, mostrá cómo es la cosa, oís!"],
@@ -937,6 +1186,10 @@ const DICHOS_REGION = {
     chuza: ["¡Ush, chuza, ve!"],
     ninguno: ["¡Ush, ni uno, ve! ¡Qué boleta!"],
     diana: ["¡Diana, mirá vé! ¡Qué puntería!"],
+    viento: ["¡Mirá, ve, que llegó la brisa de la tarde!"],
+    ventarron: ["¡Ush, qué ventarrón, oís!"],
+    seLoLlevo: ["¡Ve, se lo llevó el viento, qué pesar!"],
+    curva: ["¡Ush, qué curva tan sabrosa, ve!"],
   },
   santandereano: {
     turno: ["¡Quiubo, {n}, le toca a usted, mano!", "¡Échele, {n}, sin miedo, mano!", "¡Ojo, mano, que lanza {el}!"],
@@ -958,6 +1211,10 @@ const DICHOS_REGION = {
     chuza: ["¡Chuza, mano! ¡Qué verraquera!"],
     ninguno: ["¡Ah, no, mano, ni uno!"],
     diana: ["¡Diana, mano! ¡Así es que es!"],
+    viento: ["¡Ojo, mano, que está soplando duro!"],
+    ventarron: ["¡Ah, no, mano, ese ventarrón es del Chicamocha!"],
+    seLoLlevo: ["¡Juepucha, mano, se lo llevó el viento!"],
+    curva: ["¡Qué curva tan verraca, mano!"],
   },
   llanero: {
     turno: ["¡Epa, {n}, le toca, compadre!", "¡Ajá, {n}, agárrelo como quien colea un toro!", "¡Abran la sabana, que ahí viene {el}!"],
@@ -979,6 +1236,10 @@ const DICHOS_REGION = {
     chuza: ["¡Jajay, chuza, compadre!"],
     ninguno: ["¡Ay, mi madre, ni uno, cuñado!"],
     diana: ["¡Diana, compadre! ¡Como flecha de llanero!"],
+    viento: ["¡Epa, compadre, se vino el viento de la sabana!"],
+    ventarron: ["¡Ay, mi madre, qué ventarrón tan bravo!"],
+    seLoLlevo: ["¡Epa, se lo llevó el viento, compadre!"],
+    curva: ["¡Jajay, qué curva tan bonita, compadre!"],
   },
   pacifico: {
     turno: ["¡Ey, primo {n}, te toca a ti!", "¡Uepa, abran que ahí viene {el}!", "¡Dale sabroso, {n}!"],
@@ -1000,6 +1261,10 @@ const DICHOS_REGION = {
     chuza: ["¡Uepajé, chuza, primo!"],
     ninguno: ["¡Ay, mi Dios, ni uno, primo!"],
     diana: ["¡Diana, primo! ¡Qué sabrosura de tiro!"],
+    viento: ["¡Ey, primo, llegó la brisa del mar!"],
+    ventarron: ["¡Ay, mi Dios, qué ventarrón, primo!"],
+    seLoLlevo: ["¡Uy, primo, se lo llevó el viento!"],
+    curva: ["¡Uepajé, qué curva tan sabrosa!"],
   },
 };
 const ALIAS_DARDOS = { cercaDardos: "cerca", lejosDardos: "lejos", lejosDardosPolas: "lejosPolas" };
@@ -1045,13 +1310,15 @@ function paraVoz(texto) {
     .replace(/\s+/g, " ").trim();
 }
 // Todas las frases que puede decir la voz, ya listas para ella (el Mac las genera al abrir el juego)
-function listaDichos(conPolas, region) {
+// slots: para quiénes se rellenan los nombres (por defecto los 4 primeros; el juego agrega a los que vayan entrando)
+function listaDichos(conPolas, region, slots) {
   const out = [];
   const add = t => { if (t && !out.includes(t)) out.push(t); };
+  const quienes = Array.isArray(slots) && slots.length ? slots.filter(slotValido) : [1, 2, 3, 4];
   for (const cat of Object.keys(DICHOS)) {
     if (cat.endsWith("Polas") || DICHOS_MUDOS.includes(cat)) continue;
     for (const t of dichosDe(cat, conPolas, region)) {
-      if (/\{(n|el|El|a)\}/.test(t)) for (let s = 1; s <= 4; s++) add(paraVoz(rellenarDicho(t, s)));
+      if (/\{(n|el|El|a)\}/.test(t)) for (const s of quienes) add(paraVoz(rellenarDicho(t, s)));
       else add(paraVoz(t));
     }
   }
@@ -1060,12 +1327,13 @@ function listaDichos(conPolas, region) {
 }
 
 const LOGICA = {
-  JUGADORES, JUEGOS, TEJO, BOLOS, DARDOS, POLAS, MOVIMIENTO, DICHOS, clamp, lerp, makeRng, leerLanzamiento, ayudar,
+  JUGADORES, MAX_JUG, slotValido, JUEGOS, TEJO, BOLOS, DARDOS, POLAS, MOVIMIENTO, DICHOS, clamp, lerp, makeRng, leerLanzamiento, ayudar,
   polasNivel, vaiven, desvioPolas, aplicarPolas, objetivoMov, objetivoX, objetivoVel, objetivoRefase,
+  NIVELES, NIVEL_IDS, nivelDe, VIENTO, EFECTO, vientoNuevo, vientoDe, vientoActual, vientoTexto, leerEfecto, curvaDeTrazo, desvioVuelo,
   tejoDestino, tejoPuntaje, tejoMano, tejoVuelo, tejoPos, tejoLanzar, dichoTejo,
   bolosNuevo, bolosPaso, bolosSimular, bolosTumbados, bolosEnPie, bolosBono,
-  dardoDestino, dardoPuntaje, dardoPos, dardoLanzar, dichoDardos, consejo,
-  activo, nuevaPartida, jugadorActual, sumarJugador, darPuntos, polasRonda, polasCelebrar,
+  dardoDestino, dardoPuntaje, dardoPos, dardoLanzar, dichoDardos, consejo, consejoViento,
+  activo, nuevaPartida, rondasPara, rondasDe, jugadorActual, sumarJugador, darPuntos, polasRonda, polasCelebrar,
   pasarTurno, terminarLanzamiento, clasificacion,
   dichosDe, elegirDicho, rellenarDicho, paraVoz, listaDichos, DICHOS_REGION, dichosRegion,
 };
@@ -1104,6 +1372,14 @@ function emojiOk(ch) {
     return false;
   } catch (e) { return true; }
 }
+// Los 12 puestos salen de /assets/jugadores.js (los mismos nombres, avatares y colores que el Bingo y la Tertulia)
+try {
+  if (window.CMJugadores && Array.isArray(CMJugadores.lista)) {
+    for (const j of CMJugadores.lista) {
+      if (slotValido(j.slot)) JUGADORES[j.slot] = { slot: j.slot, name: j.name || j.nombre, emo: j.emo, color: j.color || j.c, art: j.art || "el" };
+    }
+  }
+} catch (e) {}
 if (!emojiOk("🫏")) JUGADORES[4].emo = "🐴";
 const P = s => JUGADORES[s] || JUGADORES[1];
 const nombre = s => `${P(s).name} ${P(s).emo}`;
@@ -1239,6 +1515,29 @@ const SFX = {
     [[2620, 0.5], [2480, 0.66]].forEach(([f, w]) => { tone("triangle", f, f, 0.22, 0.55, w); tone("sine", f * 1.5, f * 1.5, 0.08, 0.4, w); });
   },
 };
+// Racha de viento (cuando cambia y sopla duro) y viento de fondo continuo, más fuerte con más fuerza
+SFX.racha = function (f = 2) {
+  noise(1.4, 0.12 + 0.07 * f, "bandpass", 320, 0.9, 0, 1100);
+  noise(1.1, 0.06 + 0.04 * f, "bandpass", 900, 2.2, 0.25, 420);
+};
+SFX.curva = function () { tone("sine", 520, 1250, 0.12, 0.35); tone("triangle", 780, 1560, 0.06, 0.3, 0.08); };
+const aire = { src: null, g: null, f: null };
+function aireSet(v) {
+  const a = audio();
+  if (!a) return;
+  if (!aire.src) {
+    if (v <= 0.001) return;
+    const src = a.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+    const f = a.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 420; f.Q.value = 0.7;
+    const g = a.createGain(); g.gain.value = 0.0001;
+    src.connect(f); f.connect(g); g.connect(master); src.start();
+    Object.assign(aire, { src, g, f });
+  }
+  // la ráfaga sube y baja sola (vaiven) para que se oiga «vivo»
+  aire.g.gain.setTargetAtTime(Math.max(0.0001, v), a.currentTime, 0.4);
+  aire.f.frequency.setTargetAtTime(330 + 260 * Math.min(1, v * 8), a.currentTime, 0.5);
+}
+
 // Rodar de la bola: ruido grave continuo que sube con la velocidad
 const roll = { src: null, g: null };
 function rollStart() {
@@ -1290,8 +1589,10 @@ function precargarVoz() {
     CMVoz.precargar(nombres, { rapidez: VOZ_RAPIDEZ });
     const regiones = window.CMRegion ? CMRegion.activos() : [""];
     if (S.narrador && regiones.includes(S.narrador)) regiones.unshift(...regiones.splice(regiones.indexOf(S.narrador), 1));
+    const slots = [...new Set([1, 2, 3, 4, ...S.conectados])].sort((a, b) => a - b);
+    precargarVoz.slots = slots.join(",");
     for (const region of regiones) {
-      const lista = listaDichos(true, region);
+      const lista = listaDichos(true, region, slots);
       for (let i = 0; i < lista.length; i += 200) CMVoz.precargar(lista.slice(i, i + 200), { rapidez: VOZ_RAPIDEZ, region });
     }
   } catch (e) {}
@@ -1642,7 +1943,9 @@ const Tejo = {
     else Object.assign(R, { label: "¡Uy, afuera!", sub: "", color: "#cbd5e1" });
     // lag: la cancha iba para un lado y el tejo quedó atrás
     const lag = !!F.op.mueve && Math.abs(F.L.vel) > 0.08 && F.L.lx * F.L.vel < 0;
-    R.hint = consejo("tejo", { kind: k, x: F.L.lx, z: F.d.z, lag });
+    const w = F.op.viento || {};
+    R.hint = consejo("tejo", { kind: k, x: F.L.lx, z: F.d.z, lag, vx: w.x || 0, curva: nivelDe(F.op.nivel).efecto });
+    R.efecto = F.op.efecto || 0; R.lado = F.L.lx;
     return R;
   },
   // Fin de ronda: el tejo más cerca del bocín (dentro de la greda) gana la mano
@@ -1743,13 +2046,14 @@ const Bolos = {
   lanzar(slot, aim, power, op) {
     this.slot = slot;
     const ap = aplicarPolas(aim, power, op);  // con polas la bola también tiembla
-    this.shot = { standing: this.standing.slice(), aim: ap.aim, power: ap.power, seed: (Math.random() * 2147483647) | 0 };
+    const ex = { viento: op.viento, efecto: op.efecto || 0, ayuda: op.ayuda == null ? 1 : op.ayuda };
+    this.shot = { standing: this.standing.slice(), aim: ap.aim, power: ap.power, seed: (Math.random() * 2147483647) | 0, ex, op };
     this.arrancar(false);
     return { hip: ap.hip };
   },
   arrancar(replay) {
     const s = this.shot;
-    this.sim = bolosNuevo(s.standing, s.aim, s.power, s.seed);
+    this.sim = bolosNuevo(s.standing, s.aim, s.power, s.seed, s.ex);
     this.acc = 0; this.hold = 0; this.replaying = replay; this.camZ = -2.4; this.hitT = -1;
     this.prevDown = 0; this.prevBumps = 0;
     if (replay) {  // la repetición empieza cerca de los pinos
@@ -1786,7 +2090,13 @@ const Bolos = {
     const antes = this.shot.standing.filter(Boolean).length;
     const ahora = bolosEnPie(s);
     const knocked = antes - ahora.filter(Boolean).length;
-    const hint = consejo("bolos", { knocked: this.phase === 0 ? knocked : 10, aim: s.aim });
+    const op = this.shot.op || {}, w = op.viento || {};
+    const b = s.ball, salida = Math.abs(b.maxX) > Math.abs(b.minX) ? b.maxX : b.minX;  // hacia dónde se fue la bola
+    const hint = consejo("bolos", { knocked: this.phase === 0 ? knocked : 10, aim: s.aim, salida, vx: w.x || 0, curva: nivelDe(op.nivel).efecto });
+    const extra = { efecto: op.efecto || 0, lado: salida };
+    return Object.assign(this.resultadoBase(knocked, hint, ahora), extra);
+  },
+  resultadoBase(knocked, hint, ahora) {
     if (this.phase === 0) {
       this.first = knocked;
       if (knocked >= 10) {
@@ -1869,7 +2179,7 @@ const Bolos = {
   },
   // Diagrama de pinos en pie (arriba a la izquierda), como en las pantallas de una bolera
   drawRack(g) {
-    const x0 = 112, y0 = 318, sp = 44;
+    const x0 = 112, y0 = 400, sp = 44;  // debajo del letrero del viento
     roundRect(g, x0 - 98, y0 - 152, 196, 182, 22); g.fillStyle = "rgba(10,14,26,0.82)"; g.fill();
     const up = this.sim ? bolosEnPie(this.sim) : this.standing;
     for (let i = 9; i >= 0; i--) {  // de atrás hacia adelante
@@ -1947,7 +2257,7 @@ const Dardos = {
     op = Object.assign({ ronda: 1, tau: 0, mueve: false }, op);
     const L = dardoLanzar(aim, power, op);
     this.darts = this.darts.filter(d => d.local);  // los que quedaron en la pared se recogen
-    this.fly = { slot, L, op, d: { x: L.x, y: L.y }, sc: L.sc, t: 0, landed: false, after: 0, idx: -1 };
+    this.fly = { slot, L, op, d: { x: L.x, y: L.y, dv: L.dv, de: L.de, dy: L.dy }, sc: L.sc, t: 0, landed: false, after: 0, idx: -1 };
     this.replaying = false;
     SFX.whoosh();
     return { hip: L.hip };
@@ -1979,8 +2289,10 @@ const Dardos = {
     if (F.after < (this.replaying ? 1.5 : 1.0)) return null;
     if (this.replaying) { this.replaying = false; return { replayDone: true }; }
     const p = F.sc.points;
-    const R = { points: p, replay: p >= 25, turnOver: false, hint: consejo("dardos", { points: p, x: F.L.lx, y: F.d.y }),
-      dicho: dichoDardos(p), celebra: p === 50 };
+    const w = F.op.viento || {};
+    const R = { points: p, replay: p >= 25, turnOver: false,
+      hint: consejo("dardos", { points: p, x: F.L.lx, y: F.d.y, vx: w.x || 0, curva: nivelDe(F.op.nivel).efecto }),
+      dicho: dichoDardos(p), celebra: p === 50, efecto: F.op.efecto || 0, lado: F.L.lx };
     if (p === 50) Object.assign(R, { label: "🎯 ¡DIANA!", sub: "¡Justo en el centro!", color: "#fde047", big: true });
     else if (p === 25) Object.assign(R, { label: "¡Muy bien!", sub: "Muy cerquita del centro", color: "#4ade80" });
     else if (p >= 10) Object.assign(R, { label: "¡Bien!", sub: "", color: "#93c5fd" });
@@ -2029,14 +2341,20 @@ const ESCENAS = { tejo: Tejo, bolos: Bolos, dardos: Dardos };
 const escena = { shake: 0 };
 const QS = new URLSearchParams(location.search);
 // Solo para probar sin celulares: ?demo=3 simula 3 jugadores que lanzan solos (?juego=dardos elige el juego)
-const DEMO = clamp(parseInt(QS.get("demo") || "0", 10) || 0, 0, 4);
+const DEMO = clamp(parseInt(QS.get("demo") || "0", 10) || 0, 0, MAX_JUG);
 const OBJETIVO = { tejo: { nom: "Cancha", la: "La cancha" }, dardos: { nom: "Diana", la: "La diana" } };  // lo que se mueve
+const MUS = window.CMMusica || null;
+const GENEROS_MUS = MUS && Array.isArray(MUS.GENEROS) && MUS.GENEROS.length ? MUS.GENEROS : [{ id: "", nombre: "Sin música", emoji: "🔇" }];
+const MUSICA_INICIAL = GENEROS_MUS.some(g => g.id === "cumbias") ? "cumbias" : "";
 
-// Opciones de la partida (se recuerdan en este Mac): polas (no = modo sobrio, para niños) y blanco que se mueve
+// Opciones de la partida (se recuerdan en este Mac): polas (no = modo sobrio, para niños), blanco que se mueve,
+// dificultad (viento y efecto; ?nivel=experto para probar) y música de fondo
 function cargarOpciones() {
   let o = null;
   try { o = JSON.parse(localStorage.getItem("lanza_op") || "null"); } catch (e) {}
-  return { polas: !(o && o.polas === false), mueve: !(o && o.mueve === false) };
+  const nivel = NIVELES[QS.get("nivel")] ? QS.get("nivel") : o && NIVELES[o.nivel] ? o.nivel : "normal";
+  const musica = o && typeof o.musica === "string" && GENEROS_MUS.some(g => g.id === o.musica) ? o.musica : MUSICA_INICIAL;
+  return { polas: !(o && o.polas === false), mueve: !(o && o.mueve === false), nivel, musica };
 }
 function guardarOpciones() { try { localStorage.setItem("lanza_op", JSON.stringify(S.op)); } catch (e) {} }
 
@@ -2050,6 +2368,9 @@ const S = {
   vista: 0,      // cuánto se ladea la vista: 0…1, sigue las polas de quien lanza
   finPaso: "", rondaNueva: false, recientes: [], dichoT: 0, narrador: "", saludo: false,
   demoT: 0, demoFase: "", demoEspera: 2,
+  viento: vientoNuevo("facil", 0),   // el viento de este lanzamiento (lo que muestra la flecha y el banderín)
+  vientoVis: { x: 0, z: 0 },         // el banderín sigue al viento suavecito
+  masOpciones: {},                   // celulares que están viendo «⚙️ Más opciones»
 };
 const conectadosArr = () => [...S.conectados].sort((a, b) => a - b);
 const enPartida = () => ["apuntar", "vuelo", "resultado", "repeticion", "finRonda"].includes(S.fase);
@@ -2060,21 +2381,35 @@ const RULES = {
     "Deslicen el dedo hacia arriba para lanzar el tejo a la greda",
     "💥 <b>Mecha</b> = 3 · ⭕ <b>Embocinada</b> = 6 · 🎆 <b>Moñona</b> (las dos) = 9",
     "✋ <b>La mano</b>: el tejo más cerquita del bocín en cada ronda gana <b>1</b>",
-    "3 tejos por turno · 4 rondas",
+    n => `3 tejos por turno · ${rondasPara("tejo", n)} rondas`,
   ],
   bolos: [
     "Deslicen hacia arriba: más rápido = más fuerza",
     "Si el dedo se tuerce, la bola se va un poquito para ese lado",
     "🎳 <b>Chuza</b> (los 10 al primer tiro) = 20 · Los 10 en dos tiros = 15",
-    "2 tiros por turno · 5 turnos · Con barandas: ¡nunca se va al canal!",
+    n => `2 tiros por turno · ${rondasPara("bolos", n)} turnos · Con barandas: ¡nunca se va al canal!`,
   ],
   dardos: [
     "El dardo va hacia donde deslicen el dedo",
     "Deslizar rápido = sube · Deslizar suave = baja",
     "🎯 Centro = <b>50</b> · luego 25, 15, 10, 5 y 2",
-    "3 dardos por turno · 4 rondas",
+    n => `3 dardos por turno · ${rondasPara("dardos", n)} rondas`,
   ],
 };
+// La regla del viento y el efecto cambia con la dificultad
+const REGLA_NIVEL = {
+  facil: "",
+  normal: "💨 <b>Viento</b>: miren la flecha y lancen contra él · 🌀 <b>Curva</b>: deslicen en curva para dar efecto",
+  experto: "🌪️ <b>Ventarrón</b> que cambia en cada tiro y menos ayuda · 🌀 la curva da efecto",
+};
+function renderReglas() {
+  if (!S.juego) return;
+  const n = Math.max(1, S.conectados.size);
+  const lineas = RULES[S.juego].map(r => (typeof r === "function" ? r(n) : r));
+  if (REGLA_NIVEL[S.op.nivel]) lineas.push(REGLA_NIVEL[S.op.nivel]);
+  const html = lineas.map(r => `<div>${r}</div>`).join("");
+  if ($("rd-rules")._h !== html) { $("rd-rules")._h = html; $("rd-rules").innerHTML = html; }
+}
 const CARDS = [
   { id: "tejo", desc: "El deporte nacional: ¡a reventar mechas!", grad: "linear-gradient(160deg,#f59e0b,#b45309)" },
   { id: "bolos", desc: "Tumben los 10 pinos. ¡Con barandas!", grad: "linear-gradient(160deg,#8b5cf6,#4338ca)" },
@@ -2096,19 +2431,36 @@ function construirMenu() {
 function renderMenuFocus() {
   document.querySelectorAll(".card").forEach((el, i) => el.classList.toggle("focus", i === S.menuFocus));
 }
+// Puestos: siempre los 4 primeros (encendidos o no) y, de los demás, los que estén conectados (hasta 12)
 function renderSeats() {
-  const html = [1, 2, 3, 4].map(s => `<div class="seat${S.conectados.has(s) ? " on" : ""}" style="--c:${P(s).color}"><b>${P(s).emo}</b>${P(s).name}</div>`).join("");
-  $("seats-menu").innerHTML = html;
-  $("seats-ready").innerHTML = html;
-  setTxt($("menu-foot"), S.conectados.size ? "Para unirse, escaneen el QR del Centro Multimedia · Pueden jugar de 1 a 4"
+  const slots = [...new Set([1, 2, 3, 4, ...S.conectados])].sort((a, b) => a - b);
+  const html = slots.map(s => `<div class="seat${S.conectados.has(s) ? " on" : ""}" style="--c:${P(s).color}"><b>${P(s).emo}</b>${P(s).name}</div>`).join("");
+  for (const id of ["seats-menu", "seats-ready"]) {
+    const el = $(id);
+    if (el._h !== html) { el._h = html; el.innerHTML = html; }
+    el.classList.toggle("muchos", slots.length > 6);
+  }
+  $("ov-ready").classList.toggle("apretado", slots.length > 6);
+  setTxt($("menu-foot"), S.conectados.size ? `Para unirse, escaneen el QR del Centro Multimedia · Pueden jugar de 1 a ${MAX_JUG}`
     : "Conecten los celulares con el QR del Centro Multimedia (o jueguen con el mouse del Mac)");
+  renderReglas();
+}
+// Música: el género elegido (o «No») y lo que está sonando
+function generoMusica(id) { return GENEROS_MUS.find(g => g.id === id) || GENEROS_MUS[0]; }
+function textoMusica() {
+  if (!S.op.musica) return "Sin música de fondo";
+  const est = MUS ? MUS.estado() : null;
+  if (!MUS) return "No disponible en este equipo";
+  return est && est.sonando ? `🎵 ${est.sonando}` : "Preparando la música…";
 }
 // Opciones en la pantalla de instrucciones (también se tocan con el mouse)
 function renderOpciones() {
   const box = $("rd-opts");
   if (!S.juego) { box.innerHTML = ""; return; }
-  const obj = OBJETIVO[S.juego];
-  const ops = [S.op.polas
+  renderReglas();
+  const obj = OBJETIVO[S.juego], N = nivelDe(S.op.nivel), gm = generoMusica(S.op.musica);
+  const ops = [{ id: "nivel", on: N.id !== "facil", e: N.emoji, t: `Dificultad: ${N.nombre}`, s: N.desc },
+    S.op.polas
     ? { id: "polas", on: true, e: "🍺", t: "Polas: Sí", s: "Cada ronda una polita… y la puntería tiembla" }
     : { id: "polas", on: false, e: "🧃", t: "Modo sobrio", s: "Sin polas: pura puntería" }];
   if (obj) ops.push(S.op.mueve
@@ -2119,19 +2471,44 @@ function renderOpciones() {
     ops.push({ id: "narra", on: true, e: R.emoji, t: `Narra: ${R.nombre}`,
       s: m === "todas" ? "Un comentarista de cada región, turno por turno" : `Puro acento de ${R.de}` });
   }
-  box.innerHTML = ops.map(o => `<div class="opt${o.on ? " on" : ""}" data-id="${o.id}"><b>${o.e}</b>
+  ops.push({ id: "musica", on: !!S.op.musica, e: S.op.musica ? gm.emoji || "🎵" : "🔇", t: S.op.musica ? `Música: ${gm.nombre}` : "Música: No",
+    s: textoMusica() });
+  const html = ops.map(o => `<div class="opt${o.on ? " on" : ""}" data-id="${o.id}"><b>${o.e}</b>
     <div><div class="ot">${o.t}</div><div class="os">${o.s}</div></div></div>`).join("");
+  if (box._h === html) return;
+  box._h = html; box.innerHTML = html;
+  box.classList.toggle("muchas", ops.length > 3);
   box.querySelectorAll(".opt").forEach(el => { el.onclick = () => alternar(el.dataset.id); });
 }
 function alternar(id) {
   if (id === "narra") return cambiarNarrador();
+  if (id === "musica") return cambiarMusica();
   if (S.fase !== "listo" || !(id in S.op)) return;
   if (id === "mueve" && !OBJETIVO[S.juego]) return;
-  S.op[id] = !S.op[id];
+  if (id === "nivel") {
+    S.op.nivel = NIVEL_IDS[(NIVEL_IDS.indexOf(S.op.nivel) + 1) % NIVEL_IDS.length];
+    if (S.op.nivel !== "facil") SFX.racha(S.op.nivel === "experto" ? 3 : 2);
+  } else S.op[id] = !S.op[id];
   guardarOpciones();
   SFX.click();
   if (id === "polas" && S.op.polas) SFX.pola();
   renderOpciones(); syncPads();
+}
+// Música de fondo: pasa al siguiente género (el primero es «Sin música»). Se puede cambiar también en la pausa.
+function cambiarMusica() {
+  if (!(S.fase === "listo" || S.pausa || S.fase === "podio")) return;
+  const i = GENEROS_MUS.findIndex(g => g.id === S.op.musica);
+  S.op.musica = GENEROS_MUS[(i + 1) % GENEROS_MUS.length].id;
+  guardarOpciones();
+  SFX.click();
+  syncMusica();
+  renderOpciones(); syncPads();
+}
+// Suena desde que se elige el juego hasta volver al menú (en el menú, silencio)
+function syncMusica() {
+  if (!MUS) return;
+  const want = S.fase === "menu" ? "" : S.op.musica;
+  try { if (want !== MUS.estado().genero) MUS.poner(want); } catch (e) {}
 }
 
 function polasDe(slot) { return S.m && S.m.op.polas ? S.m.polas[slot] || 0 : 0; }
@@ -2143,7 +2520,9 @@ const scoreEls = {};
 function renderScores() {
   const box = $("scores");
   if (!S.m || S.fase === "podio") { if (box.dataset.sig) { box.innerHTML = ""; box.dataset.sig = ""; } return; }
-  const sig = S.m.order.join(",");
+  const sig = S.m.order.join(","), n = S.m.order.length;
+  box.classList.toggle("mid", n >= 5 && n <= 6);
+  box.classList.toggle("many", n >= 7);
   if (box.dataset.sig !== sig) {
     box.innerHTML = "";
     S.m.order.forEach(s => {
@@ -2159,7 +2538,7 @@ function renderScores() {
   S.m.order.forEach(s => {
     const el = scoreEls[s];
     setTxt(el.querySelector(".pts"), String(S.m.scores[s] || 0));
-    setTxt(el.querySelector(".pol"), textoPolas(polasDe(s)));
+    setTxt(el.querySelector(".pol"), textoPolas(polasDe(s), n > 4));
     el.classList.toggle("now", s === cur && enPartida());
     el.classList.toggle("off", S.conectados.size > 0 && !S.conectados.has(s));
   });
@@ -2177,7 +2556,7 @@ function renderHud() {
   const J = S.juego ? JUEGOS[S.juego] : null;
   const jugando = !!(S.m && enPartida());
   setTxt($("g-name"), jugando ? `${J.emoji} ${J.name}` : "");
-  setTxt($("g-round"), jugando ? `Ronda ${S.m.round} de ${J.rounds}` : "");
+  setTxt($("g-round"), jugando ? `Ronda ${S.m.round} de ${rondasDe(S.m)}` : "");
   $("g-round").style.display = jugando ? "" : "none";
   const pill = $("pill");
   if (jugando && S.bannerT <= 0) {
@@ -2198,11 +2577,25 @@ function renderHud() {
     if (S.espera > 0) hint = `Esperando a ${nombre(cur)}… se desconectó (salta en ${Math.max(0, Math.ceil(20 - S.espera))} s)`;
     else if (S.consejo) hint = `💡 ${S.consejo}`;
     else if (n >= 2) hint = `🍺 ${P(cur).name} lleva ${n} polas: ¡lance cuando la vista esté derechita!`;
+    else if (S.viento.fuerza >= 2) hint = `💨 ${S.viento.nombre} ${vientoTexto(S.viento)}: ${P(cur).name}, lance contra el viento${nivelDe(S.m.op.nivel).efecto ? " o en curva 🌀" : ""}`;
     else if (obj && S.m.op.mueve && objetivoMov(S.juego, S.m.round, true).amp > 0) hint = `↔️ ¡${obj.la} se mueve! ${P(cur).name}: láncele a donde va a estar`;
     else hint = `${P(cur).name}: desliza el dedo hacia arriba en tu celular 📱`;
   }
   setTxt($("hint-tx"), hint);
   show($("hint"), !!hint);
+  // Letrero del viento (solo en Normal y Experto)
+  const conViento = jugando && S.m.op.nivel !== "facil" && S.fase !== "finRonda";
+  if (conViento) {
+    const w = S.viento, fl = $("v-fl");
+    setTxt(fl, w.fuerza ? "↑" : "🍃");
+    fl.classList.toggle("calma", !w.fuerza);
+    const rot = w.fuerza ? w.grados : 0;
+    if (fl._rot !== rot) { fl._rot = rot; fl.style.transform = `rotate(${rot}deg)`; }
+    setTxt($("v-tx"), w.fuerza ? `${w.nombre} · ${w.kmh} km/h` : "Sin viento");
+    setTxt($("v-sub"), w.fuerza ? `${"●".repeat(w.fuerza)}${"○".repeat(3 - w.fuerza)} ${vientoTexto(w)}` : "¡Aproveche!");
+    $("viento").classList.toggle("f3", w.fuerza >= 3);
+  }
+  show($("viento"), conViento);
   show($("ov-menu"), S.fase === "menu");
   show($("ov-ready"), S.fase === "listo");
   show($("ov-podium"), S.fase === "podio");
@@ -2258,7 +2651,33 @@ function reaccion(cat) {
 function alImpacto(F) {
   const cat = dichoTejo(F.sc, F.L.lx, F.d.z);
   reaccion(cat);
-  dicho(cat, F.slot, { prob: cat === "greda" ? 0.5 : 1 });
+  const otro = dichoConViento(cat, { lado: F.L.lx, efecto: F.op.efecto, viento: F.op.viento, bueno: F.sc.points >= 3 });
+  if (otro) dicho(otro, F.slot);
+  else dicho(cat, F.slot, { prob: cat === "greda" ? 0.5 : 1 });
+}
+// A veces el narrador comenta el viento o la curva en vez del dicho de siempre:
+// «¡Se lo llevó el viento!» si se fue de lado hacia donde soplaba duro; «¡Qué curva tan bonita!» si un buen tiro llevaba efecto.
+const MALOS = ["lejos", "afuera", "greda", "lejosDardos", "ninguno", ""];
+function dichoConViento(cat, info) {
+  const w = info.viento || {}, lado = Number(info.lado) || 0;
+  if (info.bueno && Math.abs(info.efecto || 0) > 0.25 && Math.random() < 0.55) return "curva";
+  if (!info.bueno && MALOS.includes(cat || "") && Math.abs(w.x || 0) >= 1.4 && Math.abs(lado) > 0.1 && Math.sign(lado) === Math.sign(w.x) && Math.random() < 0.7) return "seLoLlevo";
+  return "";
+}
+// Al empezar cada lanzamiento: el viento de este tiro. Si cambió, el banderín se mueve, suena la racha y el
+// narrador avisa cuando se pone duro («¡Ojo con ese ventarrón!») o se calma.
+function actualizarViento(cur, nuevoJugador) {
+  const antes = S.viento;
+  S.viento = S.m && S.m.op.nivel !== "facil" ? vientoActual(S.m) : vientoNuevo("facil", 0);
+  const w = S.viento;
+  if (antes.fuerza === w.fuerza && antes.grados === w.grados) return;
+  if (w.fuerza >= 2) SFX.racha(w.fuerza);
+  if (w.fuerza !== antes.fuerza || nuevoJugador) {
+    if (w.fuerza >= 3) dicho("ventarron", cur, { cortar: false, prob: nuevoJugador ? 1 : 0.6 });
+    else if (w.fuerza === 2 && antes.fuerza < 2) dicho("viento", cur, { cortar: false, prob: 0.7 });
+    else if (!w.fuerza && antes.fuerza >= 2) dicho("calma", cur, { cortar: false, prob: 0.8 });
+  }
+  if (w.fuerza) aviso(cur, { toast: `💨 ${w.nombre} ${w.flecha} ${vientoTexto(w)}` });
 }
 function hipo(slot) {
   const el = $("hipo");
@@ -2284,34 +2703,46 @@ function uiPara(slot) {
       { id: "g:bolos", label: "Bolos", emoji: "🎳", color: "#7c3aed" },
       { id: "g:dardos", label: "Dardos", emoji: "🎯", color: "#dc2626" }] };
   }
+  const gm = generoMusica(S.op.musica);
+  const btnMusica = { id: "musica", label: S.op.musica ? `Música: ${gm.nombre}` : "Música: No", emoji: S.op.musica ? "🎵" : "🔇", color: S.op.musica ? "#9333ea" : "#475569" };
   if (S.fase === "listo") {
-    const obj = OBJETIVO[J.id];
+    const obj = OBJETIVO[J.id], N = nivelDe(S.op.nivel);
+    // Los botones son máximo 6: las opciones de menos uso van en «⚙️ Más opciones» (cada celular por su lado)
+    if (S.masOpciones[slot]) {
+      const btns = [];
+      if (obj) btns.push(S.op.mueve ? { id: "mueve", label: `${obj.nom}: se mueve`, emoji: "↔️", color: "#7c3aed" }
+        : { id: "mueve", label: `${obj.nom}: quieta`, emoji: "🛑", color: "#475569" });
+      if (window.CMRegion) btns.push({ id: "narra", label: `Narra: ${CMRegion.etiqueta()}`, emoji: CMRegion.emoji(), color: "#0d9488" });
+      btns.push(btnMusica, { id: "volver", label: "Volver", emoji: "⬅️", color: "#16a34a" });
+      return { ui: "buttons", title: "⚙️ Más opciones", sub: textoMusica(), buttons: btns };
+    }
     const btns = [{ id: "start", label: "¡Empezar!", emoji: "▶️", color: "#16a34a" },
+      { id: "nivel", label: `Dificultad: ${N.nombre}`, emoji: N.emoji, color: N.id === "facil" ? "#0891b2" : N.id === "normal" ? "#2563eb" : "#b91c1c" },
       S.op.polas ? { id: "polas", label: "Polas: Sí", emoji: "🍺", color: "#d97706" }
-        : { id: "polas", label: "Polas: No (sobrio)", emoji: "🧃", color: "#0891b2" }];
-    if (obj) btns.push(S.op.mueve ? { id: "mueve", label: `${obj.nom}: se mueve`, emoji: "↔️", color: "#7c3aed" }
-      : { id: "mueve", label: `${obj.nom}: quieta`, emoji: "🛑", color: "#475569" });
-    if (window.CMRegion) btns.push({ id: "narra", label: `Narra: ${CMRegion.etiqueta()}`, emoji: CMRegion.emoji(), color: "#0d9488" });
-    btns.push({ id: "menu", label: "Cambiar de juego", emoji: "🎲", color: "#475569" });
-    return { ui: "buttons", title: `${J.emoji} ${J.name}`, sub: "Toquen las opciones para cambiarlas y luego Empezar", buttons: btns };
+        : { id: "polas", label: "Polas: No (sobrio)", emoji: "🧃", color: "#0891b2" },
+      { id: "mas", label: "Más opciones", emoji: "⚙️", color: "#0d9488" },
+      { id: "menu", label: "Cambiar de juego", emoji: "🎲", color: "#475569" }];
+    return { ui: "buttons", title: `${J.emoji} ${J.name}`, sub: `${N.emoji} ${N.desc} · Toquen las opciones y luego Empezar`, buttons: btns };
   }
   if (S.fase === "podio") {
     const top = clasificacion(S.m)[0];
     return { ui: "buttons", title: "¡Se acabó!", sub: `Ganó ${nombre(top.slot)} con ${top.score} puntos`, buttons: [
       { id: "again", label: "Otra vez", emoji: "🔁", color: "#16a34a" },
-      { id: "menu", label: "Cambiar de juego", emoji: "🎲", color: "#2563eb" }] };
+      { id: "menu", label: "Cambiar de juego", emoji: "🎲", color: "#2563eb" }, btnMusica] };
   }
   if (S.pausa) {
-    return { ui: "buttons", title: "⏸ Pausa", buttons: [
+    return { ui: "buttons", title: "⏸ Pausa", sub: S.op.musica ? textoMusica() : "", buttons: [
       { id: "resume", label: "Seguir", emoji: "▶️", color: "#16a34a" },
-      { id: "menu", label: "Cambiar de juego", emoji: "🎲", color: "#475569" }] };
+      { id: "menu", label: "Cambiar de juego", emoji: "🎲", color: "#475569" }, btnMusica,
+      ...(S.op.musica && MUS ? [{ id: "musica-otra", label: "Otra canción", emoji: "⏭️", color: "#7c3aed" }] : [])] };
   }
   const cur = jugadorActual(S.m);
   const mio = slot === cur && S.fase === "apuntar";
   const cosa = J.cosa === "bola" ? "la bola" : `el ${J.cosa}`;
-  const n = polasDe(slot);
+  const n = polasDe(slot), w = S.viento, efecto = nivelDe(S.m.op.nivel).efecto;
+  const pista = w.fuerza ? ` · 💨 ${w.nombre} ${w.flecha}` : "";
   return { ui: "swipe", emoji: n ? `${J.emoji} ${textoPolas(n, true)}` : J.emoji, turn: mio,
-    hint: mio ? `¡Te toca! Desliza hacia arriba para lanzar ${cosa}` : "Espera tu turno",
+    hint: mio ? `¡Te toca! Desliza hacia arriba para lanzar ${cosa}${pista}${efecto ? " · en curva = efecto 🌀" : ""}` : "Espera tu turno",
     waitText: slot === cur ? "¡Lanzado! Mira la pantalla 👀" : `Turno de ${nombre(cur)}${n ? ` · tú vas en ${textoPolas(n, true)}` : ""}` };
 }
 function aviso(slot, data) { send({ t: "to_pad", slot, data }); }
@@ -2337,12 +2768,13 @@ function elegir(id) {
   S.menuFocus = Math.max(0, CARDS.findIndex(c => c.id === id));
   setTxt($("rd-emo"), JUEGOS[id].emoji);
   setTxt($("rd-name"), JUEGOS[id].name);
-  $("rd-rules").innerHTML = RULES[id].map(r => `<div>${r}</div>`).join("");
+  S.masOpciones = {};
   SFX.click(); hablar(JUEGOS[id].name, true);
-  renderOpciones(); renderSeats(); syncPads();
+  renderOpciones(); renderSeats(); syncPads(); syncMusica();
 }
 function aMenu() {
   S.fase = "menu"; S.m = null; S.pausa = false; S.res = null; S.bannerT = 0; S.consejo = null; S.espera = 0;
+  S.masOpciones = {}; S.viento = vientoNuevo("facil", 0); aireSet(0);
   rollStop(); ocultarPopup(); show($("banner"), false); show($("dicho"), false);
   callar();
   confetti.length = 0; parts.length = 0;
@@ -2351,7 +2783,8 @@ function aMenu() {
 function empezar() {
   if (!S.juego) return;
   const con = conectadosArr();
-  S.m = nuevaPartida(S.juego, con, con, S.op);
+  S.m = nuevaPartida(S.juego, con, con, Object.assign({}, S.op, { semilla: (Math.random() * 2147483647) | 0 }));
+  S.masOpciones = {}; S.viento = vientoNuevo("facil", 0);
   S.pausa = false; S.res = null; S.consejo = null; confetti.length = 0; parts.length = 0;
   S.tau = 0; S.vista = 0; S.recientes = []; S.rondaNueva = false;
   const sc = escenaActual();
@@ -2368,7 +2801,7 @@ function iniciarTurno(nuevoJugador) {
     S.consejo = null;
     const obj = OBJETIVO[S.juego];
     const rapido = !!obj && S.m.op.mueve && S.rondaNueva && objetivoMov(S.juego, S.m.round, true).amp > 0;
-    banner(cur, `Ronda ${S.m.round} de ${J.rounds} · ${rapido ? `↔️ ¡${obj.la} va más rápido!` : `${J.throws} ${J.cosas}`}`);
+    banner(cur, `Ronda ${S.m.round} de ${rondasDe(S.m)} · ${rapido ? `↔️ ¡${obj.la} va más rápido!` : `${J.throws} ${J.cosas}`}`);
     SFX.turn();
     if (S.saludo) S.saludo = false; else siguienteNarrador();  // cada turno, otro comentarista (el primero ya saludó)
     // Con polas la ronda ya se anunció brindando; sin polas se avisa que el blanco va más rápido
@@ -2376,6 +2809,7 @@ function iniciarTurno(nuevoJugador) {
     else dicho("turno", cur, { cortar: false });
     S.rondaNueva = false;
   }
+  actualizarViento(cur, nuevoJugador);
   if (sc.preparar) sc.preparar();
   S.fase = "apuntar"; S.t = 0; S.espera = 0;
   syncPads();
@@ -2386,11 +2820,14 @@ function lanzamiento(slot, d) {
   if (slot !== cur) return;
   const { aim, power } = leerLanzamiento(d.dx, d.dy, d.speed);
   show($("banner"), false); S.bannerT = 0;
+  const N = nivelDe(S.m.op.nivel), efecto = leerEfecto(d.curva, N.id);
   const op = { polas: S.m.polas[cur] || 0, sobrio: !S.m.op.polas, semilla: (Math.random() * 2147483647) | 0,
-    t: S.wobT, ronda: S.m.round, tau: S.tau, mueve: S.m.op.mueve };
+    t: S.wobT, ronda: S.m.round, tau: S.tau, mueve: S.m.op.mueve,
+    nivel: N.id, viento: { x: S.viento.x, z: S.viento.z }, efecto, ayuda: N.ayuda };
   const r = escenaActual().lanzar(cur, aim, power, op) || {};
   S.fase = "vuelo"; S.t = 0;
   if (r.hip) hipo(cur);
+  if (Math.abs(efecto) > 0.05) SFX.curva();
   syncPads();
 }
 function alResultado(r) {
@@ -2402,11 +2839,17 @@ function alResultado(r) {
     animarPola(cur);
     partes.push(`🍺 ${elegirDicho("celebra", Math.random, [], true)}`);
   }
+  if (Math.abs(r.efecto || 0) > 0.05) partes.push(`🌀 con efecto a la ${r.efecto > 0 ? "derecha" : "izquierda"}`);
   popup(r.label, partes.filter(Boolean).join(" · "), r.color);
   if (r.big) { SFX.great(); lanzarConfeti(70); }
   else if (r.points >= 3 || r.replay) SFX.good();
   else if (r.points === 0) SFX.meh();
-  if (r.dicho) { reaccion(r.dicho); dicho(r.dicho, cur); }  // bolos y dardos (el tejo ya habló al caer)
+  if (S.juego !== "tejo") {  // bolos y dardos (el tejo ya habló al caer)
+    const bueno = S.juego === "dardos" ? r.points >= 25 : !!r.replay || r.points >= 8;
+    const otro = dichoConViento(r.dicho, { lado: r.lado, efecto: r.efecto, viento: S.viento, bueno });
+    if (r.dicho) reaccion(r.dicho);
+    if (otro || r.dicho) dicho(otro || r.dicho, cur);
+  }
   S.consejo = r.hint || null;
 }
 function avanzar() {
@@ -2489,21 +2932,27 @@ function accion(a) {
     else if (S.fase === "listo" || S.fase === "podio") aMenu();
   }
 }
-function boton(id) {
+function boton(id, slot) {
   if (id.startsWith("g:") && S.fase === "menu") elegir(id.slice(2));
   else if (id === "start" && S.fase === "listo") empezar();
-  else if ((id === "polas" || id === "mueve" || id === "narra") && S.fase === "listo") alternar(id);
+  else if (["polas", "mueve", "narra", "nivel"].includes(id) && S.fase === "listo") alternar(id);
+  else if (id === "musica") cambiarMusica();
+  else if (id === "musica-otra" && MUS) { try { MUS.siguiente(); } catch (e) {} }
+  else if ((id === "mas" || id === "volver") && S.fase === "listo") { S.masOpciones[slot] = id === "mas"; SFX.click(); syncPads(); }
   else if (id === "again" && S.fase === "podio") empezar();
   else if (id === "resume" && S.pausa) pausar(false);
   else if (id === "menu" && (S.fase === "listo" || S.fase === "podio" || S.pausa)) aMenu();
 }
+let precargaT = 0;
 function entra(slot) {
-  if (!(slot >= 1 && slot <= 4)) return;
+  if (!slotValido(slot)) return;
   if (!S.conectados.has(slot)) SFX.click();
   S.conectados.add(slot);
   delete lastUI[slot]; prevTurn[slot] = false;
   if (S.m && S.fase !== "podio") sumarJugador(S.m, slot);  // se puede entrar a mitad de partida (llega sobrio)
   renderSeats(); syncPads();
+  // J5-J12: el Mac prepara también los dichos con su nombre («¡Le toca a la Rana!»)
+  if (slot > 4) { clearTimeout(precargaT); precargaT = setTimeout(precargarVoz, 3000); }
 }
 function sale(slot) {
   S.conectados.delete(slot);
@@ -2520,7 +2969,8 @@ function recibir(m) {
   if (!m || typeof m !== "object") return;
   switch (m.t) {
     case "hello":
-      S.conectados = new Set((m.slots || []).map(Number).filter(s => s >= 1 && s <= 4));
+      S.conectados = new Set((m.slots || []).map(Number).filter(slotValido));
+      if (S.conectados.size && [...S.conectados].some(s => s > 4)) { clearTimeout(precargaT); precargaT = setTimeout(precargarVoz, 3000); }
       for (const k in lastUI) delete lastUI[k];
       for (const k in prevTurn) prevTurn[k] = false;
       if (S.m && S.fase !== "podio") S.conectados.forEach(s => sumarJugador(S.m, s));
@@ -2535,7 +2985,7 @@ function recibir(m) {
       break;
     case "custom": {
       const d = m.data || {};
-      if (d.kind === "button") boton(String(d.id || ""));
+      if (d.kind === "button") boton(String(d.id || ""), Number(m.slot));
       else if (d.kind === "throw") lanzamiento(Number(m.slot), d);
       break;
     }
@@ -2571,32 +3021,46 @@ addEventListener("keydown", e => {
     if (k === "b" || k === "B") alternar("polas");
     else if (k === "m" || k === "M") alternar("mueve");
     else if (k === "n" || k === "N") alternar("narra");
+    else if (k === "d" || k === "D") alternar("nivel");
   }
+  if ((k === "c" || k === "C") && (S.fase === "listo" || S.pausa || S.fase === "podio")) cambiarMusica();
   if (k === "Enter" || k === " ") { e.preventDefault(); accion("start"); }
   else if (k === "Escape" || k === "p" || k === "P") { e.preventDefault(); accion("pause"); }
 });
 let drag = null;
 const stagePt = e => ({ x: (e.clientX - fit.x) / fit.s, y: (e.clientY - fit.y) / fit.s });
-addEventListener("pointerdown", e => { if (S.fase === "apuntar" && !S.pausa) drag = { ...stagePt(e), t: performance.now() }; });
+addEventListener("pointerdown", e => {
+  if (S.fase === "apuntar" && !S.pausa) { const p = stagePt(e); drag = { ...p, t: performance.now(), pts: [[p.x, p.y]] }; }
+});
+addEventListener("pointermove", e => {  // el trazo del mouse: si va en curva, el tiro lleva efecto (como en el celular)
+  if (!drag || drag.pts.length > 80) return;
+  const p = stagePt(e); drag.pts.push([p.x, p.y]);
+});
 addEventListener("pointerup", e => {
   if (!drag || !S.m) { drag = null; return; }
   const p = stagePt(e), dt = Math.max(16, performance.now() - drag.t);
   const dx = p.x - drag.x, dy = p.y - drag.y;
+  drag.pts.push([p.x, p.y]);
+  const curva = curvaDeTrazo(drag.pts);
   drag = null;
   if (dy > -40) return;  // como en el celular: hay que deslizar hacia arriba
-  lanzamiento(jugadorActual(S.m), { dx: dx / 300, dy: dy / 300, speed: Math.min(3, Math.hypot(dx, dy) / dt) });
+  lanzamiento(jugadorActual(S.m), { dx: dx / 300, dy: dy / 300, speed: Math.min(3, Math.hypot(dx, dy) / dt), curva });
 });
 
 // ---------- ?demo=N: jugadores simulados que lanzan solos (con algo de torpeza) ----------
+// Los simulados a veces corrigen el viento apuntando contra él y a veces con curva (se ve el efecto en la pantalla)
 function demoSwipe() {
-  const ronda = S.m.round, mueve = S.m.op.mueve;
-  let meta = 0.15;  // bolos: al bolsillo
+  const ronda = S.m.round, mueve = S.m.op.mueve, w = S.viento, listo = Math.random();
+  let meta = 0.15, curva = 0;  // bolos: al bolsillo
   if (S.juego === "tejo") meta = objetivoX("tejo", ronda, S.tau + 1.5, mueve) / 1.6;
   else if (S.juego === "dardos") meta = objetivoX("dardos", ronda, S.tau + DARDOS.T / DARDOS.VEL, mueve) / 1.1;
+  const corrida = S.juego === "tejo" ? VIENTO.tejo.x * w.x / 1.6 : S.juego === "dardos" ? VIENTO.dardos.x * w.x / 1.1 : VIENTO.bolos.x * w.x * 2.5;
+  if (nivelDe(S.m.op.nivel).efecto && listo < 0.35) curva = -Math.sign(w.x || (Math.random() - 0.5)) * (0.5 + Math.random() * 0.5);
+  else if (listo < 0.8) meta -= corrida * (0.6 + Math.random() * 0.6);
   const aim = clamp(meta + (Math.random() - 0.5) * 0.4, -1, 1);
   const t = Math.sign(aim) * (0.15 + 0.85 * Math.pow(Math.abs(aim), 1 / 1.5));  // inverso de leerLanzamiento
   const dy = -0.55 - Math.random() * 0.2;
-  return { dx: Math.tan(t * 0.9) * -dy, dy, speed: 0.7 + Math.random() * 0.5 };
+  return { dx: Math.tan(t * 0.9) * -dy, dy, speed: 0.7 + Math.random() * 0.5, curva };
 }
 function demoTick(dt) {
   if (S.pausa) return;
@@ -2622,9 +3086,17 @@ function tick(dt) {
   if (S.bannerT > 0) { S.bannerT -= dt; if (S.bannerT <= 0) show($("banner"), false); }
   if (S.dichoT > 0) { S.dichoT -= dt; if (S.dichoT <= 0) show($("dicho"), false); }
   syncT += dt;
-  if (syncT > 0.25) { syncT = 0; syncPads(); }
+  const hayViento = !!(S.m && enPartida() && S.m.op.nivel !== "facil");
+  if (syncT > 0.25) {
+    syncT = 0; syncPads(); syncMusica();
+    aireSet(hayViento && !S.pausa ? 0.028 * S.viento.fuerza : 0);
+    if (S.fase === "listo") renderOpciones();  // «🎵 Sonando: …» al día
+  }
   if (DEMO) demoTick(dt);
   if (S.pausa) return;
+  // el banderín sigue al viento suavecito (y en el menú o sin viento se queda colgado)
+  const wv = hayViento ? S.viento : { x: 0, z: 0 }, kv = Math.min(1, dt * 2.2);
+  S.vientoVis.x += (wv.x - S.vientoVis.x) * kv; S.vientoVis.z += (wv.z - S.vientoVis.z) * kv;
   S.t += dt; S.reloj += dt; S.wobT += dt;
   if (S.m && enPartida() && S.fase !== "repeticion") S.tau += dt;
   S.vista += (vistaObjetivo() - S.vista) * Math.min(1, dt * 1.5);
@@ -2678,9 +3150,57 @@ function draw(dt) {
     ctx.translate(-SCX, -cy);
   }
   sc.draw(ctx, vivo ? dt : 0);
+  if (S.m && S.m.op.nivel !== "facil" && S.fase !== "menu" && S.fase !== "podio") dibujarViento(ctx, vivo ? dt : 0);
   if (vivo) updParts(parts, dt);
   drawParts(ctx);
   ctx.restore();
+}
+// ---------- Viento en la escena: manga de viento (banderín rojo y blanco) y rayitas de aire ----------
+const rachas = [];
+function dibujarViento(g, dt) {
+  const v = S.vientoVis, f = Math.hypot(v.x, v.z), t = S.reloj;
+  // rayitas de aire: más y más rápidas con más fuerza (de lado se ven cruzar; a favor suben hacia la cancha)
+  if (dt > 0) {
+    const nuevas = f * 7 * dt;
+    for (let i = 0; i < Math.floor(nuevas) + (Math.random() < nuevas % 1 ? 1 : 0) && rachas.length < 50; i++) {
+      rachas.push({ x: Math.random() * 1096, y: 150 + Math.random() * 560, vx: v.x * 170 + (Math.random() - 0.5) * 30, vy: -v.z * 55, vida: 1.1, max: 1.1 });
+    }
+    for (let i = rachas.length - 1; i >= 0; i--) {
+      const r = rachas[i];
+      r.vida -= dt; r.x += r.vx * dt; r.y += r.vy * dt;
+      if (r.vida <= 0) rachas.splice(i, 1);
+    }
+  }
+  g.lineCap = "round";
+  for (const r of rachas) {
+    const a = Math.sin(Math.PI * r.vida / r.max);
+    g.strokeStyle = `rgba(224,242,254,${0.32 * a})`; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(r.x, r.y); g.lineTo(r.x - r.vx * 0.14, r.y - r.vy * 0.14); g.stroke();
+  }
+  // manga de viento en su poste (a la derecha de la escena)
+  const px = 985, base = 520, top = 300;
+  g.fillStyle = "#cbd5e1"; g.fillRect(px - 4, top - 6, 8, base - top + 6);
+  g.fillStyle = "#64748b"; g.beginPath(); g.ellipse(px, base, 22, 7, 0, 0, Math.PI * 2); g.fill();
+  const k = Math.min(1, f / 3);
+  let dx = 0, dy = 1;  // sin viento cuelga
+  if (f > 0.05) { dx = v.x / f; dy = -v.z / f * 0.45; }
+  dx = dx * (0.25 + 0.75 * k); dy = dy * (0.25 + 0.75 * k) + (1 - k) * 0.95;
+  const n = Math.hypot(dx, dy) || 1; dx /= n; dy /= n;
+  const largo = 120 * (0.55 + 0.45 * k) * (f > 0.05 ? 0.55 + 0.45 * Math.min(1, Math.abs(v.x) / f + 0.2) : 1);
+  const nx = -dy, ny = dx, seg = 4;
+  for (let i = 0; i < seg; i++) {
+    const a0 = i / seg, a1 = (i + 1) / seg;
+    const w0 = 19 - 8 * a0, w1 = 19 - 8 * a1;
+    const o0 = Math.sin(t * (4 + 4 * k) - i * 1.1) * 4 * k * a0, o1 = Math.sin(t * (4 + 4 * k) - (i + 1) * 1.1) * 4 * k * a1;
+    const x0 = px + dx * largo * a0 + nx * o0, y0 = top + dy * largo * a0 + ny * o0;
+    const x1 = px + dx * largo * a1 + nx * o1, y1 = top + dy * largo * a1 + ny * o1;
+    g.beginPath();
+    g.moveTo(x0 + nx * w0, y0 + ny * w0); g.lineTo(x1 + nx * w1, y1 + ny * w1);
+    g.lineTo(x1 - nx * w1, y1 - ny * w1); g.lineTo(x0 - nx * w0, y0 - ny * w0); g.closePath();
+    g.fillStyle = i % 2 ? "#f8fafc" : "#ef4444"; g.fill();
+  }
+  g.strokeStyle = "#e2e8f0"; g.lineWidth = 4;
+  g.beginPath(); g.moveTo(px + nx * 20, top + ny * 20); g.lineTo(px - nx * 20, top - ny * 20); g.stroke();
 }
 function frame(now) {
   const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
@@ -2694,6 +3214,8 @@ if (DEMO) for (let s = 1; s <= DEMO; s++) S.conectados.add(s);
 renderSeats();
 renderMenuFocus();
 precargarVoz();
+if (MUS) MUS.alCambiar = () => { if (S.fase === "listo") renderOpciones(); };
+addEventListener("pagehide", () => { try { if (MUS) MUS.apagar(); } catch (e) {} });
 if (location.host && !DEMO) conectar();
 requestAnimationFrame(frame);
 window.LANZA = { S, recibir, lanzamiento, LOGICA };  // para depurar desde la consola

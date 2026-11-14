@@ -506,7 +506,7 @@ describe("dardos", () => {
 
 describe("partida y turnos", () => {
   test("orden de jugadores: sin repetidos ni slots inválidos; sin celulares juega Oso", () => {
-    assert.deepEqual([...L.nuevaPartida("tejo", [3, 1, 3, 9, 0]).order], [1, 3]);
+    assert.deepEqual([...L.nuevaPartida("tejo", [3, 1, 3, 13, 0, 2.5]).order], [1, 3]);
     assert.deepEqual([...L.nuevaPartida("tejo", []).order], [1]);
   });
   test("tejo: 3 tejos por turno, luego el siguiente; ronda nueva al dar la vuelta", () => {
@@ -557,16 +557,18 @@ describe("partida y turnos", () => {
     L.darPuntos(m, 1, 6);
     assert.equal(L.sumarJugador(m, 4), true);
     assert.equal(L.sumarJugador(m, 4), false);
-    assert.equal(L.sumarJugador(m, 7), false);
+    assert.equal(L.sumarJugador(m, 13), false);
     assert.deepEqual([...m.order], [1, 2, 4]);
+    assert.equal(L.sumarJugador(m, 12), true, "el Pulpo (J12) también puede entrar a mitad de partida");
     assert.equal(m.scores[4], 0);
     assert.equal(m.scores[1], 6);
   });
   test("opciones: con polas y cancha que se mueve por defecto; modo sobrio a pedido", () => {
     const m = L.nuevaPartida("tejo", [1, 2]);
-    assert.deepEqual(plano(m.op), { polas: true, mueve: true });
+    assert.deepEqual(plano(m.op), { polas: true, mueve: true, nivel: "normal" });
     assert.deepEqual({ ...m.polas }, { 1: 0, 2: 0 });
-    assert.deepEqual(plano(L.nuevaPartida("tejo", [1], [1], { polas: false, mueve: false }).op), { polas: false, mueve: false });
+    assert.deepEqual(plano(L.nuevaPartida("tejo", [1], [1], { polas: false, mueve: false, nivel: "facil" }).op), { polas: false, mueve: false, nivel: "facil" });
+    assert.equal(L.nuevaPartida("tejo", [1], [1], { nivel: "rarísimo" }).op.nivel, "normal");
   });
   test("polas: una para cada uno al terminar la ronda, y una de premio por embocinar (nada en modo sobrio)", () => {
     const m = L.nuevaPartida("tejo", [1, 3]);
@@ -636,5 +638,303 @@ describe("partida y turnos", () => {
     } while (e.tipo !== "fin");
     assert.deepEqual({ ...m.scores }, esperado);
     assert.equal(L.clasificacion(m).length, 4);
+  });
+});
+
+describe("dificultad: viento", () => {
+  test("tres niveles; Fácil siempre en calma, Normal hasta «Viento» (2), Experto entre «Brisa» y «Ventarrón» (1-3)", () => {
+    assert.deepEqual(plano(L.NIVEL_IDS), ["facil", "normal", "experto"]);
+    const cuenta = nivel => { const c = [0, 0, 0, 0]; for (let s = 0; s < 400; s++) c[L.vientoNuevo(nivel, s).fuerza]++; return c; };
+    assert.deepEqual(cuenta("facil"), [400, 0, 0, 0]);
+    const n = cuenta("normal"), e = cuenta("experto");
+    assert.equal(n[3], 0); assert.ok(n[0] > 30 && n[1] > 100 && n[2] > 80, JSON.stringify(n));
+    assert.equal(e[0], 0); assert.ok(e[1] > 60 && e[2] > 60 && e[3] > 60, JSON.stringify(e));
+    assert.equal(L.nivelDe("nada").id, "normal");
+  });
+  test("determinista con la semilla, con dirección legible (8 rumbos) y vector = fuerza", () => {
+    for (let s = 0; s < 200; s++) {
+      const a = L.vientoNuevo("experto", s), b = L.vientoNuevo("experto", s);
+      assert.deepEqual(plano(a), plano(b));
+      assert.ok([0, 45, 90, 135, 180, 225, 270, 315].includes(a.grados), a.grados);
+      assert.ok(cerca(Math.hypot(a.x, a.z), a.fuerza, 0.01), JSON.stringify(a));
+      assert.equal(a.nombre, L.VIENTO.NOMBRES[a.fuerza]);
+    }
+    const lados = Array.from({ length: 300 }, (_, s) => L.vientoNuevo("normal", s)).filter(w => w.fuerza);
+    assert.ok(lados.filter(w => Math.abs(w.x) > 0.5).length > lados.length * 0.6, "casi siempre sopla de lado (lo que más se nota)");
+  });
+  test("Normal: el mismo viento en todo el turno; cambia de un turno a otro. Experto: cambia en cada tiro", () => {
+    const base = 4242;
+    for (let idx = 0; idx < 6; idx++) {
+      const t0 = L.vientoDe("normal", base, 1, idx, 0);
+      for (let tiro = 1; tiro < 3; tiro++) assert.deepEqual(plano(L.vientoDe("normal", base, 1, idx, tiro)), plano(t0));
+    }
+    const turnos = new Set(Array.from({ length: 12 }, (_, i) => JSON.stringify(plano(L.vientoDe("normal", base, 1 + (i % 3), i, 0)))));
+    assert.ok(turnos.size >= 4, `poca variedad entre turnos: ${turnos.size}`);
+    const tiros = new Set(Array.from({ length: 9 }, (_, t) => JSON.stringify(plano(L.vientoDe("experto", base, 1, 0, t)))));
+    assert.ok(tiros.size >= 4, `en Experto casi siempre cambia: ${tiros.size}`);
+    assert.equal(L.vientoDe("facil", base, 3, 2, 1).fuerza, 0);
+    const m = L.nuevaPartida("tejo", [1, 2], [1, 2], { nivel: "experto", semilla: base });
+    assert.deepEqual(plano(L.vientoActual(m)), plano(L.vientoDe("experto", base, 1, 0, 0)));
+  });
+  test("en palabras: «hacia la derecha», «en contra», «a favor y hacia la izquierda»", () => {
+    assert.equal(L.vientoTexto({ fuerza: 0, x: 0, z: 0 }), "Sin viento");
+    assert.equal(L.vientoTexto({ fuerza: 2, x: 2, z: 0 }), "hacia la derecha");
+    assert.equal(L.vientoTexto({ fuerza: 1, x: 0, z: -1 }), "en contra");
+    assert.equal(L.vientoTexto({ fuerza: 3, x: -2.1, z: 2.1 }), "a favor y hacia la izquierda");
+  });
+  test("tejo: el viento corre el tejo de forma predecible (20 cm de lado por punto, 15 cm a favor/en contra)", () => {
+    const lejos = { ronda: 1 }, aim = -0.6, power = 0.2;  // lejos del bocín (sin imán): el corrimiento es exacto
+    const quieto = L.tejoLanzar(aim, power, lejos);
+    for (const f of [1, 2, 3]) {
+      const der = L.tejoLanzar(aim, power, { ...lejos, viento: { x: f, z: 0 } });
+      const izq = L.tejoLanzar(aim, power, { ...lejos, viento: { x: -f, z: 0 } });
+      assert.ok(cerca(der.x - quieto.x, 0.2 * f, 1e-9), `fuerza ${f}: ${der.x - quieto.x}`);
+      assert.ok(cerca(quieto.x - izq.x, 0.2 * f, 1e-9));
+      const favor = L.tejoLanzar(aim, power, { ...lejos, viento: { x: 0, z: f } });
+      assert.ok(cerca(favor.z - quieto.z, 0.15 * f, 1e-9), "a favor llega más lejos");
+      assert.ok(cerca(der.dv, 0.2 * f, 1e-12));
+    }
+    const op = { polas: 4, semilla: 77, t: 3.3, viento: { x: 2, z: -1 }, efecto: 0.4 };
+    assert.deepEqual(plano(L.tejoLanzar(0.1, 0.5, op)), plano(L.tejoLanzar(0.1, 0.5, op)));
+  });
+  test("tejo: con «Viento» de lado un tiro derecho pierde el bocín; apuntando contra el viento vuelve a embocinar", () => {
+    const w = { x: 2, z: 0 };
+    const derecho = L.tejoLanzar(0, 0.5, { viento: w });
+    assert.ok(derecho.lx > L.TEJO.RB, `el viento lo sacó del bocín: ${derecho.lx}`);
+    const contra = L.tejoLanzar(-0.4 / (1.6 * 0.65), 0.5, { viento: w });  // con ayuda 0,35: 1,6·0,65·aim = -0,4
+    assert.ok(Math.abs(contra.lx) < L.TEJO.RB, `contra el viento: ${contra.lx}`);
+    assert.ok(contra.sc.points >= 6, contra.sc.kind);
+  });
+  test("tejo: en Experto la ayuda es la mitad (un tiro torcido queda más lejos que en Normal)", () => {
+    const normal = L.tejoLanzar(0.5, 0.85, { ayuda: 1 }), experto = L.tejoLanzar(0.5, 0.85, { ayuda: L.NIVELES.experto.ayuda });
+    assert.ok(Math.hypot(experto.lx, experto.z - L.TEJO.ZB) > Math.hypot(normal.lx, normal.z - L.TEJO.ZB) + 0.2);
+    assert.equal(L.NIVELES.facil.ayuda, 1); assert.equal(L.NIVELES.normal.ayuda, 1);
+  });
+  test("dardos: el viento corre el dardo de lado y en contra lo baja", () => {
+    const q = L.dardoLanzar(0, 0.5, {});
+    const der = L.dardoLanzar(0, 0.5, { viento: { x: 2, z: 0 } });
+    const contra = L.dardoLanzar(0, 0.5, { viento: { x: 0, z: -2 } });
+    assert.ok(cerca(der.x - q.x, 0.24, 1e-9));
+    assert.ok(cerca(contra.y - q.y, -0.1, 1e-9));
+    assert.ok(der.sc.points < q.sc.points, "el viento le quita la diana a un tiro perfecto");
+    const comp = L.dardoLanzar(-0.24 / (1.1 * 0.65), 0.5, { viento: { x: 2, z: 0 } });
+    assert.equal(comp.sc.points, 50, "apuntando contra el viento vuelve a la diana");
+  });
+  test("bolos: el viento empuja la bola de lado y la deja más lejos del bolsillo; el gancho contra el viento ayuda", () => {
+    const sinV = L.bolosNuevo(TODOS, 0, 0.6, 5), conV = L.bolosNuevo(TODOS, 0, 0.6, 5, { viento: { x: 2 } });
+    L.bolosSimular(sinV); L.bolosSimular(conV);
+    assert.ok(conV.ball.maxX > sinV.ball.maxX + 0.15, `${conV.ball.maxX}`);
+    const prom = ex => { let s = 0; for (let i = 1; i <= 150; i++) s += L.bolosSimular(L.bolosNuevo(TODOS, 0.15, 0.6, i, ex)); return s / 150; };
+    const calma = prom({}), viento = prom({ viento: { x: 2 } }), contra = prom({ viento: { x: 2 }, efecto: -1 });
+    assert.ok(viento < calma - 0.5, `viento ${viento} vs calma ${calma}`);
+    assert.ok(contra > viento + 0.3, `el gancho contra el viento ayuda: ${contra} vs ${viento}`);
+  });
+  test("consejo con viento: si el tiro se fue hacia donde sopla, pide apuntar al otro lado (y curva si se puede)", () => {
+    assert.match(L.consejo("tejo", { kind: "fuera", x: 1.5, z: 7, vx: 2, curva: true }), /viento lo corrió a la derecha.*izquierda.*curva/);
+    assert.doesNotMatch(L.consejo("tejo", { kind: "fuera", x: 1.5, z: 7, vx: 2, curva: false }), /curva/);
+    assert.match(L.consejo("tejo", { kind: "fuera", x: -1.5, z: 7, vx: 2 }), /izquierda: desliza/, "se fue contra el viento: el consejo de siempre");
+    assert.match(L.consejo("dardos", { points: 5, x: -0.6, y: 0, vx: -1 }), /viento lo corrió a la izquierda/);
+    assert.match(L.consejo("bolos", { knocked: 4, aim: 0, salida: 0.3, vx: 2 }), /viento/);
+    assert.equal(L.consejo("tejo", { kind: "embocinada", x: 0, z: 7, vx: 3 }), null);
+  });
+});
+
+describe("dificultad: efecto (curva)", () => {
+  test("leer la curva del celular: zona muerta, signo y tope; en Fácil no hay efecto", () => {
+    assert.equal(L.leerEfecto(0, "normal"), 0);
+    assert.equal(L.leerEfecto(0.25, "normal"), 0, "un trazo normal del pulgar no da efecto");
+    assert.equal(L.leerEfecto(-0.25, "normal"), 0);
+    assert.ok(L.leerEfecto(0.7, "normal") > 0.4 && L.leerEfecto(0.7, "normal") < 1);
+    assert.equal(L.leerEfecto(2, "normal"), 1); assert.equal(L.leerEfecto(-2, "experto"), -1);
+    assert.equal(L.leerEfecto(1, "facil"), 0);
+    for (const v of [undefined, null, "x", NaN]) assert.equal(L.leerEfecto(v, "normal"), 0);
+  });
+  test("curva de un trazo: recto = 0; termina girando a la derecha = +; a la izquierda = −", () => {
+    const recto = Array.from({ length: 12 }, (_, i) => [0, -i * 20]);
+    assert.ok(Math.abs(L.curvaDeTrazo(recto)) < 1e-9);
+    const arco = sgn => Array.from({ length: 20 }, (_, i) => { const a = i / 19 * 1.2; return [sgn * 150 * (1 - Math.cos(a)), -150 * Math.sin(a)]; });
+    assert.ok(L.curvaDeTrazo(arco(1)) > 0.6, `${L.curvaDeTrazo(arco(1))}`);
+    assert.ok(L.curvaDeTrazo(arco(-1)) < -0.6);
+    assert.ok(cerca(L.curvaDeTrazo(arco(1)), -L.curvaDeTrazo(arco(-1)), 1e-9));
+    assert.equal(L.curvaDeTrazo([[0, 0], [0, -5], [0, -10]]), 0, "muy pocos puntos");
+    assert.equal(L.curvaDeTrazo([[0, 0], [1, -2], [2, -4], [3, -6]]), 0, "muy corto");
+    assert.equal(L.curvaDeTrazo("nada"), 0);
+  });
+  test("forma del vuelo: el efecto primero abre al otro lado y luego vuelve; al final suma viento + efecto", () => {
+    assert.equal(L.desvioVuelo(0, 0.3, 0.5), 0);
+    assert.ok(cerca(L.desvioVuelo(1, 0.3, 0.5), 0.8));
+    assert.ok(L.desvioVuelo(0.3, 0, 1) < -0.2, "con efecto a la derecha sale primero a la izquierda");
+    assert.ok(L.desvioVuelo(0.3, 1, 0) > 0, "el viento empuja siempre para su lado");
+  });
+  test("tejo: el efecto corre el tejo 55 cm y el vuelo se ve en curva, terminando justo donde cae", () => {
+    const q = L.tejoLanzar(-0.6, 0.2, {}), e = L.tejoLanzar(-0.6, 0.2, { efecto: 1 });
+    assert.ok(cerca(e.x - q.x, 0.55, 1e-9));
+    const f = e.f;
+    const p0 = L.tejoPos(f, 0), p1 = L.tejoPos(f, f.T);
+    assert.ok(cerca(p0.x, 0) && cerca(p0.z, 0) && cerca(p0.y, L.TEJO.Y0));
+    assert.ok(cerca(p1.x, e.x) && cerca(p1.z, e.z) && p1.y < 1e-9);
+    const kMid = 0.3, recta = e.x * kMid;  // a la mitad del vuelo va a la izquierda de la línea recta (abre al otro lado)
+    assert.ok(L.tejoPos(f, f.T * kMid).x < recta - 0.1);
+    const w = L.tejoLanzar(0, 0.4, { viento: { x: -1, z: 2 } });
+    const fin = L.tejoPos(w.f, w.f.T);
+    assert.ok(cerca(fin.x, w.x) && cerca(fin.z, w.z));
+  });
+  test("tejo: la curva contra el viento salva el tiro (Viento a la derecha + efecto a la izquierda = embocinada)", () => {
+    const w = { x: 2, z: 0 };
+    const sin = L.tejoLanzar(0, 0.5, { viento: w }), con = L.tejoLanzar(0, 0.5, { viento: w, efecto: -0.75 });
+    assert.ok(Math.abs(con.lx) < Math.abs(sin.lx));
+    assert.ok(con.sc.points >= 6, con.sc.kind);
+  });
+  test("dardos: el efecto corre el dardo y el vuelo termina clavado en el destino", () => {
+    const q = L.dardoLanzar(0, 0.5, {}), e = L.dardoLanzar(0, 0.5, { efecto: -1, viento: { x: 1, z: 1 } });
+    assert.ok(cerca(e.x - q.x, 0.12 - 0.32, 1e-9));
+    const d = { x: e.x, y: e.y, dv: e.dv, de: e.de, dy: e.dy };
+    const fin = L.dardoPos(d, L.DARDOS.T);
+    assert.ok(cerca(fin.x, e.x) && cerca(fin.y, e.y) && cerca(fin.scale, 1));
+    assert.ok(L.dardoPos(d, L.DARDOS.T * 0.3).x > L.dardoPos({ x: e.x, y: e.y }, L.DARDOS.T * 0.3).x, "abre al otro lado");
+  });
+  test("bolos: con gancho la bola sale hacia un lado y se cierra hacia el otro (determinista)", () => {
+    for (const e of [1, -1]) {
+      const s = L.bolosNuevo(TODOS, 0, 0.6, 9, { efecto: e }), s2 = L.bolosNuevo(TODOS, 0, 0.6, 9, { efecto: e });
+      const xs = [];
+      while (!s.done) { L.bolosPaso(s, L.BOLOS.DT); if (s.ball.z < L.BOLOS.L) xs.push(s.ball.x); }
+      L.bolosSimular(s2);
+      assert.deepEqual(s.pins.map(p => p.state), s2.pins.map(p => p.state));
+      const abre = e > 0 ? Math.min(...xs) : Math.max(...xs), cierra = xs[xs.length - 1];
+      assert.ok(e * abre < -0.1, `e=${e}: primero abre (${abre})`);
+      assert.ok(e * cierra > 0.1, `e=${e}: luego se cierra (${cierra})`);
+      assert.ok(Math.max(...xs.map(Math.abs)) <= L.BOLOS.HALF, "nunca se sale de la pista");
+    }
+  });
+  test("una partida en Experto con viento, efecto y polas: todo determinista y sin NaN", () => {
+    const juega = () => {
+      const rnd = L.makeRng(5), m = L.nuevaPartida("dardos", [1, 2, 3, 4, 5], [], { nivel: "experto", semilla: 99 });
+      const out = [];
+      let e;
+      do {
+        const slot = L.jugadorActual(m), w = L.vientoActual(m);
+        const { aim, power } = L.leerLanzamiento(rnd() * 0.8 - 0.4, -0.3 - rnd() * 0.6, 0.3 + rnd() * 1.5);
+        const r = L.dardoLanzar(aim, power, { polas: m.polas[slot], semilla: out.length + 1, t: out.length, ronda: m.round, tau: out.length * 3,
+          mueve: true, viento: w, efecto: L.leerEfecto(rnd() * 2 - 1, "experto"), ayuda: L.NIVELES.experto.ayuda });
+        for (const v of [r.x, r.y, r.lx]) assert.ok(Number.isFinite(v));
+        L.darPuntos(m, slot, r.sc.points); out.push(r.sc.points);
+        e = L.terminarLanzamiento(m, false);
+        if (e.finRonda && e.tipo !== "fin") L.polasRonda(m);
+      } while (e.tipo !== "fin");
+      return { out, scores: { ...m.scores } };
+    };
+    const a = juega(), b = juega();
+    assert.deepEqual(a, b);
+    assert.equal(a.out.length, 5 * 3 * 3, "5 jugadores: 3 rondas");
+  });
+});
+
+describe("12 jugadores", () => {
+  test("los 12 puestos son los mismos de /assets/jugadores.js (nombre, avatar, color y artículo)", () => {
+    const js = fs.readFileSync(path.join(RAIZ, "assets", "jugadores.js"), "utf8");
+    const filas = [...js.matchAll(/\["([^"]+)", "([^"]+)", "(#[0-9a-f]{6})", "#[0-9a-f]{6}", "(el|la)"\]/g)];
+    assert.equal(filas.length, 12);
+    filas.forEach(([, nombre, emo, color, art], i) => {
+      assert.deepEqual(plano(L.JUGADORES[i + 1]), { slot: i + 1, name: nombre, emo, color, art });
+    });
+    assert.equal(L.MAX_JUG, 12);
+    assert.match(HTML, /<script src="\/assets\/jugadores\.js"><\/script>/);
+  });
+  test("partida con los 12: orden 1-12, sin repetidos, y menos rondas para que no se alargue", () => {
+    const todos = Array.from({ length: 12 }, (_, i) => 12 - i);
+    const m = L.nuevaPartida("tejo", [...todos, 5, 5]);
+    assert.deepEqual([...m.order], [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    assert.equal(m.rounds, 2);
+    for (const [n, tejo, bolos] of [[1, 4, 5], [4, 4, 5], [5, 3, 3], [8, 3, 3], [9, 2, 2], [12, 2, 2]]) {
+      assert.equal(L.rondasPara("tejo", n), tejo, `tejo ${n}`);
+      assert.equal(L.rondasPara("dardos", n), tejo, `dardos ${n}`);
+      assert.equal(L.rondasPara("bolos", n), bolos, `bolos ${n}`);
+    }
+  });
+  test("tejo con 12: termina tras 11 × 3 × 2 lanzamientos (uno desconectado), la mano y los puntos cuadran", () => {
+    const rnd = L.makeRng(1212), slots = Array.from({ length: 12 }, (_, i) => i + 1);
+    const conectados = slots.filter(s => s !== 7);  // el Conejo se desconectó
+    const m = L.nuevaPartida("tejo", slots, conectados, { nivel: "normal", semilla: 3 });
+    const esperado = Object.fromEntries(slots.map(s => [s, 0]));
+    let ronda = [], e, n = 0;
+    do {
+      const slot = L.jugadorActual(m);
+      assert.notEqual(slot, 7);
+      const { aim, power } = L.leerLanzamiento(rnd() * 0.8 - 0.4, -0.3 - rnd() * 0.6, 0.3 + rnd() * 1.5);
+      const r = L.tejoLanzar(aim, power, { viento: L.vientoActual(m), efecto: L.leerEfecto(rnd() * 2 - 1, "normal"), ronda: m.round });
+      L.darPuntos(m, slot, r.sc.points); esperado[slot] += r.sc.points;
+      ronda.push(r.sc.enCaja ? { slot, x: r.lx, z: r.z } : null);
+      n++;
+      e = L.terminarLanzamiento(m, false, conectados);
+      if (e.finRonda) {
+        const i = L.tejoMano(ronda);
+        if (i >= 0) { L.darPuntos(m, ronda[i].slot, 1); esperado[ronda[i].slot] += 1; }
+        ronda = [];
+      }
+    } while (e.tipo !== "fin" && n < 1000);
+    assert.equal(n, 11 * 3 * 2);
+    assert.deepEqual({ ...m.scores }, esperado);
+    const cl = L.clasificacion(m);
+    assert.equal(cl.length, 12);
+    assert.ok(cl.every((c, i) => i === 0 || c.score <= cl[i - 1].score));
+  });
+  test("dichos con los nombres nuevos y su artículo («a la Rana», «al Pulpo»)", () => {
+    assert.equal(L.rellenarDicho("¡Le toca {a}, hágale pues!", 8), "¡Le toca a la Rana, hágale pues!");
+    assert.equal(L.rellenarDicho("¡Le toca {a}, hágale pues!", 12), "¡Le toca al Pulpo, hágale pues!");
+    assert.equal(L.rellenarDicho("¡{El} se lleva la mano!", 10), "¡La Vaca se lleva la mano!");
+    const doce = L.listaDichos(true, "", Array.from({ length: 12 }, (_, i) => i + 1));
+    assert.ok(doce.includes("¡Le toca a la Rana, hágale pues!"));
+    assert.ok(doce.includes("¡La mano es para el Pingüino!"));
+    assert.equal(new Set(doce).size, doce.length);
+    assert.ok(!L.listaDichos(true).includes("¡Le toca a la Rana, hágale pues!"), "por defecto solo los 4 primeros (caben en una precarga)");
+  });
+});
+
+describe("dichos del viento y la curva", () => {
+  test("existen en general y en las 9 regiones; cortos, de exclamación y sin trago", () => {
+    for (const cat of ["viento", "ventarron", "calma", "seLoLlevo", "curva"]) {
+      assert.ok(L.DICHOS[cat].length >= 2, cat);
+      for (const t of L.DICHOS[cat]) assert.ok(t.startsWith("¡") && t.length <= 60, t);
+    }
+    assert.ok(L.DICHOS.ventarron.includes("¡Ojo con ese ventarrón!"));
+    for (const [region, R] of Object.entries(L.DICHOS_REGION)) {
+      for (const cat of ["viento", "ventarron", "seLoLlevo", "curva"]) {
+        assert.ok(R[cat] && R[cat].length, `${region}.${cat}`);
+        for (const t of R[cat]) {
+          assert.ok(t.startsWith("¡") && t.length <= 60, t);
+          assert.doesNotMatch(t, /pola|fría|trago|guaro|cerveza|\bchicha\b|viche|aguardiente/i, t);
+        }
+      }
+    }
+  });
+  test("caben en las precargas de la voz (≤ 200 por narrador con 4 jugadores)", () => {
+    for (const region of ["", ...Object.keys(L.DICHOS_REGION)]) {
+      const lista = L.listaDichos(true, region);
+      assert.ok(lista.length <= 200, `${region}: ${lista.length}`);
+      if (!region) for (const t of ["¡Ojo con ese ventarrón!", "¡Se lo llevó el viento!"]) assert.ok(lista.includes(t), t);
+    }
+  });
+});
+
+describe("pantalla y mando", () => {
+  test("música de fondo compartida, cargada en el orden del protocolo", () => {
+    const i = s => HTML.indexOf(`<script src="/assets/${s}"></script>`);
+    assert.ok(i("canciones.js") > 0 && i("canciones.js") < i("voz.js") && i("voz.js") < i("musica-fondo.js"));
+    assert.match(HTML, /MUS\.poner\(/);
+  });
+  test("opciones nuevas en el celular (máximo 6 botones por pantalla) y teclas D (dificultad) y C (música)", () => {
+    for (const id of ['id: "nivel"', 'id: "mas"', 'id: "volver"', 'id: "musica"']) assert.ok(HTML.includes(id), id);
+    assert.match(HTML, /k === "d" \|\| k === "D"\) alternar\("nivel"\)/);
+    assert.match(HTML, /k === "c" \|\| k === "C"/);
+  });
+  test("el mando manda la curva del trazo con la misma cuenta que el juego", () => {
+    const M = fs.readFileSync(path.join(RAIZ, "mando.html"), "utf8");
+    assert.match(M, /kind: "throw",[^}]*curva: curvaTrazo\(pts\)/);
+    const cuerpo = src => src.slice(src.indexOf("{"), src.indexOf("\n}"));
+    const limpio = s => s.replace(/\s*\/\/.*$/gm, "").replace(/\s+/g, " ").trim();
+    const delMando = cuerpo(M.slice(M.indexOf("function curvaTrazo(pts)")));
+    const delJuego = cuerpo(HTML.slice(HTML.indexOf("function curvaDeTrazo(pts)")));
+    assert.ok(delMando.length > 200);
+    assert.equal(limpio(delMando), limpio(delJuego));
   });
 });
