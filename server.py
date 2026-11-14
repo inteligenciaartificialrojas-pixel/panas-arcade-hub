@@ -2065,6 +2065,9 @@ def _download_worker(url: str):
 # (la primera vez se baja; después la canción funciona sin internet)
 # =====================================================================
 YTDLP = HOME / ".local/bin/yt-dlp"
+# El IPv6 de la casa a veces no responde (2026-11-14: la búsqueda tardaba 2 min 42 s y se cortaba a los 60 s;
+# por IPv4 tarda 2 s). YouTube funciona igual por IPv4.
+YTDLP_NET = ["--force-ipv4"]
 KARAOKE_DIR = HOME / ".cache/centro-multimedia/karaoke"
 LRCLIB_API = "https://lrclib.net/api"
 LRCLIB_UA = "CentroMultimedia/1.0 (karaoke casero)"
@@ -2175,7 +2178,7 @@ def karaoke_search(q: str) -> list:
 
 
 def yt_candidates(query: str, n: int = 8) -> list:
-    cmd = [str(YTDLP), "--flat-playlist", "--no-warnings", "--print",
+    cmd = [str(YTDLP), *YTDLP_NET, "--flat-playlist", "--no-warnings", "--print",
            "%(id)s\t%(duration)s\t%(channel)s\t%(title)s", f"ytsearch{n}:{query}"]
     out = subprocess.run(cmd, capture_output=True, text=True, errors="replace", timeout=60,
                          env={**os.environ, "HOME": str(HOME)}).stdout
@@ -2216,7 +2219,7 @@ def yt_download_audio(vid: str) -> Path:
     if not YT_ID_RE.match(vid):
         raise ValueError("id")
     KARAOKE_DIR.mkdir(parents=True, exist_ok=True)
-    cmd = ["nice", "-n", "10", str(YTDLP), "--no-playlist", "--no-warnings", "-f", "ba[ext=m4a]/ba",
+    cmd = ["nice", "-n", "10", str(YTDLP), *YTDLP_NET, "--no-playlist", "--no-warnings", "-f", "ba[ext=m4a]/ba",
            "-o", str(KARAOKE_DIR / "%(id)s.%(ext)s"), f"https://www.youtube.com/watch?v={vid}"]
     subprocess.run(cmd, capture_output=True, text=True, errors="replace", timeout=300,
                    env={**os.environ, "HOME": str(HOME)})
@@ -2990,7 +2993,7 @@ if __name__ == "__main__":
     Guardian().start()
     threading.Thread(target=_links_loop, daemon=True, name="enlaces").start()
     threading.Thread(target=_karaoke_obligatorias_loop, daemon=True, name="karaoke-obligatorias").start()
-    server =DaemonHTTPServer(("0.0.0.0", PORT), HubHandler)
+    server = DaemonHTTPServer(("0.0.0.0", PORT), HubHandler)
     start_https()
     LOG.info("Centro Multimedia escuchando en el puerto %d (PIN de mandos: %s)", PORT, PIN)
     server.serve_forever()
