@@ -2,7 +2,8 @@
 
 Consola de **cine, TV, música y juegos en familia** para un MacBook Air 11" con Zorin OS (XFCE).
 La pantalla del Mac (o la TV conectada) muestra el hub, y **los celulares de la casa son los mandos**:
-se emparejan escaneando un QR y controlan menús, películas y juegos de hasta 4 jugadores.
+se emparejan escaneando un QR y controlan menús, películas y juegos de hasta 4 jugadores
+(hasta **12** en los juegos de familia que no dividen la pantalla).
 
 ## Cómo funciona
 
@@ -27,6 +28,11 @@ se emparejan escaneando un QR y controlan menús, películas y juegos de hasta 4
 
 Cada celular toma un puesto con su animal y color: **Oso 🐻** (azul), **Ardilla 🐿️** (rojo),
 **Ratón 🐭** (verde) y **Burro 🫏** (amarillo). Los juegos de 1 jugador usan al Oso.
+
+En los juegos de familia que no dividen la pantalla (Bingo, Preguntas, Karaoke, Tertulia, Lanza y gana y
+Sopa de letras) se suman hasta 8 celulares más: **Gato 🐱**, **Perro 🐶**, **Conejo 🐰**, **Rana 🐸**,
+**Pingüino 🐧**, **Vaca 🐮**, **León 🦁** y **Pulpo 🐙** (12 en total; la lista está en `assets/jugadores.js`).
+En los demás juegos esos puestos ven un aviso y no controlan nada.
 
 ## Qué incluye
 

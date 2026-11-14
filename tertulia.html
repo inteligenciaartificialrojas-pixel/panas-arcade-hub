@@ -61,6 +61,12 @@
   .asiento.on { border-style: solid; border-color: var(--c); background: color-mix(in srgb, var(--c) 16%, transparent); }
   .asiento.on .av { filter: none; opacity: 1; background: color-mix(in srgb, var(--c) 35%, transparent); }
   .asiento.on .st { color: #4ade80; font-weight: 700; }
+  .asiento.on .av { animation: pop 0.45s ease; }
+  /* 5 a 12 asientos: seis por fila, más compactos */
+  .asientos.seis { grid-template-columns: repeat(6, 1fr); gap: 10px; }
+  .asientos.seis .asiento { padding: 5px 10px; gap: 8px; border-width: 2px; border-radius: 16px; }
+  .asientos.seis .av { width: 44px; height: 44px; font-size: 28px; }
+  .asientos.seis .nm { font-size: 23px; } .asientos.seis .st { font-size: 16px; }
   .juegos { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; flex: 1; min-height: 0; }
   .juego { display: flex; flex-direction: column; gap: 6px; padding: 16px 16px 14px; border-radius: 22px; background: var(--card); border: 3px solid rgba(255,255,255,0.08); cursor: pointer; transition: transform 0.2s, background 0.2s; min-width: 0; }
   .juego .em { font-size: 58px; line-height: 1; }
@@ -90,17 +96,34 @@
   .quien-cuenta { display: inline-flex; align-items: center; gap: 14px; font-size: 38px; font-weight: 900; padding: 8px 28px; border-radius: 999px; background: color-mix(in srgb, var(--c) 30%, transparent); border: 3px solid var(--c); }
   .quien-cuenta .av { font-size: 48px; }
   .burbuja { font-size: 36px; font-weight: 800; padding: 12px 28px; border-radius: 26px; background: rgba(8,145,178,0.2); border: 2px solid rgba(34,211,238,0.6); color: #cffafe; animation: pop 0.5s ease; max-width: 1100px; }
-  .flota { position: absolute; bottom: 10px; font-size: 64px; pointer-events: none; animation: flotar 2.6s ease-out forwards; }
-  @keyframes flotar { from { transform: translateY(0) scale(0.6); opacity: 0; } 15% { opacity: 1; transform: translateY(-60px) scale(1.1); } to { transform: translateY(-460px) scale(1); opacity: 0; } }
   .contadores { display: flex; gap: 26px; font-size: 34px; font-weight: 800; }
-  .contadores span { opacity: 0.9; }
-  /* ruleta */
-  .ruleta { display: flex; gap: 22px; }
-  .ru { width: 170px; height: 170px; border-radius: 30px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; background: var(--card); border: 4px solid rgba(255,255,255,0.12); transition: transform 0.12s, background 0.12s; }
-  .ru .av { font-size: 76px; line-height: 1; }
-  .ru .nm { font-size: 26px; font-weight: 800; max-width: 150px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .ru.luz { background: color-mix(in srgb, var(--c) 45%, transparent); border-color: #fff; transform: scale(1.08); }
-  .ru.elegido { animation: salto 0.5s ease-in-out infinite alternate; }
+  .contadores span { opacity: 0.9; display: inline-block; }
+  .contadores span.bump { animation: pop 0.4s ease; }
+  /* reacciones que flotan desde el puesto de quien reacciona */
+  #reacciones { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 14; }
+  .rx { position: absolute; width: 0; height: 0; animation: subir 2.8s ease-out forwards; }
+  .rx b { position: absolute; transform: translate(-50%, -50%); font-size: 62px; filter: drop-shadow(0 6px 10px rgba(0,0,0,0.5)); animation: mecer 0.7s ease-in-out infinite alternate; }
+  .rx i { position: absolute; left: 6px; top: 2px; font-style: normal; font-size: 22px; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; background: var(--c); border: 2px solid #fff; }
+  @keyframes subir { 0% { transform: translateY(0) scale(0.4); opacity: 0; } 12% { transform: translateY(-50px) scale(1.15); opacity: 1; } 75% { opacity: 1; } 100% { transform: translateY(-430px) scale(0.9); opacity: 0; } }
+  @keyframes mecer { from { margin-left: -12px; } to { margin-left: 12px; } }
+  .ola { position: absolute; left: 50%; top: 42%; z-index: 16; transform: translate(-50%, -50%); padding: 16px 40px; border-radius: 28px; font-size: 52px; font-weight: 900; white-space: nowrap; pointer-events: none;
+    background: color-mix(in srgb, var(--oc) 80%, #120c0a); border: 4px solid #fff; box-shadow: 0 20px 60px rgba(0,0,0,0.6), 0 0 60px color-mix(in srgb, var(--oc) 60%, transparent); animation: ola 2.6s ease forwards; }
+  @keyframes ola { 0% { transform: translate(-50%, -50%) scale(0.3); opacity: 0; } 12% { transform: translate(-50%, -50%) scale(1.08); opacity: 1; } 20% { transform: translate(-50%, -50%) scale(1); } 80% { opacity: 1; } 100% { transform: translate(-50%, -64%) scale(1); opacity: 0; } }
+  /* ruleta: una rueda de verdad, con un pedazo por persona */
+  .ruleta-fila { display: flex; align-items: center; gap: 56px; }
+  .rueda-caja { position: relative; width: 440px; height: 440px; flex-shrink: 0; }
+  .rueda { position: absolute; inset: 0; border-radius: 50%; border: 8px solid rgba(255,255,255,0.85); will-change: transform;
+    box-shadow: 0 0 0 6px rgba(0,0,0,0.35), 0 22px 60px rgba(0,0,0,0.55), inset 0 0 50px rgba(0,0,0,0.35); }
+  .rueda .seg { position: absolute; transform: translate(-50%, -50%); line-height: 1; filter: drop-shadow(0 3px 4px rgba(0,0,0,0.5)); }
+  .rueda-centro { position: absolute; left: 50%; top: 50%; width: 100px; height: 100px; transform: translate(-50%, -50%); border-radius: 50%; background: #1c1310; border: 6px solid #fff; display: grid; place-items: center; font-size: 50px; z-index: 1; box-shadow: 0 6px 16px rgba(0,0,0,0.5); }
+  .puntero { position: absolute; left: 50%; top: -30px; z-index: 2; width: 0; height: 0; transform: translateX(-50%); transform-origin: 50% 0;
+    border-left: 26px solid transparent; border-right: 26px solid transparent; border-top: 50px solid #fde68a; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.7)); }
+  .puntero.tic { animation: tic 0.12s ease; }
+  @keyframes tic { 50% { transform: translateX(-50%) rotate(-14deg); } }
+  .ruleta-lado { width: 520px; display: flex; flex-direction: column; align-items: center; gap: 18px; text-align: center; }
+  .ruleta-lado .emoji-xl { font-size: 150px; transition: transform 0.15s; }
+  .ruleta-lado .emoji-xl.gira { animation: salto 0.5s ease-in-out infinite alternate; }
+  .ruleta-lado .quien-cuenta { animation: pop 0.6s ease; }
   /* canción */
   .ecualizador { display: flex; gap: 10px; align-items: flex-end; height: 90px; }
   .ecualizador i { width: 18px; border-radius: 9px; background: linear-gradient(180deg, #f9a8d4, #db2777); animation: eq 0.9s ease-in-out infinite alternate; }
@@ -110,15 +133,20 @@
   .op { display: flex; align-items: center; gap: 16px; min-height: 96px; padding: 10px 18px 10px 12px; border-radius: 22px; background: var(--oc); box-shadow: 0 6px 0 color-mix(in srgb, var(--oc) 55%, black); text-align: left; transition: opacity 0.4s, transform 0.4s; }
   .op b { width: 66px; height: 66px; flex-shrink: 0; border-radius: 16px; display: grid; place-items: center; font-size: 40px; background: rgba(0,0,0,0.22); }
   .op span { font-size: 32px; font-weight: 800; line-height: 1.1; }
-  .op .q { margin-left: auto; font-size: 36px; flex-shrink: 0; }
+  .op .q { margin-left: auto; font-size: 36px; flex-shrink: 0; max-width: 46%; display: flex; flex-wrap: wrap; justify-content: flex-end; line-height: 1.05; }
+  .ops.muchos .op .q { font-size: 26px; }
   .op.no { opacity: 0.28; }
   .op.ok { transform: scale(1.03); box-shadow: 0 0 0 6px #fff, 0 0 40px color-mix(in srgb, var(--oc) 80%, white); }
   .corazones { font-size: 40px; font-weight: 900; color: #fda4af; }
   /* nube y tarjetas de lo que sienten */
-  .nube { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; max-width: 1260px; }
+  .nube { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 18px; max-width: 1260px; }
   .nota { max-width: 600px; padding: 16px 26px; border-radius: 24px; background: #fef3c7; color: #3f2a0b; font-size: 38px; font-weight: 800; line-height: 1.15; box-shadow: 0 10px 30px rgba(0,0,0,0.4); animation: pop 0.6s ease both; transform: rotate(var(--rot, 0deg)); }
   .nota.grande-n { max-width: 1100px; font-size: 54px; padding: 26px 40px; }
   .nota.leyendo { outline: 6px solid #f59e0b; }
+  .nube.muchas { gap: 12px; } .nube.muchas .nota { font-size: 31px; padding: 10px 20px; max-width: 420px; border-radius: 20px; }
+  .nube.muchisimas .nota { font-size: 27px; padding: 8px 16px; max-width: 390px; }
+  .nota.voltea { animation: voltea 0.8s ease both; }
+  @keyframes voltea { from { transform: rotateY(90deg) scale(0.8); } to { transform: none; } }
   .avs { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
   .avs .a { display: flex; align-items: center; gap: 8px; padding: 6px 16px; border-radius: 999px; font-size: 26px; font-weight: 800; background: color-mix(in srgb, var(--c) 18%, transparent); border: 2px solid color-mix(in srgb, var(--c) 60%, transparent); opacity: 0.5; }
   .avs .a.listo { opacity: 1; background: color-mix(in srgb, var(--c) 40%, transparent); }
@@ -129,7 +157,16 @@
   .barra .b { flex: 1; height: 26px; border-radius: 999px; background: rgba(255,255,255,0.08); overflow: hidden; }
   .barra .b i { display: block; height: 100%; background: var(--c); border-radius: 999px; transition: width 1s ease; }
   .barra .n { width: 60px; font-size: 40px; font-weight: 900; text-align: right; }
-  .barra.gana { border-color: #fff; background: color-mix(in srgb, var(--c) 35%, transparent); }
+  .barra .n { transition: transform 0.3s; } .barra .n.ver { animation: pop 0.45s ease; }
+  .barra.gana { border-color: #fff; background: color-mix(in srgb, var(--c) 35%, transparent); animation: brillo 1.1s ease-in-out infinite alternate; }
+  @keyframes brillo { from { box-shadow: 0 0 0 0 transparent; } to { box-shadow: 0 0 28px 4px color-mix(in srgb, var(--c) 70%, transparent); } }
+  /* 5 a 12 personas: dos columnas, más bajitas */
+  .barras.dos { display: grid; grid-auto-flow: column; grid-template-columns: 1fr 1fr; width: 1250px; gap: 10px 22px; }
+  .barras.dos .barra { height: 50px; padding: 0 14px; gap: 10px; border-width: 2px; border-radius: 14px; }
+  .barras.dos .av { font-size: 32px; } .barras.dos .nm { width: 210px; font-size: 26px; } .barras.dos .n { width: 46px; font-size: 30px; }
+  #centro:has(.barras.dos) { gap: 12px; }
+  .barras.dos .b { height: 20px; }
+  #q-final { opacity: 0; transition: opacity 0.6s; } #q-final.ver { opacity: 1; }
   /* descríbalo */
   .reloj-g { font-size: 150px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; color: #fde68a; }
   .reloj-g.urge { color: #fb923c; }
@@ -144,6 +181,12 @@
   .pj .v { font-size: 25px; font-weight: 800; color: #fde68a; white-space: nowrap; }
   .pj.off { opacity: 0.45; }
   .pj.listo { background: color-mix(in srgb, var(--c) 38%, transparent); }
+  .pj.toque { animation: toque 0.4s ease; }
+  @keyframes toque { 50% { transform: translateY(-6px) scale(1.05); } }
+  /* 7 a 12 personas: dos filas de seis */
+  .pie.muchos { display: grid; grid-template-columns: repeat(6, 1fr); grid-auto-rows: 44px; height: auto; gap: 8px; }
+  .pie.muchos .pj { padding: 0 10px; gap: 6px; border-radius: 14px; }
+  .pie.muchos .av { font-size: 27px; } .pie.muchos .nm { font-size: 21px; } .pie.muchos .v { font-size: 20px; }
 
   /* ---------- FIN ---------- */
   #v-fin { flex-direction: column; align-items: center; gap: 16px; text-align: center; }
@@ -153,6 +196,12 @@
   .f-j { width: 270px; padding: 18px 12px; border-radius: 24px; background: color-mix(in srgb, var(--c) 18%, transparent); border: 3px solid var(--c); display: flex; flex-direction: column; align-items: center; gap: 4px; }
   .f-j .av { font-size: 72px; line-height: 1.1; } .f-j .nm { font-size: 32px; font-weight: 900; } .f-j .v { font-size: 26px; font-weight: 700; color: #fde68a; }
   .f-j.top .av { animation: salto 0.9s ease-in-out infinite alternate; }
+  .f-j { animation: aparecer 0.5s ease both; }
+  .f-lista.muchos { gap: 12px; max-width: 1260px; }
+  .f-lista.muchos .f-j { width: 192px; padding: 10px 8px; border-radius: 20px; }
+  .f-lista.muchos .av { font-size: 50px; } .f-lista.muchos .nm { font-size: 25px; } .f-lista.muchos .v { font-size: 19px; }
+  .chispa { position: absolute; font-size: 30px; transform: translate(-50%, -50%); animation: explota 1.1s cubic-bezier(0.2, 0.7, 0.3, 1) forwards; }
+  @keyframes explota { to { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) rotate(var(--rot)) scale(0.7); opacity: 0; } }
   .f-botones { display: flex; gap: 22px; margin-top: auto; }
   #confeti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 15; }
   .confeti { position: absolute; top: -50px; font-size: 36px; animation: caer linear forwards; }
@@ -214,6 +263,7 @@
       <button class="btn-grande rojo" data-accion="terminar">🏁 Terminar</button>
     </div>
   </div>
+  <div id="reacciones"></div>
   <div id="confeti"></div>
   <div class="aviso" id="aviso"></div>
 </div>
@@ -228,12 +278,23 @@
 // de mi vida, ¿Qué le hace sentir?, ¿Quién de nosotros…? y Descríbalo sin decirlo—, sus preguntas y tarjetas, las
 // fases y lo que ve cada celular. Las pruebas (pruebas/tertulia.test.mjs) extraen este bloque y lo ejecutan en Node.
 
+// Los 12 puestos (los mismos de /assets/jugadores.js). art: artículo para los dichos («le toca al Oso», «a la Ardilla»).
 const JUGADORES = {
-  1: { nombre: "Oso", emo: "🐻", color: "#3b82f6" },
-  2: { nombre: "Ardilla", emo: "🐿️", color: "#ef4444" },
-  3: { nombre: "Ratón", emo: "🐭", color: "#22c55e" },
-  4: { nombre: "Burro", emo: "🫏", color: "#eab308" },
+  1: { nombre: "Oso", emo: "🐻", color: "#3b82f6", art: "el" },
+  2: { nombre: "Ardilla", emo: "🐿️", color: "#ef4444", art: "la" },
+  3: { nombre: "Ratón", emo: "🐭", color: "#22c55e", art: "el" },
+  4: { nombre: "Burro", emo: "🫏", color: "#eab308", art: "el" },
+  5: { nombre: "Gato", emo: "🐱", color: "#a855f7", art: "el" },
+  6: { nombre: "Perro", emo: "🐶", color: "#f97316", art: "el" },
+  7: { nombre: "Conejo", emo: "🐰", color: "#ec4899", art: "el" },
+  8: { nombre: "Rana", emo: "🐸", color: "#84cc16", art: "la" },
+  9: { nombre: "Pingüino", emo: "🐧", color: "#06b6d4", art: "el" },
+  10: { nombre: "Vaca", emo: "🐮", color: "#94a3b8", art: "la" },
+  11: { nombre: "León", emo: "🦁", color: "#b45309", art: "el" },
+  12: { nombre: "Pulpo", emo: "🐙", color: "#6366f1", art: "el" },
 };
+const MAX_JUGADORES = 12;
+const SLOTS = Object.keys(JUGADORES).map(Number);
 const JUEGOS = [
   { id: "baul", nombre: "Baúl de los recuerdos", emoji: "🧳", color: "#b45309", min: 0,
     desc: "Una ruleta elige quién cuenta y la pregunta: la infancia, los amores, el trabajo, las travesuras…" },
@@ -247,7 +308,7 @@ const JUEGOS = [
     desc: "Describa la palabra sin decir las prohibidas. Los demás adivinan en voz alta." },
 ];
 const TIEMPOS = { escuchar: 25000, sentir: 75000, adivinar: 20000, votar: 25000 };
-const DURACION = { ruleta: 3600, revelar: 7000, finTurno: 9000, nubeBase: 5000, nubePor: 4500, cierre: 1500, reclamo: 8000, masCuente: 6000 };
+const DURACION = { ruleta: 5600, revelar: 7000, finTurno: 9000, nubeBase: 5000, nubePor: 4500, cierre: 1500, reclamo: 8000, masCuente: 6000 };
 const RAPIDEZ_VOZ = 1.1;
 const LARGO_NOMBRE = 16, LARGO_TEXTO = 120;
 
@@ -423,7 +484,7 @@ function claveCancion(artista, titulo) {
 }
 function juegoInfo(id) { return JUEGOS.find(j => j.id === id) || JUEGOS[0]; }
 function baulTema(id) { return BAUL_TEMAS.find(t => t.id === id) || null; }
-const slotValido = s => Number.isInteger(s) && s >= 1 && s <= 4;
+const slotValido = s => Number.isInteger(s) && s >= 1 && s <= MAX_JUGADORES;
 
 // ---------- Estado ----------
 // Fases: inicio → (según el juego) → fin
@@ -463,6 +524,13 @@ function ponerNombre(e, slot, texto) {
   if (n) e.nombres[slot] = n; else delete e.nombres[slot];
   return true;
 }
+/** «el Oso», «la Ardilla»… o el nombre propio tal cual («Abuela Rosa»). */
+function elNombre(e, s) {
+  const n = nombreDe(e, s), j = JUGADORES[s];
+  return j && !(e.nombres && e.nombres[s]) && j.art ? `${j.art} ${n}` : n;
+}
+/** «al Oso», «a la Ardilla», «a Rosa». */
+function aNombre(e, s) { const n = elNombre(e, s); return n.startsWith("el ") ? "al " + n.slice(3) : "a " + n; }
 function unirNombres(lista) { return lista.length <= 1 ? lista.join("") : lista.slice(0, -1).join(", ") + " y " + lista[lista.length - 1]; }
 
 /** ¿Se puede empezar este juego con los celulares conectados? */
@@ -547,11 +615,29 @@ function nuevaRondaBaul(e, ahora, ctx, modo = "nueva") {
   cambiarFase(e, modo === "pregunta" ? "contar" : "ruleta", ahora);
   return e.fase;
 }
+/** Fases en las que alguien está contando algo y los demás pueden reaccionar desde el celular. */
+const FASES_REACCION = { baul: ["contar"], cancion: ["recordar"], sentir: ["autor"], quien: ["resultado"] };
+const sePuedeReaccionar = e => !!e.ronda && !e.pausado && (FASES_REACCION[e.juego] || []).includes(e.fase);
+/** Quién está contando ahora (0 = nadie en particular): a esa persona le llegan las reacciones. */
+function quienCuenta(e) {
+  const r = e.ronda;
+  if (!r) return 0;
+  if (e.juego === "baul") return r.narrador || 0;
+  if (e.juego === "cancion") return r.cuenta || 0;
+  if (e.juego === "sentir") return e.fase === "autor" ? autorActual(e) : 0;
+  if (e.juego === "quien") return r.ganadores && r.ganadores.length === 1 ? r.ganadores[0] : 0;
+  return 0;
+}
 function reaccionar(e, slot, id, ahora) {
-  if (e.juego !== "baul" || e.fase !== "contar" || e.pausado || !e.ronda) return false;
-  if (!REACCIONES.some(r => r.id === id)) return false;
-  e.ronda.reacciones[id]++;
-  if (e.ronda.narrador && e.jugadores[e.ronda.narrador]) e.jugadores[e.ronda.narrador].reacciones++;
+  if (!sePuedeReaccionar(e) || !REACCIONES.some(r => r.id === id)) return false;
+  const r = e.ronda, t = reloj(e, ahora);
+  if (!r.reacciones) r.reacciones = { corazon: 0, risa: 0, asombro: 0, aplauso: 0 };
+  if (!r.ultReac) r.ultReac = {};
+  if (slot && t - (r.ultReac[slot] || -1e9) < 350) return false;   // un dedo que no para no inunda la pantalla
+  r.ultReac[slot] = t;
+  r.reacciones[id]++;
+  const n = quienCuenta(e);
+  if (n && n !== slot && e.jugadores[n]) e.jugadores[n].reacciones++;
   return true;
 }
 /** «¡Cuente más!»: sale una pregunta para seguir la historia (una cada pocos segundos). */
@@ -910,7 +996,7 @@ function resumenFin(e) {
     case "describa": {
       const l = lista(s => j(s).puntos, s => `${j(s).puntos} ${j(s).puntos === 1 ? "punto" : "puntos"}`);
       const t = top(l);
-      return { titulo: t.length ? (t.length > 1 ? `🏆 ¡Empate entre ${unirNombres(t.map(s => nombreDe(e, s)))}!` : `🏆 ¡Ganó ${nombreDe(e, t[0])}!`) : "🤐 ¡Gracias por jugar!", sub: "Un punto para quien describe y otro para quien adivina.", lista: l, top: t };
+      return { titulo: t.length ? (t.length > 1 ? `🏆 ¡Empate entre ${unirNombres(t.map(s => elNombre(e, s)))}!` : `🏆 ¡Ganó ${elNombre(e, t[0])}!`) : "🤐 ¡Gracias por jugar!", sub: "Un punto para quien describe y otro para quien adivina.", lista: l, top: t };
     }
   }
   return { titulo: "¡Gracias!", sub: "", lista: [], top: [] };
@@ -918,19 +1004,20 @@ function resumenFin(e) {
 
 // ---------- Lo que lee la voz ----------
 function vozSinEmojis(t) { return String(t).replace(/[\p{Extended_Pictographic}\u{1F3FB}-\u{1F3FF}‍️]/gu, "").replace(/[«»"]/g, "").replace(/\s+([!?.,])/g, "$1").replace(/\s+/g, " ").trim(); }
+const mayus = t => t.charAt(0).toUpperCase() + t.slice(1);
 function vozFase(e) {
   const r = e.ronda;
   switch (e.fase) {
-    case "contar": return r.narrador ? `Le toca a ${nombreDe(e, r.narrador)}. ${r.pregunta}` : r.pregunta;
+    case "contar": return r.narrador ? `Le toca ${aNombre(e, r.narrador)}. ${r.pregunta}` : r.pregunta;
     case "escuchar": return "";
     case "revelar": return `Es ${r.cancion.titulo}, de ${r.cancion.artista}.`;
     case "recordar": return r.pregunta;
     case "sentir": return r.estimulo.tipo === "cancion" ? "Escuchen esta canción. ¿Qué les hace sentir?" : `Piensen en esto: ${r.estimulo.texto}. ¿Qué les hace sentir?`;
     case "adivinar": return "¿Quién escribió esto?";
-    case "autor": return `Lo escribió ${nombreDe(e, autorActual(e))}.`;
+    case "autor": return `Lo escribió ${elNombre(e, autorActual(e))}.` + (r.aciertos.length ? "" : " ¡Nadie lo adivinó!");
     case "votar": return r.pregunta;
-    case "resultado": return r.ganadores.length ? `${unirNombres(r.ganadores.map(s => nombreDe(e, s)))}. ¡Cuéntenos por qué!` : "Nadie votó.";
-    case "turno": return `Le toca describir a ${nombreDe(e, r.describe)}.`;
+    case "resultado": return r.ganadores.length ? `${mayus(unirNombres(r.ganadores.map(s => elNombre(e, s))))}. ${r.ganadores.length > 1 ? "¡Cuéntennos por qué!" : "¡Cuéntenos por qué!"}` : "Nadie votó.";
+    case "turno": return `Le toca describir ${aNombre(e, r.describe)}.`;
     case "finTurno": return `¡Tiempo! ${r.adivinadas.length} ${r.adivinadas.length === 1 ? "palabra adivinada" : "palabras adivinadas"}.`;
     case "fin": return vozSinEmojis(resumenFin(e).titulo);
   }
@@ -1015,6 +1102,12 @@ function menuSlot(e, slot, opc) {
   return { ui: "buttons", title: "☕ ¿A qué jugamos?", sub: "Toca un juego. Con «Mi nombre» la pantalla te llama por tu nombre.", buttons };
 }
 
+/** Las reacciones rápidas (flotan en la pantalla mientras alguien cuenta). */
+function botonesReaccion() { return REACCIONES.map(x => ({ id: "r:" + x.id, label: x.label, emoji: x.emoji, color: x.color })); }
+/** Votar por alguien: con más de 6 personas el celular usa la rejilla compacta «tvotos» (hasta 12 botones). */
+function botonesVoto(d, elegido) {
+  return Object.assign({ ui: d.buttons.length > 6 ? "tvotos" : "buttons", chosen: elegido != null ? "voto:" + elegido : "" }, d);
+}
 function uiBaul(e, slot) {
   const r = e.ronda;
   if (e.fase === "ruleta") return { ui: "message", emoji: "🎡", text: "¿A quién le tocará contar?", sub: "Miren la pantalla" };
@@ -1025,7 +1118,7 @@ function uiBaul(e, slot) {
       buttons: [{ id: "listo", label: "Ya conté", emoji: "✅", color: "#16a34a" }, { id: "otra-pregunta", label: "Otra pregunta", emoji: "🔄", color: "#475569" },
         { id: "otro-narrador", label: "Que cuente otro", emoji: "🙋", color: "#7c3aed" }] };
   }
-  const buttons = REACCIONES.map(x => ({ id: "r:" + x.id, label: x.label, emoji: x.emoji, color: x.color }));
+  const buttons = botonesReaccion();
   buttons.push({ id: "mas-cuente", label: "¡Cuente más!", emoji: "🙋", color: "#0891b2" });
   if (!r.narrador) buttons.push({ id: "listo", label: "Otra historia", emoji: "⏭️", color: "#16a34a" });
   return { ui: "tarjeta", emoji: tema.emoji, color: tema.color, title: r.narrador ? `Cuenta ${etiqueta(e, r.narrador)}` : "Cualquiera puede contar", text: r.pregunta,
@@ -1050,7 +1143,8 @@ function uiCancion(e, slot) {
   return { ui: "tarjeta", emoji: "🎵", color: "#db2777", title: textoCancion(r.cancion), text: r.pregunta,
     sub: r.cuenta ? `🎤 Cuenta ${etiqueta(e, r.cuenta)}` : "Conversen mientras suena. Cuando quieran, otra canción.",
     buttons: [{ id: "corazon", label: yo ? "¡Me trae recuerdos! ✔" : "Me trae recuerdos", emoji: "❤️", color: "#e11d48" },
-      { id: "yo-cuento", label: "Yo cuento algo", emoji: "🙋", color: "#7c3aed" }, { id: "siguiente", label: "Otra canción", emoji: "⏭️", color: "#16a34a" }] };
+      { id: "yo-cuento", label: "Yo cuento algo", emoji: "🙋", color: "#7c3aed" }, { id: "siguiente", label: "Otra canción", emoji: "⏭️", color: "#16a34a" }]
+      .concat(r.cuenta && r.cuenta !== slot ? botonesReaccion().filter(x => x.id !== "r:corazon") : []) };
 }
 function uiSentir(e, slot) {
   const r = e.ronda, est = r.estimulo;
@@ -1068,12 +1162,13 @@ function uiSentir(e, slot) {
       const autor = autorActual(e), texto = r.respuestas[autor];
       if (slot === autor) return { ui: "message", emoji: "🤫", text: "¡Esta es la tuya!", sub: `«${texto}». No digas nada… a ver si adivinan.` };
       const buttons = r.orden.filter(s => s !== slot).map(s => ({ id: "voto:" + s, label: (r.votos[slot] === s ? "✔ " : "") + nombreDe(e, s), emoji: JUGADORES[s].emo, color: JUGADORES[s].color }));
-      return { ui: "buttons", title: "🕵️ ¿Quién escribió esto?", sub: `«${texto}»`, buttons };
+      return botonesVoto({ title: "🕵️ ¿Quién escribió esto?", sub: `«${texto}»`, buttons }, r.votos[slot]);
     }
     case "autor": {
       const autor = autorActual(e), bien = r.aciertos.includes(slot);
       return { ui: "buttons", title: slot === autor ? "✍️ ¡Era la tuya! Cuéntales por qué" : `✍️ Lo escribió ${etiqueta(e, autor)}`,
-        sub: slot === autor ? "Cuando termines, toca «Siguiente»." : bien ? "✅ ¡Adivinaste!" : "Que nos cuente por qué 🙂", buttons: [SIGUIENTE],
+        sub: slot === autor ? "Cuando termines, toca «Siguiente»." : bien ? "✅ ¡Adivinaste! Reacciona mientras cuenta" : "Que nos cuente por qué 🙂 Reacciona mientras cuenta",
+        buttons: slot === autor ? [SIGUIENTE] : botonesReaccion().concat(SIGUIENTE),
         buzz: bien ? [50, 30, 50] : undefined };
     }
   }
@@ -1083,11 +1178,12 @@ function uiQuien(e, slot) {
   const r = e.ronda;
   if (e.fase === "votar") {
     const buttons = r.candidatos.map(s => ({ id: "voto:" + s, label: (r.votos[slot] === s ? "✔ " : "") + nombreDe(e, s), emoji: JUGADORES[s].emo, color: JUGADORES[s].color }));
-    return { ui: "buttons", title: r.pregunta, sub: r.votos[slot] != null ? "✅ Votaste (puedes cambiar tu voto mientras tanto)" : "Vota en secreto. Puedes votar por ti.", buttons };
+    return botonesVoto({ title: r.pregunta, sub: r.votos[slot] != null ? "✅ Votaste (puedes cambiar tu voto mientras tanto)" : "Vota en secreto. Puedes votar por ti.", buttons }, r.votos[slot]);
   }
   const gano = r.ganadores.includes(slot);
   return { ui: "buttons", title: r.ganadores.length ? `🗳️ ${unirNombres(r.ganadores.map(s => nombreDe(e, s)))}` : "🗳️ Nadie votó",
-    sub: gano ? "¡Te eligieron! Cuéntales por qué 😄" : "Que cuente por qué 😄", buttons: [{ id: "siguiente", label: "Otra pregunta", emoji: "⏭️", color: "#16a34a" }],
+    sub: gano ? "¡Te eligieron! Cuéntales por qué 😄" : "Que cuente por qué 😄 Reacciona mientras cuenta",
+    buttons: (gano ? [] : botonesReaccion()).concat({ id: "siguiente", label: "Otra pregunta", emoji: "⏭️", color: "#16a34a" }),
     buzz: gano ? [80, 40, 80] : undefined };
 }
 function uiDescriba(e, slot) {
@@ -1113,7 +1209,7 @@ function uiParaSlot(e, slot, ahora, opc) {
   opc = opc || {};
   if (e.pausado) {
     const buttons = [{ id: "seguir", label: "Seguir", emoji: "▶️", color: "#16a34a" }, { id: "terminar", label: "Terminar", emoji: "🏁", color: "#e11d48" }];
-    if (e.musica) buttons.push({ id: "musica-otra", label: "Otra canción", emoji: "⏭️", color: COLOR_MUSICA }, { id: "musica:no", label: "Quitar la música", emoji: "🔇", color: "#475569" });
+    if (e.musica && conMusica(e.juego)) buttons.push({ id: "musica-otra", label: "Otra canción", emoji: "⏭️", color: COLOR_MUSICA }, { id: "musica:no", label: "Quitar la música", emoji: "🔇", color: "#475569" });
     return { ui: "buttons", title: "⏸️ Pausa", sub: "Un tintico y seguimos.", buttons };
   }
   if (e.fase === "inicio") return menuSlot(e, slot, opc);
@@ -1156,7 +1252,7 @@ function manejarBoton(e, slot, id, ahora, ctx) {
     case "musica": return pagina("musica1");
     case "musica-mas": return pagina("musica2");
     case "volver": { const p = e.paginas[slot] || "main"; return pagina(p === "nombre" ? "main" : "opciones"); }
-    case "musica-otra": return e.musica ? "otra-cancion" : null;
+    case "musica-otra": return e.musica && conMusica(e.juego) ? "otra-cancion" : null;
     case "voz": e.voz = !e.voz; return "ajustes";
     case "o:rondas": case "o:estimulo": case "o:adivinar": case "o:vueltas": case "o:tiempo": {
       const k = id.slice(2), lista = (OPCIONES[e.juego] || {})[k];
@@ -1199,8 +1295,7 @@ function manejarBoton(e, slot, id, ahora, ctx) {
   if (clave === "j" && JUEGOS.some(j => j.id === valor)) {
     if (e.fase !== "inicio") return null;
     e.juego = valor;
-    e.paginas[slot] = "opciones";
-    if (!conMusica(valor)) e.musica = "";
+    e.paginas[slot] = "opciones";   // la música elegida se guarda; solo suena en los juegos que la usan
     return "ajustes";
   }
   if (clave === "v" && listaValores(e, ctx).some(x => x.id === valor)) {
@@ -1277,7 +1372,7 @@ const GENEROS_CANCIONES = typeof GENEROS !== "undefined" ? GENEROS : [];
 const CATALOGO_CANCIONES = typeof CATALOGO !== "undefined" ? CATALOGO : [];
 const qs = new URLSearchParams(location.search);
 // Solo para probar sin celulares: ?demo=3&juego=quien&empezar=1 simula jugadores que responden solos
-const DEMO = Math.max(0, Math.min(4, parseInt(qs.get("demo") || "0", 10) || 0));
+const DEMO = Math.max(0, Math.min(MAX_JUGADORES, parseInt(qs.get("demo") || "0", 10) || 0));
 
 const E = crearEstado();
 (function cargarAjustes() {
@@ -1295,11 +1390,12 @@ const E = crearEstado();
   if (E.op.baul.tema !== "todo" && !BAUL_TEMAS.some(t => t.id === E.op.baul.tema)) E.op.baul.tema = "todo";
   if (E.op.cancion.genero !== "todo" && !GENEROS_CANCIONES.some(g => g.id === E.op.cancion.genero)) E.op.cancion.genero = "todo";
   E.voz = VOZ ? a.voz !== false : false;
+  if (typeof a.musica === "string" && GENEROS_MUSICA.some(g => g.id === a.musica)) E.musica = a.musica;
   const n = almacen.leer("tertulia_nombres", {}) || {};
-  for (const s of [1, 2, 3, 4]) if (typeof n[s] === "string" && n[s]) E.nombres[s] = limpiarTexto(n[s], LARGO_NOMBRE);
+  for (const s of SLOTS) if (typeof n[s] === "string" && n[s]) E.nombres[s] = limpiarTexto(n[s], LARGO_NOMBRE);
 })();
 function guardarAjustes() {
-  almacen.guardar("tertulia_ajustes", { juego: E.juego, op: E.op, voz: VOZ ? E.voz : true });
+  almacen.guardar("tertulia_ajustes", { juego: E.juego, op: E.op, voz: VOZ ? E.voz : true, musica: E.musica });
   almacen.guardar("tertulia_nombres", E.nombres);
 }
 const azar = crearAzar((Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0);
@@ -1318,8 +1414,9 @@ const opcUI = () => ({ vozDisponible: !!VOZ, generos: GENEROS_MUSICA, generosCan
     if (color < 12) JUGADORES[4].emo = "🐴";
   } catch (e) { JUGADORES[4].emo = "🐴"; }
 })();
+let escala = 1;
 function ajustarEscenario() {
-  const s = Math.min(innerWidth / 1366, innerHeight / 768);
+  const s = escala = Math.min(innerWidth / 1366, innerHeight / 768);
   $("stage").style.transform = `translate(${(innerWidth - 1366 * s) / 2}px, ${(innerHeight - 768 * s) / 2}px) scale(${s})`;
 }
 addEventListener("resize", ajustarEscenario);
@@ -1354,10 +1451,13 @@ const SONIDOS = {
   mal: () => { tono(330, 0, 0.18, "sine", 0.1); tono(262, 0.15, 0.3, "sine", 0.1); },
   voto: () => tono(700, 0, 0.08, "triangle", 0.07),
   fin: () => [[523, 0], [659, 0.15], [784, 0.3], [1047, 0.5]].forEach(([f, t]) => tono(f, t, 0.5, "triangle", 0.14)),
+  ola: () => [659, 784, 988, 1319].forEach((f, i) => tono(f, i * 0.07, 0.35, "triangle", 0.1)),
+  racha: () => [784, 988, 1175].forEach((f, i) => tono(f, i * 0.06, 0.22, "square", 0.05)),
+  revela: n => tono(440 + n * 45, 0, 0.14, "triangle", 0.09),
   pausa: () => { tono(523, 0, 0.15); tono(392, 0.13, 0.25); },
   seguir: () => { tono(392, 0, 0.15); tono(523, 0.13, 0.25); },
 };
-function sonar(n) { try { SONIDOS[n] && SONIDOS[n](); } catch (e) {} }
+function sonar(n, x) { try { SONIDOS[n] && SONIDOS[n](x); } catch (e) {} }
 
 // ---------- Voz ----------
 let turnoVoz = 0;
@@ -1451,7 +1551,15 @@ if (VOZ) {
 }
 
 let musicaDesde = 0;
-function ponerMusica() { musicaDesde = Date.now(); try { if (MUSICA) MUSICA.poner(E.musica); } catch (e) {} }
+/** La música de fondo suena en los juegos que la usan (en los de canciones se calla para no tapar la canción). */
+function ponerMusica() {
+  if (!MUSICA) return;
+  const g = conMusica(E.juego) ? E.musica : "";
+  try { if (MUSICA.estado().genero !== g) { musicaDesde = Date.now(); MUSICA.poner(g); } } catch (e) {}
+}
+/** Más bajita mientras alguien cuenta su historia o se describe una palabra; normal en lo demás. */
+const VOL_FASE = { contar: 0.22, resultado: 0.22, autor: 0.22, describir: 0.28, turno: 0.32 };
+function volumenMusica() { try { if (MUSICA) MUSICA.volumen(E.pausado ? 0.3 : VOL_FASE[E.fase] || 0.4); } catch (e) {} }
 function pintarMusica() {
   const el = $("sonando"), est = MUSICA ? MUSICA.estado() : null;
   if (!est || !est.genero) { el.hidden = true; return; }
@@ -1504,7 +1612,10 @@ function progreso() {
 }
 
 function renderInicio() {
-  $("asientos").innerHTML = [1, 2, 3, 4].map(s => {
+  // Los cuatro primeros siempre; del 5 al 12, los que se van conectando
+  const ver = SLOTS.filter(s => s <= 4 || E.conectados.includes(s));
+  $("asientos").classList.toggle("seis", ver.length > 4);
+  $("asientos").innerHTML = ver.map(s => {
     const on = E.conectados.includes(s);
     return `<div class="asiento${on ? " on" : ""}" style="${conColor(s)}"><div class="av">${JUGADORES[s].emo}</div>
       <div style="min-width:0"><div class="nm">${esc(nombreDe(E, s))}</div><div class="st">${on ? "✅ Conectado" : "📱 Sin celular"}</div></div></div>`;
@@ -1525,9 +1636,10 @@ function renderInicio() {
 
 function pie(valor) {
   const slots = slotsVisibles(E);
+  $("pie").classList.toggle("muchos", slots.length > 6);
   $("pie").innerHTML = slots.length ? slots.map(s => {
     const v = valor ? valor(s) : { texto: "", listo: false };
-    return `<div class="pj${E.conectados.includes(s) ? "" : " off"}${v.listo ? " listo" : ""}" style="${conColor(s)}"><span class="av">${JUGADORES[s].emo}</span>
+    return `<div class="pj${E.conectados.includes(s) ? "" : " off"}${v.listo ? " listo" : ""}" data-s="${s}" style="${conColor(s)}"><span class="av">${JUGADORES[s].emo}</span>
       <span class="nm">${esc(nombreDe(E, s))}</span><span class="v">${esc(v.texto)}</span></div>`;
   }).join("") : `<div class="pj" style="--c:#64748b;justify-content:center"><span class="nm" style="text-align:center">📱 Conecten los celulares con el QR del menú para votar y reaccionar</span></div>`;
 }
@@ -1555,55 +1667,131 @@ function renderBaul(nueva, r) {
   pie(s => ({ texto: `${(j[s] || {}).conto || 0} 📖`, listo: r.narrador === s && E.fase === "contar" }));
   if (E.fase === "ruleta") {
     if (!nueva) return;
-    const cands = E.conectados.length ? E.conectados : [];
-    $("centro").innerHTML = cands.length ? `<div class="medio">🎡 ¿A quién le tocará contar?</div><div class="ruleta" id="ruleta">${cands.map(s =>
-      `<div class="ru" data-s="${s}" style="${conColor(s)}"><span class="av">${JUGADORES[s].emo}</span><span class="nm">${esc(nombreDe(E, s))}</span></div>`).join("")}</div>`
+    const cands = E.conectados.slice();
+    $("centro").innerHTML = cands.length ? `<div class="ruleta-fila"><div class="rueda-caja"><div class="puntero" id="puntero"></div>
+        <div class="rueda" id="rueda" style="background:${fondoRueda(cands)}">${etiquetasRueda(cands)}</div><div class="rueda-centro">🧳</div></div>
+        <div class="ruleta-lado" id="ruleta-lado"><div class="emoji-xl gira">🎡</div><div class="grande m">¿A quién le tocará contar?</div></div></div>`
       : `<div class="emoji-xl">🧳</div><div class="medio">Abriendo el baúl de los recuerdos…</div>`;
     animarRuleta(cands, r.narrador);
     return;
   }
   if (nueva) {
-    $("centro").innerHTML = `${r.narrador ? `<div class="quien-cuenta" style="${conColor(r.narrador)}"><span class="av">${JUGADORES[r.narrador].emo}</span>Cuenta ${esc(nombreDe(E, r.narrador))}</div>` : `<div class="suave">Cualquiera puede contar</div>`}
+    $("centro").innerHTML = `${r.narrador ? `<div class="quien-cuenta" style="${conColor(r.narrador)}"><span class="av">${JUGADORES[r.narrador].emo}</span>Cuenta ${esc(elNombre(E, r.narrador))}</div>` : `<div class="suave">Cualquiera puede contar</div>`}
       <div class="grande ${tam(r.pregunta)}">${esc(r.pregunta)}</div>
       <div id="baul-seg"></div><div class="contadores" id="baul-cont"></div>`;
   }
   $("baul-seg").innerHTML = r.seguimiento ? `<div class="burbuja">🙋 ${esc(r.seguimiento)}</div>` : "";
-  $("baul-cont").innerHTML = REACCIONES.filter(x => r.reacciones[x.id]).map(x => `<span>${x.emoji} ${r.reacciones[x.id]}</span>`).join("");
+  contadores($("baul-cont"), r);
   $("j-ayuda").innerHTML = `Al terminar: «Ya conté» o <span class="k">START</span>`;
 }
-let ruletaTimer = null;
-function animarRuleta(cands, elegido) {
-  clearTimeout(ruletaTimer);
-  if (!cands.length) return;
-  let i = 0, paso = 70, total = 0;
-  const luz = k => document.querySelectorAll(".ru").forEach((el, n) => el.classList.toggle("luz", n === k));
-  const fin = cands.indexOf(elegido);
-  const giro = () => {
-    if (E.fase !== "ruleta") return;
-    luz(i % cands.length);
-    sonar("tic");
-    total += paso;
-    if (total > 1700 && i % cands.length === fin) {
-      const el = document.querySelectorAll(".ru")[fin];
-      if (el) el.classList.add("elegido");
-      sonar("elegido");
-      return;
-    }
-    i++;
-    paso = Math.min(420, paso * 1.12);
-    ruletaTimer = setTimeout(giro, paso);
-  };
-  giro();
+// La rueda: un pedazo de color por persona (empieza arriba y va en el sentido del reloj)
+function fondoRueda(cands) {
+  const a = 360 / cands.length;
+  if (cands.length === 1) return JUGADORES[cands[0]].color;
+  return `conic-gradient(${cands.map((s, i) => `${JUGADORES[s].color} ${(i * a).toFixed(2)}deg ${((i + 1) * a).toFixed(2)}deg`).join(", ")})`;
 }
-function flotar(emoji) {
-  const c = $("centro");
-  if (!c) return;
-  const s = document.createElement("span");
-  s.className = "flota";
-  s.textContent = emoji;
-  s.style.left = (8 + Math.random() * 84) + "%";
-  c.appendChild(s);
-  setTimeout(() => s.remove(), 2700);
+function etiquetasRueda(cands) {
+  const n = cands.length, a = 360 / n, R = 220 - 8, rad = n <= 4 ? 0.6 : 0.7;
+  const fs = n <= 4 ? 70 : n <= 6 ? 58 : n <= 9 ? 46 : 40;
+  return cands.map((s, i) => {
+    const c = (i + 0.5) * a * Math.PI / 180;
+    const x = R + Math.sin(c) * R * rad, y = R - Math.cos(c) * R * rad;
+    return `<span class="seg" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;font-size:${fs}px">${JUGADORES[s].emo}</span>`;
+  }).join("");
+}
+let ruletaFrame = 0;
+function animarRuleta(cands, elegido) {
+  cancelAnimationFrame(ruletaFrame);
+  const rueda = $("rueda");
+  if (!cands.length || !rueda) return;
+  const n = cands.length, a = 360 / n, k = Math.max(0, cands.indexOf(elegido));
+  // Para que el pedazo elegido quede bajo el puntero (arriba): girar varias vueltas menos el centro del pedazo
+  const jitter = (Math.random() - 0.5) * a * 0.6;
+  const final = 360 * 5 - ((k + 0.5) * a + jitter);
+  const dur = 3800, t0 = performance.now(), partida = E.partida, numero = E.numero;
+  const ease = x => 1 - Math.pow(1 - x, 4);
+  let ultimo = 0;
+  const paso = t => {
+    if (E.fase !== "ruleta" || E.partida !== partida || E.numero !== numero) return;
+    const x = Math.min(1, (t - t0) / dur), ang = final * ease(x);
+    rueda.style.transform = `rotate(${ang.toFixed(2)}deg)`;
+    const tramo = Math.floor(ang / a);   // cada vez que un borde pasa bajo el puntero
+    if (tramo !== ultimo) {
+      ultimo = tramo;
+      sonar("tic");
+      const p = $("puntero");
+      if (p) { p.classList.remove("tic"); void p.offsetWidth; p.classList.add("tic"); }
+    }
+    if (x < 1) { ruletaFrame = requestAnimationFrame(paso); return; }
+    sonar("elegido");
+    const lado = $("ruleta-lado");
+    if (lado) lado.innerHTML = `<div class="emoji-xl">${JUGADORES[elegido].emo}</div>
+      <div class="quien-cuenta" style="${conColor(elegido)}">🎤 ¡Le toca ${esc(aNombre(E, elegido))}!</div>`;
+    estallido(lado && lado.firstElementChild, [JUGADORES[elegido].emo, "✨", "⭐", "🎉"], 18);
+  };
+  ruletaFrame = requestAnimationFrame(paso);
+}
+/** Centro de un elemento en coordenadas del escenario (1366×768), sin importar la escala de la pantalla. */
+function enEscenario(el) {
+  const st = $("stage").getBoundingClientRect(), r = el.getBoundingClientRect();
+  return { x: (r.left + r.width / 2 - st.left) / escala, y: (r.top + r.height / 2 - st.top) / escala, w: r.width / escala, h: r.height / escala };
+}
+/** Pequeña celebración: chispas que salen de un elemento (o del centro). */
+function estallido(el, emojis, n = 16) {
+  const caja = $("confeti");
+  if (!caja) return;
+  const p = el && el.isConnected ? enEscenario(el) : { x: 683, y: 380 };
+  for (let i = 0; i < n; i++) {
+    const s = document.createElement("span"), ang = Math.random() * Math.PI * 2, d = 120 + Math.random() * 200;
+    s.className = "chispa";
+    s.textContent = emojis[i % emojis.length];
+    s.style.cssText = `left:${p.x}px;top:${p.y}px;--dx:${(Math.cos(ang) * d).toFixed(0)}px;--dy:${(Math.sin(ang) * d - 60).toFixed(0)}px;--rot:${(Math.random() * 360 - 180).toFixed(0)}deg;font-size:${24 + Math.floor(Math.random() * 18)}px`;
+    caja.appendChild(s);
+    setTimeout(() => s.remove(), 1200);
+  }
+}
+/** Reacción que sube desde el puesto de quien reaccionó (o desde abajo, si es el teclado del Mac). */
+const olaReciente = {};
+let olaHasta = 0;
+function flotar(x, slot) {
+  const capa = $("reacciones");
+  if (!capa) return;
+  const pj = slot ? document.querySelector(`.pj[data-s="${slot}"]`) : null;
+  const p = pj ? enEscenario(pj) : { x: 140 + Math.random() * 1086, y: 700 };
+  const el = document.createElement("div");
+  el.className = "rx";
+  el.style.cssText = `left:${(p.x + (Math.random() - 0.5) * 50).toFixed(0)}px;top:${(p.y - 20).toFixed(0)}px;${slot ? conColor(slot) : ""}`;
+  el.innerHTML = `<b>${x.emoji}</b>${slot ? `<i>${JUGADORES[slot].emo}</i>` : ""}`;
+  capa.appendChild(el);
+  setTimeout(() => el.remove(), 2900);
+  if (pj) { pj.classList.remove("toque"); void pj.offsetWidth; pj.classList.add("toque"); }
+  // ¡Ola! Si muchos reaccionan igual a la vez, sale un letrero grande
+  const t = performance.now(), lista = (olaReciente[x.id] || []).filter(v => t - v < 2600).concat(t);
+  olaReciente[x.id] = lista;
+  const quien = quienCuenta(E);
+  if (t > olaHasta && lista.length >= Math.max(3, Math.ceil(E.conectados.length * 0.5))) {
+    olaHasta = t + 6000;
+    olaReciente[x.id] = [];
+    const n = quien ? elNombre(E, quien) : "";
+    const frase = { corazon: n ? `¡Cuánto cariño para ${n}!` : "¡Cuánto cariño!", risa: n ? `¡Qué risa con ${n}!` : "¡Qué risa!",
+      asombro: "¡No lo podemos creer!", aplauso: n ? `¡Aplausos para ${n}!` : "¡Aplausos!" }[x.id] || x.label;
+    const ola = document.createElement("div");
+    ola.className = "ola";
+    ola.style.setProperty("--oc", x.color);
+    ola.textContent = `${x.emoji} ${frase} ${x.emoji}`;
+    $("stage").appendChild(ola);
+    setTimeout(() => ola.remove(), 2700);
+    estallido(ola, [x.emoji, "✨"], 22);
+    sonar("ola");
+  }
+}
+/** Los contadores de reacciones (❤️ 3 😂 5…), con un saltico en el que acaba de subir. */
+function contadores(el, r) {
+  if (!el) return;
+  const rx = (r && r.reacciones) || {};
+  const antes = el.dataset.v ? JSON.parse(el.dataset.v) : {};
+  el.innerHTML = REACCIONES.filter(x => rx[x.id]).map(x => `<span class="${rx[x.id] !== antes[x.id] ? "bump" : ""}">${x.emoji} ${rx[x.id]}</span>`).join("");
+  el.dataset.v = JSON.stringify(rx);
 }
 
 // ---------- Canción ----------
@@ -1621,7 +1809,7 @@ function renderCancion(nueva, r) {
     if (nueva || !$("ops")) {
       $("centro").innerHTML = `<div class="ecualizador">${Array.from({ length: 9 }, (_, i) => `<i style="animation-delay:${(i * 0.13).toFixed(2)}s"></i>`).join("")}</div>
         <div class="grande m" id="can-tit">¿Qué canción es?</div>
-        <div class="ops" id="ops">${r.opciones.map((o, i) => `<div class="op" style="--oc:${ESTILO_OPCIONES[i].color}"><b>${ESTILO_OPCIONES[i].simbolo}</b><span>${esc(o)}</span><span class="q"></span></div>`).join("")}</div>`;
+        <div class="ops${E.conectados.length > 4 ? " muchos" : ""}" id="ops">${r.opciones.map((o, i) => `<div class="op" style="--oc:${ESTILO_OPCIONES[i].color}"><b>${ESTILO_OPCIONES[i].simbolo}</b><span>${esc(o)}</span><span class="q"></span></div>`).join("")}</div>`;
     }
     const rev = E.fase === "revelar";
     $("can-tit").textContent = rev ? `🎵 ${r.cancion.titulo}` : "¿Qué canción es?";
@@ -1636,9 +1824,14 @@ function renderCancion(nueva, r) {
   if (nueva) {
     $("centro").innerHTML = `<div class="ecualizador">${Array.from({ length: 9 }, (_, i) => `<i style="animation-delay:${(i * 0.13).toFixed(2)}s"></i>`).join("")}</div>
       <div class="medio">🎵 ${esc(r.cancion.titulo)} — ${esc(r.cancion.artista)}</div>
-      <div class="grande ${tam(r.pregunta)}">${esc(r.pregunta)}</div><div id="can-cuenta"></div><div class="corazones" id="can-cor"></div>`;
+      <div class="grande ${tam(r.pregunta)}">${esc(r.pregunta)}</div><div id="can-cuenta"></div><div class="corazones" id="can-cor"></div><div class="contadores" id="can-reac"></div>`;
   }
-  $("can-cuenta").innerHTML = r.cuenta ? `<div class="quien-cuenta" style="${conColor(r.cuenta)}"><span class="av">${JUGADORES[r.cuenta].emo}</span>Cuenta ${esc(nombreDe(E, r.cuenta))}</div>` : "";
+  const cuenta = r.cuenta ? `c${r.cuenta}` : "";
+  if ($("can-cuenta").dataset.k !== cuenta) {
+    $("can-cuenta").dataset.k = cuenta;
+    $("can-cuenta").innerHTML = r.cuenta ? `<div class="quien-cuenta" style="${conColor(r.cuenta)};animation:pop 0.5s ease"><span class="av">${JUGADORES[r.cuenta].emo}</span>Cuenta ${esc(elNombre(E, r.cuenta))}</div>` : "";
+  }
+  contadores($("can-reac"), r);
   $("can-cor").textContent = r.corazones.length ? `${"❤️".repeat(Math.min(4, r.corazones.length))} ${r.corazones.length === 1 ? "A uno le trae recuerdos" : `A ${r.corazones.length} les trae recuerdos`}` : "";
   $("j-ayuda").innerHTML = `Otra canción: <span class="k">START</span>`;
 }
@@ -1663,7 +1856,7 @@ function renderSentir(nueva, r) {
     const rot = [-2, 1.5, -1, 2, -1.5, 1];
     $("centro").innerHTML = r.orden.length
       ? `<div class="medio">${est.tipo === "cancion" ? "🎵 " + esc(est.texto) : esc(est.emoji + " " + est.texto)}</div>
-         <div class="nube">${r.orden.map((s, i) => `<div class="nota" data-i="${i}" style="--rot:${rot[i % rot.length]}deg;animation-delay:${(i * 0.35).toFixed(2)}s">${esc(r.respuestas[s])}</div>`).join("")}</div>
+         <div class="nube${r.orden.length > 9 ? " muchas muchisimas" : r.orden.length > 6 ? " muchas" : ""}">${r.orden.map((s, i) => `<div class="nota" data-i="${i}" style="--rot:${rot[i % rot.length]}deg;animation-delay:${(i * 0.35).toFixed(2)}s">${esc(r.respuestas[s])}</div>`).join("")}</div>
          ${E.fase === "charla" ? `<div class="suave">💬 ¿Quién escribió cada una? Conversen un rato.</div>` : ""}`
       : `<div class="emoji-xl">🤐</div><div class="grande">Nadie escribió nada esta vez</div>`;
     $("j-ayuda").innerHTML = `Seguir: <span class="k">START</span>`;
@@ -1677,11 +1870,14 @@ function renderSentir(nueva, r) {
     return;
   }
   if (nueva) {   // autor
-    $("centro").innerHTML = `<div class="nota grande-n">${esc(texto)}</div>
-      <div class="quien-cuenta" style="${conColor(autor)}"><span class="av">${JUGADORES[autor].emo}</span>Lo escribió ${esc(nombreDe(E, autor))}</div>
-      <div class="medio">${r.aciertos.length ? `🕵️ Adivinaron: ${r.aciertos.map(s => JUGADORES[s].emo + " " + esc(nombreDe(E, s))).join(", ")}` : "🤫 ¡Nadie adivinó!"}</div>
-      <div class="suave">Que nos cuente por qué 🙂</div>`;
+    const adiv = r.aciertos.length > 4 ? r.aciertos.map(s => JUGADORES[s].emo).join(" ") : r.aciertos.map(s => JUGADORES[s].emo + " " + esc(nombreDe(E, s))).join(", ");
+    $("centro").innerHTML = `<div class="nota grande-n voltea">${esc(texto)}</div>
+      <div class="quien-cuenta" id="autor-chip" style="${conColor(autor)};animation:pop 0.6s ease 0.5s both"><span class="av">${JUGADORES[autor].emo}</span>Lo escribió ${esc(elNombre(E, autor))}</div>
+      <div class="medio">${r.aciertos.length ? `🕵️ ${r.aciertos.length === votantesSentir(E).length && r.aciertos.length > 1 ? "¡Todos adivinaron!" : "Adivinaron:"} ${adiv}` : "🤫 ¡Nadie adivinó!"}</div>
+      <div class="suave">Que nos cuente por qué 🙂</div><div class="contadores" id="sen-reac"></div>`;
+    setTimeout(() => { if (E.fase === "autor" && E.ronda === r) estallido($("autor-chip"), [JUGADORES[autor].emo, "💭", "✨"], r.aciertos.length ? 18 : 10); }, 700);
   }
+  contadores($("sen-reac"), r);
   $("j-ayuda").innerHTML = `Siguiente: <span class="k">START</span>`;
 }
 
@@ -1694,16 +1890,52 @@ function renderQuien(nueva, r) {
     if (nueva) $("centro").innerHTML = `<div class="grande ${tam(r.pregunta)}">${esc(r.pregunta)}</div><div class="suave">Voten en secreto en el celular (se puede votar por uno mismo)</div>`;
     return;
   }
-  pie(s => ({ texto: `${(j[s] || {}).votos || 0} 🗳️` }));
-  if (!nueva) return;
+  // Mientras se destapan los votos, abajo siguen los totales de antes (para no dañar la sorpresa)
+  pie(s => ({ texto: `${((j[s] || {}).votos || 0) - (r.revelado ? 0 : r.conteo[s] || 0)} 🗳️`, listo: r.revelado && r.ganadores.includes(s) }));
+  if (!nueva) { contadores($("q-reac"), r); return; }
   const total = Math.max(1, ...Object.values(r.conteo));
+  const orden = r.candidatos.slice();   // en el orden de los puestos: así no se adivina antes de tiempo
+  const dos = orden.length > 4;
+  const ganan = r.ganadores.map(s => elNombre(E, s));
   $("centro").innerHTML = `<div class="medio">${esc(r.pregunta)}</div>
-    <div class="barras">${r.candidatos.slice().sort((a, b) => r.conteo[b] - r.conteo[a] || a - b).map(s => `<div class="barra${r.ganadores.includes(s) ? " gana" : ""}" style="${conColor(s)}">
-      <span class="av">${JUGADORES[s].emo}</span><span class="nm">${esc(nombreDe(E, s))}</span><span class="b"><i style="width:0" data-w="${(r.conteo[s] / total * 100).toFixed(0)}"></i></span><span class="n">${r.conteo[s]}</span></div>`).join("")}</div>
-    <div class="grande s">${r.ganadores.length ? `🎤 ${esc(unirNombres(r.ganadores.map(s => nombreDe(E, s))))}: ¡cuéntenos por qué!` : "Nadie votó 🤷"}</div>`;
-  setTimeout(() => document.querySelectorAll(".barra .b i").forEach(i => { i.style.width = i.dataset.w + "%"; }), 80);
+    <div class="barras${dos ? " dos" : ""}" style="${dos ? `grid-template-rows:repeat(${Math.ceil(orden.length / 2)}, auto)` : ""}">${orden.map(s => `<div class="barra" data-s="${s}" style="${conColor(s)}">
+      <span class="av">${JUGADORES[s].emo}</span><span class="nm">${esc(nombreDe(E, s))}</span><span class="b"><i style="width:0" data-w="${(r.conteo[s] / total * 100).toFixed(0)}"></i></span><span class="n">·</span></div>`).join("")}</div>
+    <div class="grande s" id="q-final">${r.ganadores.length ? `🎤 ${esc(mayus(unirNombres(ganan)))}: ¡${r.ganadores.length > 1 ? "cuéntennos" : "cuéntenos"} por qué!` : "Nadie votó 🤷"}</div>
+    <div class="contadores" id="q-reac"></div>`;
+  revelarVotos(r);
   $("j-ayuda").innerHTML = `Otra pregunta: <span class="k">START</span>`;
 }
+/** Los votos se destapan de a poquitos: primero los que tienen menos, al final el elegido (con su celebración). */
+function revelarVotos(r) {
+  const grupos = gruposVotos(r);
+  const vivo = () => E.fase === "resultado" && E.ronda === r;
+  grupos.forEach((n, k) => setTimeout(() => {
+    if (!vivo()) return;
+    document.querySelectorAll(".barra").forEach(el => {
+      const s = Number(el.dataset.s);
+      if (r.conteo[s] !== n) return;
+      const i = el.querySelector(".b i"), num = el.querySelector(".n");
+      i.style.width = i.dataset.w + "%";
+      num.textContent = n;
+      num.classList.add("ver");
+    });
+    sonar("revela", k);
+  }, 500 + k * 650));
+  setTimeout(() => {
+    if (!vivo()) return;
+    r.revelado = true;
+    render();
+    $("q-final").classList.add("ver");
+    if (!r.ganadores.length) return;
+    sonar("elegido");
+    r.ganadores.forEach(s => {
+      const el = document.querySelector(`.barra[data-s="${s}"]`);
+      if (el) { el.classList.add("gana"); estallido(el.querySelector(".av"), [JUGADORES[s].emo, "🎉", "⭐", "✨"], 16); }
+    });
+  }, tiempoRevelar(r));
+}
+const gruposVotos = r => [...new Set(r.candidatos.map(s => r.conteo[s]))].sort((a, b) => a - b);
+const tiempoRevelar = r => 800 + gruposVotos(r).length * 650;
 
 // ---------- Descríbalo sin decirlo ----------
 function renderDescriba(nueva, r) {
@@ -1733,7 +1965,8 @@ function renderFin() {
   const r = resumenFin(E);
   $("f-tit").textContent = r.titulo;
   $("f-sub").textContent = r.sub;
-  $("f-lista").innerHTML = r.lista.map(x => `<div class="f-j${r.top.includes(x.slot) ? " top" : ""}" style="${conColor(x.slot)}">
+  $("f-lista").classList.toggle("muchos", r.lista.length > 4);
+  $("f-lista").innerHTML = r.lista.map((x, i) => `<div class="f-j${r.top.includes(x.slot) ? " top" : ""}" style="${conColor(x.slot)};animation-delay:${(0.25 + i * 0.12).toFixed(2)}s">
     <span class="av">${JUGADORES[x.slot].emo}</span><span class="nm">${esc(nombreDe(E, x.slot))}</span><span class="v">${esc(x.texto)}</span></div>`).join("");
   lanzarConfeti();
 }
@@ -1763,18 +1996,37 @@ function dinamico(t) {
 // Cambios de fase
 // ====================================================================================
 let leidasNube = 0;
+let racha = 0;
 function alCambiarFase() {
   callar();
   ultimoSeg = null;
   const r = E.ronda;
+  volumenMusica();
   switch (E.fase) {
-    case "ruleta": sonar("nueva"); break;
+    case "ruleta": {
+      sonar("nueva");
+      // Gracias a quien acaba de contar (y cada cinco historias, una pequeña fiesta)
+      const h = E.historial[E.historial.length - 1], n = E.historial.length;
+      if (h && h.narrador && E.juego === "baul") aviso(n % 5 === 0 ? `📖 ¡Ya van ${n} historias! Gracias, ${nombreDe(E, h.narrador)}` : `👏 ¡Gracias por la historia, ${nombreDe(E, h.narrador)}!`);
+      if (n && n % 5 === 0) setTimeout(lanzarConfeti, 300);
+      break;
+    }
     case "contar": sonar("campana"); decirLuego(400, vozFase(E)); break;
     case "preparando":
       callarCancion();
       break;
     case "escuchar": callarCancion(); setTimeout(() => sonarCancion(r.cancion), 700); break;
-    case "revelar": sonar("bien"); decirLuego(300, vozFase(E)); break;
+    case "revelar": {
+      const bien = Object.keys(r.respuestas).map(Number).filter(s => r.respuestas[s].choice === r.correcta);
+      sonar(bien.length ? "bien" : "campana");
+      decirLuego(300, vozFase(E));
+      setTimeout(() => {
+        const op = document.querySelectorAll(".op")[r.correcta];
+        if (E.fase === "revelar" && op) estallido(op, bien.length ? bien.map(s => JUGADORES[s].emo).concat("🎵", "✨") : ["🎵", "🎶"], bien.length ? 20 : 10);
+        if (bien.length && bien.length === E.conectados.length && bien.length > 1) aviso("🎯 ¡Todos la reconocieron!");
+      }, 250);
+      break;
+    }
     case "recordar": volumen(0.55); decirLuego(500, vozFase(E)); break;
     case "sentir":
       callarCancion();
@@ -1793,10 +2045,14 @@ function alCambiarFase() {
     case "adivinar": callarCancion(); sonar("nueva"); decirLuego(300, vozFase(E)); break;
     case "autor": sonar(r.aciertos.length ? "bien" : "campana"); decirLuego(300, vozFase(E)); break;
     case "votar": sonar("nueva"); decirLuego(300, vozFase(E)); break;
-    case "resultado": sonar("elegido"); decirLuego(900, vozFase(E)); break;
-    case "turno": sonar("nueva"); decirLuego(300, vozFase(E)); break;
-    case "describir": sonar("campana"); break;
-    case "finTurno": sonar("fin"); decirLuego(300, vozFase(E)); break;
+    case "resultado": decirLuego(tiempoRevelar(r) + 400, vozFase(E)); break;
+    case "turno": racha = 0; sonar("nueva"); decirLuego(300, vozFase(E)); break;
+    case "describir": racha = 0; sonar("campana"); break;
+    case "finTurno":
+      sonar("fin");
+      decirLuego(300, vozFase(E));
+      if (r.adivinadas.length >= 3) setTimeout(() => estallido(document.querySelector("#centro .quien-cuenta"), [JUGADORES[r.describe].emo, "⭐", "🎉"], 8 + r.adivinadas.length * 2), 300);
+      break;
     case "fin":
       callarCancion();
       sonar("fin");
@@ -1812,32 +2068,43 @@ function aplicar(res, slot) {
   if (!res) return;
   if (res.startsWith("reaccion:")) {
     const x = REACCIONES.find(r => r.id === res.slice(9));
-    if (x) { flotar(x.emoji); sonar("reaccion"); }
     render();
+    if (x) { flotar(x, slot); sonar("reaccion"); }
     return;
   }
   if (res.startsWith("describa:")) {
     const a = res.slice(9);
-    if (a === "ok") { sonar("bien"); avisarCelular(0, "✅ ¡Adivinaron! Si fuiste tú, toca «¡Yo adiviné!»", 40); }
-    else if (a === "yo") { sonar("bien"); aviso(`🙋 ¡Lo adivinó ${etiqueta(E, slot)}!`); }
-    else if (a === "prohibida") { sonar("mal"); aviso("🚫 ¡Dijo una prohibida! Otra palabra"); avisarCelular(E.ronda.describe, "🚫 Dijiste una palabra prohibida: va otra", [120, 60, 120]); }
-    else if (a === "paso") sonar("voto");
+    if (a === "ok") {
+      sonar("bien");
+      avisarCelular(0, "✅ ¡Adivinaron! Si fuiste tú, toca «¡Yo adiviné!»", 40);
+      racha++;
+      if (racha >= 3 && racha % 2 === 1) { sonar("racha"); aviso(`🔥 ¡${racha} seguidas! ¡Qué equipo!`); }
+    }
+    else if (a === "yo") {
+      sonar("bien");
+      aviso(`🙋 ¡Lo adivinó ${etiqueta(E, slot)}!`);
+      render();
+      estallido(document.querySelector(`.pj[data-s="${slot}"]`), [JUGADORES[slot].emo, "⭐", "✨"], 10);
+    }
+    else if (a === "prohibida") { racha = 0; sonar("mal"); aviso("🚫 ¡Dijo una prohibida! Otra palabra"); avisarCelular(E.ronda.describe, "🚫 Dijiste una palabra prohibida: va otra", [120, 60, 120]); }
+    else if (a === "paso") { racha = 0; sonar("voto"); }
     render(); sincronizar();
     return;
   }
   switch (res) {
     case "empezar":
       guardarAjustes();
-      if (E.juego === "cancion" || E.juego === "sentir") { if (MUSICA && E.musica) { E.musica = ""; ponerMusica(); } asegurarCanciones(); }
+      ponerMusica();   // en los juegos de canciones la música de fondo se calla sola
+      if (E.juego === "cancion" || E.juego === "sentir") asegurarCanciones();
       alCambiarFase();
       break;
     case "fase": alCambiarFase(); break;
     case "ronda": render(); sincronizar(); break;
     case "seguimiento": sonar("campana"); decir(E.ronda.seguimiento); render(); sincronizar(); break;
-    case "pausa": callar(); sonar("pausa"); if (volObjetivo) reproductor.pause(); render(); sincronizar(); break;
-    case "seguir": sonar("seguir"); if (volObjetivo) reproductor.play().catch(() => {}); render(); sincronizar(); break;
-    case "ajustes": case "nombre": guardarAjustes(); if (!E.voz) callar(); asegurarCanciones(); render(); sincronizar(); break;
-    case "musica": ponerMusica(); render(); sincronizar(); break;
+    case "pausa": callar(); sonar("pausa"); volumenMusica(); if (volObjetivo) reproductor.pause(); render(); sincronizar(); break;
+    case "seguir": sonar("seguir"); volumenMusica(); if (volObjetivo) reproductor.play().catch(() => {}); render(); sincronizar(); break;
+    case "ajustes": case "nombre": guardarAjustes(); if (!E.voz) callar(); asegurarCanciones(); ponerMusica(); render(); sincronizar(); break;
+    case "musica": guardarAjustes(); ponerMusica(); render(); sincronizar(); break;
     case "otra-cancion": try { if (MUSICA) MUSICA.siguiente(); } catch (e) {} break;
     case "pagina": sincronizar(); break;
     case "no-alcanza": aviso("⚠️ " + puedeEmpezar(E).motivo); sincronizar(); break;
@@ -1870,10 +2137,18 @@ function demoFase() {
     luego(6000, () => pulsar(slots.find(s => s !== E.ronda.narrador) || 0, "mas-cuente"));
     luego(16000, () => pulsar(E.ronda.narrador || 0, "listo"));
   } else if (f === "escuchar") slots.forEach(s => luego(3000 + Math.random() * 9000, () => { if (responderCancion(E, s, Math.random() < 0.6 ? E.ronda.correcta : Math.floor(Math.random() * 4), ahora())) render(); }));
-  else if (f === "recordar") { slots.forEach(s => luego(1500 + Math.random() * 4000, () => pulsar(s, "corazon"))); luego(3000, () => pulsar(slots[0], "yo-cuento")); luego(14000, () => pulsar(0, "siguiente")); }
+  else if (f === "recordar") {
+    slots.forEach(s => luego(1500 + Math.random() * 4000, () => pulsar(s, "corazon")));
+    luego(3000, () => pulsar(slots[0], "yo-cuento"));
+    slots.slice(1).forEach(s => luego(4500 + Math.random() * 7000, () => pulsar(s, "r:" + REACCIONES[Math.floor(Math.random() * 4)].id)));
+    luego(14000, () => pulsar(0, "siguiente"));
+  }
   else if (f === "sentir") slots.forEach(s => luego(3000 + Math.random() * 8000, () => { if (responderSentir(E, s, DEMO_TEXTOS[Math.floor(Math.random() * DEMO_TEXTOS.length)], ahora())) render(); }));
   else if (f === "adivinar") votantesSentir(E).forEach(s => luego(2000 + Math.random() * 6000, () => pulsar(s, "voto:" + E.ronda.orden[Math.floor(Math.random() * E.ronda.orden.length)])));
-  else if (f === "autor" || f === "charla" || f === "resultado") luego(9000, () => pulsar(0, "siguiente"));
+  else if (f === "autor" || f === "charla" || f === "resultado") {
+    if (f !== "charla") slots.forEach(s => { for (let k = 0; k < 2; k++) luego(3500 + Math.random() * 5000, () => pulsar(s, "r:" + REACCIONES[Math.floor(Math.random() * 4)].id)); });
+    luego(11000, () => pulsar(0, "siguiente"));
+  }
   else if (f === "votar") slots.forEach(s => luego(2000 + Math.random() * 7000, () => pulsar(s, "voto:" + E.ronda.candidatos[Math.floor(Math.random() * E.ronda.candidatos.length)])));
   else if (f === "turno") luego(2500, () => pulsar(E.ronda.describe, "empezar-turno"));
   else if (f === "describir") {
@@ -2003,6 +2278,7 @@ if (DEMO) {
 render();
 if (!DEMO) conectar();
 asegurarCanciones();
+ponerMusica();
 window.Tertulia = { E, recibir, LOGICA };
 </script>
 </body>
