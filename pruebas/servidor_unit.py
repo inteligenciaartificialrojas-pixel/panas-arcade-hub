@@ -292,6 +292,15 @@ srv.PIPER = _piper
 check("tts: precargar recorta la lista (máx. 200) y descarta vacías",
       srv.tts_precargar(["", "  ", *["x"] * 250]) == 200)
 
+# --- Karaoke: canciones obligatorias (géneros con «obligatorio: true» en assets/canciones.js)
+_obl = srv.karaoke_obligatorias()
+check("karaoke_obligatorias: lee los dos géneros obligatorios (≥ 55 canciones)", len(_obl) >= 55)
+check("karaoke_obligatorias: (artista, título) con tildes intactas",
+      ("Vicky", "Y nunca comprendí") in _obl and ("Andrés Cepeda", "Día tras día") in _obl
+      and ("El Trío América", "El camino de la vida") in _obl)
+check("karaoke_obligatorias: no trae géneros normales", ("Luis Miguel", "La barca") not in _obl)
+check("karaoke_obligatorias: sin repetidas", len({srv.karaoke_key(a, t) for a, t in _obl}) == len(_obl))
+check("yt-dlp del karaoke por IPv4 (el IPv6 de la casa no responde)", "--force-ipv4" in srv.YTDLP_NET)
 
 print(f"\n{'TODO OK' if not fails else str(fails) + ' FALLOS'}")
 sys.exit(1 if fails else 0)
