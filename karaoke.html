@@ -70,6 +70,30 @@
   .rk .pt { font-family: "Outfit", sans-serif; font-weight: 800; font-size: 1.35rem; }
   .rk .cn { font-size: 0.85rem; color: var(--dim); }
   .vacio { color: var(--dim); font-size: 1rem; }
+  .turno .sig { margin-top: 0.35rem; font-size: 0.95rem; color: var(--muted); font-weight: 600; }
+  .turno .sig span { color: var(--dim); }
+  /* La sala: hasta 12 caritas (la que sigue, resaltada); el numerito = canciones cantadas esta noche */
+  .sala { display: flex; flex-wrap: wrap; gap: 0.3rem; align-items: center; justify-content: center; }
+  .sala:empty { display: none; }
+  .sj { position: relative; width: 2.3rem; height: 2.3rem; border-radius: 50%; display: grid; place-items: center; font-size: 1.35rem;
+    background: color-mix(in srgb, var(--pc) 30%, transparent); border: 2px solid color-mix(in srgb, var(--pc) 70%, transparent); }
+  .sj.ya { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(253,224,71,0.35); }
+  .sj i { position: absolute; right: -0.3rem; bottom: -0.3rem; min-width: 1.05rem; height: 1.05rem; border-radius: 1rem; font-style: normal;
+    font-size: 0.7rem; font-weight: 800; display: grid; place-items: center; background: var(--gold); color: #1a1033; }
+  .sn { font-size: 0.85rem; color: var(--dim); font-weight: 700; margin-left: 0.2rem; }
+  .panel.lleno .ayuda { display: none; }
+  .panel.lleno { gap: 0.5rem; padding: 0.8rem 1rem; }
+  .panel.lleno .turno { padding: 0.45rem; }
+  .panel.lleno .turno b { font-size: 1.6rem; }
+  .panel.lleno .sj { width: 2rem; height: 2rem; font-size: 1.15rem; }
+  .panel.lleno .rk { padding: 0.12rem 0; font-size: 1.05rem; }
+  .panel.lleno .rk br, .panel.lleno .rk .cn { display: none; }
+  .panel.lleno .rk .pt { font-size: 1.2rem; }
+  .rk-resto { display: grid; grid-template-columns: 1fr 1fr; gap: 0.25rem 0.6rem; margin-top: 0.4rem; }
+  .rkm { display: flex; align-items: center; gap: 0.3rem; font-size: 1rem; padding: 0.15rem 0; border-bottom: 1px solid var(--line); min-width: 0; }
+  .rkm .ps { width: 1.2rem; color: var(--dim); font-weight: 800; text-align: center; }
+  .rkm .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+  .rkm b { font-family: "Outfit", sans-serif; font-size: 1.15rem; }
   .ayuda li { list-style: none; font-size: 1rem; color: var(--muted); padding: 0.18rem 0; }
   .ayuda b { color: #fff; }
 
@@ -103,6 +127,14 @@
   .cn-fb { font-size: 1.05rem; font-weight: 800; color: var(--gold); min-height: 1.3rem; }
   .cn-pts { font-family: "Outfit", sans-serif; font-weight: 800; font-size: 2.6rem; min-width: 3.4rem; text-align: right; }
   .cn-pts small { display: block; font-size: 0.8rem; color: var(--dim); font-weight: 600; text-align: right; }
+  /* Grupo (3 a 6 voces): tarjetas angostas en una fila */
+  .cantantes.many { gap: 0.6rem; }
+  .cantantes.many .cn-card { min-width: 0; flex: 1 1 0; max-width: 21rem; padding: 0.5rem 0.7rem; gap: 0.5rem; }
+  .cantantes.many .cn-av { width: 2.5rem; height: 2.5rem; font-size: 1.5rem; }
+  .cantantes.many .cn-info { min-width: 0; }
+  .cantantes.many .cn-info b { font-size: 1.05rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cantantes.many .cn-fb { font-size: 0.9rem; white-space: nowrap; overflow: hidden; }
+  .cantantes.many .cn-pts { font-size: 2rem; min-width: 2.6rem; }
 
   /* ---------- Avisos centrales ---------- */
   .ov { position: fixed; inset: 0; z-index: 5; display: none; align-items: center; justify-content: center; background: rgba(4,2,12,0.72); }
@@ -134,6 +166,23 @@
   .res-card .st { font-size: 2rem; letter-spacing: 0.15em; }
   .res-card .fr { font-size: 1.2rem; font-weight: 700; }
   .res-card .det { font-size: 1rem; color: var(--muted); }
+  .res-card .cor { font-size: 1.1rem; font-weight: 800; color: var(--gold); }
+  .res.many { gap: 0.7rem; }
+  .res.many .res-card { min-width: 0; width: 17.5rem; padding: 0.7rem 0.8rem; gap: 0.2rem; }
+  .res.many .res-card .av { font-size: 2.2rem; }
+  .res.many .res-card .pt { font-size: 3.4rem; }
+  .res.many .res-card .st { font-size: 1.3rem; }
+  .res.many .res-card .fr { font-size: 1rem; }
+  .res.many .res-card .det { font-size: 0.85rem; }
+  /* 4 a 6 voces: todas en una fila */
+  .res.muchos { flex-wrap: nowrap; gap: 0.5rem; }
+  .res.muchos .res-card { width: 9.6rem; padding: 0.6rem 0.4rem; }
+  .res.muchos .res-card .nm { font-size: 1.15rem; }
+  .res.muchos .res-card .pt { font-size: 2.9rem; }
+  .res.muchos .res-card .st { font-size: 0.95rem; letter-spacing: 0; }
+  .res.muchos .res-card .fr { font-size: 0.85rem; }
+  .res.muchos .res-card .det { display: none; }
+  .res.muchos .res-card .cor { font-size: 0.9rem; }
   .toast { position: fixed; left: 50%; bottom: 1.2rem; transform: translate(-50%, 140%); z-index: 9; background: #1f1640; border: 1px solid var(--line);
     padding: 0.7rem 1.3rem; border-radius: 1rem; font-size: 1.2rem; font-weight: 700; transition: transform 0.25s, opacity 0.25s; opacity: 0; }
   .toast.show { transform: translate(-50%, 0); opacity: 1; }
@@ -150,8 +199,9 @@
     <div class="grid-vp" id="grid-vp"><div class="grid" id="grid"></div></div>
     <aside class="panel">
       <div class="turno" id="turno"></div>
+      <div class="sala" id="sala"></div>
       <div class="rank"><h3>🏆 Ranking de la noche</h3><div id="rank"></div></div>
-      <div class="ayuda"><h3>📱 Con el celular</h3><ul>
+      <div class="ayuda" id="ayuda"><h3>📱 Con el celular</h3><ul>
         <li><b>◀ ▶ ▲ ▼</b> elegir canción</li>
         <li><b>🎤 Cantar</b> la canta quien la elige</li>
         <li><b>🔎 Buscar</b> cualquier otra canción</li>
@@ -177,6 +227,8 @@
 <div class="ov" id="ov"><div class="ov-box" id="ov-box"></div></div>
 <div class="toast" id="toast"></div>
 
+<!-- Compartidos: los 12 jugadores y el catálogo de canciones -->
+<script src="/assets/jugadores.js"></script>
 <script src="/assets/canciones.js"></script>
 <script>
 // Lógica pura (sin DOM): la usan la pantalla y pruebas/karaoke.test.mjs
@@ -184,12 +236,21 @@
 // El catálogo (GENEROS, CANCIONES, CATALOGO) está en /assets/canciones.js
 
 const URL_BUSQUEDA = "https://www.youtube.com/results?search_query=";
-const JUGADORES = {
-  1: { nombre: "Oso", emo: "🐻", color: "#3b82f6" },
-  2: { nombre: "Ardilla", emo: "🐿️", color: "#ef4444" },
-  3: { nombre: "Ratón", emo: "🐭", color: "#22c55e" },
-  4: { nombre: "Burro", emo: "🫏", color: "#eab308" },
-};
+// Los 12 puestos (de /assets/jugadores.js; la tabla local es por si no carga, p. ej. en las pruebas)
+const JUGADORES = (() => {
+  const J = typeof window !== "undefined" && window.CMJugadores ? window.CMJugadores.lista : [
+    ["Oso", "🐻", "#3b82f6", "el"], ["Ardilla", "🐿️", "#ef4444", "la"], ["Ratón", "🐭", "#22c55e", "el"],
+    ["Burro", "🫏", "#eab308", "el"], ["Gato", "🐱", "#a855f7", "el"], ["Perro", "🐶", "#f97316", "el"],
+    ["Conejo", "🐰", "#ec4899", "el"], ["Rana", "🐸", "#84cc16", "la"], ["Pingüino", "🐧", "#06b6d4", "el"],
+    ["Vaca", "🐮", "#94a3b8", "la"], ["León", "🦁", "#b45309", "el"], ["Pulpo", "🐙", "#6366f1", "el"],
+  ].map(([nombre, emo, color, art], i) => ({ slot: i + 1, nombre, emo, color, art }));
+  const P = {};
+  for (const j of J) P[j.slot] = { nombre: j.nombre || j.name, emo: j.emo, color: j.color || j.c, art: j.art || "el" };
+  return P;
+})();
+const MAX_JUG = 12;     // celulares en la sala (J1-J12)
+const MAX_VOCES = 6;    // en «Cantemos en grupo» cantan hasta 6 a la vez (cada celular manda su voz 12 veces por segundo)
+const slotValido = s => Number.isInteger(s) && s >= 1 && s <= MAX_JUG;
 // Voz original de la canción: se baja quitando el centro de la mezcla estéreo (donde suele estar la voz)
 const NIVELES_VOZ = [
   { id: "alta", nombre: "Alta (original)", g: 1 },
@@ -416,11 +477,37 @@ function tablaRanking(r, ahora) {
 
 // A quién le toca: el conectado que menos ha cantado esta noche (y hace más tiempo)
 function sugerirTurno(conectados, r) {
+  const cola = colaTurnos(conectados, r);
+  return cola.length ? cola[0] : null;
+}
+// La fila completa de turnos (con 12 en la sala, la pantalla muestra quién sigue después)
+function colaTurnos(conectados, r) {
   const items = (r && r.items) || [];
   const veces = s => items.filter(it => it.slot === s).length;
   const ultima = s => items.reduce((a, it, k) => (it.slot === s ? k : a), -1);
-  const lista = [...(conectados || [])].sort((a, b) => veces(a) - veces(b) || ultima(a) - ultima(b) || a - b);
-  return lista.length ? lista[0] : null;
+  return [...(conectados || [])].filter(slotValido)
+    .sort((a, b) => veces(a) - veces(b) || ultima(a) - ultima(b) || a - b);
+}
+// «el Oso», «el Oso y la Ardilla», «el Oso, la Ardilla y el Ratón»
+function listaNombres(slots, conArticulo = false) {
+  const n = slots.map(s => { const p = JUGADORES[s] || { nombre: "J" + s, art: "el" }; return conArticulo ? `${p.art} ${p.nombre}` : p.nombre; });
+  return n.length <= 1 ? (n[0] || "") : `${n.slice(0, -1).join(", ")} y ${n[n.length - 1]}`;
+}
+// Quiénes cantan: sin repetir, puestos válidos y como mucho MAX_VOCES (el que eligió la canción va primero)
+function armarCantantes(lista) {
+  return [...new Set(lista)].filter(slotValido).slice(0, MAX_VOCES);
+}
+// Cómo se ve el marcador del menú: los 3 primeros grandes (con medalla) y el resto en dos columnas compactas
+function marcadorMenu(tabla) {
+  return { podio: tabla.slice(0, 3), resto: tabla.slice(3, MAX_JUG), compacto: tabla.length > 4 };
+}
+// Resultado de una canción en grupo: de mayor a menor puntaje (los que no tuvieron puntaje al final)
+// y corona para el mejor si cantaron 2 o más con puntaje
+function ordenResultado(res) {
+  const r = [...res].sort((a, b) => (b.final ? b.final.puntos : -1) - (a.final ? a.final.puntos : -1) || a.slot - b.slot);
+  const conPts = r.filter(x => x.final);
+  const corona = conPts.length >= 2 && conPts[0].final.puntos > conPts[1].final.puntos ? conPts[0].slot : null;
+  return { orden: r, corona };
 }
 
 // ==== Análisis de la canción (una vez, al prepararla): dónde canta el cantante original y qué nota ====
@@ -695,7 +782,7 @@ function bonos(lineas, doradas) {
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
 const QS = new URLSearchParams(location.search);
-const DEMO = Math.max(0, Math.min(4, parseInt(QS.get("demo") || "0", 10) || 0));
+const DEMO = Math.max(0, Math.min(12, parseInt(QS.get("demo") || "0", 10) || 0));
 const COLS = 3;
 const almacen = (() => { try { return window.localStorage; } catch (e) { return null; } })();
 const leer = (k, d) => { try { const v = almacen && almacen.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
@@ -799,9 +886,16 @@ function aPad(slot, data) {
   if (ws && ws.readyState === 1) ws.send(JSON.stringify({ t: "to_pad", slot, data }));
 }
 function recibir(m) {
-  if (m.t === "hello") { conectados = new Set((m.slots || []).filter(s => s >= 1 && s <= 4)); pintarMenu(); enviarUIs(); }
-  else if (m.t === "join" && m.slot) { conectados.add(m.slot); pintarMenu(); enviarUI(m.slot); setTimeout(() => enviarUI(m.slot), 1000); }
-  else if (m.t === "leave" && m.slot) { conectados.delete(m.slot); pintarMenu(); }
+  if (m.t === "hello") { conectados = new Set((m.slots || []).filter(slotValido)); pintarMenu(); enviarUIs(); }
+  else if (m.t === "join" && slotValido(m.slot)) { conectados.add(m.slot); pintarMenu(); enviarUI(m.slot); setTimeout(() => enviarUI(m.slot), 1000); }
+  else if (m.t === "leave" && m.slot) {
+    conectados.delete(m.slot);
+    // Si se va alguien que se había unido al grupo, sale del grupo
+    if (fase === "duo" && eleccion && eleccion.unidos && eleccion.unidos.includes(m.slot)) {
+      eleccion.unidos = eleccion.unidos.filter(x => x !== m.slot); pintarDuo(); enviarUIs();
+    }
+    pintarMenu();
+  }
   else if (m.t === "stick") alStick(m);
   else if (m.t === "act" && m.down) alBoton(m.slot, m.act);
   else if (m.t === "custom" && m.data) alCustom(m.slot, m.data);
@@ -830,14 +924,25 @@ function uiPara(s) {
       return { ui: "buttons", title: `«${tit}»`, buttons: [
         { id: "solo", label: "Cantar solo", emoji: "🎤", color: "#db2777" },
         ...(otros ? [{ id: "duo", label: "Cantar en dúo", emoji: "👫", color: "#7c3aed" }] : []),
+        ...(otros >= 2 ? [{ id: "grupo", label: `Cantemos en grupo (hasta ${MAX_VOCES})`, emoji: "🎉", color: "#ea580c" }] : []),
         { id: "otra", label: "Elegir otra", emoji: "↩", color: "#475569" }] };
     }
-    case "duo":
-      if (s === eleccion.quien) return { ui: "buttons", title: "Esperando quién canta contigo…", buttons: [{ id: "solo", label: "Mejor canto solo", emoji: "🎤", color: "#db2777" }] };
-      return { ui: "buttons", title: `¿Cantas «${tit}» con ${quien.nombre}?`, buttons: [{ id: "yo", label: "¡Yo canto!", emoji: "🙋", color: "#16a34a" }] };
+    case "duo": {
+      const unidos = eleccion.unidos || [];
+      if (s === eleccion.quien) {
+        if (!eleccion.grupo) return { ui: "buttons", title: "Esperando quién canta contigo…", buttons: [{ id: "solo", label: "Mejor canto solo", emoji: "🎤", color: "#db2777" }] };
+        return { ui: "buttons", title: unidos.length ? `Con ${listaNombres(unidos)}` : "Esperando quién se une…", buttons: [
+          ...(unidos.length ? [{ id: "listos", label: `¡Listos! A cantar (${unidos.length + 1})`, emoji: "🎉", color: "#16a34a" }] : []),
+          { id: "solo", label: "Mejor canto solo", emoji: "🎤", color: "#db2777" }] };
+      }
+      if (unidos.includes(s)) return { ui: "message", emoji: "✅", text: `¡Estás en el grupo de «${tit}»!`, sub: `${quien.nombre} dice cuándo empiezan` };
+      if (eleccion.grupo && unidos.length + 1 >= MAX_VOCES) return { ui: "message", emoji: "👏", text: "El grupo ya está lleno", sub: "¡Te toca aplaudir! La próxima es tuya" };
+      return { ui: "buttons", title: eleccion.grupo ? `¿Cantas «${tit}» en el grupo de ${quien.nombre}?` : `¿Cantas «${tit}» con ${quien.nombre}?`,
+        buttons: [{ id: "yo", label: "¡Yo canto!", emoji: "🙋", color: "#16a34a" }] };
+    }
     case "mic":
       if (cantantes.includes(s)) return { ui: "mic", title: `¡A cantar «${tit}»!`, sub: "Cuando todos tengan el micrófono listo, empieza la canción." };
-      return { ui: "message", emoji: "🎤", text: `Van a cantar ${cantantes.map(x => jug(x).nombre).join(" y ")}`, sub: "Prepárate para aplaudir 👏" };
+      return { ui: "message", emoji: "🎤", text: `Van a cantar ${listaNombres(cantantes)}`, sub: "Prepárate para aplaudir 👏" };
     case "cuenta":
     case "canta":
       return uiCanto(s);
@@ -891,13 +996,24 @@ function pintarMenu() {
     ${cacheadas.has(claveKaraoke(c.artista, c.titulo)) ? `<span class="lista">✓ lista</span>` : ""}
     <b>${esc(c.titulo)}</b><span>${esc(c.artista)}</span></div>`).join("");
   desplazar();
-  const sug = sugerirTurno(conectados, ranking);
-  $("turno").innerHTML = sug ? `<small>🎤 Le toca cantar a</small><b>${jug(sug).emo} ${esc(jug(sug).nombre)}</b>`
+  // Turnos: a quién le toca y quiénes siguen (con 12 en la sala nadie se queda sin cantar)
+  const cola = colaTurnos(conectados, ranking), sug = cola.length ? cola[0] : null;
+  $("turno").innerHTML = sug ? `<small>🎤 Le toca cantar a</small><b>${jug(sug).emo} ${esc(jug(sug).nombre)}</b>${
+    cola.length > 1 ? `<div class="sig">Después: ${cola.slice(1, 4).map(s => `${jug(s).emo} ${esc(jug(s).nombre)}`).join(" · ")}${cola.length > 4 ? ` <span>+${cola.length - 4}</span>` : ""}</div>` : ""}`
     : `<small>📱 Conecta un celular</small><b>con el QR del menú</b>`;
-  const tabla = tablaRanking(ranking, Date.now());
-  $("rank").innerHTML = tabla.length ? tabla.slice(0, 4).map((x, k) => `<div class="rk"><span class="pos">${["🥇", "🥈", "🥉", "🎖️"][k]}</span>
+  // La sala: todos los celulares conectados (hasta 12), con cuántas ha cantado cada uno esta noche
+  const items = (ranking && ranking.items) || [];
+  $("sala").innerHTML = conectados.size ? [...conectados].sort((a, b) => a - b).map(s => {
+    const n = items.filter(it => it.slot === s).length;
+    return `<span class="sj${s === sug ? " ya" : ""}" style="--pc:${jug(s).color}" title="${esc(jug(s).nombre)}">${jug(s).emo}${n ? `<i>${n}</i>` : ""}</span>`;
+  }).join("") + `<span class="sn">${conectados.size}/${MAX_JUG}</span>` : "";
+  // Marcador: podio grande y, con más de 4, el resto en dos columnas compactas (se esconde la ayuda para que quepa)
+  const m = marcadorMenu(tablaRanking(ranking, Date.now()));
+  document.querySelector(".panel").classList.toggle("lleno", m.compacto || conectados.size > 4);
+  $("rank").innerHTML = m.podio.length ? m.podio.map((x, k) => `<div class="rk"><span class="pos">${["🥇", "🥈", "🥉"][k]}</span>
       <span class="nm">${jug(x.slot).emo} ${esc(jug(x.slot).nombre)}<br><span class="cn">${x.canciones} ${x.canciones === 1 ? "canción" : "canciones"}</span></span>
-      <span class="pt">${x.mejor}</span></div>`).join("")
+      <span class="pt">${x.mejor}</span></div>`).join("") +
+      (m.resto.length ? `<div class="rk-resto">${m.resto.map((x, k) => `<div class="rkm"><span class="ps">${k + 4}</span>${jug(x.slot).emo}<span class="nm">${esc(jug(x.slot).nombre)}</span><b>${x.mejor}</b></div>`).join("")}</div>` : "")
     : `<div class="vacio">Todavía nadie ha cantado esta noche. ¡Anímate! 🎶</div>`;
 }
 function desplazar() {
@@ -977,11 +1093,13 @@ function alCustom(s, d) {
   const id = String(d.id || "");
   if (fase === "modo" && eleccion && s === eleccion.quien) {
     if (id === "solo") pedirMicros([s]);
-    else if (id === "duo") esperarDuo();
+    else if (id === "duo") esperarDuo(false);
+    else if (id === "grupo") esperarDuo(true);
     else if (id === "otra") volverAlMenu();
   } else if (fase === "duo" && eleccion) {
     if (id === "solo" && s === eleccion.quien) pedirMicros([s]);
-    else if (id === "yo" && s !== eleccion.quien) pedirMicros([eleccion.quien, s]);
+    else if (id === "listos" && s === eleccion.quien && eleccion.unidos.length) pedirMicros([s, ...eleccion.unidos]);
+    else if (id === "yo" && s !== eleccion.quien) unirse(s);
   } else if (fase === "pausa") accionPausa(id);
   else if (fase === "error" && eleccion && s === eleccion.quien) {
     if (id === "video") abrirVideo();
@@ -1060,22 +1178,41 @@ function elegir(c, s) {
     <div class="ov-sub"><b>${esc(p.nombre)}</b>, ¿la cantas solo${hay ? " o en dúo" : ""}? Elige en tu celular.</div>
     <div class="chips" id="prep-chip"></div>`);
   pintarPrep(); enviarUIs();
-  if (DEMO) setTimeout(() => fase === "modo" && pedirMicros(DEMO > 1 ? [1, 2] : [1]), 1500);
+  // Demostración: ?demo=1 solo, 2 dúo, 3 o más = grupo (hasta MAX_VOCES)
+  if (DEMO) setTimeout(() => { if (fase === "modo") { if (DEMO > 2) esperarDuo(true); else pedirMicros(DEMO > 1 ? [1, 2] : [1]); } }, 1500);
 }
-function esperarDuo() {
-  fase = "duo";
-  const p = jug(eleccion.quien);
-  ov(`<div class="ov-emo">👫</div><div class="ov-tit">¿Quién canta «${esc(eleccion.cancion.titulo)}» con ${esc(p.nombre)}?</div>
+// Dúo: el primero que toque «¡Yo canto!». Grupo: se van uniendo (hasta MAX_VOCES) y quien eligió dice «¡Listos!»
+function esperarDuo(grupo) {
+  fase = "duo"; eleccion.grupo = !!grupo; eleccion.unidos = [];
+  pintarDuo(); enviarUIs();
+  if (DEMO > 2 && grupo) setTimeout(() => { if (fase === "duo") pedirMicros([eleccion.quien, ...colaTurnos(conectados, null)]); }, 1500);
+}
+function pintarDuo() {
+  const p = jug(eleccion.quien), tit = esc(eleccion.cancion.titulo);
+  if (!eleccion.grupo) return ov(`<div class="ov-emo">👫</div><div class="ov-tit">¿Quién canta «${tit}» con ${esc(p.nombre)}?</div>
     <div class="ov-sub">Toca <b>🙋 ¡Yo canto!</b> en tu celular.</div><div class="chips" id="prep-chip"></div>`);
-  pintarPrep(); enviarUIs();
+  const voces = [eleccion.quien, ...eleccion.unidos];
+  ov(`<div class="ov-emo">🎉</div><div class="ov-tit">¡Cantemos «${tit}» en grupo!</div>
+    <div class="chips">${voces.map(s => `<span class="chip ok">${jug(s).emo} ${esc(jug(s).nombre)}</span>`).join("")}${
+      Array.from({ length: MAX_VOCES - voces.length }, () => `<span class="chip no">🙋 …</span>`).join("")}</div>
+    <div class="ov-sub">Toca <b>🙋 ¡Yo canto!</b> en tu celular para unirte (hasta ${MAX_VOCES}).<br>
+    <b>${esc(p.nombre)}</b> toca <b>🎉 ¡Listos!</b> cuando estén todos.</div><div class="chips" id="prep-chip"></div>`);
+  pintarPrep();
+}
+function unirse(s) {
+  if (!eleccion.grupo) return pedirMicros([eleccion.quien, s]);
+  if (eleccion.unidos.includes(s) || eleccion.unidos.length + 1 >= MAX_VOCES) return;
+  eleccion.unidos.push(s); SFX.ok();
+  if (eleccion.unidos.length + 1 >= MAX_VOCES) return pedirMicros([eleccion.quien, ...eleccion.unidos]);   // lleno: ¡a cantar!
+  pintarDuo(); enviarUIs();
 }
 function pedirMicros(lista) {
-  cantantes = [...new Set(lista)].filter(s => s >= 1 && s <= 4);
+  cantantes = armarCantantes(lista);
   micOk = new Set(DEMO ? cantantes : []);
   fase = "mic"; SFX.ok(); pintarMic(); enviarUIs(); revisarArranque();
 }
 function pintarMic() {
-  const nombres = cantantes.map(s => jug(s).nombre).join(" y ");
+  const nombres = listaNombres(cantantes);
   ov(`<div class="ov-emo">🎤</div><div class="ov-tit">${esc(nombres)}: activen el micrófono en su celular</div>
     <div class="chips">${cantantes.map(s => `<span class="chip ${micOk.has(s) ? "ok" : "no"}">${jug(s).emo} ${esc(jug(s).nombre)} ${micOk.has(s) ? "✅ listo" : "⏳ esperando"}</span>`).join("")}</div>
     <div class="ov-sub">El celular solo escucha para dar puntos: la voz no se graba.<br><b>▶ START</b> empieza aunque falte algún micrófono.</div>
@@ -1212,6 +1349,7 @@ function empezarCuenta(forzar) {
 audio.addEventListener("ended", () => { if (canto && fase === "canta") terminar(); });
 
 function pintarCantantes() {
+  $("cantantes").classList.toggle("many", cantantes.length > 2);
   $("cantantes").innerHTML = cantantes.map(s => {
     const p = jug(s), e = canto.est[s];
     return `<div class="cn-card" style="--pc:${p.color}"><div class="cn-av">${p.emo}</div>
@@ -1433,10 +1571,12 @@ function terminar() {
   fase = "resultado";
   document.body.classList.remove("cantando");
   SFX.fanfarria();
+  const { orden, corona } = ordenResultado(resultado);
   ov(`<div class="ov-tit">🎉 «${esc(meta.title)}»</div>
-    <div class="res">${resultado.map(r => {
+    <div class="res${orden.length > 2 ? " many" : ""}${orden.length > 3 ? " muchos" : ""}">${orden.map(r => {
       const p = jug(r.slot), f = r.final;
       return `<div class="res-card" style="--pc:${p.color}"><div class="av">${p.emo}</div><div class="nm">${esc(p.nombre)}</div>
+        ${r.slot === corona ? `<div class="cor">👑 ¡La mejor voz!</div>` : ""}
         ${f ? `<div class="pt">${f.puntos}</div><div class="st">${"⭐".repeat(estrellas(f.puntos))}</div><div class="fr">${esc(fraseFinal(f.puntos))}</div>
         <div class="det">🎯 Ritmo ${f.tiempo} · 🎶 Afinación ${f.afinacion} · 💪 Firmeza ${f.firmeza}</div>
         ${f.extra ? `<div class="det">🔥 Mejor racha ${f.maxRacha} · ✨ Doradas ${f.doradas} · <b>+${f.extra}</b> de bono</div>` : ""}`

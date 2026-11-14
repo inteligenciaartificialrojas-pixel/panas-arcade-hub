@@ -16,7 +16,10 @@ return { GENEROS, CANCIONES, CATALOGO, JUGADORES, NIVELES_VOZ, urlBusqueda, norm
   muestraDeVoz, umbralDe, coincidencia, puntuarLinea, puntajeFinal, estrellas, fraseFinal, mensajeLinea,
   agregarAlRanking, tablaRanking, sugerirTurno, AN, AN_HOP, fftPlan, analizarTramo, actividadVocal, melodiaLimpia,
   notasDe, desfaseLetra, silabas, tiemposPalabras, distanciaTono, calidadTono, puntuarLineaMelodia, doradaLograda, bonos,
-  vistaLetra };`)();
+  vistaLetra, MAX_JUG, MAX_VOCES, slotValido, colaTurnos, listaNombres, armarCantantes, marcadorMenu, ordenResultado };`)();
+// Los 12 puestos compartidos (assets/jugadores.js), para comparar con la tabla de respaldo del karaoke
+const jugadoresJs = readFileSync(new URL("../assets/jugadores.js", import.meta.url), "utf8");
+const CMJ = new Function("window", `${jugadoresJs}\nreturn window.CMJugadores;`)({});
 
 const mando = readFileSync(new URL("../mando.html", import.meta.url), "utf8");
 const bloqueTono = mando.match(/\/\/ <tono>[^\n]*\n([\s\S]*?)\/\/ <\/tono>/);
@@ -26,9 +29,9 @@ const { detectarTono } = new Function(`${bloqueTono[1]}\nreturn { detectarTono }
 // ------------------------------------------------------------------------------------------------
 // Catálogo
 // ------------------------------------------------------------------------------------------------
-test("el catálogo tiene al menos 150 canciones en los 8 géneros, sin repetir", () => {
+test("el catálogo tiene al menos 150 canciones en los 10 géneros, sin repetir", () => {
   assert.ok(K.CATALOGO.length >= 150, `solo hay ${K.CATALOGO.length} canciones`);
-  assert.equal(K.GENEROS.length, 8);
+  assert.equal(K.GENEROS.length, 10);
   for (const g of K.GENEROS) assert.ok(K.cancionesDe(g.id).length >= 15, `${g.nombre} tiene pocas canciones`);
   const claves = K.CATALOGO.map(K.claveCancion);
   assert.equal(new Set(claves).size, claves.length, "hay canciones repetidas");
@@ -219,6 +222,94 @@ test("sugerirTurno: le toca al que menos ha cantado (y hace más tiempo)", () =>
   assert.equal(K.sugerirTurno(new Set([1, 2]), r), 2);
   assert.equal(K.sugerirTurno(new Set([2, 4]), { items: [{ slot: 4 }, { slot: 2 }] }), 4);
   assert.equal(K.sugerirTurno(new Set(), r), null);
+});
+
+// ------------------------------------------------------------------------------------------------
+// Canciones obligatorias (las pidió el usuario: el Mac las deja bajadas y probadas)
+// ------------------------------------------------------------------------------------------------
+test("géneros obligatorios: Despecho y Hits de hoy van primero, con las canciones pedidas", () => {
+  const obl = K.GENEROS.filter(g => g.obligatorio).map(g => g.id);
+  assert.deepEqual(obl, ["popular", "actual"]);
+  assert.deepEqual(K.GENEROS.slice(0, 2).map(g => g.id), obl);
+  const tiene = (g, art, tit) => K.cancionesDe(g).some(c => c.artista === art && K.normalizar(c.titulo) === K.normalizar(tit));
+  assert.ok(tiene("popular", "Vicky", "Y nunca comprendí"));
+  assert.ok(tiene("popular", "Juan Gabriel", "Así fue"));
+  assert.ok(tiene("popular", "El Trío América", "El camino de la vida"));
+  assert.ok(tiene("popular", "Los Diablitos", "Y no estás aquí"));
+  for (const art of ["Fonseca", "Manuel Medrano", "Andrés Cepeda", "Bad Bunny"]) {
+    assert.ok(K.cancionesDe("actual").filter(c => c.artista === art).length >= 3, `pocas de ${art}`);
+  }
+  for (const g of obl) assert.ok(K.cancionesDe(g).length >= 20, `${g} tiene pocas canciones`);
+});
+
+test("el servidor encuentra las obligatorias igual que el catálogo (mismo formato que lee karaoke_obligatorias)", () => {
+  // server.py lee assets/canciones.js con una expresión regular: cada canción en su propia línea ["Título", "Artista"],
+  const js = readFileSync(new URL("../assets/canciones.js", import.meta.url), "utf8");
+  for (const g of ["popular", "actual"]) {
+    const m = js.match(new RegExp(`^\\s*${g}:\\s*\\[([\\s\\S]*?)^\\s*\\],`, "m"));
+    assert.ok(m, `no encontré el bloque ${g}`);
+    const filas = [...m[1].matchAll(/^\s*\[\s*"((?:[^"\\]|\\.)*)"\s*,\s*"((?:[^"\\]|\\.)*)"\s*\]/gm)];
+    assert.equal(filas.length, K.cancionesDe(g).length);
+  }
+});
+
+// ------------------------------------------------------------------------------------------------
+// Hasta 12 jugadores
+// ------------------------------------------------------------------------------------------------
+test("12 jugadores: la tabla del karaoke es igual a assets/jugadores.js", () => {
+  assert.equal(K.MAX_JUG, 12);
+  assert.equal(Object.keys(K.JUGADORES).length, 12);
+  for (const j of CMJ.lista) {
+    assert.equal(K.JUGADORES[j.slot].nombre, j.nombre);
+    assert.equal(K.JUGADORES[j.slot].emo, j.emo);
+    assert.equal(K.JUGADORES[j.slot].color, j.color);
+  }
+  assert.ok(K.slotValido(12) && K.slotValido(1));
+  assert.ok(!K.slotValido(0) && !K.slotValido(13) && !K.slotValido("3"));
+});
+
+test("colaTurnos con 12: primero los que no han cantado, en orden; los que ya cantaron al final", () => {
+  const sala = new Set(Array.from({ length: 12 }, (_, k) => k + 1));
+  const r = { ts: 0, items: [{ slot: 1 }, { slot: 5 }, { slot: 1 }, { slot: 12 }] };
+  const cola = K.colaTurnos(sala, r);
+  assert.equal(cola.length, 12);
+  assert.deepEqual(cola.slice(0, 9), [2, 3, 4, 6, 7, 8, 9, 10, 11]);
+  assert.deepEqual(cola.slice(9), [5, 12, 1]);   // una vez (el 5 cantó antes que el 12) y luego el que cantó dos
+  assert.equal(K.sugerirTurno(sala, r), 2);
+  assert.deepEqual(K.colaTurnos(new Set([3, 13, 0, 9]), null), [3, 9]);   // puestos raros fuera
+});
+
+test("listaNombres: «el Oso, la Ardilla y el Gato»", () => {
+  assert.equal(K.listaNombres([1]), "Oso");
+  assert.equal(K.listaNombres([1, 2]), "Oso y Ardilla");
+  assert.equal(K.listaNombres([1, 2, 5], true), "el Oso, la Ardilla y el Gato");
+  assert.equal(K.listaNombres([]), "");
+});
+
+test("armarCantantes: sin repetir, puestos 1-12 y como mucho 6 voces (el que eligió, primero)", () => {
+  assert.deepEqual(K.armarCantantes([7, 7, 2]), [7, 2]);
+  assert.deepEqual(K.armarCantantes([12, 1, 2, 3, 4, 5, 6, 8]), [12, 1, 2, 3, 4, 5]);
+  assert.equal(K.MAX_VOCES, 6);
+  assert.deepEqual(K.armarCantantes([0, 13, 9]), [9]);
+});
+
+test("marcadorMenu: podio de 3 y el resto (hasta 12) en la lista compacta", () => {
+  const tabla = Array.from({ length: 12 }, (_, k) => ({ slot: k + 1, mejor: 99 - k, canciones: 1 }));
+  const m = K.marcadorMenu(tabla);
+  assert.equal(m.podio.length, 3);
+  assert.equal(m.resto.length, 9);
+  assert.ok(m.compacto);
+  assert.ok(!K.marcadorMenu(tabla.slice(0, 4)).compacto);
+  assert.deepEqual(K.marcadorMenu([]), { podio: [], resto: [], compacto: false });
+});
+
+test("ordenResultado: de mayor a menor, sin puntaje al final y corona solo si hay un mejor claro", () => {
+  const f = p => ({ final: { puntos: p } });
+  const { orden, corona } = K.ordenResultado([{ slot: 3, ...f(70) }, { slot: 8, final: null }, { slot: 11, ...f(91) }, { slot: 1, ...f(80) }]);
+  assert.deepEqual(orden.map(r => r.slot), [11, 1, 3, 8]);
+  assert.equal(corona, 11);
+  assert.equal(K.ordenResultado([{ slot: 1, ...f(80) }, { slot: 2, ...f(80) }]).corona, null);   // empate: sin corona
+  assert.equal(K.ordenResultado([{ slot: 1, ...f(80) }]).corona, null);                          // solo: sin corona
 });
 
 // ------------------------------------------------------------------------------------------------
