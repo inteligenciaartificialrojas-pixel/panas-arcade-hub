@@ -432,7 +432,7 @@ test("descríbalo: se saltan los turnos de quien se desconectó y al final gana 
   L.siguiente(P.e, P.t, P.ctx);
   P.pasar(60000); P.avanzar();
   assert.equal(L.siguiente(P.e, P.t, P.ctx), "fin");
-  assert.match(L.resumenFin(P.e).titulo, /Ganó Oso/);
+  assert.match(L.resumenFin(P.e).titulo, /Ganó el Oso/);
 });
 
 // ---------------------------------------------------------------- Pausa, START y fin
@@ -483,8 +483,11 @@ test("todas las pantallas del celular son mensajes chicos y válidos en cada fas
 test("la voz tiene algo que decir en cada momento importante", () => {
   const P = partida("baul", { semilla: 1 });
   P.pasar(L.DURACION.ruleta); P.avanzar();
-  assert.match(L.vozFase(P.e), new RegExp("Le toca a " + L.nombreDe(P.e, P.e.ronda.narrador)));
+  // Con artículo: «Le toca al Oso», «Le toca a la Ardilla»
+  assert.match(L.vozFase(P.e), new RegExp("^Le toca (al|a la|a) " + L.nombreDe(P.e, P.e.ronda.narrador) + "\. "));
   const Q = partida("describa");
-  assert.equal(L.vozFase(Q.e), "Le toca describir a Oso.");
+  assert.equal(L.vozFase(Q.e), "Le toca describir al Oso.");
+  L.ponerNombre(Q.e, 1, "Abuela Rosa");
+  assert.equal(L.vozFase(Q.e), "Le toca describir a Abuela Rosa.", "un nombre propio va sin artículo");
   assert.equal(L.vozSinEmojis("🏆 ¡Ganó «Oso» 🐻!"), "¡Ganó Oso!");
 });

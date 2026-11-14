@@ -77,6 +77,9 @@
   #dicho.show { opacity: 1; transform: translateX(-50%) scale(1); }
   #dicho span { display: inline-block; font-size: 46px; font-weight: 900; line-height: 1.08; color: #1c1917; padding: 10px 30px 12px; border-radius: 36px;
     background: #fffbeb; box-shadow: 0 0 0 6px #facc15, 0 0 0 12px #2563eb, 0 0 0 18px #dc2626, 0 18px 40px rgba(0,0,0,0.6); }
+  #dicho small { display: block; width: max-content; margin: 0 auto 14px; font-size: 22px; font-weight: 800; color: #fff; padding: 3px 16px 4px;
+    border-radius: 999px; background: rgba(15,23,42,0.85); box-shadow: 0 4px 12px rgba(0,0,0,0.4); }
+  #dicho small:empty { display: none; }
   /* ¡hip! */
   #hipo { position: absolute; left: 548px; top: 500px; font-size: 80px; font-weight: 900; color: #e0f2fe; white-space: nowrap; pointer-events: none;
     text-shadow: 0 4px 18px #000, 0 0 3px #000; opacity: 0; transform: translateX(-50%); }
@@ -141,7 +144,7 @@
     <div id="banner"><div class="bav" id="ban-av"></div><div class="btx" id="ban-tx"></div><div class="bsub" id="ban-sub"></div></div>
     <div id="popup"><div class="ptx" id="pop-tx"></div><div class="psub" id="pop-sub"></div></div>
     <div id="hint"><span id="hint-tx"></span></div>
-    <div id="dicho"><span id="dicho-tx"></span></div>
+    <div id="dicho"><small id="dicho-quien"></small><span id="dicho-tx"></span></div>
     <div id="hipo">¡hip! 🫧</div>
   </div>
 
@@ -185,6 +188,7 @@
 </div>
 
 <script src="/assets/voz.js"></script>
+<script src="/assets/regiones.js"></script>
 <script>
 "use strict";
 // ====================================================================================
@@ -803,13 +807,218 @@ const DICHOS = {
   lejosDardos: ["¡Uy, acabó con el nido de la perra!", "¡Ese dardo llegó hasta Girardot!", "¡Uy, casi le da al perro!", "¡Mijo, la diana es para el otro lado!"],
   lejosDardosPolas: ["¡Le falta pola, mijo!", "¡Ya está viendo dos dianas, mijo!"],
 };
+// ---------- Dichos por región: el narrador de turno (CMRegion) habla en su jerga y con su acento ----------
+// Mismas categorías y comodines que DICHOS. Lo que una región no tenga sale de DICHOS (dicho con su voz).
+// Los dardos usan los de tejo cambiando «tejo» por «dardo» y «cancha» por «diana» (ALIAS_DARDOS).
+// «pa'» se escribe así para la pantalla; el Mac quita el apóstrofo y le pone el acento (server.py).
+const DICHOS_REGION = {
+  paisa: {
+    turno: ["¡Hágale pues, {n}, que usted es el que es!", "¡Eh, Ave María, le toca {a}! ¡Con toda, parce!", "¡Vamos pues, {n}, a lo bien que usted puede!"],
+    mecha: ["¡Ave María, pues, qué mecha tan berraca!", "¡Qué chimba, parce! ¡Reventó esa mecha!", "¡Eh, home, eso sonó hasta en Envigado!"],
+    embocinada: ["¡Embocinada, parce! ¡Eso es puro talento, pues!", "¡Uy, de una al bocín! ¡Qué nivel tan berraco!"],
+    monona: ["¡Moñona, parce! ¡Ave María, pues, me muero!", "¡Moñona, mijo! ¡Llamen a mi mamá que esto hay que verlo!"],
+    lejos: ["¡Eh, Ave María, ese tejo se fue pa' Rionegro!", "¡Parce, la cancha es pa' este lado, pues!", "¡Uy, ese tejo cogió el metro y no volvió!", "¡Qué pecao, le quebró la teja a doña Gertrudis!"],
+    lejosPolas: ["¡Parce, usted ya está más prendido que los alumbrados de diciembre!", "¡Mucho guaro y poca puntería, mijo!"],
+    afuera: ["¡Uy, por fuera, qué pecao, parce!", "¡Ay, se le fue de lado, pues!"],
+    cerca: ["¡Uy, parce, por un pelito!", "¡Ave María, casi, casi, pues!", "¡Eh, me dio un patatús!"],
+    greda: ["¡Bueno, pues, ahí quedó en la greda!", "¡Ni fu ni fa, parce, pero algo es algo!"],
+    mano: ["¡La mano es pa' {el}, pues!"],
+    inicio: ["¡Bueno, pues, a jugar se dijo, parceros!"],
+    inicioPolas: ["¡Saquen el guaro y las polas, que esto arrancó, pues!"],
+    fin: ["¡Ganó {el}! ¡Ave María, qué berraquera, pues!"],
+    finPolas: ["¡Ganó {el}! ¡Los demás pagan la ronda, parce!"],
+    rondaPolas: ["¡Otra ronda, pues, que esto está muy bueno!"],
+    empate: ["¡Empate, parce! ¡Toca la revancha, pues!"],
+    chuza: ["¡Chuza, parce! ¡Qué chimba!"],
+    ninguno: ["¡Uy, parce, ni uno! ¡Esos pinos están pegados con bóxer!"],
+    diana: ["¡Diana, parce! ¡Qué puntería tan berraca!"],
+  },
+  costeno: {
+    turno: ["¡Ajá, {n}, te toca a ti, mi llave!", "¡Eche, abran campo que ahí viene {el}!", "¡Dale, {n}, cógela suave y tira!"],
+    mecha: ["¡Erda, mi llave, qué mecha tan brava!", "¡Ajá, y esa mecha qué! ¡Sonó hasta en Barranquilla!", "¡Eche, esa mecha retumbó como picó en carnaval!"],
+    embocinada: ["¡Ombe, embocinada! ¡Tú sí eres un duro, compadre!", "¡Erda, adentro del bocín! ¡Qué nivel!"],
+    monona: ["¡Moñona, compadre! ¡Eso no lo hace ni el Pibe Valderrama!", "¡Erda, moñona! ¡Esto es pa' contarlo en el carnaval!"],
+    lejos: ["¡Eche, ese tejo se fue pa' Bocas de Ceniza!", "¡Ajá, y ese tejo pa' dónde va? ¡Pa' Santa Marta!", "¡Ombe, ese tejo se montó en una buseta y se fue!", "¡Erda, casi le das al señor de los raspados!"],
+    lejosPolas: ["¡Ajá, pelado, mucha cerveza y poca puntería!", "¡Ombe, tú ya estás es viendo doble!"],
+    afuera: ["¡Eche, se salió, qué vaina!", "¡Ay, hombe, se te fue de lado!"],
+    cerca: ["¡Erda, por un pelito, compadre!", "¡Ay, hombe, casi, casi!", "¡Uy, se me paró el corazón, mi llave!"],
+    greda: ["¡Bueno, ajá, por lo menos cayó en el barro!", "¡Ahí quedó, cógela suave!"],
+    mano: ["¡La mano es pa' {el}, mi llave!"],
+    inicio: ["¡Ajá, y entonces qué? ¡A jugar se dijo!"],
+    inicioPolas: ["¡Saquen las frías, que esto arrancó, compadre!"],
+    fin: ["¡Ganó {el}! ¡Erda, qué duro!"],
+    finPolas: ["¡Ganó {el}! ¡Ajá, los demás pagan la ronda!"],
+    rondaPolas: ["¡Otra ronda, que esto está es bueno!"],
+    empate: ["¡Ajá, empate! ¡Ahora sí toca la revancha!"],
+    chuza: ["¡Erda, chuza! ¡Los diez de una, mi llave!"],
+    ninguno: ["¡Ombe, ni uno! ¡Esos pinos están clavados!"],
+    diana: ["¡Diana, compadre! ¡Eso es puntería costeña!"],
+  },
+  rolo: {
+    turno: ["¡Bien pueda, {n}, que le toca!", "¡Uy, chino, le toca {a}! ¡Hágale!", "¡Atención, que lanza {el}! ¡Juicio, pues!"],
+    mecha: ["¡Uy, qué mecha tan severa!", "¡Juepucha, qué totazo! ¡Eso se oyó hasta en Monserrate!", "¡Uy, chino, qué nivel!"],
+    embocinada: ["¡Uy, severa embocinada! ¡Qué chévere!", "¡Embocinada! ¡Usted sí sabe, chino!"],
+    monona: ["¡Moñona! ¡Juepucha, esto hay que contarlo en el TransMilenio!", "¡Moñona! ¡Uy, qué cosa tan bacana!"],
+    lejos: ["¡Uy, qué boleta, ese tejo se fue pa' Chía!", "¡Ese tejo se montó en TransMilenio y no volvió!", "¡Ay, no, qué oso con los vecinos!", "¡Uy, ese tejo quedó en el trancón de la Séptima!"],
+    lejosPolas: ["¡Uy, chino, ya está viendo dos canchas!"],
+    afuera: ["¡Uy, no, qué embarrada, se salió!", "¡Juepucha, por un ladito!"],
+    cerca: ["¡Uy, casi, chino!", "¡Ay, juepucha, por un pelito!", "¡Uy, qué nervios tan tenaces!"],
+    greda: ["¡Bueno, al menos quedó en la greda!", "¡Ahí, tibio como el tinto de la oficina!"],
+    mano: ["¡La mano es para {el}! ¡Qué chévere!"],
+    inicio: ["¡Bueno, juicio, que empieza el juego!"],
+    inicioPolas: ["¡Pidan las polas, que con este frío toca!"],
+    fin: ["¡Ganó {el}! ¡Uy, qué nota!"],
+    finPolas: ["¡Ganó {el}! ¡Los demás invitan a las polas!"],
+    rondaPolas: ["¡Otra polita, que está haciendo un frío tenaz!"],
+    empate: ["¡Empate! ¡Uy, qué boleta, toca revancha!"],
+    chuza: ["¡Uy, chuza! ¡Severo!"],
+    ninguno: ["¡Uy, qué oso, ni uno!"],
+    diana: ["¡Diana, chino! ¡Qué nivel!"],
+  },
+  boyaco: {
+    turno: ["¡Ala, le toca {a}! ¡Hágale, sumercé!", "¡Atienda, {n}, que le toca a sumercé!", "¡Hágale pues, {n}, con calmita, sumercé!"],
+    mecha: ["¡Ala, qué mecha tan bonita, sumercé!", "¡Juemadre, esa mecha se oyó hasta en Turmequé!", "¡Eso sí es tejo de verdad, sumercé!"],
+    embocinada: ["¡Ala, embocinada! ¡Como en la tierrita!", "¡Sumercé sí sabe, ¿cierto? ¡Embocinada!"],
+    monona: ["¡Moñona! ¡Ala, eso es pa' contarlo en toda Boyacá!", "¡Moñona, sumercé! ¡Eso no se ve sino en Turmequé!"],
+    lejos: ["¡Ala, sumercé, ese tejo se fue pa' Sogamoso!", "¡Juemadre, casi le da a la vaca!", "¡Ese tejo se fue derechito pa'l potrero!", "¡Ala, se le fue hasta el pueblo vecino!"],
+    lejosPolas: ["¡Mucha chicha, sumercé, y poquita puntería!"],
+    afuera: ["¡Ala, se salió de la caja, qué pesar!", "¡Ay, sumercé, por un tantico!"],
+    cerca: ["¡Ala, casi, sumercé!", "¡Por un tantico no más!", "¡Uy, juemadre, por un pelito!"],
+    greda: ["¡Bueno, sumercé, ahí quedó en la greda!", "¡Quedó clavadito en el barro, como papa en la tierra!"],
+    mano: ["¡La mano es pa' {el}, sumercé!"],
+    inicio: ["¡Bueno, sumercé, a jugar como Dios manda!"],
+    inicioPolas: ["¡Saquen la chicha y las polas, sumercé!"],
+    fin: ["¡Ganó {el}! ¡Ala, qué berraquera, sumercé!"],
+    finPolas: ["¡Ganó {el}! ¡Los demás le brindan la chicha!"],
+    rondaPolas: ["¡Otra polita, sumercé, que está haciendo frío!"],
+    empate: ["¡Empate, sumercé! ¡Toca otra, ¿cierto?"],
+    chuza: ["¡Ala, chuza, sumercé!"],
+    ninguno: ["¡Ay, qué pesar, ni uno, sumercé!"],
+    diana: ["¡Diana, sumercé! ¡Qué buen pulso!"],
+  },
+  pastuso: {
+    turno: ["¡Ve, {n}, ya te toca, dale nomás!", "¡A ver, {n}, dame haciendo un tirito bonito!", "¡Ve, ve, que lanza {el}!"],
+    mecha: ["¡Ananay, qué mecha tan bonita!", "¡Ayayay, eso sonó hasta el Galeras!", "¡Arrarray, qué mecha tan caliente!"],
+    embocinada: ["¡Ananay, embocinada! ¿Sí ve que sí podía?", "¡Ve, qué embocinada tan bonita!"],
+    monona: ["¡Moñona! ¡Ayayay, esto es mejor que el Carnaval de Negros y Blancos!", "¡Moñona, ve! ¿Mismo? ¡No lo puedo creer!"],
+    lejos: ["¡Atatay, ese tejo se fue hasta Ipiales!", "¡Ve, ese tejo se fue a visitar el Galeras!", "¡Ayayay, casi le da al cuy!", "¡Atatay, qué tiro tan feo, ve!"],
+    lejosPolas: ["¡Ve, ya estás chumado, no le atinas!"],
+    afuera: ["¡Ayayay, se salió, ve!", "¡Atatay, por un ladito nomás!"],
+    cerca: ["¡Ayayay, casi, ve!", "¡Por un pelito nomás!", "¡Uy, se me heló el corazón! ¡Achichay!"],
+    greda: ["¡Bueno, ve, ahí quedó en la greda!", "¡A la final, sirve pa' la mano!"],
+    mano: ["¡La mano es para {el}, ve!"],
+    inicio: ["¡Bueno, ve, a jugar se dijo! ¡Achichay, qué frío!"],
+    inicioPolas: ["¡Saquen el hervido, que empieza el juego!"],
+    fin: ["¡Ganó {el}! ¡Ananay, qué bonito!"],
+    finPolas: ["¡Ganó {el}! ¡Los demás pagan el hervido, ve!"],
+    rondaPolas: ["¡Otra ronda de hervidos! ¡Achichay, qué frío!"],
+    empate: ["¡Empate! ¿Mismo? ¡Toca otra, ve!"],
+    chuza: ["¡Ananay, chuza! ¡Los diez, ve!"],
+    ninguno: ["¡Atatay, ni uno, ve!"],
+    diana: ["¡Diana! ¡Ananay, qué tiro tan bonito!"],
+  },
+  valluno: {
+    turno: ["¡Mirá, {n}, te toca a vos, ve!", "¡Ush, abran que ahí viene {el}!", "¡Dale, {n}, mostrá cómo es la cosa, oís!"],
+    mecha: ["¡Ush, qué mecha tan buena, ve!", "¡Ve, esa mecha sonó más duro que la salsa en la Sexta!", "¡Mirá vé, qué mecha, mi llave!"],
+    embocinada: ["¡Embocinada, oís! ¡Vos sí sabés!", "¡Ve, qué embocinada tan bonita, papi!"],
+    monona: ["¡Moñona, ve! ¡Cali es Cali y lo demás es loma!", "¡Ush, moñona! ¡Esto es pa' bailarlo con salsa!"],
+    lejos: ["¡Ve, ese tejo se fue pa' Jamundí!", "¡Ush, casi le da al del chontaduro!", "¡Mirá, ese tejo se fue a comprar pandebono!", "¡Ve, la cancha es pa'l otro lado, oís!"],
+    lejosPolas: ["¡Ve, vos ya estás es prendido!"],
+    afuera: ["¡Ush, se salió, qué pesar, ve!", "¡Ay, mirá, por un ladito!"],
+    cerca: ["¡Ush, por un pelito, ve!", "¡Casi, casi, oís!", "¡Mirá vé, ahí no más!"],
+    greda: ["¡Bueno, ve, ahí quedó en la greda!", "¡Sirve pa' la mano, oís!"],
+    mano: ["¡La mano es pa' {el}, ve!"],
+    inicio: ["¡Bueno, ve, a jugar que esto se prende!"],
+    inicioPolas: ["¡Saquen las polas, que esto arrancó, ve!"],
+    fin: ["¡Ganó {el}! ¡Ush, qué berraquera, ve!"],
+    finPolas: ["¡Ganó {el}! ¡Los demás pagan la ronda, oís!"],
+    rondaPolas: ["¡Otra ronda, ve, que esto está bueno!"],
+    empate: ["¡Empate, ve! ¡Toca revancha, oís!"],
+    chuza: ["¡Ush, chuza, ve!"],
+    ninguno: ["¡Ush, ni uno, ve! ¡Qué boleta!"],
+    diana: ["¡Diana, mirá vé! ¡Qué puntería!"],
+  },
+  santandereano: {
+    turno: ["¡Quiubo, {n}, le toca a usted, mano!", "¡Échele, {n}, sin miedo, mano!", "¡Ojo, mano, que lanza {el}!"],
+    mecha: ["¡Ah, no, mano, qué mecha tan verraca!", "¡Juepucha, mano! ¡Retumbó hasta el Chicamocha!", "¡Eso sí es tejo, mano! ¡Así es que es!"],
+    embocinada: ["¡Embocinada, mano! ¡Usted es un verraco!", "¡Ah, no, qué embocinada tan buena!"],
+    monona: ["¡Moñona, mano! ¡Esto vale más que una hormiga culona!", "¡Ah, no, mano, moñona! ¡Qué verraquera!"],
+    lejos: ["¡Ah, no, mano, ese tejo se fue pa' San Gil!", "¡Juepucha, mano, casi le pega a la carne oreada!", "¡Ese tejo se tiró en parapente por el Chicamocha!", "¡Mano, ¿usted pa' dónde está mirando?"],
+    lejosPolas: ["¡Mano, deje la cerveza y apunte!"],
+    afuera: ["¡Ah, no, mano, se salió!", "¡Juepucha, por un ladito, mano!"],
+    cerca: ["¡Uy, mano, por un pelito!", "¡Ah, casi, mano, casi!", "¡Juepucha, a nada de la mecha!"],
+    greda: ["¡Bueno, mano, ahí quedó en la greda!", "¡Algo es algo, mano!"],
+    mano: ["¡La mano es para {el}! ¡Bien hecho, mano!"],
+    inicio: ["¡Bueno, mano, a jugar se dijo! ¡Échele!"],
+    inicioPolas: ["¡Saquen las frías, mano, que esto empezó!"],
+    fin: ["¡Ganó {el}! ¡Ah, no, mano, qué verraquera!"],
+    finPolas: ["¡Ganó {el}! ¡Los demás pagan, mano, así es!"],
+    rondaPolas: ["¡Otra ronda, mano, que esto está bueno!"],
+    empate: ["¡Empate, mano! ¡Toca la revancha!"],
+    chuza: ["¡Chuza, mano! ¡Qué verraquera!"],
+    ninguno: ["¡Ah, no, mano, ni uno!"],
+    diana: ["¡Diana, mano! ¡Así es que es!"],
+  },
+  llanero: {
+    turno: ["¡Epa, {n}, le toca, compadre!", "¡Ajá, {n}, agárrelo como quien colea un toro!", "¡Abran la sabana, que ahí viene {el}!"],
+    mecha: ["¡Epa, compadre, qué mecha tan bonita!", "¡Ay, mi madre, esa mecha sonó como arpa en joropo!", "¡Jajay! ¡Eso sí es mecha, compadre!"],
+    embocinada: ["¡Embocinada, compadre! ¡Como enlazar un becerro!", "¡Epa, adentro del bocín, catire!"],
+    monona: ["¡Moñona, compadre! ¡Eso no lo hace ni el mejor coleador del llano!", "¡Jajay, moñona! ¡Hay que celebrarlo con mamona!"],
+    lejos: ["¡Epa, compadre, ese tejo se fue pa' Villavicencio!", "¡Ay, mi madre, se fue por la sabana como un potro!", "¡Ese tejo espantó las garzas, compadre!", "¡Cuñado, la cancha es pa'l otro lado!"],
+    lejosPolas: ["¡Compadre, mucho aguardiente y poca puntería!"],
+    afuera: ["¡Epa, se salió, compadre!", "¡Ay, mi madre, por un ladito!"],
+    cerca: ["¡Epa, por un pelito, compadre!", "¡Casi, casi, cuñado!"],
+    greda: ["¡Ahí quedó, compadre, sirve pa' la mano!", "¡Bueno, cuñado, algo es algo!"],
+    mano: ["¡La mano es pa' {el}, compadre!"],
+    inicio: ["¡Epa, compadre, a jugar se dijo!"],
+    inicioPolas: ["¡Saquen las frías y prendan el joropo!"],
+    fin: ["¡Ganó {el}! ¡Jajay, qué cosa tan bonita!"],
+    finPolas: ["¡Ganó {el}! ¡Los demás pagan las frías, compadre!"],
+    rondaPolas: ["¡Otra ronda, compadre, que la noche es larga!"],
+    empate: ["¡Empate, compadre! ¡Toca otro coleo!"],
+    chuza: ["¡Jajay, chuza, compadre!"],
+    ninguno: ["¡Ay, mi madre, ni uno, cuñado!"],
+    diana: ["¡Diana, compadre! ¡Como flecha de llanero!"],
+  },
+  pacifico: {
+    turno: ["¡Ey, primo {n}, te toca a ti!", "¡Uepa, abran que ahí viene {el}!", "¡Dale sabroso, {n}!"],
+    mecha: ["¡Uepajé, qué mecha tan sabrosa!", "¡Ey, primo, esa mecha sonó como marimba de currulao!", "¡Ay, mi Dios, qué mecha!"],
+    embocinada: ["¡Embocinada, primo! ¡Qué sabrosura!", "¡Uepa, adentro del bocín, mi rey!"],
+    monona: ["¡Moñona, primo! ¡Esto es más sabroso que el borojó!", "¡Uepajé, moñona! ¡Que suene la chirimía!"],
+    lejos: ["¡Ey, primo, ese tejo se fue nadando pa' Buenaventura!", "¡Ay, mi Dios, ese tejo se fue con las ballenas!", "¡Uy, primo, ese tejo llegó hasta Quibdó!", "¡Ombe, la cancha es pa'l otro lado, primo!"],
+    lejosPolas: ["¡Primo, mucho viche y poca puntería!"],
+    afuera: ["¡Ay, mi Dios, se salió, primo!", "¡Ombe, por un ladito!"],
+    cerca: ["¡Uy, por un pelito, primo!", "¡Ay, casi, casi, mi rey!"],
+    greda: ["¡Bueno, primo, ahí quedó en la greda!", "¡Sirve pa' la mano, sabroso!"],
+    mano: ["¡La mano es pa' {el}, primo!"],
+    inicio: ["¡Uepa, a jugar sabroso, primo!"],
+    inicioPolas: ["¡Saquen el viche y las frías, que esto arrancó!"],
+    fin: ["¡Ganó {el}! ¡Uepajé, qué sabrosura!"],
+    finPolas: ["¡Ganó {el}! ¡Los demás invitan, primo!"],
+    rondaPolas: ["¡Otra ronda, primo, que esto está sabroso!"],
+    empate: ["¡Empate, primo! ¡Toca otra, sabroso!"],
+    chuza: ["¡Uepajé, chuza, primo!"],
+    ninguno: ["¡Ay, mi Dios, ni uno, primo!"],
+    diana: ["¡Diana, primo! ¡Qué sabrosura de tiro!"],
+  },
+};
+const ALIAS_DARDOS = { cercaDardos: "cerca", lejosDardos: "lejos", lejosDardosPolas: "lejosPolas" };
+const aDardos = t => t.replace(/tejo/g, "dardo").replace(/Tejo/g, "Dardo").replace(/cancha/g, "diana").replace(/canchas/g, "dianas");
+function dichosRegion(cat, region) {
+  const R = DICHOS_REGION[region];
+  if (!R) return [];
+  if (R[cat]) return R[cat];
+  return ALIAS_DARDOS[cat] && R[ALIAS_DARDOS[cat]] ? R[ALIAS_DARDOS[cat]].map(aDardos) : [];
+}
 const DICHOS_MUDOS = ["celebra"];  // solo se leen en la pantalla
-function dichosDe(cat, conPolas) {
-  return [...(DICHOS[cat] || []), ...(conPolas ? DICHOS[cat + "Polas"] || [] : [])];
+// region: el narrador (DICHOS_REGION); lo que esa región no tenga sale de los dichos generales
+function dichosDe(cat, conPolas, region) {
+  const de = c => { const r = dichosRegion(c, region); return r.length ? r : DICHOS[c] || []; };
+  return [...de(cat), ...(conPolas ? de(cat + "Polas") : [])];
 }
 // Un dicho al azar que no esté entre los últimos usados. rnd: función 0…1 (makeRng en las pruebas).
-function elegirDicho(cat, rnd, recientes, conPolas) {
-  const lista = dichosDe(cat, conPolas);
+function elegirDicho(cat, rnd, recientes, conPolas, region) {
+  const lista = dichosDe(cat, conPolas, region);
   if (!lista.length) return "";
   const usados = recientes || [];
   const frescos = lista.filter(d => !usados.includes(d));
@@ -836,17 +1045,17 @@ function paraVoz(texto) {
     .replace(/\s+/g, " ").trim();
 }
 // Todas las frases que puede decir la voz, ya listas para ella (el Mac las genera al abrir el juego)
-function listaDichos(conPolas) {
+function listaDichos(conPolas, region) {
   const out = [];
   const add = t => { if (t && !out.includes(t)) out.push(t); };
   for (const cat of Object.keys(DICHOS)) {
     if (cat.endsWith("Polas") || DICHOS_MUDOS.includes(cat)) continue;
-    for (const t of dichosDe(cat, conPolas)) {
+    for (const t of dichosDe(cat, conPolas, region)) {
       if (/\{(n|el|El|a)\}/.test(t)) for (let s = 1; s <= 4; s++) add(paraVoz(rellenarDicho(t, s)));
       else add(paraVoz(t));
     }
   }
-  Object.keys(JUEGOS).forEach(id => add(JUEGOS[id].name));
+  if (!region) Object.keys(JUEGOS).forEach(id => add(JUEGOS[id].name));
   return out;
 }
 
@@ -858,7 +1067,7 @@ const LOGICA = {
   dardoDestino, dardoPuntaje, dardoPos, dardoLanzar, dichoDardos, consejo,
   activo, nuevaPartida, jugadorActual, sumarJugador, darPuntos, polasRonda, polasCelebrar,
   pasarTurno, terminarLanzamiento, clasificacion,
-  dichosDe, elegirDicho, rellenarDicho, paraVoz, listaDichos,
+  dichosDe, elegirDicho, rellenarDicho, paraVoz, listaDichos, DICHOS_REGION, dichosRegion,
 };
 // </logica>
 
@@ -1061,24 +1270,42 @@ function decirNavegador(txt) {
   } catch (e) {}
 }
 // cortar = callar lo que esté diciendo; si no, la frase espera su turno
-function hablar(txt, cortar) {
+function hablar(txt, cortar, region) {
   const t = paraVoz(txt);
   if (!t) return;
   try {
-    if (window.CMVoz) { if (cortar) CMVoz.callar(); CMVoz.decir(t, { rapidez: VOZ_RAPIDEZ }); return; }
+    if (window.CMVoz) { if (cortar) CMVoz.callar(); CMVoz.decir(t, { rapidez: VOZ_RAPIDEZ, region: region || "" }); return; }
   } catch (e) {}
   decirNavegador(t);
 }
 function callar() {
   try { if (window.CMVoz) CMVoz.callar(); else if ("speechSynthesis" in window) speechSynthesis.cancel(); } catch (e) {}
 }
-// El Mac genera de una vez todas las frases (la primera vez tarda un rato; después quedan guardadas)
+// El Mac genera de una vez todas las frases (la primera vez tarda un rato; después quedan guardadas).
+// Con narradores regionales: primero el que está narrando, después los demás que pueden salir.
 function precargarVoz() {
   try {
     if (!window.CMVoz || !location.host) return;
-    const lista = listaDichos(true);
-    for (let i = 0; i < lista.length; i += 200) CMVoz.precargar(lista.slice(i, i + 200), { rapidez: VOZ_RAPIDEZ });
+    const nombres = Object.keys(JUEGOS).map(id => JUEGOS[id].name);
+    CMVoz.precargar(nombres, { rapidez: VOZ_RAPIDEZ });
+    const regiones = window.CMRegion ? CMRegion.activos() : [""];
+    if (S.narrador && regiones.includes(S.narrador)) regiones.unshift(...regiones.splice(regiones.indexOf(S.narrador), 1));
+    for (const region of regiones) {
+      const lista = listaDichos(true, region);
+      for (let i = 0; i < lista.length; i += 200) CMVoz.precargar(lista.slice(i, i + 200), { rapidez: VOZ_RAPIDEZ, region });
+    }
   } catch (e) {}
+}
+// Narrador: en «todas las regiones» cambia en cada turno; si no, siempre el mismo
+function siguienteNarrador() { S.narrador = window.CMRegion ? CMRegion.turno() : ""; return S.narrador; }
+function cambiarNarrador() {
+  if (S.fase !== "listo" || !window.CMRegion) return;
+  const modo = CMRegion.siguienteModo();
+  SFX.click();
+  siguienteNarrador();
+  const saludo = modo === "todas" ? "¡Narran todas las regiones de Colombia!" : (dichosRegion("inicio", modo)[0] || "");
+  hablar(saludo, true, S.narrador);  // solo la voz: el recuadro «Narra» ya muestra el cambio
+  renderOpciones(); syncPads(); precargarVoz();
 }
 
 // ---------- Cámara en perspectiva ----------
@@ -1821,7 +2048,7 @@ const S = {
   reloj: 0,      // reloj general (la cancha del menú)
   wobT: 0,       // reloj del vaivén de las polas
   vista: 0,      // cuánto se ladea la vista: 0…1, sigue las polas de quien lanza
-  finPaso: "", rondaNueva: false, recientes: [], dichoT: 0,
+  finPaso: "", rondaNueva: false, recientes: [], dichoT: 0, narrador: "", saludo: false,
   demoT: 0, demoFase: "", demoEspera: 2,
 };
 const conectadosArr = () => [...S.conectados].sort((a, b) => a - b);
@@ -1887,11 +2114,17 @@ function renderOpciones() {
   if (obj) ops.push(S.op.mueve
     ? { id: "mueve", on: true, e: "↔️", t: `${obj.la} se mueve`, s: "Cada ronda va más rápido" }
     : { id: "mueve", on: false, e: "🛑", t: `${obj.la} quieta`, s: "No se mueve" });
+  if (window.CMRegion) {
+    const m = CMRegion.modo(), R = CMRegion.info(m);
+    ops.push({ id: "narra", on: true, e: R.emoji, t: `Narra: ${R.nombre}`,
+      s: m === "todas" ? "Un comentarista de cada región, turno por turno" : `Puro acento de ${R.de}` });
+  }
   box.innerHTML = ops.map(o => `<div class="opt${o.on ? " on" : ""}" data-id="${o.id}"><b>${o.e}</b>
     <div><div class="ot">${o.t}</div><div class="os">${o.s}</div></div></div>`).join("");
   box.querySelectorAll(".opt").forEach(el => { el.onclick = () => alternar(el.dataset.id); });
 }
 function alternar(id) {
+  if (id === "narra") return cambiarNarrador();
   if (S.fase !== "listo" || !(id in S.op)) return;
   if (id === "mueve" && !OBJETIVO[S.juego]) return;
   S.op[id] = !S.op[id];
@@ -1993,8 +2226,10 @@ function popup(txt, sub, color) {
 function ocultarPopup() { show($("popup"), false); }
 
 // ---------- Dichos: globo grande en la pantalla + la voz del Mac ----------
-function mostrarDicho(txt) {
+function mostrarDicho(txt, region) {
   const el = $("dicho");
+  const R = region && window.CMRegion ? CMRegion.info(region) : null;
+  setTxt($("dicho-quien"), R && R.quien ? `🎙️ ${R.emoji} ${R.nombre}` : "");
   setTxt($("dicho-tx"), txt);
   el.classList.remove("show"); void el.offsetWidth; el.classList.add("show");
   S.dichoT = 3.2;
@@ -2003,13 +2238,14 @@ function mostrarDicho(txt) {
 function dicho(cat, slot, op = {}) {
   if (op.prob != null && Math.random() > op.prob) return "";
   const conPolas = S.m ? !!S.m.op.polas : !!S.op.polas;
-  const base = elegirDicho(cat, Math.random, S.recientes, conPolas);
+  const region = S.narrador || "";
+  const base = elegirDicho(cat, Math.random, S.recientes, conPolas, region);
   if (!base) return "";
   S.recientes.push(base);
   if (S.recientes.length > 14) S.recientes.shift();
   const txt = rellenarDicho(base, slot || 1);
-  if (op.mostrar !== false) mostrarDicho(txt);
-  hablar(txt, op.cortar !== false);
+  if (op.mostrar !== false) mostrarDicho(txt, region);
+  hablar(txt, op.cortar !== false, region);
   return txt;
 }
 // La gente de la cancha reacciona
@@ -2055,6 +2291,7 @@ function uiPara(slot) {
         : { id: "polas", label: "Polas: No (sobrio)", emoji: "🧃", color: "#0891b2" }];
     if (obj) btns.push(S.op.mueve ? { id: "mueve", label: `${obj.nom}: se mueve`, emoji: "↔️", color: "#7c3aed" }
       : { id: "mueve", label: `${obj.nom}: quieta`, emoji: "🛑", color: "#475569" });
+    if (window.CMRegion) btns.push({ id: "narra", label: `Narra: ${CMRegion.etiqueta()}`, emoji: CMRegion.emoji(), color: "#0d9488" });
     btns.push({ id: "menu", label: "Cambiar de juego", emoji: "🎲", color: "#475569" });
     return { ui: "buttons", title: `${J.emoji} ${J.name}`, sub: "Toquen las opciones para cambiarlas y luego Empezar", buttons: btns };
   }
@@ -2120,6 +2357,7 @@ function empezar() {
   const sc = escenaActual();
   sc.init(); sc.nuevaRonda();
   ocultarPopup();
+  siguienteNarrador(); S.saludo = true;
   dicho("inicio", 0, { mostrar: false });
   iniciarTurno(true);
 }
@@ -2132,6 +2370,7 @@ function iniciarTurno(nuevoJugador) {
     const rapido = !!obj && S.m.op.mueve && S.rondaNueva && objetivoMov(S.juego, S.m.round, true).amp > 0;
     banner(cur, `Ronda ${S.m.round} de ${J.rounds} · ${rapido ? `↔️ ¡${obj.la} va más rápido!` : `${J.throws} ${J.cosas}`}`);
     SFX.turn();
+    if (S.saludo) S.saludo = false; else siguienteNarrador();  // cada turno, otro comentarista (el primero ya saludó)
     // Con polas la ronda ya se anunció brindando; sin polas se avisa que el blanco va más rápido
     if (rapido && !S.m.op.polas) dicho(S.juego === "tejo" ? "cancha" : "dianaMueve", cur, { cortar: false });
     else dicho("turno", cur, { cortar: false });
@@ -2253,7 +2492,7 @@ function accion(a) {
 function boton(id) {
   if (id.startsWith("g:") && S.fase === "menu") elegir(id.slice(2));
   else if (id === "start" && S.fase === "listo") empezar();
-  else if ((id === "polas" || id === "mueve") && S.fase === "listo") alternar(id);
+  else if ((id === "polas" || id === "mueve" || id === "narra") && S.fase === "listo") alternar(id);
   else if (id === "again" && S.fase === "podio") empezar();
   else if (id === "resume" && S.pausa) pausar(false);
   else if (id === "menu" && (S.fase === "listo" || S.fase === "podio" || S.pausa)) aMenu();
@@ -2319,7 +2558,7 @@ setInterval(() => send({ t: "ping" }), 15000);
 
 // ====================================================================================
 // Teclado y mouse del Mac (para probar o jugar sin celular)
-//   Menú: ← → y 1-3 · Instrucciones: B = polas, M = blanco que se mueve · Enter = empezar · Esc/P = pausa
+//   Menú: ← → y 1-3 · Instrucciones: B = polas, M = blanco que se mueve, N = quién narra · Enter = empezar · Esc/P = pausa
 // ====================================================================================
 addEventListener("keydown", e => {
   if (e.repeat) return;
@@ -2331,6 +2570,7 @@ addEventListener("keydown", e => {
   } else if (S.fase === "listo") {
     if (k === "b" || k === "B") alternar("polas");
     else if (k === "m" || k === "M") alternar("mueve");
+    else if (k === "n" || k === "N") alternar("narra");
   }
   if (k === "Enter" || k === " ") { e.preventDefault(); accion("start"); }
   else if (k === "Escape" || k === "p" || k === "P") { e.preventDefault(); accion("pause"); }

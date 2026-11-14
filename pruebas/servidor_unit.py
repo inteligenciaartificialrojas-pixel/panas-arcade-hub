@@ -59,8 +59,14 @@ for s in (1, 2, 3, 4):
 # --- F5: slot ocupado / lleno / cambio
 slot, taken = srv.claim_slot("c2", 1, ws_writer=object())
 check("J2 pide J1 ocupado -> sigue J2, taken=1", slot == 2 and taken == 1)
-slot, taken = srv.claim_slot("c5", 0, ws_writer=object())
-check("5º mando conectado -> lleno (0)", slot == 0)
+# J5-J12 (juegos de familia): el 5º mando entra como J5 y así hasta el 12º; el 13º ya no cabe
+for s in range(5, 13):
+    slot, taken = srv.claim_slot(f"c{s}", 0, ws_writer=object())
+    check(f"{s}º mando conectado -> J{s}", slot == s and taken == 0)
+slot, taken = srv.claim_slot("c13", 0, ws_writer=object())
+check("13º mando conectado -> lleno (0)", slot == 0)
+for s in range(5, 13):
+    srv.CLIENTS.pop(f"c{s}", None)
 
 # --- Detección de ventanas
 cases = {

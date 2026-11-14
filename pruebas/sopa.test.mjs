@@ -459,9 +459,19 @@ test("START: empieza, pasa al siguiente tablero, da la revancha y quita la pausa
 
 test("la voz tiene listo todo lo del tablero (palabras con tilde, ayuditas y cierre)", () => {
   const P = partida({ tema: "frutas", semilla: 30 });
-  const textos = L.textosTablero(P.e);
+  // [{ texto, region }]: las palabras siempre con la voz neutra; lo demás con el narrador
+  const lista = L.textosTablero(P.e), textos = lista.map(x => x.texto);
   for (const [i, p] of P.e.tablero.palabras.entries()) assert.ok(textos.includes(L.vozPalabra(p, i === P.e.tablero.dorada)));
   L.VOZ_PISTA.forEach(x => assert.ok(textos.includes(x)));
+  assert.ok(lista.every(x => x.region === ""), "sin narrador todo va con la voz neutra");
+  const costeno = L.textosTablero(P.e, "costeno");
+  assert.equal(costeno.length, lista.length);
+  for (const [i, p] of P.e.tablero.palabras.entries()) {
+    assert.ok(costeno.some(x => x.texto === L.vozPalabra(p, i === P.e.tablero.dorada) && x.region === ""), "palabras con voz neutra");
+  }
+  assert.ok(costeno.some(x => x.texto === "¡Ajá, a buscar!" || x.texto.endsWith("¡Ajá, a buscar!")), "el tablero lo anuncia el costeño");
+  assert.ok(costeno.filter(x => x.region === "costeno").length >= 7);
+  assert.ok(lista.length <= 200, "cabe en CMVoz.precargar");
   assert.equal(L.vozPalabra({ txt: "Guanábana" }, false), "¡Guanábana!");
   assert.match(L.vozPalabra({ txt: "Guanábana" }, true), /dorada/);
   assert.equal(L.vozTablero(P.e), "Frutas. ¡A buscar!");

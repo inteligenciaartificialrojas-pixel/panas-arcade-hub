@@ -41,6 +41,20 @@ Sopa de letras) se suman hasta 8 celulares más: **Gato 🐱**, **Perro 🐶**, 
 **Pingüino 🐧**, **Vaca 🐮**, **León 🦁** y **Pulpo 🐙** (12 en total; la lista está en `assets/jugadores.js`).
 En los demás juegos esos puestos ven un aviso y no controlan nada.
 
+### Narradores regionales
+
+Los comentarios de **Lanza y gana** (tejo, bolos, dardos), el binguero del **Bingo** y la **Sopa de letras** hablan
+en criollo de 9 regiones: **Paisa ☕, Costeño 🌴, Rolo 🏙️, Boyaco 🥔, Pastuso 🌋, Valluno 💃, Santandereano 🐜,
+Llanero 🐎 y del Pacífico 🥁** («¡Ala, sumercé!», «¡Erda, mi llave!», «¡Ananay, qué mecha tan bonita!»…).
+En el menú del juego, **«Narra»** (tecla N) elige una región o **«Todas»**: el comentarista cambia en cada turno o balota
+y su nombre sale en pantalla. La elección se guarda en el Mac y vale para todos los juegos.
+
+No existe voz colombiana para Piper, así que cada región se arma con una de las dos voces latinas, su ritmo y
+«cantadito», un tono propio y el texto escrito como se pronuncia allá (el costeño se come la «s»: «¡Eso pino etán
+clavao!»). Las preguntas del Concurso y las palabras de la Sopa se leen con la voz neutra para que se entiendan bien.
+Los bancos de frases están en cada juego (`DICHOS_REGION`, `BINGO_REGION`, `SOPA_REGION`); las voces, en
+`VOCES_REGION` de `server.py`; la lista de regiones, en `assets/regiones.js`.
+
 ## Qué incluye
 
 | Sección | Contenido |
@@ -75,7 +89,7 @@ Fuera del repositorio (no se suben a git):
 | `~/.config/centro-multimedia/enlaces.json` | Último chequeo de los enlaces web del catálogo |
 | `~/.config/systemd/user/centro-multimedia.service` | Servicio que mantiene vivo `server.py` |
 | `~/.config/autostart/centro-multimedia.desktop` | Ejecuta `session-start.sh` al entrar al escritorio |
-| `~/.local/opt/piper/` | Voz neuronal Piper (`es_MX-ald-medium`) |
+| `~/.local/opt/piper/` | Voz neuronal Piper (`es_MX-ald-medium` y `es_MX-claude-high`) |
 | `~/.cache/centro-multimedia/` | Caché de voz y karaoke |
 
 ## Instalar en otra máquina
@@ -155,7 +169,7 @@ Cada uno se puede saltar: el hub funciona igual y solo esa opción del catálogo
 | Qué | Cómo |
 |---|---|
 | Juegos nativos (Hedgewars, Motos de luz, Frozen Bubble) | `bash sistema/fase4-juegos-nativos.sh`; abre y cierra cada juego una vez y luego `python3 sistema/juegos-nativos/configurar.py` |
-| Voz sin internet (bingo, preguntas, tertulia…) | [Piper](https://github.com/rhasspy/piper/releases) en `~/.local/opt/piper/` y la voz `es_MX-ald-medium.onnx` (+ `.json`) de [piper-voices](https://huggingface.co/rhasspy/piper-voices/tree/main/es/es_MX/ald/medium) en `~/.local/opt/piper/voces/` |
+| Voz sin internet (bingo, preguntas, tertulia…) | [Piper](https://github.com/rhasspy/piper/releases) en `~/.local/opt/piper/` y las voces `es_MX-ald-medium.onnx` y `es_MX-claude-high.onnx` (+ sus `.json`) de [piper-voices](https://huggingface.co/rhasspy/piper-voices/tree/main/es/es_MX) en `~/.local/opt/piper/voces/`; los narradores regionales usan además `ffmpeg` (con rubberband) para el tono |
 | OpenArena 4J | Spearmint + OpenArena con el lanzador `~/.local/opt/spearmint/run_openarena_4p.sh` |
 | BombSquad | En `~/.local/opt/bombsquad/` con el lanzador `run_bombsquad.sh` |
 | IPTVnator | AppImage en `~/.local/opt/iptvnator/iptvnator` |
