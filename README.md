@@ -2,7 +2,8 @@
 
 Consola de **cine, TV, música y juegos en familia** para un MacBook Air 11" con Zorin OS (XFCE).
 La pantalla del Mac (o la TV conectada) muestra el hub, y **los celulares de la casa son los mandos**:
-se emparejan escaneando un QR y controlan menús, películas y juegos de hasta 4 jugadores.
+se emparejan escaneando un QR y controlan menús, películas y juegos de hasta 4 jugadores
+(hasta **12** en los juegos de familia que no dividen la pantalla).
 
 ## Cómo funciona
 
@@ -22,11 +23,23 @@ se emparejan escaneando un QR y controlan menús, películas y juegos de hasta 4
 - **`index.html`** — el hub: catálogo por secciones, sala de jugadores, QR de emparejamiento y diagnóstico del Mac.
 - **`mando.html`** — el control en el celular: cruceta, joystick, botones, touchpad, teclado y las pantallas
   que pida cada juego (cartón de bingo, respuestas, micrófono, inclinación…).
+  - **Botones a la medida** (⚙️ → ✏️): cada celular puede mover, agrandar (pellizcar o − ＋) u ocultar los botones
+    de cada pantalla; se guarda en ese celular y se vuelve a lo original con «↺ Original».
+  - **Juegos de disparos**, tres tipos de control (botón 🎮 en el mando o ⚙️): *Clásico* (mover + deslizar para mirar),
+    *Fácil* (un solo joystick: arriba avanza, a los lados gira la cabeza; el otro pulgar dispara) e *Inclinar*
+    (se mira girando el celular como un volante; requiere el modo seguro https).
+  - **Ayudas de accesibilidad**: disparar con un toque (sin mantener el dedo), «🔒 Avanzar solo», velocidad de giro,
+    zona muerta del joystick para manos que tiemblan y botones hasta tamaño «Gigante».
 
 ### Jugadores
 
 Cada celular toma un puesto con su animal y color: **Oso 🐻** (azul), **Ardilla 🐿️** (rojo),
 **Ratón 🐭** (verde) y **Burro 🫏** (amarillo). Los juegos de 1 jugador usan al Oso.
+
+En los juegos de familia que no dividen la pantalla (Bingo, Preguntas, Karaoke, Tertulia, Lanza y gana y
+Sopa de letras) se suman hasta 8 celulares más: **Gato 🐱**, **Perro 🐶**, **Conejo 🐰**, **Rana 🐸**,
+**Pingüino 🐧**, **Vaca 🐮**, **León 🦁** y **Pulpo 🐙** (12 en total; la lista está en `assets/jugadores.js`).
+En los demás juegos esos puestos ven un aviso y no controlan nada.
 
 ### Narradores regionales
 

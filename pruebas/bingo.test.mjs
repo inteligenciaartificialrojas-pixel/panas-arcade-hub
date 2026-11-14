@@ -11,11 +11,11 @@ const block = html.match(/\/\/ <logica>[^\n]*\n([\s\S]*?)\/\/ <\/logica>/);
 if (!block) throw new Error("No se encontró el bloque // <logica> … // </logica> en bingo.html");
 const NAMES = [
   "LETTERS", "FREE", "SPEEDS", "PLAYERS", "LINES", "FIRST_CALL_MS", "ROLL_MS", "RESUME_MS", "END_LOCK_MS", "LATE_WIN_MS",
-  "RESEND_MS", "SYNC_MS", "MARK_RACE_MS", "BUZZ_BALL", "TENSE_AT", "RAPIDEZ", "letterOf", "ballLabel", "joinNames", "makeRng",
+  "RESEND_MS", "SYNC_MS", "MARK_RACE_MS", "BUZZ_BALL", "FIGS", "RAPIDEZ", "letterOf", "ballLabel", "joinNames", "makeRng",
   "shuffle", "makeCard", "isValidCard", "coveredIdx", "winningLine", "missing", "lineIn", "missingIn",
   "validMarks", "wrongMarks", "markedWin", "numberWords", "NICKNAMES", "callText", "FIRST_LEAD", "LEADS", "TENSE", "SAY",
   "nearText", "wrongText", "winText", "lateWinText", "joinText", "pickOther", "voicePhrases", "allCalls", "musicText",
-  "createBingo",
+  "createBingo", "SLOTS_ALL", "MODES", "BINGO_REGION", "SAY_R", "callTextRegion", "voicePhrasesRegion",
 ];
 const L = vm.runInNewContext(`${block[1]}\n;({ ${NAMES.join(", ")} })`, {}, { filename: "bingo-logica.js" });
 // Los objetos del vm son de otro «reino»: se pasan a JSON para compararlos con deepStrictEqual
@@ -207,13 +207,13 @@ test("al abrir: cada celular conectado recibe la pantalla de opciones (sin «Ayu
   const ui1 = b.last(1, "buttons"), ui3 = b.last(3, "buttons");
   assert.ok(ui1 && ui3, "Oso y Ratón reciben botones");
   assert.equal(b.to(2).length, 0, "Ardilla no está conectada");
-  assert.deepEqual(ui1.buttons.map(x => x.id), ["modo_linea", "modo_lleno", "vel_tranquila", "vel_normal", "musica", "empezar"]);
+  assert.deepEqual(ui1.buttons.map(x => x.id), ["modo", "vel", "musica", "empezar"]);
   assert.ok(ui1.buttons.length <= 6);
-  assert.match(ui1.buttons[0].label, /^✅ Línea/, "Línea elegida por defecto");
-  assert.match(ui1.buttons[2].label, /^✅ Tranquila/, "Tranquila por defecto");
-  assert.equal(ui1.buttons[4].label, "Música: No", "sin música por defecto");
-  assert.equal(ui1.buttons[4].emoji, "🔇");
-  assert.equal(ui1.sub, undefined);
+  assert.equal(ui1.buttons[0].label, "Figura: Línea", "Línea elegida por defecto");
+  assert.equal(ui1.buttons[1].label, "Velocidad: Tranquila", "Tranquila por defecto");
+  assert.equal(ui1.buttons[2].label, "Música: No", "sin música por defecto");
+  assert.equal(ui1.buttons[2].emoji, "🔇");
+  assert.doesNotMatch(ui1.sub, /🎵/, "nada sonando todavía");
   assert.ok(!JSON.stringify(ui1).includes("Ayuda"), "ya no existe la opción de ayuda");
   assert.equal(b.game.st.phase, "setup");
   assert.equal(b.game.st.music, "");
@@ -226,15 +226,23 @@ test("cualquier jugador cambia las opciones y todos ven la selección", () => {
   assert.equal(b.game.st.mode, "lleno");
   for (const s of [1, 2, 3]) {
     const ui = b.last(s, "buttons");
-    assert.match(ui.buttons[1].label, /^✅ Cartón lleno/, `jugador ${s} ve la selección`);
-    assert.doesNotMatch(ui.buttons[0].label, /✅/);
+    assert.equal(ui.buttons[0].label, "Figura: Cartón lleno", `jugador ${s} ve la selección`);
   }
   b.btn(2, "vel_normal");
   assert.equal(b.game.st.speed, "normal");
+  assert.equal(b.last(1, "buttons").buttons[1].label, "Velocidad: Normal");
   assert.equal(b.ev("options").length, 2);
+  // «Figura» recorre todas las figuras (y la sorpresa) y vuelve a empezar
+  const seen = [];
+  for (let i = 0; i < L.MODES.length; i++) { b.btn(1, "modo"); seen.push(b.game.st.mode); }
+  assert.deepEqual([...seen].sort(), [...L.MODES].sort());
+  assert.equal(b.game.st.mode, "lleno", "da la vuelta completa");
+  b.btn(2, "vel");
+  assert.equal(b.game.st.speed, "tranquila", "«Velocidad» alterna");
+  const n = b.ev("options").length;
   b.btn(1, "no_existe");
   b.btn(1, "ayuda");
-  assert.equal(b.ev("options").length, 2, "un botón desconocido (o la vieja «ayuda») no hace nada");
+  assert.equal(b.ev("options").length, n, "un botón desconocido (o la vieja «ayuda») no hace nada");
   assert.equal(b.game.st.help, undefined);
 });
 
@@ -245,7 +253,7 @@ test("música: el botón recorre los géneros, todos lo ven y se mantiene entre 
   assert.equal(b.game.st.music, "cumbias");
   assert.deepEqual(b.ev("music")[0].data, { id: "cumbias" });
   for (const s of [1, 2]) {
-    const btn = b.last(s, "buttons").buttons[4];
+    const btn = b.last(s, "buttons").buttons[2];
     assert.equal(btn.label, "Música: Cumbias");
     assert.equal(btn.emoji, "🎵");
   }
@@ -253,14 +261,14 @@ test("música: el botón recorre los géneros, todos lo ven y se mantiene entre 
   assert.equal(b.game.st.music, "boleros");
   b.btn(1, "musica");
   assert.equal(b.game.st.music, "", "después del último vuelve a «Sin música»");
-  assert.equal(b.last(1, "buttons").buttons[4].label, "Música: No");
+  assert.equal(b.last(1, "buttons").buttons[2].label, "Música: No");
   b.btn(1, "musica");
   assert.equal(b.game.st.music, "cumbias");
   // Lo que está sonando se ve en el celular mientras se eligen las opciones
   b.clear();
   b.game.setMusicInfo("Sonando: La pollera colorá — Wilson Choperena");
-  assert.equal(b.last(1, "buttons").sub, "🎵 Sonando: La pollera colorá — Wilson Choperena");
-  assert.equal(b.last(2, "buttons").sub, "🎵 Sonando: La pollera colorá — Wilson Choperena");
+  assert.match(b.last(1, "buttons").sub, / · 🎵 Sonando: La pollera colorá — Wilson Choperena$/);
+  assert.match(b.last(2, "buttons").sub, / · 🎵 Sonando: La pollera colorá — Wilson Choperena$/);
   b.clear();
   b.game.setMusicInfo("Sonando: La pollera colorá — Wilson Choperena");
   assert.equal(b.out.length, 0, "el mismo texto no se reenvía");
@@ -283,7 +291,7 @@ test("música: sin el módulo de música solo existe «Sin música»", () => {
   const b = bench({ slots: [1], genres: null });
   b.btn(1, "musica");
   assert.equal(b.game.st.music, "");
-  assert.equal(b.last(1, "buttons").buttons[4].label, "Música: No");
+  assert.equal(b.last(1, "buttons").buttons[2].label, "Música: No");
 });
 
 test("no empieza si no hay celulares conectados", () => {
@@ -565,7 +573,7 @@ test("BINGO válido: la fila que el jugador marcó con balotas que salieron gana
   const mine = b.last(1, "buttons"), other = b.last(2, "buttons");
   assert.equal(mine.title, "🎉 ¡Ganaste! ¡Felicitaciones!");
   assert.equal(other.title, "🎉 ¡Ganó Oso!");
-  assert.deepEqual(mine.buttons.map(x => x.id), ["otra", "opciones"]);
+  assert.deepEqual(mine.buttons.map(x => x.id), ["otra", "opciones", "r0", "r4"], "otra, opciones y aplausos");
   b.advance(60000);
   assert.equal(b.game.st.called.length, 5, "terminada la partida no salen balotas");
   assert.equal(b.ev("roll").length, 0, "ni gira la tómbola");
@@ -783,11 +791,16 @@ test("frases del binguero: cortas, sin repetirse y caben en la precarga del Mac"
   assert.equal(new Set(all).size, all.length, "sin repetidas");
   for (const t of all) assert.ok(t.length > 0 && t.length <= 300, t);
   for (const t of [...L.LEADS, ...L.TENSE, L.FIRST_LEAD]) assert.ok(fixed.includes(t), `precargada: ${t}`);
-  assert.equal(L.nearText(["Oso"]), "¡Uy! ¡A Oso le falta una!");
-  assert.equal(L.nearText(["Oso", "Ardilla"]), "¡Uy! ¡A Oso y Ardilla les falta una!");
-  assert.equal(L.winText(["Ratón"]), "¡Bingo! ¡Ganó Ratón! ¡Un aplauso para Ratón!");
-  assert.equal(L.winText(["Oso", "Burro"]), "¡Bingo! ¡Ganaron Oso y Burro! ¡Un aplauso!");
-  assert.ok(fixed.includes(L.wrongText("Burro")) && fixed.includes(L.joinText("Ardilla")) && fixed.includes(L.nearText(["Ratón"])));
+  // Los jugadores van por puesto (1-12) y con su artículo
+  assert.equal(L.nearText([1]), "¡Uy! ¡Al Oso le falta una!");
+  assert.equal(L.nearText([1, 2]), "¡Uy! ¡Al Oso y a la Ardilla les falta una!");
+  assert.equal(L.winText([3]), "¡Bingo! ¡Ganó el Ratón! ¡Un aplauso para el Ratón!");
+  assert.equal(L.winText([1, 4]), "¡Bingo! ¡Ganaron el Oso y el Burro! ¡Un aplauso!");
+  assert.equal(L.wrongText(10), "¡Todavía no, Vaca! Revisa tu cartón con calma.");
+  assert.equal(L.SLOTS_ALL.length, 12);
+  for (const s of L.SLOTS_ALL) {
+    assert.ok(fixed.includes(L.wrongText(s)) && fixed.includes(L.joinText(s)) && fixed.includes(L.nearText([s])), `precargadas las de ${s}`);
+  }
   assert.ok(L.RAPIDEZ >= 1 && L.RAPIDEZ <= 1.2, "un poquito despacio");
   const rng = L.makeRng(4);
   let last = "";
@@ -801,7 +814,7 @@ test("la tómbola: frase de entrada variada, nervios en ciertas balotas y nunca 
   const rolls = b.ev("roll").map(e => e.data);
   assert.equal(rolls.length, 75);
   assert.deepEqual({ k: rolls[0].k, kind: rolls[0].kind, text: rolls[0].text }, { k: 1, kind: "lead", text: L.FIRST_LEAD });
-  for (const k of L.TENSE_AT.linea) {
+  for (const k of L.FIGS.linea.tense) {
     const r = rolls[k - 1];
     assert.equal(r.kind, "tense", `nervios en la balota ${k}`);
     assert.ok(L.TENSE.includes(r.text));
@@ -809,14 +822,14 @@ test("la tómbola: frase de entrada variada, nervios en ciertas balotas y nunca 
   const leads = rolls.slice(1).filter(r => r.kind === "lead");
   for (const r of leads) assert.ok(L.LEADS.includes(r.text));
   for (let i = 1; i < leads.length; i++) assert.notEqual(leads[i].text, leads[i - 1].text, "no repite la frase anterior");
-  const share = leads.length / (rolls.length - 1 - L.TENSE_AT.linea.length);
+  const share = leads.length / (rolls.length - 1 - L.FIGS.linea.tense.length);
   assert.ok(share > 0.35 && share < 0.85, `frase de entrada en ~60 % de las balotas (${share.toFixed(2)})`);
   for (const r of rolls.filter(r => r.kind === "")) assert.equal(r.text, "");
   // En cartón lleno los nervios llegan más tarde
   const b2 = bench({ slots: [1], speed: "normal", mode: "lleno" });
   b2.game.start();
   b2.advance(L.FIRST_CALL_MS + 74 * 8000, 100);
-  for (const k of L.TENSE_AT.lleno) assert.equal(b2.ev("roll")[k - 1].data.kind, "tense");
+  for (const k of L.FIGS.lleno.tense) assert.equal(b2.ev("roll")[k - 1].data.kind, "tense");
 });
 
 test("cuando a alguien le falta una (según lo que ÉL marcó) el binguero lo anuncia una sola vez", () => {
@@ -832,7 +845,7 @@ test("cuando a alguien le falta una (según lo que ÉL marcó) el binguero lo an
   b.advance(b.gap);
   let r = b.ev("roll")[0].data;
   assert.equal(r.kind, "near");
-  assert.equal(r.text, "¡Uy! ¡A Oso le falta una!");
+  assert.equal(r.text, "¡Uy! ¡Al Oso le falta una!");
   assert.deepEqual(r.slots, [1]);
   b.clear();
   b.advance(b.gap);
@@ -841,7 +854,7 @@ test("cuando a alguien le falta una (según lo que ÉL marcó) el binguero lo an
   b.clear();
   b.advance(b.gap);
   r = b.ev("roll")[0].data;
-  assert.equal(r.text, "¡Uy! ¡A Ardilla le falta una!");
+  assert.equal(r.text, "¡Uy! ¡A la Ardilla le falta una!");
   // Dos a la vez
   const b2 = bench({ slots: [1, 2] });
   b2.game.start();
@@ -853,7 +866,7 @@ test("cuando a alguien le falta una (según lo que ÉL marcó) el binguero lo an
   b2.mark(2, [0, 1, 2, 3]);
   b2.clear();
   b2.advance(b2.gap);
-  assert.equal(b2.ev("roll")[0].data.text, "¡Uy! ¡A Oso y Ardilla les falta una!");
+  assert.equal(b2.ev("roll")[0].data.text, "¡Uy! ¡Al Oso y a la Ardilla les falta una!");
 });
 
 test("línea de música para la pantalla", () => {
@@ -863,4 +876,57 @@ test("línea de música para la pantalla", () => {
   assert.equal(L.musicText({ genero: "cumbias", sonando: "" }, 120000), "No se pudo traer la música 😕");
   assert.equal(L.musicText({ genero: "cumbias", sonando: "La pollera colorá — Wilson Choperena" }, 120000),
     "Sonando: La pollera colorá — Wilson Choperena");
+});
+
+// =====================================================================================
+// Narradores regionales (CMRegion) con 12 jugadores
+// =====================================================================================
+test("el botón «Canta» aparece solo con narradores y cambia el narrador", () => {
+  let cambios = 0, etiqueta = "Todas las regiones";
+  const out = [];
+  const game = L.createBingo({
+    send: (slot, data) => out.push({ slot, data: plain(data) }), emit: () => {}, now: () => 1000, rng: L.makeRng(1), genres: GENRES,
+    narrador: { etiqueta: () => etiqueta, emoji: () => "🇨🇴", cambiar: () => { cambios++; etiqueta = "Paisa"; } },
+  });
+  game.hello([1]);
+  let ui = out.filter(o => o.slot === 1).pop().data;
+  assert.deepEqual(ui.buttons.map(x => x.id), ["modo", "vel", "musica", "narra", "empezar"]);
+  assert.ok(ui.buttons.length <= 6);
+  assert.equal(ui.buttons[3].label, "Canta: Todas las regiones");
+  game.custom(1, { kind: "button", id: "narra" });
+  assert.equal(cambios, 1);
+  ui = out.filter(o => o.slot === 1).pop().data;
+  assert.equal(ui.buttons[3].label, "Canta: Paisa", "todos ven el narrador nuevo");
+});
+
+test("frases regionales: con artículo, sin {x} sueltos y caben en la precarga (12 jugadores)", () => {
+  const regiones = Object.keys(L.BINGO_REGION);
+  assert.equal(regiones.length, 9);
+  assert.equal(L.SAY_R.near("paisa", [1]), "¡Uy, parce! ¡Al Oso le falta una!");
+  assert.equal(L.SAY_R.near("costeno", [2, 8]), "¡Erda! ¡A la Ardilla y a la Rana les falta una!");
+  assert.equal(L.SAY_R.win("boyaco", [12]), "¡Bingo! ¡Ganó el Pulpo! ¡Ala, qué berraquera, sumercé!");
+  assert.equal(L.SAY_R.wrong("valluno", 5), "¡Todavía no, Gato! Revisá bien ese cartón, oís.");
+  assert.equal(L.SAY_R.late("llanero", 2), "¡Epa, también ganó la Ardilla!");
+  assert.equal(L.SAY_R.join("santandereano", 9), "¡Quiubo! ¡Llegó el Pingüino! Ya tiene su cartón, mano.");
+  assert.equal(L.SAY_R.fixed("rolo", "pause"), "¡Pausa! Tomémonos un tintico.");
+  // Sin región: las frases de siempre
+  assert.equal(L.SAY_R.near("", [1]), L.nearText([1]));
+  assert.equal(L.SAY_R.fixed("", "start"), L.SAY.luck);
+  assert.equal(L.SAY_R.fixed("", "pause"), L.SAY.pause);
+  assert.equal(L.callTextRegion(12, "boyaco"), "¡Con la be… el doce! ¡La docena! ¡Doce, sumercé!");
+  assert.equal(L.callTextRegion(12, "rolo"), L.callText(12), "el rolo no le agrega remate");
+  assert.equal(L.callTextRegion(12, ""), L.callText(12));
+  for (const r of regiones) {
+    const all = L.voicePhrasesRegion(r);
+    assert.equal(all.length, 11 + 5 * 12, `${r}: frases fijas + 5 por cada uno de los 12`);
+    assert.ok(all.length <= 200, `CMVoz.precargar admite 200 (${r}: ${all.length})`);
+    assert.equal(new Set(all).size, all.length, `${r}: sin repetidas`);
+    for (const t of all) {
+      assert.ok(t && t.length <= 300, `${r}: ${t}`);
+      assert.doesNotMatch(t, /\{x\}|undefined/, `${r}: ${t}`);
+    }
+    assert.equal(L.voicePhrasesRegion(r, [1, 2]).length, 11 + 10, "solo los que juegan");
+    for (let n = 1; n <= 75; n++) assert.match(L.callTextRegion(n, r), /!$/);
+  }
+  assert.equal(L.voicePhrasesRegion("").length, L.voicePhrases().length, "sin región = las de siempre");
 });

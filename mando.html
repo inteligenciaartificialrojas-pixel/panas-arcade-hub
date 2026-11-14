@@ -322,6 +322,44 @@
   .seg { display: flex; gap: 4px; flex-shrink: 0; }
   .seg button { min-width: 54px; padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.06); color: #e2e8f0; font: 700 13px inherit; font-family: inherit; touch-action: manipulation; }
   .seg button.on { background: var(--c); border-color: var(--c); color: #fff; }
+  .cfg { max-height: 94%; overflow-y: auto; }
+  .cfg, .cfg * { touch-action: pan-y; }
+  .cfg h3 { font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--c2); margin: 12px 0 2px; }
+  .cfg .seg { flex-wrap: wrap; justify-content: flex-end; }
+  .cfg .edit-go { width: 100%; margin-top: 6px; font-size: 16px; padding: 12px; }
+
+  /* ---------- Botones libres (posición y tamaño elegidos por cada persona) ---------- */
+  .layer { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+  .layer > * { position: absolute; pointer-events: auto; }
+  .layer > .key i { font-size: calc(26px * var(--ks, 1)); }
+  .layer > .key span { font-size: calc(10px * min(var(--ks, 1), 1.6)); }
+  .layer > .dpad { zoom: 1; transform-origin: center; }
+  .hidden-k { display: none !important; }
+  #deck.editing .hidden-k { display: flex !important; opacity: 0.28; }
+  #deck.editing .layer > * { outline: 2px dashed rgba(255,255,255,0.45); outline-offset: 3px; }
+  #deck.editing .layer > .sel { outline: 3px solid #facc15; box-shadow: 0 0 0 8px rgba(250,204,21,0.25); }
+  #deck.editing .stick, #deck.editing .hint, #deck.editing .swap { opacity: 0.35; }
+  .edit-bar { position: absolute; top: 0; left: 0; right: 0; z-index: 30; display: none; align-items: center; gap: 6px;
+    min-height: 48px; padding: 4px 8px; background: #422006; border-bottom: 2px solid #facc15; }
+  .edit-bar.show { display: flex; }
+  .edit-bar .eb-txt { flex: 1; min-width: 0; font-size: 12.5px; font-weight: 700; color: #fde68a; line-height: 1.2; }
+  .edit-bar .tb { touch-action: manipulation; }
+  .edit-bar .tb.ok { background: #16a34a; border-color: #4ade80; }
+  .edit-bar .tb.dis { opacity: 0.35; pointer-events: none; }
+
+  /* Ayudas para jugar con menos destreza */
+  .key.latched { filter: brightness(1.35); animation: latchPulse 0.7s ease-in-out infinite alternate; }
+  @keyframes latchPulse { from { box-shadow: 0 0 0 0 rgba(255,255,255,0.7); } to { box-shadow: 0 0 0 10px rgba(255,255,255,0); } }
+  .key.cruise.on { background: linear-gradient(180deg, #4ade80, #15803d); box-shadow: 0 6px 0 #14532d, 0 0 18px #4ade80; }
+  .scheme { position: absolute; left: 10px; top: 8px; z-index: 6; font-size: 12px; padding: 6px 10px; border-radius: 10px;
+    background: rgba(250,204,21,0.14); border: 1px solid rgba(250,204,21,0.5); color: #fde68a; font-weight: 800; touch-action: manipulation; }
+  .gyro-ind { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); width: 120px; height: 10px; border-radius: 6px;
+    background: rgba(255,255,255,0.12); pointer-events: none; overflow: hidden; }
+  .gyro-ind i { position: absolute; top: 0; bottom: 0; left: 50%; width: 4px; margin-left: -2px; background: #facc15; border-radius: 2px; }
+  .stick .cap.big { font-size: 14px; font-weight: 800; color: rgba(226,232,240,0.75); }
+  .stick.tank .ring::before, .stick.tank .ring::after { position: absolute; font-size: 15px; color: rgba(255,255,255,0.55); font-weight: 900; }
+  .stick.tank .ring::before { content: "↺"; left: 6px; }
+  .stick.tank .ring::after { content: "↻"; right: 6px; }
   .cfg .install { font-size: 12px; color: #94a3b8; text-align: center; margin-top: 8px; line-height: 1.4; }
 </style>
 </head>
@@ -351,6 +389,16 @@
   </video>
 
   <div id="deck"></div>
+
+  <div class="edit-bar" id="edit-bar">
+    <div class="eb-txt" id="eb-txt">Arrastra un botón para moverlo · pellizca o usa − ＋ para el tamaño</div>
+    <div class="tb dis" id="eb-minus">−</div>
+    <div class="tb dis" id="eb-plus">＋</div>
+    <div class="tb small dis" id="eb-hide">👁 OCULTAR</div>
+    <div class="tb small" id="eb-reset">↺ ORIGINAL</div>
+    <div class="tb small" id="eb-cancel">✖</div>
+    <div class="tb small ok" id="eb-save">✔ GUARDAR</div>
+  </div>
 
   <div class="toast" id="toast"></div>
 
@@ -392,8 +440,25 @@
   <div class="overlay" id="ov-cfg">
     <div class="card cfg">
       <h2>⚙️ Ajustes de este celular</h2>
+      <button class="btn edit-go" id="cfg-edit">✏️ Mover, agrandar u ocultar los botones de esta pantalla</button>
+      <h3>🔫 Juegos de disparos</h3>
+      <div class="cfg-row"><label>Tipo de control<small>Clásico: mover + deslizar para mirar. Fácil: un solo joystick avanza y gira la cabeza. Inclinar: giras el celular como un volante.</small></label>
+        <div class="seg" data-cfg="fps"><button data-v="clasico">Clásico</button><button data-v="facil">Fácil</button><button data-v="giro">Inclinar</button></div></div>
+      <div class="cfg-row"><label>Disparar<small>«Tocar» = un toque empieza a disparar y otro lo detiene (no hay que mantener el dedo)</small></label>
+        <div class="seg" data-cfg="latch"><button data-v="0">Mantener</button><button data-v="1">Tocar</button></div></div>
+      <div class="cfg-row"><label>Velocidad al girar la cabeza<small>Con el joystick fácil o inclinando el celular</small></label>
+        <div class="seg" data-cfg="turn"><button data-v="0.45">Lenta</button><button data-v="0.7">Normal</button><button data-v="1">Rápida</button></div></div>
+      <div class="cfg-row"><label>Inclinación necesaria<small>Cuánto hay que girar el celular para girar del todo (modo Inclinar)</small></label>
+        <div class="seg" data-cfg="gyro"><button data-v="16">Poca</button><button data-v="26">Media</button><button data-v="38">Mucha</button></div></div>
+      <div class="cfg-row"><label>Invertir inclinación<small>Si al girar el celular la cámara va al lado contrario</small></label>
+        <div class="seg" data-cfg="gflip"><button data-v="0">No</button><button data-v="1">Sí</button></div></div>
+      <h3>🎮 General</h3>
+      <div class="cfg-row"><label>Para moverse<small>Cruceta de 4 botones o joystick que aparece donde pongas el dedo</small></label>
+        <div class="seg" data-cfg="move"><button data-v="dpad">Cruceta</button><button data-v="stick">Joystick</button></div></div>
+      <div class="cfg-row"><label>Zona muerta del joystick<small>Más grande = no se mueve por accidente si la mano tiembla</small></label>
+        <div class="seg" data-cfg="dead"><button data-v="0.12">Poca</button><button data-v="0.2">Media</button><button data-v="0.32">Mucha</button></div></div>
       <div class="cfg-row"><label>Tamaño de los botones<small>Más grandes = más fáciles de atinar</small></label>
-        <div class="seg" data-cfg="size"><button data-v="1">Normal</button><button data-v="1.15">Grande</button><button data-v="1.3">Enorme</button></div></div>
+        <div class="seg" data-cfg="size"><button data-v="1">Normal</button><button data-v="1.15">Grande</button><button data-v="1.3">Enorme</button><button data-v="1.5">Gigante</button></div></div>
       <div class="cfg-row"><label>Modo zurdo<small>Botones a la izquierda y movimiento a la derecha</small></label>
         <div class="seg" data-cfg="lefty"><button data-v="0">No</button><button data-v="1">Sí</button></div></div>
       <div class="cfg-row"><label>Sensibilidad de la mira<small>Al deslizar para apuntar o mover el ratón</small></label>
@@ -472,7 +537,15 @@ const store = {
 const cfg = {
   size: store.get("mando_size", "1"), lefty: store.get("mando_lefty", "0"),
   sens: store.get("mando_sens", "1"), vib: store.get("mando_vib", "1"),
+  fps: store.get("mando_fps", "clasico"),     // tipo de control en juegos de disparos: clasico | facil | giro
+  latch: store.get("mando_latch", "0"),       // 1 = disparar con un toque (otro toque detiene)
+  turn: store.get("mando_turn", "0.7"),       // velocidad al girar la cabeza
+  gyro: store.get("mando_gyro", "26"),        // grados de inclinación para girar del todo
+  move: store.get("mando_move", "dpad"),      // cruceta o joystick
+  dead: store.get("mando_dead", "0.2"),       // zona muerta del joystick
+  gflip: store.get("mando_gflip", "0"),       // invertir la inclinación
 };
+const REBUILD_CFG = new Set(["fps", "move", "size", "lefty", "latch"]);  // cambian el diseño: se vuelve a dibujar
 function applyCfg() {
   document.documentElement.style.setProperty("--kz", cfg.size);
   $("deck").classList.toggle("lefty", cfg.lefty === "1");
@@ -643,11 +716,13 @@ $("me").onclick = () => {
 $("slot-close").onclick = () => $("ov-slot").classList.remove("show");
 $("b-cfg").onclick = () => { applyCfg(); $("ov-cfg").classList.add("show"); };
 $("cfg-close").onclick = () => $("ov-cfg").classList.remove("show");
+$("cfg-edit").onclick = () => { $("ov-cfg").classList.remove("show"); startEdit(); };
 document.querySelectorAll("#ov-cfg .seg").forEach(seg => seg.querySelectorAll("button").forEach(b => b.onclick = () => {
   const k = seg.dataset.cfg;
   cfg[k] = b.dataset.v;
   store.set("mando_" + k, cfg[k]);
   applyCfg();
+  if (REBUILD_CFG.has(k)) { layoutKey = null; build(); }
   buzz(15);
 }));
 // Instalar como app: Chrome solo lo ofrece en conexión segura; en http queda la instrucción manual
@@ -704,11 +779,15 @@ $("kbd-close").onclick = () => $("ov-kbd").classList.remove("show");
 // ====================================================================================
 // Diseños del mando según lo que hay en pantalla
 // ====================================================================================
-let moveMode = store.get("mando_move", "dpad");
 let layoutKey = null;
+function toggleMove(rerender) {
+  cfg.move = cfg.move === "dpad" ? "stick" : "dpad";
+  store.set("mando_move", cfg.move);
+  (rerender || (() => { layoutKey = null; build(); }))();
+}
 
 function moveZone(withOk) {
-  if (moveMode === "stick" && !withOk) {
+  if (cfg.move === "stick" && !withOk) {
     return `<div class="stick" data-stick><div class="ring" id="ring"><div class="knob" id="knob"></div></div>
       <div class="cap">Toca en cualquier punto y desliza</div></div>
       <div class="swap" data-ui id="swap">✚ Cruceta</div>`;
@@ -720,6 +799,10 @@ function moveZone(withOk) {
     </div>${withOk ? "" : `<div class="swap" data-ui id="swap">🎯 Joystick</div>`}`;
 }
 
+const SCHEME_NAMES = { clasico: "Control clásico", facil: "Control fácil", giro: "Inclinar para girar" };
+function goSecure() {
+  location.href = `https://${location.hostname}:19443/mando?pin=${encodeURIComponent(PIN)}&cid=${encodeURIComponent(CLIENT_ID)}&slot=${mySlot}`;
+}
 function key(act, cls, icon, label, style) {
   return `<div class="key round ${cls}" data-act="${act}" style="${style}"><i>${icon}</i><span>${label}</span></div>`;
 }
@@ -733,7 +816,8 @@ function layoutFor(s) {
     case "minibattles": case "basketrandom": return "one";
     case "gunmayhem2": case "gunmayhem1": return "platform";
     case "tanktrouble": return mySlot === 3 ? "tankmouse" : "tank";
-    case "openarena4p": case "cyberarena4p": case "fps1p": return "shooter";
+    case "openarena4p": case "cyberarena4p": case "fps1p":
+      return cfg.fps === "facil" ? "shooter_facil" : cfg.fps === "giro" ? "shooter_giro" : "shooter";
     case "gamepad_bs": return "bombsquad";
     case "gamepad_stk": return "kart";
     case "armagetron": return "moto";
@@ -758,6 +842,7 @@ function inactiveText() {
 function build() {
   const k = layoutFor(st);
   if (k === layoutKey) return;
+  if (editing) stopEditUI();  // cambió la pantalla del Mac: se cancela la edición
   releaseAll();
   layoutKey = k;
   const deck = $("deck");
@@ -887,6 +972,33 @@ function build() {
     case "custom":
       html = `<div class="zone full" id="custom-zone"></div>`;
       break;
+    case "shooter_facil":
+    case "shooter_giro": {
+      // Control fácil para disparos: dos pulgares y nada más.
+      //  Fácil: el joystick izquierdo AVANZA (arriba/abajo) y GIRA LA CABEZA (a los lados); el pulgar derecho dispara.
+      //  Inclinar: el joystick camina y se mira girando el celular como un volante.
+      const giro = k === "shooter_giro";
+      const secure = window.isSecureContext;
+      const tank = !giro || !secure;  // sin modo seguro no hay sensor: se usa el joystick fácil
+      html = `<div class="zone left">
+          <div class="stick${tank ? " tank" : ""}" data-stick${tank ? ' data-tank="1"' : ""}><div class="ring" id="ring"><div class="knob" id="knob"></div></div>
+            <div class="cap big">${tank ? "⬆ avanzar · ⬅ ➡ girar la cabeza" : "Desliza para caminar"}</div></div>
+          <div class="key cruise${cruise ? " on" : ""}" data-cruise data-edit="cruise" style="position:absolute;left:10px;top:44px;width:100px;height:58px;z-index:5;border-radius:16px"><i>🔒</i><span>AVANZAR SOLO</span></div>
+          <div class="scheme" data-ui id="scheme">🎮 ${SCHEME_NAMES[cfg.fps]}</div>
+        </div>
+        <div class="zone right" data-aim>
+          ${giro && secure ? `<div class="gyro-ind" id="gyro-ind"><i id="gyro-dot"></i></div>` : ""}
+          <div class="acts">
+          ${key("fire", "k-fire", "🔥", cfg.latch === "1" ? "TOCA = DISPARA" : "DISPARAR", "width:152px;height:152px;right:22px;bottom:22px")}
+          ${key("jump", "k-jump", "⤒", "SALTAR", "width:84px;height:84px;right:192px;bottom:20px")}
+          ${key("weapon", "k-weapon", "🔀", "ARMA", "width:70px;height:70px;right:200px;top:${giro && secure ? 74 : 34}px")}
+          ${key("zoom", "k-zoom", "🔭", "MIRA", "width:62px;height:62px;right:40px;top:14px")}
+          ${giro && secure ? `<div class="key" data-ui id="gyro-center" data-edit="center" style="position:absolute;right:120px;top:14px;width:70px;height:52px;border-radius:14px"><i>🎯</i><span>CENTRAR</span></div>` : ""}
+        </div>
+        ${giro && !secure ? `<div class="swap" data-ui id="go-secure2" style="left:auto;right:10px;top:8px;bottom:auto">📲 Activar inclinación</div>` : ""}
+        </div>`;
+      break;
+    }
     case "shooter":
     default:
       html = `<div class="zone left">${moveZone(false)}</div>
@@ -898,10 +1010,25 @@ function build() {
           <div class="key" data-turn="left" style="position:absolute;left:14px;bottom:22px;width:60px;height:66px"><i>↺</i><span>GIRAR</span></div>
           <div class="key" data-turn="right" style="position:absolute;left:84px;bottom:22px;width:60px;height:66px"><i>↻</i><span>GIRAR</span></div>
         </div></div>`;
+      html = html.replace(`<div class="zone left">`, `<div class="zone left"><div class="scheme" data-ui id="scheme">🎮 ${SCHEME_NAMES[cfg.fps]}</div>`);
   }
   deck.innerHTML = html;
   const swap = $("swap");
-  if (swap) swap.onclick = () => { moveMode = moveMode === "dpad" ? "stick" : "dpad"; store.set("mando_move", moveMode); layoutKey = null; build(); };
+  if (swap) swap.onclick = () => toggleMove();
+  const sch = $("scheme");
+  if (sch) sch.onclick = () => {
+    const order = ["clasico", "facil", "giro"];
+    cfg.fps = order[(order.indexOf(cfg.fps) + 1) % order.length];
+    store.set("mando_fps", cfg.fps);
+    toast(SCHEME_NAMES[cfg.fps]);
+    layoutKey = null; build();
+  };
+  const gs = $("go-secure2");
+  if (gs) gs.onclick = goSecure;
+  const gc = $("gyro-center");
+  if (gc) gc.onclick = () => { gyro.base = null; buzz(20); toast("🎯 Centrado: así es «derecho»"); };
+  if (k === "shooter_giro") startGyro(); else stopGyro();
+  applyLayout();
   const kbd = $("kbd");
   if (kbd) kbd.onclick = () => openKbd("type");
   const dlOpen = $("dl-open");
@@ -1086,11 +1213,9 @@ function renderTilt(z, d) {
         <button class="btn" id="go-secure">Activar movimiento</button>
         ${d.button ? `<div class="key k-fire pill" data-act="fire">${esc(d.button)}</div>` : ""}
       </div><div class="tilt-fallback">${moveZone(false)}<div class="sub">…o muévete con la cruceta</div></div></div>`;
-    onTap($("go-secure"), () => {
-      location.href = `https://${location.hostname}:19443/mando?pin=${encodeURIComponent(PIN)}&cid=${encodeURIComponent(CLIENT_ID)}&slot=${mySlot}`;
-    });
+    onTap($("go-secure"), goSecure);
     const sw = $("swap");
-    if (sw) sw.onclick = () => { moveMode = moveMode === "dpad" ? "stick" : "dpad"; store.set("mando_move", moveMode); renderCustom(); };
+    if (sw) sw.onclick = () => toggleMove(renderCustom);
     return;
   }
   z.innerHTML = `<div class="tilt-wrap">
@@ -1174,7 +1299,7 @@ const PAD_KEY_POS = ["width:120px;height:120px;right:26px;bottom:24px", "width:8
   "width:78px;height:78px;right:52px;top:22px"];
 function renderPadUI(z, d) {
   const btns = (d.buttons || []).slice(0, 3);
-  const sig = JSON.stringify([d.title || "", btns, moveMode]);
+  const sig = JSON.stringify([d.title || "", btns, cfg.move]);
   if (z.dataset.padSig === sig && z.querySelector(".gpad")) return;  // mismo mando: no se redibuja (no corta un toque)
   if (z.dataset.padSig) releaseAll();  // otros botones: soltar lo apretado antes de cambiarlos
   z.dataset.padSig = sig;
@@ -1183,7 +1308,7 @@ function renderPadUI(z, d) {
       PAD_KEY_CLASS[b.act] || "k-fire", esc(b.emoji || "🔥"), esc(b.label || ""), PAD_KEY_POS[i])).join("")}</div>
     ${d.title ? `<div class="hint">${esc(d.title)}</div>` : ""}</div></div>`;
   const sw = $("swap");
-  if (sw) sw.onclick = () => { moveMode = moveMode === "dpad" ? "stick" : "dpad"; store.set("mando_move", moveMode); renderCustom(); };
+  if (sw) sw.onclick = () => toggleMove(renderCustom);
 }
 
 // ---------- Botones grandes que define el juego ----------
@@ -1524,21 +1649,55 @@ function bindSopa(grid) {
 const deck = $("deck");
 const touches = new Map();
 const actCount = new Map();
-let curLX = 0, curLY = 0, curRX = 0, sentLX = 0, sentLY = 0, sentRX = 0, lastStick = 0;
+let curLX = 0, curLY = 0, curRX = 0, sentLX = 0, sentLY = 0, sentRX = 0, lastStick = 0, flushTimer = null;
+// Girar la cabeza tiene tres fuentes: botones ↺ ↻, joystick fácil y la inclinación del celular
+let rxStick = 0, rxGyro = 0, rxBtn = 0;
+let cruise = false;            // «Avanzar solo»: camina hacia adelante sin mantener el dedo
+const latched = new Set();     // «Disparar con un toque»: acciones que quedaron encendidas
 const portrait = () => window.matchMedia("(orientation: portrait)").matches;
 const local = (dx, dy) => portrait() ? { dx: dy, dy: -dx } : { dx, dy };  // el mando está girado 90° en vertical
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 function flushStick(force) {
   const now = performance.now();
-  const changed = Math.abs(curLX - sentLX) > 0.02 || Math.abs(curLY - sentLY) > 0.02 || Math.abs(curRX - sentRX) > 0.02;
-  const toZero = curLX === 0 && curLY === 0 && curRX === 0 && (sentLX || sentLY || sentRX);
+  const ly = curLY !== 0 ? curLY : (cruise ? -1 : 0);
+  const changed = Math.abs(curLX - sentLX) > 0.02 || Math.abs(ly - sentLY) > 0.02 || Math.abs(curRX - sentRX) > 0.02;
+  const toZero = curLX === 0 && ly === 0 && curRX === 0 && (sentLX || sentLY || sentRX);
   if (force || toZero || (changed && now - lastStick >= 22)) {
-    sentLX = curLX; sentLY = curLY; sentRX = curRX; lastStick = now;
-    send({ t: "stick", lx: curLX, ly: curLY, rx: curRX, ry: 0 });
+    clearTimeout(flushTimer); flushTimer = null;
+    sentLX = curLX; sentLY = ly; sentRX = curRX; lastStick = now;
+    send({ t: "stick", lx: curLX, ly, rx: curRX, ry: 0 });
+  } else if (changed && !flushTimer) {
+    // lo último que se movió nunca se pierde por el límite de mensajes
+    flushTimer = setTimeout(() => { flushTimer = null; flushStick(false); }, 25);
   }
 }
 
+function updateRX() {
+  // Los botones ↺ ↻ giran a tope (como siempre); joystick e inclinación usan la velocidad elegida
+  const v = rxBtn ? rxBtn : (rxStick + rxGyro) * (parseFloat(cfg.turn) || 0.7);
+  curRX = clamp(+v.toFixed(2), -1, 1);
+  flushStick(false);
+}
+
+function setCruise(on) {
+  cruise = on;
+  deck.querySelectorAll("[data-cruise]").forEach(el => el.classList.toggle("on", on));
+  buzz(on ? [30, 40, 30] : 15);
+  flushStick(true);
+}
+
+const LATCH_LAYOUTS = /^(shooter|platform|tank|arcade|bombsquad)/;
 function pressAct(act, down, el) {
+  if (act === "fire" && cfg.latch === "1" && LATCH_LAYOUTS.test(layoutKey || "")) {
+    if (!down) return;  // soltar el dedo no detiene: el siguiente toque sí
+    const on = !latched.has(act);
+    if (on) latched.add(act); else latched.delete(act);
+    send({ t: "act", act, down: on });
+    buzz(on ? 30 : 12);
+    deck.querySelectorAll(`[data-act="${act}"]`).forEach(b => b.classList.toggle("latched", on));
+    return;
+  }
   const n = actCount.get(act) || 0;
   if (down) {
     actCount.set(act, n + 1);
@@ -1555,6 +1714,7 @@ function classify(target) {
   if (!target || !target.closest) return null;
   let el;
   if ((el = target.closest("[data-ui]"))) return null;
+  if ((el = target.closest("[data-cruise]"))) return { kind: "cruise", el };
   if ((el = target.closest("[data-act]"))) return { kind: "act", el };
   if ((el = target.closest("[data-turn]"))) return { kind: "turn", el };
   if (target.closest("[data-dpad]")) return { kind: "dpad" };
@@ -1578,23 +1738,55 @@ function recomputeDpad() {
   });
   curLY = (dirs.has("down") ? 1 : 0) - (dirs.has("up") ? 1 : 0);
   curLX = (dirs.has("right") ? 1 : 0) - (dirs.has("left") ? 1 : 0);
+  if (cruise && curLY > 0) setCruise(false);  // atrás cancela «avanzar solo»
   flushStick(true);
 }
 
 function setTurn(dir, down, el) {
-  curRX = down ? (dir === "left" ? -1 : 1) : 0;
+  rxBtn = down ? (dir === "left" ? -1 : 1) : 0;
   if (el) el.classList.toggle("pressed", down);
+  updateRX();
   flushStick(true);
 }
 
+// Joystick: zona muerta configurable (manos que tiemblan) y respuesta progresiva
+function shape(v) {
+  const dz = parseFloat(cfg.dead) || 0.2, a = Math.abs(v);
+  if (a < dz) return 0;
+  return +(Math.sign(v) * Math.min(1, (a - dz) / (1 - dz))).toFixed(2);
+}
+function stickMove(en, dx, dy) {
+  const max = 56, d = Math.hypot(dx, dy);
+  if (d > max) { dx = dx / d * max; dy = dy / d * max; }
+  $("knob").style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
+  const nx = dx / max, ny = dy / max;
+  if (en.el.dataset.tank) {
+    // Joystick fácil: arriba/abajo = avanzar/retroceder, a los lados = girar la cabeza.
+    // Fijación de eje: si el dedo va casi recto, solo avanza o solo gira (no tuerce el rumbo sin querer).
+    let ly = shape(ny), rx = shape(nx);
+    if (Math.abs(nx) < Math.abs(ny) * 0.38) rx = 0;
+    if (Math.abs(ny) < Math.abs(nx) * 0.38) ly = 0;
+    curLX = 0; curLY = ly;
+    rxStick = Math.sign(rx) * Math.pow(Math.abs(rx), 1.5);  // fino cerca del centro, rápido al borde
+    if (cruise && ly > 0.5) setCruise(false);
+    updateRX();
+  } else {
+    curLX = shape(nx); curLY = shape(ny);
+    if (cruise && curLY > 0.5) setCruise(false);
+    flushStick(false);
+  }
+}
+
 deck.addEventListener("touchstart", e => {
+  if (editing) { editStart(e); return; }
   for (const t of e.changedTouches) {
     const c = classify(t.target);
     if (!c) continue;
     e.preventDefault();
     const entry = { ...c, x: t.clientX, y: t.clientY, px: t.clientX, py: t.clientY, sx: t.clientX, sy: t.clientY, t0: performance.now(), moved: false };
     touches.set(t.identifier, entry);
-    if (c.kind === "act") { pressAct(c.el.dataset.act, true, c.el); entry.aims = !!c.el.closest("[data-aim]"); }
+    if (c.kind === "cruise") setCruise(!cruise);
+    else if (c.kind === "act") { pressAct(c.el.dataset.act, true, c.el); entry.aims = !!(c.el.closest("[data-aim]") || c.el.dataset.aims); }
     else if (c.kind === "turn") setTurn(c.el.dataset.turn, true, c.el);
     else if (c.kind === "dpad") recomputeDpad();
     else if (c.kind === "stick") {
@@ -1609,6 +1801,7 @@ deck.addEventListener("touchstart", e => {
 }, { passive: false });
 
 deck.addEventListener("touchmove", e => {
+  if (editing) { editMove(e); return; }
   let dpad = false;
   for (const t of e.changedTouches) {
     const en = touches.get(t.identifier);
@@ -1617,14 +1810,8 @@ deck.addEventListener("touchmove", e => {
     en.x = t.clientX; en.y = t.clientY;
     if (en.kind === "dpad") { dpad = true; continue; }
     if (en.kind === "stick") {
-      let { dx, dy } = local(t.clientX - en.sx, t.clientY - en.sy);
-      const max = 56, d = Math.hypot(dx, dy);
-      if (d > max) { dx = dx / d * max; dy = dy / d * max; }
-      $("knob").style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
-      const nx = dx / max, ny = dy / max;
-      curLX = Math.abs(nx) < 0.16 ? 0 : +nx.toFixed(2);
-      curLY = Math.abs(ny) < 0.16 ? 0 : +ny.toFixed(2);
-      flushStick(false);
+      const { dx, dy } = local(t.clientX - en.sx, t.clientY - en.sy);
+      stickMove(en, dx, dy);
       continue;
     }
     if (en.kind === "aim" || en.kind === "touchpad" || (en.kind === "act" && en.aims)) {
@@ -1641,6 +1828,7 @@ deck.addEventListener("touchmove", e => {
 }, { passive: false });
 
 function endTouch(e) {
+  if (editing) { editEnd(e); return; }
   let dpad = false;
   for (const t of e.changedTouches) {
     const en = touches.get(t.identifier);
@@ -1650,7 +1838,11 @@ function endTouch(e) {
     if (en.kind === "act") pressAct(en.el.dataset.act, false, en.el);
     else if (en.kind === "turn") setTurn(en.el.dataset.turn, false, en.el);
     else if (en.kind === "dpad") dpad = true;
-    else if (en.kind === "stick") { $("knob").style.transform = "translate(0,0)"; curLX = 0; curLY = 0; flushStick(true); }
+    else if (en.kind === "stick") {
+      $("knob").style.transform = "translate(0,0)";
+      curLX = 0; curLY = 0; rxStick = 0;
+      updateRX(); flushStick(true);
+    }
     else if (en.kind === "touchpad") {
       en.el.classList.remove("active");
       if (!en.moved && en.el.dataset.touchpad === "click" && performance.now() - en.t0 < 300) tapAct("click");
@@ -1662,16 +1854,243 @@ deck.addEventListener("touchend", endTouch, { passive: false });
 deck.addEventListener("touchcancel", endTouch, { passive: false });
 
 // Ratón (pruebas en computador)
-deck.addEventListener("mousedown", e => { const c = classify(e.target); if (c && c.kind === "act") pressAct(c.el.dataset.act, true, c.el); });
-deck.addEventListener("mouseup", e => { const c = classify(e.target); if (c && c.kind === "act") pressAct(c.el.dataset.act, false, c.el); });
+deck.addEventListener("mousedown", e => {
+  if (editing) { editStart(mouseAsTouch(e)); return; }
+  const c = classify(e.target);
+  if (c && c.kind === "act") pressAct(c.el.dataset.act, true, c.el);
+  else if (c && c.kind === "cruise") setCruise(!cruise);
+});
+window.addEventListener("mousemove", e => { if (editing && drag && drag.id === "m") editMove(mouseAsTouch(e)); });
+window.addEventListener("mouseup", e => {
+  if (editing) { if (drag && drag.id === "m") editEnd(mouseAsTouch(e)); return; }
+  const c = classify(e.target);
+  if (c && c.kind === "act") pressAct(c.el.dataset.act, false, c.el);
+});
+function mouseAsTouch(e) {
+  return { preventDefault() {}, changedTouches: [{ identifier: "m", target: e.target, clientX: e.clientX, clientY: e.clientY }] };
+}
+
+// ====================================================================================
+// Inclinar para girar: el celular es un volante (sensor de gravedad, también si está acostado)
+// ====================================================================================
+const gyro = { on: false, base: null, f: null, perm: false };
+const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+function screenAngle() {
+  if (portrait()) return 90;  // el mando se dibuja girado: el celular está de lado
+  const a = screen.orientation && typeof screen.orientation.angle === "number" ? screen.orientation.angle : (window.orientation || 0);
+  return (a + 360) % 360;
+}
+function onMotion(e) {
+  const g = e.accelerationIncludingGravity;
+  if (!g || g.x == null || g.y == null) return;
+  const a = screenAngle();
+  // componente de la gravedad hacia la derecha de la pantalla
+  let sx = a === 90 ? -g.y : a === 270 ? g.y : a === 180 ? -g.x : g.x;
+  if (IOS) sx = -sx;  // iPhone entrega la gravedad con el signo contrario
+  const deg = Math.asin(clamp(sx / 9.81, -1, 1)) * 180 / Math.PI;
+  gyro.f = gyro.f == null ? deg : gyro.f * 0.72 + deg * 0.28;  // suavizado: el pulso que tiembla no mueve la cámara
+  if (gyro.base == null) gyro.base = gyro.f;
+  let d = -(gyro.f - gyro.base);  // girar el celular a la derecha (como volante) = mirar a la derecha
+  if (cfg.gflip === "1") d = -d;
+  const full = parseFloat(cfg.gyro) || 26, dz = 4;
+  let v = Math.abs(d) < dz ? 0 : Math.sign(d) * Math.min(1, (Math.abs(d) - dz) / (full - dz));
+  v = Math.sign(v) * Math.pow(Math.abs(v), 1.35);
+  rxGyro = +v.toFixed(2);
+  updateRX();
+  const dot = $("gyro-dot");
+  if (dot) dot.style.left = (50 + v * 46).toFixed(1) + "%";
+}
+function startGyro() {
+  if (gyro.on || !window.isSecureContext || typeof DeviceMotionEvent === "undefined") return;
+  const listen = () => { gyro.on = true; gyro.base = null; gyro.f = null; window.addEventListener("devicemotion", onMotion); };
+  if (typeof DeviceMotionEvent.requestPermission === "function" && !gyro.perm) {
+    // iPhone: el permiso se pide con un toque
+    toast("📲 Toca la pantalla para activar la inclinación");
+    const ask = async () => {
+      try { if (await DeviceMotionEvent.requestPermission() === "granted") { gyro.perm = true; if (layoutKey === "shooter_giro") listen(); } }
+      catch (err) { toast("No se pudo activar el sensor"); }
+    };
+    document.addEventListener("touchend", ask, { once: true });
+    return;
+  }
+  listen();
+}
+function stopGyro() {
+  if (gyro.on) window.removeEventListener("devicemotion", onMotion);
+  gyro.on = false;
+  if (rxGyro) { rxGyro = 0; updateRX(); }
+}
+
+// ====================================================================================
+// Botones a la medida: cada persona mueve, agranda u oculta los botones (se guarda en el celular)
+// ====================================================================================
+let editing = false, editLay = null, editSel = null, drag = null;
+const EDITABLE = ".acts > .key, .dpad, [data-edit], .layer > *";
+const layKey = () => "mando_lay_" + layoutKey;
+function loadLay() { try { return JSON.parse(store.get(layKey(), "{}")) || {}; } catch (e) { return {}; } }
+function eidOf(el) {
+  return el.dataset.edit || el.dataset.act || (el.dataset.turn ? "turn-" + el.dataset.turn : "") || (el.matches(".dpad") ? "dpad" : "");
+}
+function editables() { return [...new Set(deck.querySelectorAll(EDITABLE))].filter(el => eidOf(el)); }
+function layerEl() {
+  let l = deck.querySelector(":scope > .layer");
+  if (!l) { l = document.createElement("div"); l.className = "layer"; deck.appendChild(l); }
+  return l;
+}
+function toLocal(cx, cy) {
+  const r = deck.getBoundingClientRect();
+  return portrait() ? { x: cy - r.top, y: r.right - cx } : { x: cx - r.left, y: cy - r.top };
+}
+function currentPos(el) {
+  const r = el.getBoundingClientRect();
+  const c = toLocal(r.left + r.width / 2, r.top + r.height / 2);
+  return { x: +(c.x / deck.clientWidth * 100).toFixed(2), y: +(c.y / deck.clientHeight * 100).toFixed(2), s: 1 };
+}
+function place(el, o) {
+  if (!el._base) {
+    const st = el.getAttribute("style") || "";
+    el._base = {
+      w: parseFloat(el.style.width) || el.offsetWidth || 70, h: parseFloat(el.style.height) || el.offsetHeight || 70,
+      radius: (st.match(/border-radius:[^;]+/) || [""])[0], aims: !!el.closest("[data-aim]"),
+    };
+  }
+  const L = layerEl();
+  if (el.parentElement !== L) L.appendChild(el);
+  if (el._base.aims) el.dataset.aims = "1";
+  const s = (o.s || 1) * (parseFloat(cfg.size) || 1);
+  if (el.matches(".dpad")) {
+    el.style.cssText = `left:${o.x}%;top:${o.y}%;margin:0;transform:translate(-50%,-50%) scale(${s.toFixed(3)})`;
+  } else {
+    const w = el._base.w * s, h = el._base.h * s;
+    el.style.cssText = `left:${o.x}%;top:${o.y}%;width:${w.toFixed(1)}px;height:${h.toFixed(1)}px;` +
+      `margin:${(-h / 2).toFixed(1)}px 0 0 ${(-w / 2).toFixed(1)}px;--ks:${s.toFixed(2)};${el._base.radius}`;
+  }
+  el.classList.toggle("hidden-k", !!o.hide);
+}
+function applyLayout() {
+  if (editing) return;
+  const lay = loadLay();
+  const els = editables().filter(el => lay[eidOf(el)]);
+  // primero medir, después mover (mover uno no debe correr a los demás)
+  els.forEach(el => place(el, lay[eidOf(el)]));
+}
+
+function startEdit() {
+  const els = editables();
+  if (!els.length) { toast("En esta pantalla no hay botones para mover"); return; }
+  releaseAll();
+  const saved = loadLay();
+  const pos = els.map(el => [el, saved[eidOf(el)] ? { ...saved[eidOf(el)] } : currentPos(el)]);
+  editLay = {};
+  editing = true;
+  for (const [el, o] of pos) { editLay[eidOf(el)] = o; place(el, o); }
+  deck.classList.add("editing");
+  $("edit-bar").classList.add("show");
+  selectEdit(null);
+  buzz(20);
+}
+function stopEditUI() {
+  editing = false; drag = null; editSel = null;
+  deck.classList.remove("editing");
+  $("edit-bar").classList.remove("show");
+}
+function endEdit(msg) {
+  stopEditUI();
+  layoutKey = null; build();
+  if (msg) toast(msg);
+}
+function selectEdit(el) {
+  if (editSel) editSel.classList.remove("sel");
+  editSel = el;
+  if (el) el.classList.add("sel");
+  updateEditBar();
+}
+function updateEditBar() {
+  const o = editSel && editLay[eidOf(editSel)];
+  ["eb-minus", "eb-plus", "eb-hide"].forEach(id => $(id).classList.toggle("dis", !o));
+  $("eb-hide").textContent = o && o.hide ? "👁 MOSTRAR" : "👁 OCULTAR";
+  $("eb-txt").textContent = o
+    ? `Tamaño ${Math.round((o.s || 1) * 100)} %${o.hide ? " · oculto" : ""} · arrástralo o pellizca`
+    : "Toca y arrastra un botón para moverlo · pellizca o usa − ＋ para el tamaño";
+}
+function resizeSel(f) {
+  const o = editSel && editLay[eidOf(editSel)];
+  if (!o) return;
+  o.s = +clamp((o.s || 1) * f, 0.5, 2.4).toFixed(2);
+  place(editSel, o); updateEditBar(); buzz(10);
+}
+function editStart(e) {
+  e.preventDefault();
+  for (const t of e.changedTouches) {
+    if (drag && !drag.p2) {
+      // segundo dedo mientras se arrastra: pellizcar cambia el tamaño
+      drag.p2 = { id: t.identifier, x: t.clientX, y: t.clientY };
+      drag.d0 = Math.max(20, Math.hypot(drag.x - t.clientX, drag.y - t.clientY));
+      drag.s0 = editLay[eidOf(drag.el)].s || 1;
+      continue;
+    }
+    if (drag) continue;
+    const el = t.target && t.target.closest ? t.target.closest(".layer > *") : null;
+    if (!el) { selectEdit(null); continue; }
+    selectEdit(el);
+    const o = editLay[eidOf(el)];
+    drag = { el, id: t.identifier, sx: t.clientX, sy: t.clientY, x: t.clientX, y: t.clientY, ox: o.x, oy: o.y };
+    buzz(10);
+  }
+}
+function editMove(e) {
+  e.preventDefault();
+  if (!drag) return;
+  for (const t of e.changedTouches) {
+    if (t.identifier === drag.id) { drag.x = t.clientX; drag.y = t.clientY; }
+    else if (drag.p2 && t.identifier === drag.p2.id) { drag.p2.x = t.clientX; drag.p2.y = t.clientY; }
+  }
+  const o = editLay[eidOf(drag.el)];
+  if (drag.p2) {
+    o.s = +clamp(drag.s0 * Math.hypot(drag.x - drag.p2.x, drag.y - drag.p2.y) / drag.d0, 0.5, 2.4).toFixed(2);
+  } else {
+    const { dx, dy } = local(drag.x - drag.sx, drag.y - drag.sy);
+    o.x = +clamp(drag.ox + dx / deck.clientWidth * 100, 2, 98).toFixed(2);
+    o.y = +clamp(drag.oy + dy / deck.clientHeight * 100, 2, 98).toFixed(2);
+  }
+  place(drag.el, o);
+  updateEditBar();
+}
+function editEnd(e) {
+  e.preventDefault();
+  if (!drag) return;
+  for (const t of e.changedTouches) {
+    if (!drag) break;
+    if (drag.p2 && t.identifier === drag.p2.id) {
+      // terminó el pellizco: seguir arrastrando desde donde está, sin saltos
+      const o = editLay[eidOf(drag.el)];
+      drag.p2 = null; drag.sx = drag.x; drag.sy = drag.y; drag.ox = o.x; drag.oy = o.y;
+    } else if (t.identifier === drag.id) drag = null;
+  }
+}
+$("eb-minus").onclick = () => resizeSel(1 / 1.12);
+$("eb-plus").onclick = () => resizeSel(1.12);
+$("eb-hide").onclick = () => {
+  const o = editSel && editLay[eidOf(editSel)];
+  if (!o) return;
+  o.hide = !o.hide;
+  place(editSel, o); updateEditBar(); buzz(15);
+};
+$("eb-save").onclick = () => { store.set(layKey(), JSON.stringify(editLay)); endEdit("✅ Botones guardados en este celular"); };
+$("eb-cancel").onclick = () => endEdit("Sin cambios");
+$("eb-reset").onclick = () => { store.set(layKey(), "{}"); endEdit("↺ Botones como venían de fábrica"); };
 
 function releaseAll() {
   touches.clear();
   for (const [act, n] of actCount) if (n > 0) send({ t: "act", act, down: false });
   actCount.clear();
-  curLX = curLY = curRX = 0;
+  for (const act of latched) send({ t: "act", act, down: false });
+  latched.clear();
+  cruise = false;
+  curLX = curLY = curRX = 0; rxStick = rxBtn = 0;
+  if (!gyro.on) rxGyro = 0;
   flushStick(true);
-  document.querySelectorAll(".pressed").forEach(el => el.classList.remove("pressed"));
+  document.querySelectorAll(".pressed, .latched, [data-cruise].on").forEach(el => el.classList.remove("pressed", "latched", "on"));
 }
 window.addEventListener("blur", releaseAll);
 window.addEventListener("pagehide", releaseAll);
