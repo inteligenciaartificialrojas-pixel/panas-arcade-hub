@@ -292,6 +292,66 @@ def _pulse_loop():
                     raw_x11_key(k, False)
 
 
+# Girar la cabeza con el joystick o inclinando el celular (rx de -1 a 1), sin depender del pulso:
+#  - Si el juego mira con el ratón (Krunker/Deadshot/Shell Shockers y OpenArena del Oso), se mueve el
+#    ratón a velocidad constante: rx = 0.3 gira despacio, rx = 1 gira rápido.
+#  - Si mira con teclas (OpenArena J2-J4), la tecla se pulsa a ratos (PWM): con rx = 0.4 está apretada
+#    el 40 % del tiempo, así el giro también es suave y proporcional.
+TURN_LOCK = threading.Lock()
+TURN = {}             # cid -> {"rx": float, "phase": float}
+TURN_PROFILES = ("fps1p", "openarena4p")
+MOUSE_TURN_PX = 820   # píxeles por segundo con rx = 1
+TURN_PWM_PERIOD = 0.12
+
+
+def set_turn(cid: str, rx: float):
+    rx = max(-1.0, min(1.0, float(rx)))
+    with TURN_LOCK:
+        if abs(rx) < 0.08:
+            TURN.pop(cid, None)
+        else:
+            TURN.setdefault(cid, {"rx": 0.0, "phase": 0.0})["rx"] = rx
+
+
+def mouse_look(profile: str, slot: int) -> bool:
+    return slot == 1 and profile in ("fps1p", "openarena4p")
+
+
+def _turn_loop():
+    last = time.time()
+    while True:
+        time.sleep(0.016)
+        now = time.time()
+        dt = min(0.05, now - last)
+        last = now
+        with TURN_LOCK:
+            items = [(k, dict(v)) for k, v in TURN.items()]
+        for cid, tv in items:
+            with STATE_LOCK:
+                c = CLIENTS.get(cid)
+                slot = c["slot"] if c else 0
+            if not slot:
+                set_turn(cid, 0.0)
+                continue
+            profile = get_effective_profile(cid)
+            rx = tv["rx"]
+            if profile == "cyberarena4p" or profile.startswith("gamepad"):
+                continue  # esos reciben rx directamente
+            if mouse_look(profile, slot):
+                move_x11_mouse_rel(rx * MOUSE_TURN_PX * dt, 0)
+                continue
+            binds = get_binds_for_profile(profile, slot)
+            key = binds.get("turnL" if rx < 0 else "turnR") if binds else None
+            if not key:
+                continue
+            phase = (tv["phase"] + dt / TURN_PWM_PERIOD) % 1.0
+            with TURN_LOCK:
+                if cid in TURN:
+                    TURN[cid]["phase"] = phase
+            if phase < min(1.0, abs(rx) * 1.15):
+                pulse_key(key, 0.035)
+
+
 # =====================================================================
 # Mandos virtuales tipo Xbox (uinput + python3-evdev): uno por jugador
 # =====================================================================
@@ -1383,6 +1443,7 @@ GAME_ACTS = ("fire", "zoom", "jump", "weapon", "crouch", "reload")
 
 
 def release_client_inputs(cid: str):
+    set_turn(cid, 0.0)
     with STATE_LOCK:
         c = CLIENTS.get(cid)
         if not c:
@@ -1661,10 +1722,10 @@ def handle_pad_packet(cid: str, slot: int, msg: dict):
                 new_stick.add(binds.get("left"))
             elif lx > th:
                 new_stick.add(binds.get("right"))
-            if abs(rx) > 0.24:
-                new_stick.add(binds.get("turnL") if rx < 0 else binds.get("turnR"))
         new_stick.discard(None)
         sync_x11_keys_for_client(cid, new_stick_keys=new_stick)
+        # Girar la cabeza (rx) es analógico: lo aplica el hilo de giros (ratón suave o tecla a pulsos)
+        set_turn(cid, rx if (profile in TURN_PROFILES or (binds and binds.get("turnL"))) else 0.0)
 
     elif t == "aim":
         dx = float(msg.get("dx", 0.0))
@@ -2859,6 +2920,7 @@ if __name__ == "__main__":
         init_x11()
     init_vpads()
     threading.Thread(target=_pulse_loop, daemon=True, name="pulsos").start()
+    threading.Thread(target=_turn_loop, daemon=True, name="giros").start()
     ActiveWindowWatcher().start()
     Guardian().start()
     threading.Thread(target=_links_loop, daemon=True, name="enlaces").start()

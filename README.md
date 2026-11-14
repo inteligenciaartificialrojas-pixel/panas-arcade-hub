@@ -22,6 +22,13 @@ se emparejan escaneando un QR y controlan menús, películas y juegos de hasta 4
 - **`index.html`** — el hub: catálogo por secciones, sala de jugadores, QR de emparejamiento y diagnóstico del Mac.
 - **`mando.html`** — el control en el celular: cruceta, joystick, botones, touchpad, teclado y las pantallas
   que pida cada juego (cartón de bingo, respuestas, micrófono, inclinación…).
+  - **Botones a la medida** (⚙️ → ✏️): cada celular puede mover, agrandar (pellizcar o − ＋) u ocultar los botones
+    de cada pantalla; se guarda en ese celular y se vuelve a lo original con «↺ Original».
+  - **Juegos de disparos**, tres tipos de control (botón 🎮 en el mando o ⚙️): *Clásico* (mover + deslizar para mirar),
+    *Fácil* (un solo joystick: arriba avanza, a los lados gira la cabeza; el otro pulgar dispara) e *Inclinar*
+    (se mira girando el celular como un volante; requiere el modo seguro https).
+  - **Ayudas de accesibilidad**: disparar con un toque (sin mantener el dedo), «🔒 Avanzar solo», velocidad de giro,
+    zona muerta del joystick para manos que tiemblan y botones hasta tamaño «Gigante».
 
 ### Jugadores
 
