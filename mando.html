@@ -235,7 +235,8 @@
   .btn.ghost { background: rgba(255,255,255,0.1); }
   .btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
   .ov-msg { color: #fca5a5; font-size: 12.5px; min-height: 16px; margin-top: 8px; }
-  .slots { display: flex; gap: 10px; justify-content: center; margin-top: 6px; }
+  .slots { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 6px; max-width: 520px; margin-left: auto; margin-right: auto; }
+  .slot small { display: block; font-size: 10px; font-weight: 600; opacity: 0.75; }
   .slot { width: 72px; padding: 10px 0; border-radius: 14px; border: 2px solid var(--sc); background: color-mix(in srgb, var(--sc) 18%, transparent); font-weight: 800; touch-action: manipulation; }
   .slot b { display: block; font-size: 28px; }
   .slot.mine { background: var(--sc); }
@@ -413,8 +414,8 @@
 
   <div class="overlay" id="ov-full">
     <div class="card">
-      <h2>🎮 Ya hay 4 mandos</h2>
-      <p>Los 4 jugadores ya están conectados. Cuando alguien salga, toca <b>Reintentar</b>.</p>
+      <h2>🎮 Ya hay 12 mandos</h2>
+      <p>Los 12 jugadores ya están conectados. Cuando alguien salga, toca <b>Reintentar</b>.</p>
       <button class="btn" id="full-retry">Reintentar</button>
     </div>
   </div>
@@ -430,7 +431,7 @@
   <div class="overlay" id="ov-slot">
     <div class="card">
       <h2>¿Quién eres?</h2>
-      <p>Elige tu jugador. Si ya lo tiene otro celular, te quedas con el tuyo.</p>
+      <p>Elige tu jugador. Si ya lo tiene otro celular, te quedas con el tuyo. Del 🐱 en adelante solo juegan en los juegos de familia (Bingo, Preguntas, Karaoke, Tertulia, Lanza y Sopa).</p>
       <div class="slots" id="slot-list"></div>
       <button class="btn ghost" id="slot-close">Cerrar</button>
     </div>
@@ -488,7 +489,17 @@ const PLAYERS = {
   2: { name: "Ardilla", emo: "🐿️", c: "#ef4444", c2: "#fecaca" },
   3: { name: "Ratón", emo: "🐭", c: "#22c55e", c2: "#bbf7d0" },
   4: { name: "Burro", emo: "🫏", c: "#eab308", c2: "#fef08a" },
+  // J5-J12: solo juegan en los juegos de familia (Bingo, Preguntas, Karaoke, Tertulia, Lanza, Sopa)
+  5: { name: "Gato", emo: "🐱", c: "#a855f7", c2: "#e9d5ff" },
+  6: { name: "Perro", emo: "🐶", c: "#f97316", c2: "#fed7aa" },
+  7: { name: "Conejo", emo: "🐰", c: "#ec4899", c2: "#fbcfe8" },
+  8: { name: "Rana", emo: "🐸", c: "#84cc16", c2: "#d9f99d" },
+  9: { name: "Pingüino", emo: "🐧", c: "#06b6d4", c2: "#a5f3fc" },
+  10: { name: "Vaca", emo: "🐮", c: "#94a3b8", c2: "#e2e8f0" },
+  11: { name: "León", emo: "🦁", c: "#b45309", c2: "#fde68a" },
+  12: { name: "Pulpo", emo: "🐙", c: "#6366f1", c2: "#c7d2fe" },
 };
+const SLOTS = Object.keys(PLAYERS).map(Number);
 // 🫏 es de Unicode 15 (2022): en celulares viejos se ve un cuadrito; entonces se usa 🐴
 (function donkeyFallback() {
   try {
@@ -545,7 +556,7 @@ function applyCfg() {
 const qs = new URLSearchParams(location.search);
 // Al pasar al modo seguro (https) el celular conserva su identidad y su jugador
 if (/^pad_[a-z0-9]{4,12}$/.test(qs.get("cid") || "")) store.set("mando_cid", qs.get("cid"));
-if (/^[1-4]$/.test(qs.get("slot") || "")) store.set("mando_slot", qs.get("slot"));
+if (/^([1-9]|1[0-2])$/.test(qs.get("slot") || "")) store.set("mando_slot", qs.get("slot"));
 const CLIENT_ID = store.get("mando_cid", null) || ("pad_" + Math.random().toString(36).slice(2, 10));
 store.set("mando_cid", CLIENT_ID);
 if (/^\d{4}$/.test(qs.get("pin") || "")) store.set("mando_pin", qs.get("pin"));
@@ -693,8 +704,8 @@ $("b-fs").onclick = async () => {
   } catch (e) {}
 };
 $("me").onclick = () => {
-  $("slot-list").innerHTML = [1, 2, 3, 4].map(s =>
-    `<div class="slot${s === mySlot ? " mine" : ""}" data-s="${s}" style="--sc:${PLAYERS[s].c}"><b>${PLAYERS[s].emo}</b>${PLAYERS[s].name}</div>`).join("");
+  $("slot-list").innerHTML = SLOTS.map(s =>
+    `<div class="slot${s === mySlot ? " mine" : ""}" data-s="${s}" style="--sc:${PLAYERS[s].c}"><b>${PLAYERS[s].emo}</b>${PLAYERS[s].name}${s > 4 ? "<small>familia</small>" : ""}</div>`).join("");
   $("slot-list").querySelectorAll(".slot").forEach(el => el.onclick = () => {
     const s = parseInt(el.dataset.s, 10);
     $("ov-slot").classList.remove("show");
@@ -824,6 +835,7 @@ function inactiveText() {
   if (st.profile === "tanktrouble") return ["Tank Trouble es para 3 jugadores", "Esta ronda la juegan Oso, Ardilla y Ratón."];
   if (st.profile === "basketrandom") return ["Basket Random es para 2 jugadores", "Esta ronda la juegan Oso y Ardilla."];
   if (st.profile === "frozenbubble") return ["Frozen Bubble es para 2 jugadores", "Esta ronda la juegan Oso y Ardilla."];
+  if (mySlot > 4) return ["Este juego es para 4 jugadores", `${PLAYERS[mySlot].emo} ${PLAYERS[mySlot].name} juega en los juegos de familia: Bingo, Preguntas, Karaoke, Tertulia, Lanza y gana y Sopa de letras. Toca 🏠 para volver al menú.`];
   return ["Tu jugador no participa en este juego", "Toca 🏠 para volver al menú."];
 }
 

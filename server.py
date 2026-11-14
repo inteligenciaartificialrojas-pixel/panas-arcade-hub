@@ -558,6 +558,10 @@ APP_PROFILE = {
     "sopa": "custom",                # batalla de sopa de letras: la sopa sale en cada celular
     "tertulia": "custom",            # tertulia en familia: juegos para conversar (preguntas, votos, tarjetas)
 }
+# Juegos de familia sin pantalla dividida: admiten hasta 12 celulares (J5-J12 solo juegan aquí)
+FAMILY_GAMES = {"bingo", "preguntas", "lanza", "karaoke", "sopa", "tertulia"}
+SCREEN_SLOTS = (1, 2, 3, 4)          # puestos de los juegos de pantalla y de los mandos de teclado/Xbox
+ALL_SLOTS = tuple(range(1, 13))      # hasta 12 celulares en los juegos de familia
 CUSTOM_GAMES = ["bingo", "preguntas", "esquiva", "lanza", "bombas", "carreras", "fiesta", "karaoke", "sopa", "tertulia"]
 TOOLS = {"localsend", "vscode", "geany", "terminal", "files"}  # no se cierran al abrir otro juego
 
@@ -596,6 +600,7 @@ WINDOW_RULES = [
 STATE_LOCK = threading.Lock()
 CLIENTS = {}          # cid -> {"slot", "ts", "ws", "stick_keys", "btn_keys", "mbtns", "mode_override", "ip"}
 GAME_CLIENTS = set()  # WebSocket de shooter4p.html
+GAME_APPS = {}        # WebSocket del juego -> app (para no mandarle J5-J12 a los juegos de 4)
 GAME_FOCUSED = False
 CURRENT_APP = "hub"   # último lanzado desde el hub (respaldo si no se puede leer la ventana activa)
 ACTIVE = {"app": None, "wm": "", "ts": 0.0}  # detectado en la ventana activa
@@ -1317,6 +1322,11 @@ def get_effective_profile(cid: str) -> str:
 
 def slot_is_active(profile: str, slot: int) -> bool:
     """¿Ese jugador controla algo en el juego actual? (el mando muestra un aviso si no)."""
+    if slot not in SCREEN_SLOTS:
+        # J5-J12: solo en el menú, la sala y los juegos de familia (no hay teclas ni mandos para ellos)
+        if profile in ("hub", "lobby", "media"):
+            return True
+        return profile == "custom" and current_app() in FAMILY_GAMES
     if profile in ("hub", "media", "lobby", "cyberarena4p", "custom"):
         return True
     if profile.startswith("gamepad"):
@@ -1517,15 +1527,20 @@ def broadcast_to_games(msg_dict: dict):
     if not GAME_CLIENTS:
         return
     frame = ws_encode_text(json.dumps(msg_dict, separators=(",", ":")))
-    dead = [s for s in list(GAME_CLIENTS) if not ws_send(s, frame)]
+    targets = list(GAME_CLIENTS)
+    if msg_dict.get("slot") not in (None, 0) + SCREEN_SLOTS:
+        # J5-J12 solo existen para los juegos de familia; los de pantalla dividida no los conocen
+        targets = [s for s in targets if GAME_APPS.get(s) in FAMILY_GAMES]
+    dead = [s for s in targets if not ws_send(s, frame)]
     if dead:
         with STATE_LOCK:
             for d in dead:
                 GAME_CLIENTS.discard(d)
+                GAME_APPS.pop(d, None)
 
 
 def send_game_to_pads(slot, data):
-    """Mensaje de un juego propio a un celular (slot 1-4) o a todos (0)."""
+    """Mensaje de un juego propio a un celular (slot 1-12) o a todos (0)."""
     if not isinstance(data, dict):
         return
     frame = ws_encode_text(json.dumps({"t": "game", "data": data}, separators=(",", ":")))
@@ -1601,7 +1616,7 @@ def _slot_holders(now: float, exclude: str = None) -> dict:
 
 
 def claim_slot(cid: str, preferred: int = 0, ws_writer=None, ip: str = ""):
-    """Devuelve (slot, ocupado). slot=0 si ya hay 4 mandos conectados.
+    """Devuelve (slot, ocupado). slot=0 si ya hay 12 mandos conectados (se llenan J1-J4 primero).
     `ocupado` es el slot pedido que no se pudo dar porque lo tiene otro celular."""
     now = time.time()
     with STATE_LOCK:
@@ -1617,7 +1632,7 @@ def claim_slot(cid: str, preferred: int = 0, ws_writer=None, ip: str = ""):
         holders = _slot_holders(now, exclude=cid)
         if cid in CLIENTS:
             c = CLIENTS[cid]
-            if preferred in (1, 2, 3, 4) and preferred != c["slot"]:
+            if preferred in ALL_SLOTS and preferred != c["slot"]:
                 if preferred in holders:
                     taken = preferred
                 else:
@@ -1627,12 +1642,12 @@ def claim_slot(cid: str, preferred: int = 0, ws_writer=None, ip: str = ""):
                 c["ws"] = ws_writer
             return c["slot"], taken
 
-        if preferred in (1, 2, 3, 4) and preferred not in holders:
+        if preferred in ALL_SLOTS and preferred not in holders:
             slot = preferred
         else:
-            if preferred in (1, 2, 3, 4):
+            if preferred in ALL_SLOTS:
                 taken = preferred
-            slot = next((s for s in (1, 2, 3, 4) if s not in holders), 0)
+            slot = next((s for s in ALL_SLOTS if s not in holders), 0)
             if not slot:
                 # Todos ocupados: reemplazar al mando desconectado más antiguo, si lo hay
                 offline = sorted(
@@ -1657,11 +1672,13 @@ def claim_slot(cid: str, preferred: int = 0, ws_writer=None, ip: str = ""):
 # Entrada de los mandos -> juego
 # =====================================================================
 def handle_pad_packet(cid: str, slot: int, msg: dict):
-    if slot not in (1, 2, 3, 4):
+    if slot not in ALL_SLOTS:
         return
     t = msg.get("t")
     poke_idle()
     profile = get_effective_profile(cid)
+    if slot not in SCREEN_SLOTS and profile not in ("hub", "lobby", "media", "custom"):
+        return  # J5-J12 no tienen teclas ni mando virtual en los juegos de pantalla
     binds = get_binds_for_profile(profile, slot)
     is_cyber_arena = (profile == "cyberarena4p" and len(GAME_CLIENTS) > 0)
 
@@ -1836,10 +1853,10 @@ SLOT_ARG_APPS = {"armagetron", "frozenbubble"}  # reciben los jugadores conectad
 
 
 def connected_slots() -> list:
-    """Jugadores con celular conectado ahora mismo (1-4, en orden)."""
+    """Jugadores con celular conectado ahora mismo (1-4, en orden; para los juegos nativos)."""
     with STATE_LOCK:
         return sorted({v["slot"] for v in CLIENTS.values()
-                       if v.get("ws") is not None and v.get("slot") in (1, 2, 3, 4)})
+                       if v.get("ws") is not None and v.get("slot") in SCREEN_SLOTS})
 
 
 APPS = {
@@ -2558,9 +2575,11 @@ class HubHandler(SimpleHTTPRequestHandler):
         global GAME_FOCUSED, CURRENT_APP
         with STATE_LOCK:
             GAME_CLIENTS.add(sock)
+            GAME_APPS[sock] = game_app
             GAME_FOCUSED = True
             CURRENT_APP = game_app
-            slots_now = sorted({v["slot"] for v in CLIENTS.values() if v["ws"] is not None})
+            slots_now = sorted({v["slot"] for v in CLIENTS.values() if v["ws"] is not None
+                                and (game_app in FAMILY_GAMES or v["slot"] in SCREEN_SLOTS)})
         LOG.info("Juego conectado: %s", game_app)
         notify_pads_app()
         try:
@@ -2589,6 +2608,7 @@ class HubHandler(SimpleHTTPRequestHandler):
         finally:
             with STATE_LOCK:
                 GAME_CLIENTS.discard(sock)
+                GAME_APPS.pop(sock, None)
                 if not GAME_CLIENTS:
                     GAME_FOCUSED = False
             LOG.info("Juego desconectado: %s", game_app)
@@ -2637,7 +2657,7 @@ class HubHandler(SimpleHTTPRequestHandler):
                         want = int(msg.get("slot", slot))
                     except (TypeError, ValueError):
                         continue
-                    if want not in (1, 2, 3, 4) or want == slot:
+                    if want not in ALL_SLOTS or want == slot:
                         continue
                     release_client_inputs(cid)
                     old_slot = slot
