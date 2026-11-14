@@ -264,6 +264,11 @@
   .lobby-head p { color: var(--muted); font-size: 1.05rem; margin-top: 0.35rem; }
   .lobby-body { display: flex; gap: 1.6rem; align-items: stretch; }
   .seats { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
+  .seats.many { grid-template-columns: repeat(6, 1fr); gap: 0.6rem; align-content: start; }
+  .seats.many .seat { padding: 0.7rem 0.3rem 0.6rem; }
+  .seats.many .seat .av { width: 3.4rem; height: 3.4rem; font-size: 1.8rem; margin-bottom: 0.4rem; }
+  .seats.many .seat .who { font-size: 1rem; }
+  .seats.many .seat .st { font-size: 0.75rem; }
   .seat {
     border-radius: 1.2rem;
     padding: 1.4rem 0.8rem 1.1rem;
@@ -554,6 +559,15 @@ const PLAYERS = [
   { slot: 2, name: "Ardilla", emo: "🐿️", c: "#ef4444" },
   { slot: 3, name: "Ratón", emo: "🐭", c: "#22c55e" },
   { slot: 4, name: "Burro", emo: "🫏", c: "#eab308" },
+  // J5-J12: solo en los juegos de familia sin pantalla dividida (lobby: 12)
+  { slot: 5, name: "Gato", emo: "🐱", c: "#a855f7" },
+  { slot: 6, name: "Perro", emo: "🐶", c: "#f97316" },
+  { slot: 7, name: "Conejo", emo: "🐰", c: "#ec4899" },
+  { slot: 8, name: "Rana", emo: "🐸", c: "#84cc16" },
+  { slot: 9, name: "Pingüino", emo: "🐧", c: "#06b6d4" },
+  { slot: 10, name: "Vaca", emo: "🐮", c: "#94a3b8" },
+  { slot: 11, name: "León", emo: "🦁", c: "#b45309" },
+  { slot: 12, name: "Pulpo", emo: "🐙", c: "#6366f1" },
 ];
 
 const COVERS = new Set(["armagetron","frozenbubble","hedgewars","bombas","fiesta","carreras","bingo","esquiva","preguntas","lanza","karaoke","sopa","tertulia","gunmayhem1","supertuxkart","basketrandom","bombsquad","colonist","cyberarena4p","deadshot","fireboy",
@@ -586,19 +600,19 @@ const SHOOTER = [B.fire, B.jump, B.weapon, B.aim];
 // isNew: fecha en que se agregó (lleva la marca «Nuevo» 30 días)
 // action: no abre una app (diag = Estado del Mac, music = música del menú)
 const ITEMS = [
-  { id: "bingo", cat: "family", group: G.calm, icon: "🎱", title: "Bingo familiar", isNew: "2026-11-08", chips: ["2-4 jugadores", "Voz de binguero", "Música de fondo"], desc: "El bingo de siempre con un binguero que canta las balotas y música para ambientar. Cada uno marca su cartón en el celular: ¡pilas, que nadie le marca!", grad: "linear-gradient(135deg,#f59e0b,#db2777)", lobby: 4,
+  { id: "bingo", cat: "family", group: G.calm, icon: "🎱", title: "Bingo familiar", isNew: "2026-11-08", chips: ["2-12 jugadores", "Voz de binguero", "Música de fondo"], desc: "El bingo de siempre con un binguero que canta las balotas y música para ambientar. Cada uno marca su cartón en el celular: ¡pilas, que nadie le marca!", grad: "linear-gradient(135deg,#f59e0b,#db2777)", lobby: 12,
     how: { pad: "touch", tip: "<b>Tu cartón sale en el celular.</b> Toca tú mismo los números que vayan saliendo (el juego no los marca); cuando completes una línea toca <b>¡BINGO!</b> La música se elige antes de empezar." } },
-  { id: "preguntas", cat: "family", group: G.calm, icon: "❓", title: "Concurso de preguntas", isNew: "2026-11-08", chips: ["1-4 jugadores", "3 niveles", "423 preguntas"], desc: "Colombia de antes (costumbres, objetos, radio y TV de otros tiempos: ¡los abuelos llevan ventaja!), música, refranes, cocina, naturaleza y más. Fácil, medio, difícil o subiendo de nivel, con voz y música de fondo.", grad: "linear-gradient(135deg,#7c3aed,#2563eb)", lobby: 4,
+  { id: "preguntas", cat: "family", group: G.calm, icon: "❓", title: "Concurso de preguntas", isNew: "2026-11-08", chips: ["1-12 jugadores", "3 niveles", "423 preguntas"], desc: "Colombia de antes (costumbres, objetos, radio y TV de otros tiempos: ¡los abuelos llevan ventaja!), música, refranes, cocina, naturaleza y más. Fácil, medio, difícil o subiendo de nivel, con voz y música de fondo.", grad: "linear-gradient(135deg,#7c3aed,#2563eb)", lobby: 12,
     how: { pad: "touch", tip: "<b>La pregunta sale en la pantalla.</b> Toca la respuesta en tu celular (25 segundos, sin afán). Gana quien acierte más." } },
   { id: "esquiva", cat: "family", group: G.calm, icon: "🎈", title: "¡Esquiva!", isNew: "2026-11-08", chips: ["1-4 jugadores", "Sin internet", "Inclina el celular"], desc: "Paseo en globo al atardecer: inclina el celular para recoger estrellas y esquivar nubes gruñonas. Nadie queda eliminado.", grad: "linear-gradient(135deg,#06b6d4,#22c55e)", lobby: 4,
     how: { pad: "tilt", tip: "<b>Inclina el celular</b> para mover tu globo (también sirve la cruceta). La primera vez toca «Activar movimiento» en el celular." } },
-  { id: "lanza", cat: "family", group: G.calm, icon: "🎳", title: "Lanza y gana", isNew: "2026-11-08", chips: ["1-4 jugadores", "Sin internet", "Por turnos"], desc: "Tejo con mechas que explotan, bolos y dardos: desliza el dedo en el celular como si lanzaras de verdad. Con cada ronda llegan las polas y la puntería se pone difícil, la cancha se mueve y el animador no perdona: ¡mechaaa!", grad: "linear-gradient(135deg,#ef4444,#f59e0b)", lobby: 4,
+  { id: "lanza", cat: "family", group: G.calm, icon: "🎳", title: "Lanza y gana", isNew: "2026-11-08", chips: ["1-12 jugadores", "Viento y efecto", "Por turnos"], desc: "Tejo con mechas que explotan, bolos y dardos: desliza el dedo en el celular como si lanzaras de verdad. Con cada ronda llegan las polas y la puntería se pone difícil, la cancha se mueve y el animador no perdona: ¡mechaaa!", grad: "linear-gradient(135deg,#ef4444,#f59e0b)", lobby: 12,
     how: { pad: "swipe", tip: "<b>Desliza el dedo hacia arriba</b> cuando sea tu turno: más rápido, más lejos; inclina el trazo para apuntar." } },
-  { id: "karaoke", cat: "family", group: G.calm, icon: "🎤", title: "Karaoke familiar", isNew: "2026-11-09", chips: ["1-4 jugadores", "Con puntaje", "Letra grande"], desc: "Boleros, vallenatos, salsa, baladas y cualquier canción que busquen. El celular es el micrófono y da puntos; la letra sale grande en la pantalla y en el celular. Solo o en dúo, con ranking de la noche.", grad: "linear-gradient(135deg,#db2777,#7c3aed)", lobby: 4,
+  { id: "karaoke", cat: "family", group: G.calm, icon: "🎤", title: "Karaoke familiar", isNew: "2026-11-09", chips: ["1-12 jugadores", "Con puntaje", "Letra grande"], desc: "Boleros, vallenatos, salsa, baladas y cualquier canción que busquen. El celular es el micrófono y da puntos; la letra sale grande en la pantalla y en el celular. Solo o en dúo, con ranking de la noche.", grad: "linear-gradient(135deg,#db2777,#7c3aed)", lobby: 12,
     how: { pad: "touch", tip: "Quien elige la canción la canta (solo o en dúo). Toca <b>🎤 Activar micrófono</b> en tu celular y canta mirando la letra: las palabras se pintan de amarillo. La primera vez cada canción tarda unos segundos en prepararse." } },
-  { id: "tertulia", cat: "family", group: G.calm, icon: "☕", title: "Tertulia en familia", isNew: "2026-11-09", chips: ["Para conversar", "Con o sin celulares", "5 juegos"], desc: "Juegos para hablar con los papás y los abuelos: el Baúl de los recuerdos, La canción de mi vida, ¿Qué le hace sentir?, ¿Quién de nosotros…? y Descríbalo sin decirlo. La pantalla pone la pregunta y la voz la lee; lo bonito pasa en la sala.", grad: "linear-gradient(135deg,#b45309,#db2777)",
+  { id: "tertulia", cat: "family", group: G.calm, icon: "☕", title: "Tertulia en familia", isNew: "2026-11-09", chips: ["Para conversar", "Hasta 12 celulares", "5 juegos"], desc: "Juegos para hablar con los papás y los abuelos: el Baúl de los recuerdos, La canción de mi vida, ¿Qué le hace sentir?, ¿Quién de nosotros…? y Descríbalo sin decirlo. La pantalla pone la pregunta y la voz la lee; lo bonito pasa en la sala.", grad: "linear-gradient(135deg,#b45309,#db2777)",
     how: { pad: "touch", tip: "<b>Elijan un juego en el celular o con las flechas.</b> El celular sirve para votar, reaccionar o escribir (se puede dictar con el micrófono del teclado). Con «Mi nombre» la pantalla los llama por su nombre." } },
-  { id: "sopa", cat: "family", group: G.calm, icon: "🔤", title: "Batalla de sopa de letras", isNew: "2026-11-09", chips: ["1-4 jugadores", "Sin internet", "12 temas"], desc: "La sopa sale en el celular de cada uno: desliza el dedo sobre la palabra y, si llegas primero, es tuya. En la pantalla se ve a todos buscando. Frutas, comida, pueblos, la casa de los abuelos, juegos de antes y más; fácil, medio o difícil, en batalla o todos juntos.", grad: "linear-gradient(135deg,#0d9488,#f59e0b)", lobby: 4,
+  { id: "sopa", cat: "family", group: G.calm, icon: "🔤", title: "Batalla de sopa de letras", isNew: "2026-11-09", chips: ["1-12 jugadores", "Sin internet", "12 temas"], desc: "La sopa sale en el celular de cada uno: desliza el dedo sobre la palabra y, si llegas primero, es tuya. En la pantalla se ve a todos buscando. Frutas, comida, pueblos, la casa de los abuelos, juegos de antes y más; fácil, medio o difícil, en batalla o todos juntos.", grad: "linear-gradient(135deg,#0d9488,#f59e0b)", lobby: 12,
     how: { pad: "touch", tip: "<b>La sopa sale en tu celular.</b> Pon el dedo en la primera letra de una palabra y deslízalo hasta la última (derecho o en diagonal). ¡Quien la marque primero se la lleva! Si nadie encuentra nada en un rato, brilla una letra de ayuda." } },
   { id: "lichess", cat: "family", group: G.calm, icon: "♟️", title: "Ajedrez", isNew: "2026-11-08", chips: ["1-2 jugadores", "Internet", "Sin anuncios"], desc: "Ajedrez contra la computadora o entre dos en la misma pantalla (Lichess, gratis). Mueve las fichas con el touchpad del celular.", grad: "linear-gradient(135deg,#64748b,#0f172a)" },
   { id: "frozenbubble", cat: "family", group: G.calm, icon: "🫧", title: "Frozen Bubble", isNew: "2026-11-09", chips: ["1-2 jugadores", "Sin internet", "Sin límite de tiempo"], desc: "Lanza burbujas y junta 3 del mismo color para reventarlas. Entre dos, lo que revientas le cae al otro. Sin reloj: cada uno dispara cuando quiera.", grad: "linear-gradient(135deg,#38bdf8,#a855f7)", lobby: 2,
@@ -1014,7 +1028,8 @@ const lobby = { open: false, item: null, countdown: null, seen: new Set(), ready
 
 function renderSeats(online, ready) {
   const max = lobby.item ? lobby.item.lobby : 4;
-  $("seats").innerHTML = PLAYERS.map(p => {
+  $("seats").classList.toggle("many", max > 4);
+  $("seats").innerHTML = PLAYERS.filter(p => p.slot <= Math.max(4, max)).map(p => {
     const on = online.includes(p.slot), rd = ready.includes(p.slot), off = p.slot > max;
     const st = off ? "No juega aquí" : rd ? "¡Listo! ✅" : on ? "Conectado · toca un botón" : "Esperando celular…";
     return `<div class="seat${on ? " on" : ""}${rd ? " ready" : ""}${off ? " off" : ""}" style="--c:${p.c}">
@@ -1028,6 +1043,7 @@ async function openLobby(item) {
   $("lobby-title").textContent = `Sala de jugadores · ${item.title}`;
   $("lobby-sub").textContent = item.lobby < 4
     ? `Este juego es para ${item.lobby === 2 ? "2" : "hasta " + item.lobby} jugadores. Toquen cualquier botón en su celular para decir «¡Listo!»`
+    : item.lobby > 4 ? "¡Hasta 12 jugadores! Escaneen el QR con cada celular y toquen cualquier botón para decir «¡Listo!»"
     : "Conecten sus celulares y toquen cualquier botón para decir «¡Listo!»";
   $("countdown").textContent = "";
   $("howto").innerHTML = howHTML(item);
@@ -1081,7 +1097,7 @@ function lobbyTick(st) {
 // Estado del Mac y mandos
 // ====================================================================================
 function renderPlayers(slots, online) {
-  $("players").innerHTML = PLAYERS.map(p =>
+  $("players").innerHTML = PLAYERS.filter(p => p.slot <= 4 || online.includes(p.slot)).map(p =>
     `<div class="pl${online.includes(p.slot) ? " on" : ""}" id="pl-${p.slot}" style="--c:${p.c}" title="${p.name}">${p.emo}</div>`).join("");
 }
 
@@ -1407,7 +1423,7 @@ function bootScreen() {
   let seen = false;
   try { seen = sessionStorage.getItem("hub_booted") === "1"; sessionStorage.setItem("hub_booted", "1"); } catch (e) {}
   if (seen) { b.remove(); return; }
-  $("boot-players").innerHTML = PLAYERS.map((p, i) => `<span style="animation-delay:${(1.0 + i * 0.15).toFixed(2)}s">${p.emo}</span>`).join("");
+  $("boot-players").innerHTML = PLAYERS.slice(0, 4).map((p, i) => `<span style="animation-delay:${(1.0 + i * 0.15).toFixed(2)}s">${p.emo}</span>`).join("");
   setTimeout(() => SFX.boot(), 250);
   setTimeout(() => b.classList.add("hide"), 2700);
   setTimeout(() => b.remove(), 3500);
