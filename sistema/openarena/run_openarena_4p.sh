@@ -20,5 +20,9 @@ mkdir -p "$HOME/.local/opt/spearmint/settings/baseoa"
   done
 ) >/dev/null 2>&1 &
 
+# Spearmint lee primero settings/baseoa/autoexec.cfg (la carpeta personal tiene prioridad sobre baseoa/):
+# se copia en cada arranque para que siempre valgan las teclas de baseoa/autoexec.cfg (la copia maestra).
+cp -f "$HOME/.local/opt/spearmint/baseoa/autoexec.cfg" "$HOME/.local/opt/spearmint/settings/baseoa/autoexec.cfg"
+
 export LD_LIBRARY_PATH="$HOME/.local/opt/spearmint/lib/x86_64:${LD_LIBRARY_PATH}"
 exec ./spearmint_x86_64 +set fs_game baseoa +set sv_pure 0 +exec autoexec.cfg +map aggressor +wait 140 +exec autoexec.cfg +2dropin +3dropin +4dropin

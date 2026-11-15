@@ -3480,22 +3480,16 @@ function dibujarTapitas(g, m, t) {
 function dibujarPesca(g, m, t) {
   g.drawImage(fondo("pesca"), 0, 0, W, H);
   const X = F.PESCA.x;
-  g.strokeStyle = "rgba(255,255,255,0.75)"; g.lineWidth = 2;
+  // 1) carriles, franja del anzuelo y sedal
   for (const s of m.orden) {
-    const { y, h } = carril(m, s, 320, 740), j = m.j[s], P = JUG[s];
+    const { y, h } = carril(m, s, 320, 740), P = JUG[s];
     g.fillStyle = "rgba(255,255,255,0.08)"; g.fillRect(0, y - h / 2 + 4, W, h - 8);
     g.fillStyle = mezcla(P.color, "#ffffff", 0.5).replace("rgb", "rgba").replace(")", ",0.22)");
     g.fillRect(X - F.PESCA.ventana, y - h / 2 + 4, F.PESCA.ventana * 2, h - 8);
     g.strokeStyle = "rgba(255,255,255,0.8)"; g.lineWidth = 2; g.beginPath(); g.moveTo(X, y - h / 2 + 6); g.lineTo(X, y - 12); g.stroke();
     g.strokeStyle = "#e2e8f0"; g.lineWidth = 4; g.beginPath(); g.arc(X - 8, y - 4, 10, 0, Math.PI); g.stroke();
-    ficha(g, s, 64, y, Math.min(38, h * 0.36));
-    texto(g, `${j.puntos}`, 130, y, 36);
-    if (j.ultimo && m.t - j.ultimo.t < 1.2) {
-      const e = j.ultimo.tipo === "bota" ? "🥾" : F.PECES[j.ultimo.variante];
-      emo(g, e, X + 70, y - 30 - (m.t - j.ultimo.t) * 40, 50);
-    }
-    if (j.espera > 0) texto(g, "⏳", X + 60, y + 4, 30);
   }
+  // 2) los peces
   for (const p of m.peces) {
     if (!p.vivo) continue;
     const { y, h } = carril(m, p.slot, 320, 740), sz = Math.min(64, h * 0.6);
@@ -3505,6 +3499,18 @@ function dibujarPesca(g, m, t) {
     if (p.dir > 0 && p.tipo !== "bota") g.scale(-1, 1);
     emo(g, p.tipo === "bota" ? "🥾" : p.tipo === "dorado" ? "🐠" : F.PECES[p.variante], 0, 0, sz);
     g.restore();
+  }
+  // 3) encima: la ficha de cada jugador, sus puntos y lo último que pescó
+  for (const s of m.orden) {
+    const { y, h } = carril(m, s, 320, 740), j = m.j[s];
+    g.fillStyle = "rgba(7,89,133,0.85)"; redondo(g, 14, y - Math.min(40, h * 0.4), 150, Math.min(80, h * 0.8), 20); g.fill();
+    ficha(g, s, 64, y, Math.min(38, h * 0.36));
+    texto(g, `${j.puntos}`, 130, y, 36);
+    if (j.ultimo && m.t - j.ultimo.t < 1.2) {
+      const e = j.ultimo.tipo === "bota" ? "🥾" : F.PECES[j.ultimo.variante];
+      emo(g, e, X + 70, y - 30 - (m.t - j.ultimo.t) * 40, 50);
+    }
+    if (j.espera > 0) texto(g, "⏳", X + 60, y + 4, 30);
   }
   if (m.t < 6) texto(g, "Toquen «¡Pescar!» cuando el pez esté en su franja de color", W / 2, 290, 32, "#0c4a6e", { sombra: "rgba(255,255,255,0.7)" });
 }
