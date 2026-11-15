@@ -7,11 +7,12 @@ import urllib.request
 
 sys.path.insert(0, os.path.dirname(__file__))
 from ws_min import WS  # noqa: E402
+MAC_IP = os.environ.get("CM_MAC", "192.168.0.183")  # fuera de casa: CM_MAC=100.69.185.95 (Tailscale)
 
 PIN = os.environ["HUB_PIN"]
 URL = "https://www.youtube.com/watch?v=jNQXAC9IVRw"  # «Me at the zoo», 19 s
 
-pad = WS("192.168.0.183", 19870, f"role=pad&cid=pad_descarga1&slot=4&pin={PIN}")
+pad = WS(MAC_IP, 19870, f"role=pad&cid=pad_descarga1&slot=4&pin={PIN}")
 w = pad.recv_until(lambda m: m.get("t") == "welcome")
 print("welcome:", w and w.get("slot"), "since" in (w or {}), "home_to" in (w or {}))
 pad.send({"t": "download", "url": "no es un enlace"})

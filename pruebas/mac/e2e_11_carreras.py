@@ -9,6 +9,7 @@ import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ws_min import WS  # noqa: E402
+MAC_IP = os.environ.get("CM_MAC", "192.168.0.183")  # fuera de casa: CM_MAC=100.69.185.95 (Tailscale)
 
 PIN = os.environ["HUB_PIN"]
 KEY = os.path.join(os.path.expanduser("~"), ".ssh", "macbook_zorin_ed25519")
@@ -28,14 +29,14 @@ def post(path, body):
 
 
 def mac(cmd):
-    return subprocess.run(["ssh", "-i", KEY, "-o", "BatchMode=yes", "a3n@192.168.0.183",
+    return subprocess.run(["ssh", "-i", KEY, "-o", "BatchMode=yes", f"a3n@{MAC_IP}",
                            "export DISPLAY=:0 XAUTHORITY=$HOME/.Xauthority; " + cmd],
                           capture_output=True, text=True, timeout=40, stdin=subprocess.DEVNULL).stdout.strip()
 
 
 def shot(name):
     mac("xfce4-screenshooter -f -s /tmp/cm_c.png")
-    subprocess.run(["scp", "-q", "-i", KEY, "a3n@192.168.0.183:/tmp/cm_c.png",
+    subprocess.run(["scp", "-q", "-i", KEY, f"a3n@{MAC_IP}:/tmp/cm_c.png",
                     os.path.join(os.environ.get("CAPTURAS", os.path.dirname(os.path.abspath(__file__))), name)])
 
 
@@ -44,7 +45,7 @@ def ui(pad, pred, timeout=10):
     return (m or {}).get("data")
 
 
-pads = [WS("192.168.0.183", 19870, f"role=pad&cid=pad_car{s}&slot={s}&pin={PIN}") for s in (1, 2)]
+pads = [WS(MAC_IP, 19870, f"role=pad&cid=pad_car{s}&slot={s}&pin={PIN}") for s in (1, 2)]
 for p in pads:
     p.recv_until(lambda m: m.get("t") == "welcome")
 print("abrir:", post("/api/launch", {"id": "carreras"}))

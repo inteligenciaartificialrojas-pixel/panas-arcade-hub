@@ -9,6 +9,7 @@ import urllib.request
 
 sys.path.insert(0, os.path.dirname(__file__))
 from ws_min import WS  # noqa: E402
+MAC_IP = os.environ.get("CM_MAC", "192.168.0.183")  # fuera de casa: CM_MAC=100.69.185.95 (Tailscale)
 
 PIN = os.environ["HUB_PIN"]
 
@@ -25,9 +26,9 @@ def post(path, body):
 
 
 def shot(name):
-    subprocess.run(["ssh", "-i", KEY, "-o", "BatchMode=yes", "a3n@192.168.0.183",
+    subprocess.run(["ssh", "-i", KEY, "-o", "BatchMode=yes", f"a3n@{MAC_IP}",
                     "DISPLAY=:0 XAUTHORITY=$HOME/.Xauthority xfce4-screenshooter -f -s /tmp/cm_k.png"], timeout=30)
-    subprocess.run(["scp", "-q", "-i", KEY, "a3n@192.168.0.183:/tmp/cm_k.png", os.path.join(os.environ.get("CAPTURAS", os.path.dirname(__file__)), name)])
+    subprocess.run(["scp", "-q", "-i", KEY, f"a3n@{MAC_IP}:/tmp/cm_k.png", os.path.join(os.environ.get("CAPTURAS", os.path.dirname(__file__)), name)])
 
 
 def wait_app(pad, want, timeout=15):
@@ -43,7 +44,7 @@ def wait_app(pad, want, timeout=15):
     return last
 
 
-pad = WS("192.168.0.183", 19870, f"role=pad&cid=pad_karaoke1&slot=4&pin={PIN}")
+pad = WS(MAC_IP, 19870, f"role=pad&cid=pad_karaoke1&slot=4&pin={PIN}")
 pad.recv_until(lambda m: m.get("t") == "welcome")
 print("abrir karaoke:", post("/api/launch", {"id": "karaoke"}))
 r1 = wait_app(pad, "karaoke")
@@ -52,7 +53,7 @@ print("celular:", r1)
 # se pide desde esa ventana ya abierta
 for _ in range(30):
     if subprocess.run(["ssh", "-i", os.path.join(os.path.expanduser("~"), ".ssh", "macbook_zorin_ed25519"), "-o", "BatchMode=yes",
-                       "a3n@192.168.0.183", "DISPLAY=:0 wmctrl -lx | grep -c karaoke.html"],
+                       f"a3n@{MAC_IP}", "DISPLAY=:0 wmctrl -lx | grep -c karaoke.html"],
                       capture_output=True, text=True, stdin=subprocess.DEVNULL).stdout.strip() not in ("", "0"):
         break
     time.sleep(0.5)

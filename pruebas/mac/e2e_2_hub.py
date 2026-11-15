@@ -9,8 +9,9 @@ import subprocess
 import sys
 import time
 import urllib.request
+MAC_IP = os.environ.get("CM_MAC", "192.168.0.183")  # fuera de casa: CM_MAC=100.69.185.95 (Tailscale)
 
-HOST, PORT = "192.168.0.183", 19870
+HOST, PORT = MAC_IP, 19870
 PIN = os.environ["HUB_PIN"]
 KEY = r"C:\Users\USER\.ssh\macbook_zorin_ed25519"
 fails = 0

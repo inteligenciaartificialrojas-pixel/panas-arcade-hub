@@ -10,6 +10,7 @@ import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ws_min import WS  # noqa: E402
+MAC_IP = os.environ.get("CM_MAC", "192.168.0.183")  # fuera de casa: CM_MAC=100.69.185.95 (Tailscale)
 
 PIN = os.environ["HUB_PIN"]
 KEY = os.path.join(os.path.expanduser("~"), ".ssh", "macbook_zorin_ed25519")
@@ -29,10 +30,10 @@ def post(path, body):
 
 
 def shot(name):
-    subprocess.run(["ssh", "-i", KEY, "-o", "BatchMode=yes", "a3n@192.168.0.183",
+    subprocess.run(["ssh", "-i", KEY, "-o", "BatchMode=yes", f"a3n@{MAC_IP}",
                     "DISPLAY=:0 XAUTHORITY=$HOME/.Xauthority xfce4-screenshooter -f -s /tmp/cm_p.png"],
                    timeout=30, stdin=subprocess.DEVNULL)
-    subprocess.run(["scp", "-q", "-i", KEY, "a3n@192.168.0.183:/tmp/cm_p.png",
+    subprocess.run(["scp", "-q", "-i", KEY, f"a3n@{MAC_IP}:/tmp/cm_p.png",
                     os.path.join(os.environ.get("CAPTURAS", os.path.dirname(os.path.abspath(__file__))), name)])
 
 
@@ -53,7 +54,7 @@ def tiene(d, bid):
 SLOTS = (1, 2, 3)
 # Cada celular necesita SU puesto (la prueba vota «por la Ardilla», espera el turno del Oso…). El servidor guarda
 # 45 s el puesto de los celulares de la prueba anterior: WS.mando() espera a que se libere.
-pads = {s: WS.mando("192.168.0.183", 19870, s, f"pad_tert{s}", PIN) for s in SLOTS}
+pads = {s: WS.mando(MAC_IP, 19870, s, f"pad_tert{s}", PIN) for s in SLOTS}
 
 print("abrir tertulia:", post("/api/launch", {"id": "tertulia"}))
 menu = ui(pads[1], lambda d: tiene(d, "j:quien"), 15)

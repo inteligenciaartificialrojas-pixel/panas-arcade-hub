@@ -7,8 +7,9 @@ import os
 import socket
 import struct
 import sys
+MAC_IP = os.environ.get("CM_MAC", "192.168.0.183")  # fuera de casa: CM_MAC=100.69.185.95 (Tailscale)
 
-HOST, PORT = "192.168.0.183", 19870
+HOST, PORT = MAC_IP, 19870
 PIN = os.environ["HUB_PIN"]
 fails = 0
 

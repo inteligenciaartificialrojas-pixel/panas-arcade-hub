@@ -12,10 +12,11 @@ import subprocess
 import sys
 import tempfile
 import time
+MAC_IP = os.environ.get("CM_MAC", "192.168.0.183")  # fuera de casa: CM_MAC=100.69.185.95 (Tailscale)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 KEY = os.path.join(os.path.expanduser("~"), ".ssh", "macbook_zorin_ed25519")
-MAC = "a3n@192.168.0.183"
+MAC = f"a3n@{MAC_IP}"
 SSH = ["ssh", "-i", KEY, "-o", "BatchMode=yes", "-o", "ConnectTimeout=8"]
 ENV = {**os.environ, "PYTHONIOENCODING": "utf-8"}
 
@@ -36,7 +37,7 @@ def main():
         fin = time.time() + maximo
         while time.time() < fin:
             try:
-                with urllib.request.urlopen("http://192.168.0.183:19870/api/status", timeout=5) as r:
+                with urllib.request.urlopen(f"http://{MAC_IP}:19870/api/status", timeout=5) as r:
                     if not json.load(r).get("online"):
                         return
             except Exception:  # noqa: BLE001 — el Mac reiniciándose: se reintenta

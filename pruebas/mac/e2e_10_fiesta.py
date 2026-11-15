@@ -8,6 +8,7 @@ import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ws_min import WS  # noqa: E402
+MAC_IP = os.environ.get("CM_MAC", "192.168.0.183")  # fuera de casa: CM_MAC=100.69.185.95 (Tailscale)
 
 PIN = os.environ["HUB_PIN"]
 KEY = os.path.join(os.path.expanduser("~"), ".ssh", "macbook_zorin_ed25519")
@@ -27,10 +28,10 @@ def post(path, body):
 
 
 def shot(name):
-    subprocess.run(["ssh", "-i", KEY, "-o", "BatchMode=yes", "a3n@192.168.0.183",
+    subprocess.run(["ssh", "-i", KEY, "-o", "BatchMode=yes", f"a3n@{MAC_IP}",
                     "DISPLAY=:0 XAUTHORITY=$HOME/.Xauthority xfce4-screenshooter -f -s /tmp/cm_f.png"],
                    timeout=30, stdin=subprocess.DEVNULL)
-    subprocess.run(["scp", "-q", "-i", KEY, "a3n@192.168.0.183:/tmp/cm_f.png",
+    subprocess.run(["scp", "-q", "-i", KEY, f"a3n@{MAC_IP}:/tmp/cm_f.png",
                     os.path.join(os.environ.get("CAPTURAS", os.path.dirname(os.path.abspath(__file__))), name)])
 
 
@@ -43,7 +44,7 @@ def has_button(d, bid):
     return any(b.get("id") == bid for b in d.get("buttons", []))
 
 
-pads = [WS("192.168.0.183", 19870, f"role=pad&cid=pad_fi{s}&slot={s}&pin={PIN}") for s in (1, 4)]
+pads = [WS(MAC_IP, 19870, f"role=pad&cid=pad_fi{s}&slot={s}&pin={PIN}") for s in (1, 4)]
 for p in pads:
     p.recv_until(lambda m: m.get("t") == "welcome")
 print("abrir:", post("/api/launch", {"id": "fiesta"}))

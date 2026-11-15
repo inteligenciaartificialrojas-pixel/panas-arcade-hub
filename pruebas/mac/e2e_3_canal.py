@@ -13,11 +13,12 @@ def check(name, cond, extra=""):
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ws_min import WS  # noqa: E402
+MAC_IP = os.environ.get("CM_MAC", "192.168.0.183")  # fuera de casa: CM_MAC=100.69.185.95 (Tailscale)
 
 
 game = WS("127.0.0.1", 19871, "role=game&app=bingo")
 check("juego conectado (hello)", game.recv_until(lambda m: m.get("t") == "hello") is not None)
-pad = WS("192.168.0.183", 19870, f"role=pad&cid=pad_canal1&slot=1&pin={PIN}")
+pad = WS(MAC_IP, 19870, f"role=pad&cid=pad_canal1&slot=1&pin={PIN}")
 w = pad.recv_until(lambda m: m.get("t") == "welcome")
 slot = w["slot"] if w else None
 check("el juego ve entrar al celular (join)", game.recv_until(lambda m: m.get("t") == "join" and m.get("slot") == slot) is not None)

@@ -8,6 +8,7 @@ import urllib.request
 
 sys.path.insert(0, os.path.dirname(__file__))
 from ws_min import WS  # noqa: E402
+MAC_IP = os.environ.get("CM_MAC", "192.168.0.183")  # fuera de casa: CM_MAC=100.69.185.95 (Tailscale)
 
 PIN = os.environ["HUB_PIN"]
 
@@ -28,16 +29,16 @@ def post(path, body):
 
 
 def shot(name):
-    subprocess.run(["ssh", "-i", KEY, "-o", "BatchMode=yes", "a3n@192.168.0.183",
+    subprocess.run(["ssh", "-i", KEY, "-o", "BatchMode=yes", f"a3n@{MAC_IP}",
                     "DISPLAY=:0 XAUTHORITY=$HOME/.Xauthority xfce4-screenshooter -f -s /tmp/cm_b.png"], timeout=30)
-    subprocess.run(["scp", "-q", "-i", KEY, "a3n@192.168.0.183:/tmp/cm_b.png", os.path.join(os.environ.get("CAPTURAS", os.path.dirname(__file__)), name)])
+    subprocess.run(["scp", "-q", "-i", KEY, f"a3n@{MAC_IP}:/tmp/cm_b.png", os.path.join(os.environ.get("CAPTURAS", os.path.dirname(__file__)), name)])
 
 
 def game_msg(pad, pred, timeout=8):
     return pad.recv_until(lambda m: m.get("t") == "game" and pred(m.get("data") or {}), timeout=timeout)
 
 
-pads = [WS("192.168.0.183", 19870, f"role=pad&cid=pad_bingo{s}&slot={s}&pin={PIN}") for s in (1, 2)]
+pads = [WS(MAC_IP, 19870, f"role=pad&cid=pad_bingo{s}&slot={s}&pin={PIN}") for s in (1, 2)]
 for p in pads:
     p.recv_until(lambda m: m.get("t") == "welcome")
 
