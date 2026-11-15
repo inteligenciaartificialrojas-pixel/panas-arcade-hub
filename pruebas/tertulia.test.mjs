@@ -79,11 +79,11 @@ test("claveCancion es la misma del karaoke (artista y título sin tildes, con gu
 });
 
 // ---------------------------------------------------------------- Menú y nombres
-test("menú del celular: los 5 juegos y «Mi nombre»; cada juego con ≤ 6 botones de opciones", () => {
+test("menú del celular: los 5 juegos y «Quiénes juegan»; cada juego con ≤ 6 botones de opciones", () => {
   const e = L.crearEstado();
   L.fijarConectados(e, [1, 2]);
   const m = L.uiParaSlot(e, 1, 0, {});
-  igual(m.buttons.map(b => b.id), ["j:baul", "j:cancion", "j:sentir", "j:quien", "j:describa", "nombre"]);
+  igual(m.buttons.map(b => b.id), ["j:baul", "j:cancion", "j:sentir", "j:quien", "j:describa", "gente"]);
   for (const j of L.JUEGOS) {
     assert.equal(L.manejarBoton(e, 1, "j:" + j.id, 0, {}), "ajustes");
     const ui = L.uiParaSlot(e, 1, 0, { generos: [{ id: "" }, { id: "boleros", nombre: "Boleros" }] });
@@ -97,13 +97,14 @@ test("menú del celular: los 5 juegos y «Mi nombre»; cada juego con ≤ 6 boto
 test("«Mi nombre»: el celular escribe su nombre y la pantalla lo usa", () => {
   const e = L.crearEstado();
   L.fijarConectados(e, [2]);
+  assert.equal(L.manejarBoton(e, 2, "gente", 0, {}), "pagina");
   L.manejarBoton(e, 2, "nombre", 0, {});
   const ui = L.uiParaSlot(e, 2, 0, {});
   assert.equal(ui.ui, "text");
   assert.ok(ui.buttons.some(b => b.id === "nombre-borrar"));
   assert.equal(L.manejarTexto(e, 2, "Abuelo Pacho", 0), "nombre");
   assert.equal(L.etiqueta(e, 2), "🐿️ Abuelo Pacho");
-  assert.equal(e.paginas[2], "main");
+  assert.equal(e.paginas[2], "gente");
   assert.match(L.uiParaSlot(e, 2, 0, {}).buttons.find(b => b.id === "nombre").label, /Abuelo Pacho/);
 });
 
@@ -138,7 +139,7 @@ test("juegos que necesitan celulares no empiezan sin ellos (y lo dicen)", () => 
   L.fijarConectados(e, [1]);
   assert.equal(L.manejarBoton(e, 1, "empezar", 0, {}), "no-alcanza");
   assert.equal(e.fase, "inicio");
-  assert.match(L.puedeEmpezar(e).motivo, /2 celulares/);
+  assert.match(L.puedeEmpezar(e).motivo, /2 personas/);
   e.juego = "baul";
   L.fijarConectados(e, []);
   assert.equal(L.manejarBoton(e, 0, "empezar", 0, { azar: L.crearAzar(1) }), "empezar", "el baúl se juega sin celulares");
@@ -490,4 +491,173 @@ test("la voz tiene algo que decir en cada momento importante", () => {
   L.ponerNombre(Q.e, 1, "Abuela Rosa");
   assert.equal(L.vozFase(Q.e), "Le toca describir a Abuela Rosa.", "un nombre propio va sin artículo");
   assert.equal(L.vozSinEmojis("🏆 ¡Ganó «Oso» 🐻!"), "¡Ganó Oso!");
+});
+
+// ---------------------------------------------------------------- Personas sin celular (2026-11-15)
+// Pocos celulares para todos: los abuelos juegan con su nombre y los celulares de los demás les ayudan.
+function conInvitados(juego, { slots = [1], invitados = ["Abuela Rosa", "Abuelo Juan"], semilla = 5, op = {} } = {}) {
+  const e = L.crearEstado();
+  e.juego = juego;
+  Object.assign(e.op[juego], op);
+  L.fijarConectados(e, slots);
+  for (const n of invitados) assert.ok(L.agregarInvitado(e, n), n);
+  const ctx = { azar: L.crearAzar(semilla), listas: LISTAS, catalogo: CATALOGO, recientes: [], generosCanciones: [] };
+  let t = 1000;
+  const res = L.manejarBoton(e, slots[0] || 0, "empezar", t, ctx);
+  return { e, ctx, res, get t() { return t; }, pasar(ms) { t += ms; return t; }, avanzar() { return L.avanzar(e, t, ctx); } };
+}
+
+test("sin celular: se agregan y se quitan desde «Quiénes juegan» (texto en el celular), sin repetir y hasta 8", () => {
+  const e = L.crearEstado();
+  L.fijarConectados(e, [1]);
+  L.manejarBoton(e, 1, "gente", 0, {});
+  let ui = L.uiParaSlot(e, 1, 0, {});
+  igual(ui.buttons.map(b => b.id), ["nombre", "inv-agregar", "volver"]);
+  assert.equal(L.manejarBoton(e, 1, "inv-agregar", 0, {}), "pagina");
+  assert.equal(L.uiParaSlot(e, 1, 0, {}).ui, "text");
+  assert.equal(L.manejarTexto(e, 1, "  Abuela   Rosa ", 0), "invitados");
+  assert.equal(e.paginas[1], "gente");
+  const id = e.invitados[0].id;
+  assert.ok(L.esInvitado(id) && id > 100);
+  assert.equal(L.etiqueta(e, id), "👵 Abuela Rosa");
+  assert.equal(L.manejarTexto(e, 1, "abuela rosa", 0) === null || e.invitados.length === 1, true);
+  L.manejarBoton(e, 1, "inv-agregar", 0, {});
+  assert.equal(L.manejarTexto(e, 1, "abuela rosa", 0), null, "no se repite");
+  for (let i = 2; i <= 9; i++) L.agregarInvitado(e, "Tío " + i);
+  assert.equal(e.invitados.length, L.MAX_INVITADOS);
+  e.paginas[1] = "gente";
+  ui = L.uiParaSlot(e, 1, 0, {});
+  assert.ok(!ui.buttons.some(b => b.id === "inv-agregar"), "con 8 ya no se agregan más");
+  assert.match(ui.sub, /Abuela Rosa/);
+  L.manejarBoton(e, 1, "inv-quitar", 0, {});
+  assert.equal(L.manejarBoton(e, 1, "inv-q:" + id, 0, {}), "invitados");
+  assert.ok(!e.invitados.some(i => i.id === id));
+  assert.equal(L.agregarInvitado(e, "Nueva"), id, "el número libre se vuelve a usar");
+  // en el menú principal se ve cuántos hay
+  e.paginas[1] = "main";
+  assert.match(L.uiParaSlot(e, 1, 0, {}).buttons.find(b => b.id === "gente").label, /\+8 sin celular/);
+});
+
+test("sin celular: el baúl los elige en la ruleta y cualquier celular maneja su turno", () => {
+  const P = conInvitados("baul", { slots: [1], invitados: ["Abuela Rosa", "Abuelo Juan", "Tía Luz"] });
+  const vistos = new Set();
+  for (let k = 0; k < 8; k++) {
+    if (P.e.fase === "ruleta") { P.pasar(L.DURACION.ruleta); P.avanzar(); }
+    const n = P.e.ronda.narrador;
+    vistos.add(n);
+    if (L.esInvitado(n)) {
+      const ui = L.uiParaSlot(P.e, 1, P.t, {});
+      assert.equal(ui.ui, "tarjeta");
+      assert.match(ui.title, /Cuenta/);
+      assert.ok(["listo", "otra-pregunta", "otro-narrador", "mas-cuente"].every(id => ui.buttons.some(b => b.id === id)));
+      assert.ok(ui.buttons.length <= 6);
+    }
+    assert.equal(L.manejarBoton(P.e, 1, "listo", P.t, P.ctx), "fase", `ronda ${k}: el celular termina el turno de ${n}`);
+  }
+  assert.equal(vistos.size, 4, "le tocó a todos: al celular y a los tres sin celular");
+  assert.ok(L.resumenFin(P.e).lista.some(x => L.esInvitado(x.slot) && x.valor > 0), "sus historias cuentan en el resumen");
+});
+
+test("sin celular: el baúl se juega aunque no haya ningún celular (START lleva los turnos)", () => {
+  const P = conInvitados("baul", { slots: [], invitados: ["Abuela Rosa", "Abuelo Juan"] });
+  assert.equal(P.res, "empezar");
+  assert.ok(L.esInvitado(P.e.ronda.narrador));
+  P.pasar(L.DURACION.ruleta); P.avanzar();
+  assert.equal(L.accionStart(P.e, P.t, P.ctx), "fase");
+});
+
+test("sin celular: «¿Quién de nosotros?» con un solo celular y dos abuelos; el celular anota sus votos en secreto", () => {
+  const P = conInvitados("quien", { slots: [1] });
+  assert.equal(P.res, "empezar", "1 celular + 2 personas sin celular alcanzan");
+  const [a, b] = L.idsInvitados(P.e);
+  igual(P.e.ronda.candidatos, [1, a, b]);
+  assert.equal(L.manejarBoton(P.e, 1, "voto:" + a, P.t, P.ctx), "ronda");
+  let ui = L.uiParaSlot(P.e, 1, P.t, {});
+  assert.ok(ui.buttons.some(x => x.id === "por"), "después de votar ofrece los votos de los que no tienen celular");
+  L.manejarBoton(P.e, 1, "por", P.t, P.ctx);
+  ui = L.uiParaSlot(P.e, 1, P.t, {});
+  igual(ui.buttons.map(x => x.id), ["por:" + a, "por:" + b, "volver-juego"]);
+  L.manejarBoton(P.e, 1, "por:" + a, P.t, P.ctx);
+  ui = L.uiParaSlot(P.e, 1, P.t, {});
+  assert.match(ui.title, /Vota Abuela Rosa/);
+  assert.equal(L.manejarBoton(P.e, 1, "vi:" + b, P.t, P.ctx), "ronda");
+  assert.equal(P.e.ronda.votos[a], b);
+  assert.equal(P.avanzar(), null, "falta el voto del abuelo: espera");
+  L.manejarBoton(P.e, 1, "por:" + b, P.t, P.ctx);
+  L.manejarBoton(P.e, 1, "vi:" + a, P.t, P.ctx);
+  P.pasar(1500);
+  assert.equal(P.avanzar(), "resultado", "votaron los tres: se cierra");
+  igual(P.e.ronda.ganadores, [a]);
+  assert.ok(L.tiempoVotar(P.e) > L.TIEMPOS.votar, "con personas sin celular hay más tiempo para votar");
+});
+
+test("sin celular: en «¿Qué le hace sentir?» un celular escribe por ellos y no adivina lo que él escribió", () => {
+  const P = conInvitados("sentir", { slots: [1, 2], invitados: ["Abuela Rosa"], op: { estimulo: "frases" } });
+  const a = L.idsInvitados(P.e)[0];
+  let ui = L.uiParaSlot(P.e, 1, P.t, {});
+  assert.ok(ui.buttons.length <= 6 && ui.buttons.some(x => x.id === "por"));
+  L.manejarBoton(P.e, 1, "por", P.t, P.ctx);
+  L.manejarBoton(P.e, 1, "por:" + a, P.t, P.ctx);
+  ui = L.uiParaSlot(P.e, 1, P.t, {});
+  assert.equal(ui.ui, "text");
+  assert.match(ui.title, /Qué siente Abuela Rosa/);
+  assert.equal(L.manejarTexto(P.e, 1, "el olor del café de la finca", P.t), "ronda");
+  assert.equal(P.e.ronda.respuestas[a], "el olor del café de la finca");
+  assert.equal(P.e.ronda.respuestas[1], undefined, "no se mezcla con la respuesta del celular");
+  assert.equal(P.e.paginas[1], "por");
+  L.manejarBoton(P.e, 1, "volver-juego", P.t, P.ctx);
+  L.manejarTexto(P.e, 1, "mi infancia", P.t);
+  L.manejarTexto(P.e, 2, "paz", P.t);
+  P.pasar(9000); P.avanzar();
+  while (P.e.fase === "nube") { P.pasar(30000); P.avanzar(); }
+  // le toca a la de la abuela: el celular 1 no vota (él la escribió)
+  while (P.e.fase === "adivinar" && L.autorActual(P.e) !== a) { P.pasar(30000); P.avanzar(); if (P.e.fase === "autor") L.siguiente(P.e, P.t, P.ctx); }
+  if (P.e.fase === "adivinar") {
+    igual(L.votantesSentir(P.e), [2]);
+    assert.match(L.uiParaSlot(P.e, 1, P.t, {}).text, /escribiste por Abuela Rosa/);
+    assert.equal(L.manejarBoton(P.e, 1, "voto:" + a, P.t, P.ctx), null);
+    assert.equal(L.manejarBoton(P.e, 2, "voto:" + a, P.t, P.ctx), "ronda");
+  }
+});
+
+test("sin celular: en «Descríbalo» les toca turno y la palabra llega al celular que les ayuda", () => {
+  const P = conInvitados("describa", { slots: [1, 2], invitados: ["Abuela Rosa"], op: { vueltas: 1 } });
+  const a = L.idsInvitados(P.e)[0];
+  igual(P.e.orden, [1, 2, a]);
+  let turnos = 0;
+  while (P.e.fase !== "fin" && turnos < 5) {
+    turnos++;
+    const r = P.e.ronda;
+    if (r.describe === a) {
+      assert.ok([1, 2].includes(r.ayuda), "un celular le ayuda");
+      const ui = L.uiParaSlot(P.e, r.ayuda, P.t, {});
+      assert.match(ui.title, /Pásale este celular a Abuela Rosa/);
+      assert.equal(L.manejarBoton(P.e, r.ayuda, "empezar-turno", P.t, P.ctx), "fase");
+      const otro = r.ayuda === 1 ? 2 : 1;
+      assert.equal(L.uiParaSlot(P.e, r.ayuda, P.t, {}).ui, "tarjeta", "la palabra sale en el celular que ayuda");
+      assert.equal(L.uiParaSlot(P.e, otro, P.t, {}).ui, "buttons", "el otro adivina");
+      P.pasar(1000);
+      assert.equal(L.manejarBoton(P.e, r.ayuda, "ok", P.t, P.ctx), "describa:ok");
+      assert.equal(P.e.jugadores[a].puntos, 1, "el punto es de la abuela, no del dueño del celular");
+    } else {
+      L.manejarBoton(P.e, r.describe, "empezar-turno", P.t, P.ctx);
+    }
+    P.pasar(200000); P.avanzar();
+    P.pasar(20000); P.avanzar();
+  }
+  assert.equal(P.e.fase, "fin");
+  assert.equal(turnos, 3);
+});
+
+test("sin celular: en «La canción de mi vida» un celular les da la palabra", () => {
+  const P = conInvitados("cancion", { slots: [1], invitados: ["Abuela Rosa", "Abuelo Juan"] });
+  if (P.e.fase === "escuchar") { P.pasar(L.TIEMPOS.escuchar + 10); P.avanzar(); P.pasar(L.DURACION.revelar + 10); P.avanzar(); }
+  assert.equal(P.e.fase, "recordar");
+  const ui = L.uiParaSlot(P.e, 1, P.t, {});
+  assert.ok(ui.buttons.some(b => b.id === "cuenta-inv"));
+  assert.equal(L.manejarBoton(P.e, 1, "cuenta-inv", P.t, P.ctx), "ronda");
+  const c1 = P.e.ronda.cuenta;
+  assert.ok(L.esInvitado(c1));
+  L.manejarBoton(P.e, 1, "cuenta-inv", P.t, P.ctx);
+  assert.ok(L.esInvitado(P.e.ronda.cuenta) && P.e.ronda.cuenta !== c1, "la próxima vez le toca al otro");
 });

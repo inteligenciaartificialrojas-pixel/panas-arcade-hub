@@ -306,6 +306,11 @@
   .tj-sub { font-size: 13px; color: #cbd5e1; line-height: 1.3; }
   .tj-btns { flex: 1 1 44%; align-content: center; grid-template-columns: 1fr 1fr; }
   .tj-btns .gbtn, .tx-btns .gbtn { min-height: 64px; font-size: 15px; border-radius: 16px; }
+  /* «tvotos»: rejilla compacta para votar entre muchas personas (hasta 12) */
+  .gbtns.votos { grid-template-columns: repeat(4, 1fr); gap: 7px; }
+  .gbtns.votos .gbtn { min-height: 54px; padding: 4px 3px; font-size: 13px; border-radius: 14px; gap: 2px; }
+  .gbtns.votos .gbtn i { font-size: 22px; }
+  .gbtn.chosen { outline: 4px solid #fff; outline-offset: -2px; }
   .tj-btns .gbtn i, .tx-btns .gbtn i { font-size: 24px; }
   .tx-wrap { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; height: 100%; justify-content: center; }
   .tx-top { display: flex; align-items: center; gap: 12px; width: 100%; }
@@ -1224,6 +1229,7 @@ function renderCustom() {
     case "text": renderTextUI(z, d); break;
     case "sopa": renderSopa(z, d); break;
     case "tarjeta": renderTarjeta(z, d); break;
+    case "tvotos": renderButtons(z, d, true); break;
     default:
       z.innerHTML = `<div class="big-av">${esc(d.emoji || me.emo)}</div><div class="msg">${esc(d.text || "")}</div><div class="sub">${esc(d.sub || "")}</div>`;
   }
@@ -1414,9 +1420,9 @@ function renderPadUI(z, d) {
 }
 
 // ---------- Botones grandes que define el juego ----------
-function renderButtons(z, d) {
+function renderButtons(z, d, rejilla) {
   z.innerHTML = `${d.title ? `<div class="msg">${esc(d.title)}</div>` : ""}
-    <div class="gbtns">${(d.buttons || []).slice(0, 6).map(b => `<button class="gbtn" data-id="${esc(b.id)}"
+    <div class="gbtns${rejilla ? " votos" : ""}">${(d.buttons || []).slice(0, rejilla ? 14 : 6).map(b => `<button class="gbtn${d.chosen && d.chosen === b.id ? " chosen" : ""}" data-id="${esc(b.id)}"
       style="--gc:${esc(b.color || "var(--c)")}">${b.emoji ? `<i>${esc(b.emoji)}</i>` : ""}<span>${esc(b.label || "")}</span></button>`).join("")}</div>
     ${d.sub ? `<div class="sub">${esc(d.sub)}</div>` : ""}`;
   z.querySelectorAll(".gbtn").forEach(b => onTap(b, () => {
