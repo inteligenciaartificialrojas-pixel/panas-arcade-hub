@@ -302,5 +302,83 @@ check("karaoke_obligatorias: no trae géneros normales", ("Luis Miguel", "La bar
 check("karaoke_obligatorias: sin repetidas", len({srv.karaoke_key(a, t) for a, t in _obl}) == len(_obl))
 check("yt-dlp del karaoke por IPv4 (el IPv6 de la casa no responde)", "--force-ipv4" in srv.YTDLP_NET)
 
+# --- Auditoría de estabilidad (2026-11-14): una sola cola de precarga, que se descarta al cerrar el juego
+srv.time.sleep(0.5)                      # la cola anterior se vacía sola (sin Piper cada frase es instantánea)
+_generadas = []
+_tts_real = srv.tts_file
+srv.tts_file = lambda t, r=1.0, urgente=True, region="": (_generadas.append(t), srv.time.sleep(0.05))[0]
+srv.tts_precargar([f"frase {i}" for i in range(40)])
+srv.tts_precargar([f"otra {i}" for i in range(40)])
+check("tts: dos pedidos de precarga comparten una cola y un solo hilo",
+      sum(1 for t in srv.threading.enumerate() if t.name == "voz") == 1 and len(srv.TTS_COLA) > 40)
+srv.tts_cancelar_precarga()
+srv.time.sleep(0.3)
+check("tts: al cerrarse el juego la precarga pendiente se descarta (el Mac descansa)",
+      not srv.TTS_COLA and len(_generadas) < 20
+      and not any(t.name == "voz" for t in srv.threading.enumerate()))
+srv.tts_file = _tts_real
+
+# --- Hilos de pulsos y giros: dormidos mientras nadie los necesita (antes daban 120 vueltas por segundo)
+check("pulsos y giros: sin nada pendiente los hilos duermen", not srv.PULSE_EVT.is_set() and not srv.TURN_EVT.is_set())
+srv.set_turn("c1", 0.8)
+check("giros: al girar se despierta el hilo", srv.TURN_EVT.is_set() and "c1" in srv.TURN)
+srv.set_turn("c1", 0.0)
+check("giros: soltar quita el giro", "c1" not in srv.TURN)
+
+# --- Guardián: no reinicia Brave si alguien usa el menú con el teclado del Mac
+set_active("hub")
+_now = srv.time.time()
+srv.LAST_INPUT[0] = _now - 3600
+srv.HEALTH.update(hub_poll=_now, hub_input_idle=5.0)
+check("hub_idle: con teclas recientes en el menú NO está en reposo", srv.hub_idle(_now) is False)
+srv.HEALTH.update(hub_poll=_now, hub_input_idle=1200.0)
+check("hub_idle: 20 min sin teclas ni celulares = en reposo", srv.hub_idle(_now) is True)
+srv.HEALTH.update(hub_poll=_now - 120, hub_input_idle=1200.0)
+check("hub_idle: sin latido reciente del menú no se decide nada", srv.hub_idle(_now) is False)
+
+# --- «Cerrar el Centro Multimedia»: con la marca puesta el guardián no reabre el menú
+srv.CERRADO_FLAG = srv.Path(tmp) / "centro-multimedia-cerrado"
+_abiertos = []
+srv.launch_hub = lambda: _abiertos.append(1)
+srv.list_windows = lambda: []
+srv.refresh_tls = lambda: None
+_g = srv.Guardian()
+srv.HEALTH.update(hub_missing_since=_now - 60, last_restart=0.0)
+srv.CERRADO_FLAG.write_text("x")
+_g.check()
+check("cerrado a propósito: el guardián NO reabre el menú", srv.modo_escritorio() and not _abiertos)
+srv.salir_modo_escritorio()
+srv.HEALTH.update(hub_missing_since=_now - 60, last_restart=0.0)
+_g.check()
+check("sin la marca, el guardián reabre el menú que falta", not srv.modo_escritorio() and _abiertos == [1])
+
+# --- Wi-Fi: lectura de «nmcli -t» (los dos puntos del nombre vienen escapados) y tipos de error
+check("nmcli: campos con «\\:» escapado", srv._nm_fields(r"*:Casa\: piso 2:78:WPA2") == ["*", "Casa: piso 2", "78", "WPA2"])
+_lista = "\n".join([
+    r" :CLARO_WIFI33:55:WPA2 WPA3",
+    r"*:CLARO_WIFI33:90:WPA2 WPA3",      # el mismo router con dos antenas: una sola fila, la señal más fuerte
+    r" :Vecino\: 5G:97:WPA2",
+    r" :Parque gratis:40:",               # abierta
+    r" ::30:WPA2",                        # oculta: se ignora
+    r" :A3N:62:WPA2",
+])
+_redes = srv.parse_wifi_list(_lista, saved={"A3N", "CLARO_WIFI33"})
+check("wifi: sin repetidos, sin ocultas, la conectada primero y el resto por señal",
+      [n["ssid"] for n in _redes] == ["CLARO_WIFI33", "Vecino: 5G", "A3N", "Parque gratis"]
+      and _redes[0]["active"] and _redes[0]["signal"] == 90)
+check("wifi: marca las guardadas y las abiertas",
+      _redes[2]["saved"] and not _redes[1]["saved"] and not _redes[3]["secure"] and _redes[1]["secure"])
+check("wifi: tipos de error de nmcli",
+      srv.wifi_error(4, "Error: Connection activation failed: (7) Secrets were required, but not provided.") == "clave"
+      and srv.wifi_error(10, "Error: No network with SSID 'x' found.") == "no_encontrada"
+      and srv.wifi_error(124, "timeout") == "tiempo"
+      and srv.wifi_error(1, "Error: algo raro") == "fallo")
+check("wifi: nombre vacío o clave corta se rechazan sin llamar a nmcli",
+      srv.wifi_connect("", "")["error"] == "no_encontrada" and srv.wifi_connect("Casa", "1234")["error"] == "clave_corta"
+      and srv.wifi_connect("x" * 40, "")["error"] == "no_encontrada")
+check("wifi: sin NetworkManager avisa en vez de fallar", srv.wifi_status()["error"] == "sin_nmcli")
+check("memoria: sin PSI (este PC) no hay aviso", srv.read_mem_pressure() is None)
+
+
 print(f"\n{'TODO OK' if not fails else str(fails) + ' FALLOS'}")
 sys.exit(1 if fails else 0)

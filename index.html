@@ -59,7 +59,9 @@
     width: 75vw; height: 75vw;
     border-radius: 50%;
     opacity: 0.55;
-    animation: drift 38s ease-in-out infinite alternate;
+    /* A pasos (4 por segundo; cada paso mueve menos de 1 px, no se nota): a 60 cuadros por segundo
+       esta deriva lenta tenía ocupado medio núcleo del Mac con el menú quieto (GPU 21 %, Xorg 13 %) */
+    animation: drift 38s steps(152) infinite alternate;
   }
   .aurora.a1 { left: -22vw; top: -38vw; background: radial-gradient(circle, var(--g1) 0%, transparent 62%); }
   .aurora.a2 { right: -26vw; bottom: -46vw; background: radial-gradient(circle, var(--g2) 0%, transparent 62%); animation-duration: 46s; animation-direction: alternate-reverse; }
@@ -81,14 +83,21 @@
     display: flex; align-items: center; justify-content: space-between;
     padding: 0 var(--pad);
   }
-  .tabs { display: flex; gap: 0.35rem; align-items: center; }
-  .brand { font-weight: 800; font-size: 1.05rem; letter-spacing: 0.02em; margin-right: 1rem; display: flex; align-items: center; gap: 0.5rem; white-space: nowrap; }
+  .tabs { display: flex; gap: 0.2rem; align-items: center; min-width: 0; }
+  /* Cabecera llena (muchos celulares conectados): primero se esconde el nombre y luego se achican los
+     jugadores, para que los botones de la derecha (Wi-Fi y cerrar) nunca se salgan: ver fitHeader() */
+  header.tight .brand-name { display: none; }
+  header.tight .brand { margin-right: 0.3rem; }
+  header.tighter .pl:not(.on) { display: none; }
+  header.tighter .players { gap: 0.2rem; }
+  header.tighter .pl { width: 1.5rem; height: 1.5rem; font-size: 0.78rem; border-width: 1px; }
+  .brand { font-weight: 800; font-size: 1.05rem; letter-spacing: 0.02em; margin-right: 0.6rem; display: flex; align-items: center; gap: 0.5rem; white-space: nowrap; }
   .brand .dot { width: 0.7rem; height: 0.7rem; border-radius: 50%; background: linear-gradient(135deg, var(--g1), var(--g2)); box-shadow: 0 0 12px var(--g1); }
   .tab {
     font-family: "Outfit", sans-serif;
     font-size: 1.02rem; font-weight: 600;
     color: var(--muted);
-    padding: 0.45rem 0.78rem;
+    padding: 0.45rem 0.55rem;
     border-radius: 999px;
     cursor: pointer;
     transition: color 0.2s, background 0.2s;
@@ -96,7 +105,7 @@
   }
   .tab:hover { color: var(--text); }
   .tab.active { color: #06080f; background: var(--text); }
-  .status { display: flex; align-items: center; gap: 0.62rem; font-size: 0.92rem; color: var(--muted); white-space: nowrap; }
+  .status { display: flex; align-items: center; gap: 0.45rem; flex-shrink: 0; font-size: 0.92rem; color: var(--muted); white-space: nowrap; }
   .players { display: flex; gap: 0.35rem; }
   .pl {
     width: 2.05rem; height: 2.05rem; border-radius: 50%;
@@ -414,6 +423,43 @@
   .gal-empty b { color: #fff; }
   .gal-dl { font-family: "Outfit", sans-serif; font-weight: 700; font-size: 1.1rem; color: #5eead4; }
 
+  /* ---------- BOTONES DE LA CABECERA, WI-FI Y CERRAR ---------- */
+  .pill.btn { cursor: pointer; padding: 0.2rem 0.5rem; border-radius: 999px; background: rgba(255,255,255,0.09); border: 1px solid rgba(255,255,255,0.18); color: var(--text); transition: background 0.2s, color 0.3s; }
+  .pill.btn:hover { background: rgba(255,255,255,0.24); }
+  .pill.btn.warn { color: #fbbf24; }
+  .pill.btn.bad { color: #fca5a5; border-color: #f87171; }
+  .qr-off { color: #0f172a; font-family: "Outfit", sans-serif; font-weight: 800; font-size: 0.82rem; line-height: 1.25; text-align: center; }
+  .qr-off span { display: block; font-size: 1.7rem; }
+  .wf { width: min(58rem, 92vw); }
+  .wf-list { height: 19.65rem; overflow: hidden; display: flex; flex-direction: column; gap: 0.45rem; }
+  .wf-net { flex-shrink: 0; display: flex; align-items: center; gap: 0.9rem; height: 2.9rem; padding: 0 1.1rem; border-radius: 0.9rem; background: rgba(255,255,255,0.05); border: 2px solid transparent; font-size: 1.15rem; cursor: pointer; }
+  .wf-net.focus { border-color: #fff; background: rgba(255,255,255,0.15); }
+  .wf-net .nm { flex: 1; min-width: 0; font-family: "Outfit", sans-serif; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .wf-net .tag { font-size: 0.8rem; font-weight: 700; padding: 0.12rem 0.6rem; border-radius: 999px; background: rgba(255,255,255,0.12); color: var(--muted); }
+  .wf-net.on .tag { background: #16a34a; color: #fff; }
+  .wf-net .sig { width: 5.4rem; text-align: right; color: var(--muted); font-size: 0.95rem; white-space: nowrap; }
+  .wf-bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 1.05rem; margin-right: 0.35rem; vertical-align: -0.1rem; }
+  .wf-bars i { width: 0.26rem; background: rgba(255,255,255,0.22); border-radius: 1px; }
+  .wf-bars i.on { background: #4ade80; }
+  .wf-empty { padding: 4rem 1rem; text-align: center; color: var(--muted); font-size: 1.2rem; line-height: 1.7; }
+  .wf-empty b { color: #fff; }
+  .wf-ask { display: none; margin-top: 0.9rem; padding: 0.75rem 1.1rem; border-radius: 1rem; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.16); align-items: center; gap: 0.9rem; font-size: 1.1rem; }
+  .wf-ask.show { display: flex; }
+  .wf-ask input { flex: 1; min-width: 0; font: inherit; font-size: 1.25rem; padding: 0.45rem 0.8rem; border-radius: 0.6rem; border: 2px solid #60a5fa; background: #0b1020; color: #fff; outline: none; user-select: text; }
+  .wf-msg { min-height: 1.7rem; margin-top: 0.8rem; font-family: "Outfit", sans-serif; font-weight: 700; font-size: 1.1rem; }
+  .wf-msg.ok { color: #4ade80; }
+  .wf-msg.bad { color: #f87171; }
+  .qt { width: min(48rem, 90vw); text-align: center; }
+  .qt h2 { font-size: 2.3rem; font-weight: 800; margin-bottom: 1rem; }
+  .qt p { color: #d6dcef; font-size: 1.15rem; line-height: 1.5; margin-bottom: 0.6rem; }
+  .qt p b { color: #fff; }
+  .qt-btns { display: flex; justify-content: center; gap: 1.2rem; margin: 1.7rem 0 1rem; }
+  .qt-btn { font-family: "Outfit", sans-serif; font-weight: 800; font-size: 1.25rem; padding: 0.8rem 2.2rem; border-radius: 999px; background: rgba(255,255,255,0.1); border: 3px solid transparent; cursor: pointer; }
+  .qt-btn.focus { border-color: #fff; background: rgba(255,255,255,0.24); }
+  .qt-btn.danger.focus { background: #b91c1c; }
+  .qt-msg { min-height: 1.7rem; font-family: "Outfit", sans-serif; font-weight: 700; font-size: 1.15rem; color: #fde047; }
+  .qt .lobby-foot { justify-content: center; }
+
   /* Hub detrás de un juego: se pausan las animaciones (la HD 6000 queda libre para el juego) */
   body.asleep .aurora, body.asleep .season span, body.asleep .att-art, body.asleep .att-hint,
   body.asleep .bat-banner, body.asleep .ph-move { animation-play-state: paused; }
@@ -431,15 +477,16 @@
 
 <header>
   <nav class="tabs" id="tabs">
-    <div class="brand display"><span class="dot"></span>Centro Multimedia</div>
+    <div class="brand display"><span class="dot"></span><span class="brand-name">Centro Multimedia</span></div>
   </nav>
   <div class="status">
     <div class="players" id="players"></div>
-    <span class="pill" id="wifi-pill" title="Señal del Wi-Fi" hidden>📶 --</span>
+    <span class="pill btn" id="wifi-pill" title="Conectar Wi-Fi (tecla W)">📶 --</span>
     <span class="pill" id="temp-pill" title="Temperatura del Mac" hidden>🌡️ --</span>
     <span class="pill" id="vol-pill">🔊 --</span>
     <span class="pill" id="bat-pill">🔋 --</span>
     <span class="clock" id="clock">--:--</span>
+    <span class="pill btn" id="quit-pill" title="Cerrar el Centro Multimedia (tecla Q)"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" style="vertical-align:-0.12em"><path d="M12 3v9"/><path d="M6.6 6.6a8 8 0 1 0 10.8 0"/></svg></span>
   </div>
 </header>
 
@@ -457,6 +504,48 @@
 
 <div class="toast" id="toast"><span class="spinner"></span><span id="toast-txt">Abriendo…</span></div>
 <div class="bat-banner" id="bat-banner"></div>
+<div class="bat-banner crit" id="mem-banner" style="top: 7.5rem">🧠 El Mac está sin memoria: cierra el juego o las apps que no uses</div>
+
+<!-- Wi-Fi: ver las redes y conectarse sin salir del menú (📶 de la cabecera, tecla W o tarjeta de Viajes) -->
+<div class="overlay" id="wifi">
+  <div class="wf">
+    <div class="lobby-head">
+      <div>
+        <h2 class="display">📶 Conectar Wi-Fi</h2>
+        <p id="wf-sub">Buscando redes…</p>
+      </div>
+      <div class="diag-sum" id="wf-now"></div>
+    </div>
+    <div class="wf-list" id="wf-list"></div>
+    <div class="wf-ask" id="wf-ask">
+      <span id="wf-ask-lbl">Clave:</span>
+      <input id="wf-pass" type="password" maxlength="64" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <span class="k-chip" id="wf-eye" style="cursor:pointer">F2 ver la clave</span>
+    </div>
+    <div class="wf-msg" id="wf-msg"></div>
+    <div class="lobby-foot">
+      <span><span class="k-chip">▲ ▼</span> elegir · <span class="k-chip">Enter</span> conectar · <span class="k-chip">R</span> buscar redes otra vez · <span class="k-chip">Esc</span> volver</span>
+      <span id="wf-count"></span>
+    </div>
+  </div>
+</div>
+
+<!-- Cerrar el Centro Multimedia (⏻ de la cabecera, tecla Q o tarjeta de Viajes) -->
+<div class="overlay" id="quit">
+  <div class="qt">
+    <h2 class="display">¿Cerrar el Centro Multimedia?</h2>
+    <p>Se cierran el menú y los juegos, y el Mac queda como un computador normal.<br>Los celulares dejan de servir de mando hasta que lo abras otra vez.</p>
+    <p>Para volver: doble clic en el ícono <b>«Centro Multimedia»</b> del escritorio, o reinicia el Mac.</p>
+    <div class="qt-btns">
+      <div class="qt-btn" id="qt-no">Seguir aquí</div>
+      <div class="qt-btn danger" id="qt-yes">Cerrar</div>
+    </div>
+    <div class="qt-msg" id="qt-msg"></div>
+    <div class="lobby-foot">
+      <span><span class="k-chip">◀ ▶</span> elegir · <span class="k-chip">Enter</span> aceptar · <span class="k-chip">Esc</span> volver</span>
+    </div>
+  </div>
+</div>
 
 <!-- Sala de jugadores (y QR grande) -->
 <div class="overlay" id="lobby">
@@ -675,6 +764,8 @@ const ITEMS = [
   { id: "spotify", cat: "music", group: G.music, icon: "🎧", title: "Spotify", chips: ["Gratis con anuncios"], desc: "Tus playlists y podcasts. Pausa y volumen desde el celular.", grad: "linear-gradient(135deg,#16a34a,#065f46)" },
   { id: "ytmusic", cat: "music", group: G.music, icon: "🎵", title: "YouTube Music", chips: ["Menos anuncios"], desc: "Música continua con el bloqueador de Brave.", grad: "linear-gradient(135deg,#e11d48,#9333ea)" },
 
+  { id: "wifi", cat: "tools", group: G.tools, icon: "📶", title: "Conectar Wi-Fi", isNew: "2026-11-14", action: "wifi", verb: "Ver las redes", chips: ["Redes cercanas", "Tecla W"], desc: "Mira las redes Wi-Fi que hay cerca y conéctate sin salir del menú: ideal al llegar a otra casa. La clave se escribe con el teclado del Mac. También se abre con 📶 arriba a la derecha.", grad: "linear-gradient(135deg,#0284c7,#22c55e)" },
+  { id: "quit", cat: "tools", group: G.tools, icon: "🚪", title: "Cerrar Centro Multimedia", isNew: "2026-11-14", action: "quit", verb: "Cerrar", chips: ["Usar el Mac normal", "Tecla Q"], desc: "Cierra el menú y los juegos y deja el Mac como un computador normal, con toda la memoria libre. Se vuelve a abrir con el ícono «Centro Multimedia» del escritorio o al reiniciar.", grad: "linear-gradient(135deg,#475569,#b91c1c)" },
   { id: "localsend", cat: "tools", group: G.tools, icon: "📲", title: "LocalSend", chips: ["Sin internet"], desc: "Envía archivos directo a tu iPad o celular.", grad: "linear-gradient(135deg,#0ea5e9,#2563eb)" },
   { id: "vscode", cat: "tools", group: G.tools, icon: "💻", title: "VS Code", chips: ["Programación"], desc: "Tu editor de código optimizado para 4 GB.", grad: "linear-gradient(135deg,#2563eb,#1d4ed8)" },
   { id: "terminal", cat: "tools", group: G.tools, icon: "🤖", title: "Terminal IA", chips: ["claude · agy · uv"], desc: "Usa claude, agy, uv o bajar-video.", grad: "linear-gradient(135deg,#334155,#0f172a)" },
@@ -923,6 +1014,7 @@ function renderHero(item) {
   let chips = chipList.map((c, i) => `<span class="chip${i === 0 ? " accent" : ""}">${c}</span>`).join("");
   if (broken.has(item.id)) chips = `<span class="chip warn">⚠️ Puede no funcionar ahora</span>` + chips;
   const verb = item.id === "music" ? (music.on ? "Apagar" : "Encender")
+    : item.verb ? item.verb
     : item.lobby ? "Jugar" : (item.cat === "tv" || item.cat === "music") ? "Ver / escuchar" : item.cat === "tools" ? "Abrir" : "Jugar";
   $("hero-info").innerHTML = `
     <div class="fade-in">
@@ -1008,6 +1100,8 @@ function activate() {
   if (item.id === "offline_videos") openGallery();
   else if (item.action === "diag") openDiag();
   else if (item.action === "music") toggleMusic();
+  else if (item.action === "wifi") openWifi();
+  else if (item.action === "quit") openQuit();
   else if (item.lobby) openLobby(item);
   else launch(item);
 }
@@ -1096,15 +1190,37 @@ function lobbyTick(st) {
 // ====================================================================================
 // Estado del Mac y mandos
 // ====================================================================================
+let playersSig = null;
 function renderPlayers(slots, online) {
+  const sig = online.join(",");
+  if (sig === playersSig) return;  // sin cambios: no se rehace la cabecera en cada consulta
+  playersSig = sig;
   $("players").innerHTML = PLAYERS.filter(p => p.slot <= 4 || online.includes(p.slot)).map(p =>
     `<div class="pl${online.includes(p.slot) ? " on" : ""}" id="pl-${p.slot}" style="--c:${p.c}" title="${p.name}">${p.emo}</div>`).join("");
 }
+// Los botones de la derecha (Wi-Fi, cerrar) siempre caben: si la cabecera se llena, se aprieta por pasos
+let headerSig = null;
+function fitHeader() {
+  const h = document.querySelector("header");
+  const sig = h.querySelector(".status").textContent + "|" + innerWidth + "|" + document.fonts.status;  // la letra Outfit cambia los anchos al cargar
+  if (sig === headerSig) return;
+  headerSig = sig;
+  const tabs = $("tabs");
+  const over = () => tabs.scrollWidth > tabs.clientWidth + 1 || h.scrollWidth > h.clientWidth;
+  h.classList.remove("tight", "tighter");
+  if (over()) h.classList.add("tight");
+  if (over()) h.classList.add("tighter");
+}
 
-let prevOnline = [], hubRev = null;
+let prevOnline = [], hubRev = null, hubIp = null, statusTimer = null, statusBusy = false, closing = false;
 async function updateStatus() {
+  clearTimeout(statusTimer);
+  if (closing || statusBusy) return;
+  statusBusy = true;
   try {
-    const st = await (await fetch("/api/status?hub=1")).json();  // hub=1: latido para el guardián
+    // hub=1: latido para el guardián; idle: segundos sin teclas ni ratón (no reinicia Brave si alguien usa el menú)
+    const idle = Math.round((Date.now() - lastInput) / 1000);
+    const st = await (await fetch(`/api/status?hub=1&idle=${idle}`)).json();
     const online = st.online || [];
     renderPlayers(st.slots || [], online);
     online.filter(s => !prevOnline.includes(s)).forEach(s => {
@@ -1127,11 +1243,13 @@ async function updateStatus() {
     if (st.volume && st.volume.level !== null) $("vol-pill").textContent = `${st.volume.muted ? "🔇" : "🔊"} ${st.volume.level}%`;
     // Wi-Fi y temperatura (E18)
     const wp = $("wifi-pill"), tp = $("temp-pill");
-    wp.hidden = st.wifi === null || st.wifi === undefined;
-    if (!wp.hidden) {
-      wp.textContent = `📶 ${st.wifi}%`;
-      wp.className = "pill" + (st.wifi < 35 ? " bad" : st.wifi < 55 ? " warn" : "");
-    }
+    // El Wi-Fi siempre está a la vista y se puede tocar: abre «Conectar Wi-Fi»
+    const noWifi = st.wifi === null || st.wifi === undefined;
+    wp.textContent = noWifi ? "📶 Sin Wi-Fi" : `📶 ${st.wifi}%`;
+    wp.className = "pill btn" + (noWifi || st.wifi < 35 ? " bad" : st.wifi < 55 ? " warn" : "");
+    // El Mac cambió de red (o el Wi-Fi conectó después de abrir el menú): el QR lleva la dirección nueva
+    if (st.ip && st.ip !== hubIp) { if (hubIp !== null) loadQr(); hubIp = st.ip; }
+    $("mem-banner").classList.toggle("show", !!st.mem_low);
     tp.hidden = st.temp === null || st.temp === undefined;
     if (!tp.hidden) {
       tp.textContent = `🌡️ ${st.temp}°`;
@@ -1143,16 +1261,26 @@ async function updateStatus() {
     // Versión nueva desplegada: recargar cuando no haya nada abierto encima
     if (st.rev) {
       if (hubRev === null) hubRev = st.rev;
-      else if (st.rev !== hubRev && !lobby.open && !diagOpen && !gal.open) { location.reload(); return; }
+      else if (st.rev !== hubRev && !lobby.open && !diagOpen && !gal.open && !wifi.open && !quit.open) { location.reload(); return; }
     }
   } catch (e) {}
-  setTimeout(updateStatus, lobby.open ? 600 : 2500);
+  fitHeader();
+  statusBusy = false;
+  if (closing) return;
+  // Detrás de un juego el menú no necesita estar al segundo: pregunta cada 8 s (al volver se pone al día al instante)
+  statusTimer = setTimeout(updateStatus, lobby.open ? 600 : document.hasFocus() ? 2500 : 8000);
 }
 
+let netOff = false;  // el Mac no tiene red: el QR no serviría
 async function loadQr() {
   try {
     const d = await (await fetch("/api/qr")).json();
-    if (d.svg) { $("qr-mini").innerHTML = d.svg; $("qr-big").innerHTML = d.svg; $("att-qr").innerHTML = d.svg; }
+    netOff = String(d.ip || "").startsWith("127.");
+    if (netOff) {
+      // Sin red el QR llevaría a 127.0.0.1 (no sirve en ningún celular): mejor decirlo
+      const off = `<div class="qr-off"><span>📶</span>Sin Wi-Fi<br>pulsa W</div>`;
+      $("qr-mini").innerHTML = off; $("qr-big").innerHTML = off; $("att-qr").innerHTML = off;
+    } else if (d.svg) { $("qr-mini").innerHTML = d.svg; $("qr-big").innerHTML = d.svg; $("att-qr").innerHTML = d.svg; }
     $("pin-mini").textContent = d.pin || "····";
     $("pin-big").textContent = d.pin || "····";
     $("att-pin").textContent = d.pin || "····";
@@ -1313,6 +1441,232 @@ async function playVideo() {
 }
 
 // ====================================================================================
+// Wi-Fi: 📶 de la cabecera, tecla W o tarjeta «Conectar Wi-Fi» (el servidor usa nmcli)
+// ====================================================================================
+const wifi = { open: false, list: [], idx: 0, busy: false, loading: false, ask: null, radio: true };
+const WF_ROWS = 6;
+function wfMsg(text, cls) {
+  const m = $("wf-msg");
+  m.textContent = text;
+  m.className = "wf-msg" + (cls ? " " + cls : "");
+}
+function barsHTML(sig) {
+  const n = sig >= 75 ? 4 : sig >= 50 ? 3 : sig >= 25 ? 2 : 1;
+  return `<span class="wf-bars">${[1, 2, 3, 4].map(i => `<i class="${i <= n ? "on" : ""}" style="height:${i * 25}%"></i>`).join("")}</span>`;
+}
+function renderWifi() {
+  const box = $("wf-list"), n = wifi.list.length;
+  if (!wifi.radio) box.innerHTML = `<div class="wf-empty">El Wi-Fi del Mac está apagado.<br>Pulsa <b>Enter</b> para encenderlo.</div>`;
+  else if (!n) box.innerHTML = `<div class="wf-empty">${wifi.loading ? "Buscando redes…" : "No se ve ninguna red.<br>Pulsa <b>R</b> para buscar otra vez."}</div>`;
+  else {
+    const start = Math.max(0, Math.min(wifi.idx - 2, n - WF_ROWS));
+    box.innerHTML = wifi.list.slice(start, start + WF_ROWS).map((net, i) => {
+      const k = start + i;
+      const tag = net.active ? "Conectada" : net.saved ? "Guardada" : net.secure ? "Con clave" : "Abierta";
+      return `<div class="wf-net${k === wifi.idx ? " focus" : ""}${net.active ? " on" : ""}" data-i="${k}">`
+        + `<span>${net.active ? "✅" : net.secure ? "🔒" : "🌐"}</span><span class="nm">${escHTML(net.ssid)}</span>`
+        + `<span class="tag">${tag}</span><span class="sig">${barsHTML(net.signal)}${net.signal}%</span></div>`;
+    }).join("");
+    box.querySelectorAll(".wf-net").forEach(el => el.onclick = () => {
+      if (wifi.busy || wifi.ask) return;
+      wifi.idx = +el.dataset.i;
+      renderWifi();
+      wifiChoose();
+    });
+  }
+  $("wf-count").textContent = n ? `${wifi.idx + 1} de ${n}` : "";
+}
+async function loadWifi(rescan) {
+  if (wifi.loading) return;
+  wifi.loading = true;
+  if (rescan) wfMsg("🔎 Buscando redes…");
+  renderWifi();
+  let d = null;
+  try { d = await (await fetch("/api/wifi" + (rescan ? "?rescan=1" : ""))).json(); } catch (e) {}
+  wifi.loading = false;
+  if (!wifi.open) return;
+  if (!d || d.error) {
+    wifi.list = [];
+    renderWifi();
+    wfMsg("😕 " + (d && d.msg ? d.msg : "No se pudo leer el Wi-Fi"), "bad");
+    return;
+  }
+  const cur = wifi.list[wifi.idx] && wifi.list[wifi.idx].ssid;
+  wifi.radio = !!d.radio;
+  wifi.list = d.networks || [];
+  wifi.idx = Math.max(0, wifi.list.findIndex(net => net.ssid === cur));
+  $("wf-now").textContent = d.current ? "✅ Conectado" : "❌ Sin conexión";
+  $("wf-sub").textContent = d.current
+    ? `Este Mac está en «${d.current}»${d.ip ? " · " + d.ip : ""}. Elige otra red para cambiar.`
+    : "Elige tu red y pulsa Enter.";
+  if (rescan) wfMsg("");
+  renderWifi();
+}
+function openWifi() {
+  if (wifi.open || lobby.open || quit.open) return;
+  if (diagOpen) closeDiag();
+  if (gal.open) closeGallery(true);
+  Object.assign(wifi, { open: true, busy: false, ask: null, list: [], idx: 0, radio: true });
+  SFX.open();
+  $("wifi").classList.add("open");
+  $("qr-corner").style.display = "none";
+  $("wf-ask").classList.remove("show");
+  $("wf-now").textContent = "";
+  $("wf-sub").textContent = "Buscando redes…";
+  wfMsg("");
+  loadWifi(false);
+}
+function closeWifi() {
+  wifi.open = false;
+  wifi.ask = null;
+  $("wf-pass").value = "";
+  $("wf-pass").blur();
+  $("wifi").classList.remove("open");
+  $("qr-corner").style.display = "";
+  SFX.back();
+}
+function wifiAsk(net, why, bad) {
+  wifi.ask = net.ssid;
+  $("wf-ask-lbl").textContent = `Clave de «${net.ssid}»:`;
+  const inp = $("wf-pass");
+  inp.value = "";
+  inp.type = "password";
+  $("wf-ask").classList.add("show");
+  wfMsg(why || "Escribe la clave con el teclado del Mac y pulsa Enter (Esc para elegir otra red)", bad ? "bad" : "");
+  inp.focus();
+}
+function wifiCancelAsk() {
+  wifi.ask = null;
+  $("wf-pass").value = "";
+  $("wf-pass").blur();
+  $("wf-ask").classList.remove("show");
+  wfMsg("");
+}
+async function wifiConnect(ssid, password) {
+  wifi.busy = true;
+  $("wf-ask").classList.remove("show");
+  $("wf-pass").blur();
+  wfMsg(`⏳ Conectando a «${ssid}»… puede tardar hasta 30 segundos`);
+  const r = await post("/api/wifi", { action: "connect", ssid, password: password || "" });
+  wifi.busy = false;
+  if (!wifi.open) return;
+  const net = wifi.list.find(x => x.ssid === ssid);
+  if (r && r.ok) {
+    wifi.ask = null;
+    $("wf-pass").value = "";
+    SFX.ready();
+    wfMsg(`✅ Conectado a «${ssid}». Ya puedes volver con Esc.`, "ok");
+    loadQr();
+    loadWifi(false);
+  } else if (r && (r.error === "clave" || r.error === "clave_corta") && net) {
+    SFX.back();
+    if (password) wifiAsk(net, `❌ ${r.msg}. Escríbela otra vez (F2 para verla)`, true);
+    else wifiAsk(net, "Esta red pide clave: escríbela con el teclado del Mac y pulsa Enter");
+  } else {
+    wifi.ask = null;
+    SFX.back();
+    wfMsg("😕 " + (r && r.msg ? r.msg : "No se pudo conectar"), "bad");
+    loadWifi(false);
+  }
+}
+async function wifiChoose() {
+  if (wifi.busy) return;
+  if (!wifi.radio) {
+    wfMsg("Encendiendo el Wi-Fi…");
+    await post("/api/wifi", { action: "radio", on: true });
+    setTimeout(() => { if (wifi.open) loadWifi(true); }, 2500);
+    return;
+  }
+  const net = wifi.list[wifi.idx];
+  if (!net) return;
+  if (net.active) { wfMsg(`✅ Ya estás conectado a «${net.ssid}»`, "ok"); return; }
+  if (net.secure && !net.saved) wifiAsk(net);
+  else wifiConnect(net.ssid, "");
+}
+function wifiMove(d) {
+  const n = wifi.list.length, ni = Math.min(n - 1, Math.max(0, wifi.idx + d));
+  if (!n || ni === wifi.idx) return;
+  wifi.idx = ni;
+  SFX.move();
+  renderWifi();
+}
+function wifiKey(e) {
+  if (wifi.ask) {
+    // Escribiendo la clave: las letras van a la casilla; solo se atienden Enter, Esc y F2
+    const inp = $("wf-pass");
+    if (document.activeElement !== inp) inp.focus();
+    if (e.key === "Enter") {
+      e.preventDefault();
+      if (inp.value.length < 8) wfMsg("La clave debe tener al menos 8 letras o números", "bad");
+      else wifiConnect(wifi.ask, inp.value);
+    } else if (e.key === "Escape") { e.preventDefault(); wifiCancelAsk(); }
+    else if (e.key === "F2") { e.preventDefault(); inp.type = inp.type === "password" ? "text" : "password"; }
+    return;
+  }
+  e.preventDefault();
+  if (wifi.busy) return;
+  if (e.key === "Escape" || e.key === "Backspace") closeWifi();
+  else if (e.key === "Enter" || e.key === " ") wifiChoose();
+  else if (e.key === "ArrowDown") wifiMove(1);
+  else if (e.key === "ArrowUp") wifiMove(-1);
+  else if (e.key === "r" || e.key === "R") loadWifi(true);
+}
+
+// ====================================================================================
+// Cerrar el Centro Multimedia: ⏻ de la cabecera, tecla Q o tarjeta de Viajes (siempre pregunta antes)
+// ====================================================================================
+const quit = { open: false, sel: 0, busy: false };
+function renderQuit() {
+  $("qt-no").classList.toggle("focus", quit.sel === 0);
+  $("qt-yes").classList.toggle("focus", quit.sel === 1);
+}
+function openQuit() {
+  if (quit.open || lobby.open) return;
+  if (diagOpen) closeDiag();
+  if (gal.open) closeGallery(true);
+  if (wifi.open) closeWifi();
+  Object.assign(quit, { open: true, sel: 0, busy: false });  // «Seguir aquí» va elegido: un toque de más no cierra nada
+  SFX.open();
+  $("quit").classList.add("open");
+  $("qr-corner").style.display = "none";
+  $("qt-msg").textContent = "";
+  renderQuit();
+}
+function closeQuit() {
+  quit.open = false;
+  $("quit").classList.remove("open");
+  $("qr-corner").style.display = "";
+  SFX.back();
+}
+async function doQuit() {
+  if (quit.busy) return;
+  quit.busy = true;
+  closing = true;  // ni un latido más: el guardián no debe creer que el menú sigue abierto
+  $("qt-msg").textContent = "Cerrando… ¡hasta luego! 👋";
+  const r = await post("/api/quit", { confirm: true });
+  if (r && r.ok) {  // el servidor cierra esta ventana y se detiene
+    setTimeout(() => { $("qt-msg").textContent = "El Centro Multimedia ya se cerró. Si esta ventana sigue aquí, ciérrala con Alt + F4."; }, 7000);
+    return;
+  }
+  quit.busy = false;
+  closing = false;
+  $("qt-msg").textContent = "😕 No se pudo cerrar: intenta de nuevo";
+  updateStatus();
+}
+function quitKey(e) {
+  e.preventDefault();
+  if (quit.busy) return;
+  if (e.key === "Escape" || e.key === "Backspace") closeQuit();
+  else if (e.key === "ArrowLeft" || e.key === "ArrowRight" || e.key === "Tab") { quit.sel = 1 - quit.sel; SFX.move(); renderQuit(); }
+  else if (e.key === "Enter" || e.key === " ") { if (quit.sel === 1) doQuit(); else closeQuit(); }
+}
+$("qt-no").onclick = closeQuit;
+$("qt-yes").onclick = () => { quit.sel = 1; renderQuit(); doQuit(); };
+$("wifi-pill").onclick = openWifi;
+$("quit-pill").onclick = openQuit;
+$("wf-eye").onclick = () => { const i = $("wf-pass"); i.type = i.type === "password" ? "text" : "password"; i.focus(); };
+
+// ====================================================================================
 // Modo atracción (E10): tras 4 min sin nadie, carrusel de juegos con reloj grande
 // ====================================================================================
 const ATTRACT_AFTER = 4 * 60e3;
@@ -1350,7 +1704,7 @@ function hideAttract() {
   $("attract").classList.remove("on");
 }
 setInterval(() => {
-  if (!attractOn && !lobby.open && !diagOpen && !gal.open && document.hasFocus() && Date.now() - lastInput > ATTRACT_AFTER) showAttract();
+  if (!attractOn && !lobby.open && !diagOpen && !gal.open && !wifi.open && !quit.open && document.hasFocus() && Date.now() - lastInput > ATTRACT_AFTER) showAttract();
   musicTick();
 }, 2000);
 document.addEventListener("mousemove", () => { if (Date.now() - lastInput > 1000) noteInput(); });
@@ -1361,6 +1715,7 @@ function onFocusChange() {
   document.body.classList.toggle("asleep", !focusedNow);
   if (focusedNow && recentDirty && state.cat === "all" && !lobby.open && !diagOpen && !gal.open) { recentDirty = false; setCat("all", true); }
   musicTick();
+  if (focusedNow) updateStatus();  // de vuelta al frente: mandos, batería y Wi-Fi al día ya mismo
 }
 window.addEventListener("focus", onFocusChange);
 window.addEventListener("blur", onFocusChange);
@@ -1437,6 +1792,8 @@ document.addEventListener("keydown", e => {
   if (e.repeat && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); return; }
   if (attractOn) { e.preventDefault(); noteInput(); SFX.tab(); return; }  // la primera tecla solo despierta el hub
   noteInput();
+  if (quit.open) return quitKey(e);
+  if (wifi.open) return wifiKey(e);
   if (gal.open) {
     e.preventDefault();
     if (e.key === "Escape" || e.key === "Backspace") closeGallery();
@@ -1477,12 +1834,15 @@ document.addEventListener("keydown", e => {
       try { localStorage.setItem("hub_muted", muted ? "1" : "0"); } catch (err) {}
       toast(muted ? "🔇 Sonidos del menú apagados" : "🔊 Sonidos del menú encendidos", false);
       break;
+    case "w": case "W": openWifi(); break;
+    case "q": case "Q": if (!e.ctrlKey && !e.altKey && !e.metaKey) openQuit(); break;
     default:
       if (/^[1-6]$/.test(e.key)) setCat(TABS[parseInt(e.key, 10) - 1].cat);
   }
 });
-$("qr-corner").onclick = () => toast("Escanea el QR con la cámara del celular", false);
-window.addEventListener("resize", () => update(true));
+$("qr-corner").onclick = () => { if (netOff) openWifi(); else toast("Escanea el QR con la cámara del celular", false); };
+window.addEventListener("resize", () => { update(true); fitHeader(); });
+document.fonts.ready.then(() => { headerSig = null; fitHeader(); });
 
 bootScreen();
 setCat("all", true);

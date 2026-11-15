@@ -64,13 +64,14 @@ Los bancos de frases están en cada juego (`DICHOS_REGION`, `BINGO_REGION`, `SOP
 | **Juegos web** | Gun Mayhem 1 y 2, Tank Trouble, MiniBattles, Fuego y Agua, Basket Random, Krunker, Deadshot, Shell Shockers, Smash Karts, HaxBall, TETR.IO, Ajedrez (Lichess), Poki, CrazyGames, y juegos con cada celular (Gaming Couch, PadConsole, Gartic Phone, Skribbl, Colonist) |
 | **Cine y TV** | Stremio, YouTube, Pluto TV, ViX, IPTVnator, videos descargados (mpv) |
 | **Música** | Spotify, YouTube Music |
-| **Herramientas** | LocalSend, VS Code, Terminal IA, Mis carpetas, Estado del Mac |
+| **Herramientas** | Conectar Wi-Fi, Cerrar Centro Multimedia, LocalSend, VS Code, Terminal IA, Mis carpetas, Estado del Mac |
 
 ## Estructura
 
 ```
 server.py            Servidor del hub y de los mandos
 session-start.sh     Arranque al iniciar sesión: reinicia el servicio y abre el hub en Brave
+abrir.sh             Ícono «Centro Multimedia»: arranca el servidor si se cerró y abre (o trae al frente) el hub
 index.html           Hub (pantalla principal)
 mando.html           Mando (celular)
 *.html               Juegos propios (bingo, preguntas, karaoke, fiesta, shooter4p…)
@@ -134,7 +135,8 @@ systemctl --user enable --now centro-multimedia.service
 
 # Ícono y acceso en el menú de aplicaciones
 install -Dm644 centro-multimedia.svg ~/.local/share/icons/hicolor/scalable/apps/centro-multimedia.svg
-install -Dm644 centro-multimedia.desktop ~/.local/share/applications/centro-multimedia.desktop
+sed "s#@HOME@#$HOME#" centro-multimedia.desktop > ~/.local/share/applications/centro-multimedia.desktop
+chmod +x ../abrir.sh ../session-start.sh
 
 # Abrir el hub al iniciar sesión
 mkdir -p ~/.config/autostart
@@ -217,6 +219,8 @@ Los cambios de los archivos `.html` se ven al recargar la página (F5); no hace 
 | `GET /api/qr` | QR de emparejamiento |
 | `POST /api/launch` | Abrir una app del catálogo |
 | `POST /api/check_links` | Volver a revisar los enlaces web |
+| `GET /api/wifi` · `POST /api/wifi` | Redes Wi-Fi a la vista y conectarse a una (solo desde la pantalla del hub; usa `nmcli`) |
+| `POST /api/quit` | Cerrar el Centro Multimedia: cierra hub y juegos y detiene el servicio (se reabre con `abrir.sh`) |
 
 ## Dependencias
 

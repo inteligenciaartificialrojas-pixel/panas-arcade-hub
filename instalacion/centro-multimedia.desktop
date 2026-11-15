@@ -1,7 +1,7 @@
 [Desktop Entry]
 Name=Centro Multimedia
 Comment=Consola de Cine, TV, Música y Juegos Multijugador
-Exec=brave-browser --autoplay-policy=no-user-gesture-required --app=http://127.0.0.1:19870 --start-maximized
+Exec=@HOME@/.local/share/centro-multimedia/abrir.sh
 Icon=centro-multimedia
 Terminal=false
 Type=Application

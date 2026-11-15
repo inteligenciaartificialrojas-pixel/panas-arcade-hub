@@ -4,6 +4,9 @@
 # 2. Reinicia el servidor para que conecte con X11 ya con el escritorio listo.
 # 3. Espera a que responda y abre la interfaz del Centro Multimedia.
 
+# Sesión nueva: se olvida el «Cerrar el Centro Multimedia» de la sesión anterior (ver sistema/abrir.sh)
+rm -f "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/centro-multimedia-cerrado"
+
 systemctl --user import-environment DISPLAY XAUTHORITY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE XDG_SESSION_DESKTOP DESKTOP_SESSION
 systemctl --user restart centro-multimedia.service
 

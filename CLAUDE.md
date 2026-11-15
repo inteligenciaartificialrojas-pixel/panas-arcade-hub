@@ -432,3 +432,58 @@ Pedido del usuario: juegos para la tertulia con los papás — hablar, contar hi
 - **Mando con botones a la medida** (commit «Mando: botones a la medida…», ya en `main`): ⚙️ → ✏️ para mover, agrandar/achicar (pellizco o − ＋) u ocultar cada botón, guardado por pantalla en el celular («↺ Original»). En juegos de disparos, tres tipos de control (botón 🎮 o ⚙️): *Clásico*, *Fácil* (un joystick: arriba avanza, a los lados gira la cabeza; el otro pulgar dispara) e *Inclinar* (el celular como volante); disparo con un toque, «Avanzar solo», velocidad de giro, zona muerta y botones «Gigante». Servidor: giro analógico (`rx`) con ratón suave en Krunker/OpenArena J1 y pulsos proporcionales en OpenArena J2-J4.
 - **Integración y despliegue (2026-11-14):** `familia-12j` y `voces-regionales` se unieron en `integracion` → `main` (fast-forward). Pruebas locales: `servidor_unit.py` + 397 de juegos, todo OK. En el Mac pasaron `e2e_7_bingo`, `e2e_9_preguntas_lanza`, `e2e_15_sopa` y `e2e_16_tertulia` (la 9 y la 15 fallaron una vez por tiempos con el Mac ocupado bajando canciones y pasaron al repetirlas). Fuera de casa las e2e corren con una copia que cambia `192.168.0.183` por `100.69.185.95` (Tailscale) y el túnel 19871 por esa IP.
 - **Dos repositorios:** la **copia maestra es la de Windows** (`C:\Users\USER\Documents\Centro-Multimedia-MacBook`, rama `main`). La carpeta del Mac (`~/.local/share/centro-multimedia`) también es un repo git, con `origin` en GitHub y **otra historia** (sus commits no son los de Windows; tiene worktrees en `.claude/worktrees/`). `deploy.ps1` copia los archivos encima, así que allá salen como modificados: no hacer commits ni `push` desde el Mac sin decidir antes cómo unir las dos historias, y no borrar esas worktrees.
+
+---
+
+## 14. Auditoría de estabilidad, botones de Wi-Fi y de cerrar (2026-11-14)
+
+Pedido del usuario: auditoría de **estabilidad, funcionalidad y fluidez**, un botón para **conectar Wi-Fi** y otro para **cerrar el Centro Multimedia**, y **no usar multiproceso** (ni subagentes ni tareas en paralelo: el Mac tiene 4 GB y 2 núcleos). Hecho en la rama `auditoria-estabilidad` (carpeta `C:\Users\USER\Documents\cm-auditoria`).
+
+### Lo que se encontró en el Mac (registro del 2026-11-14)
+- **09:29-09:35: el Mac se quedó sin memoria** («Under memory pressure» repetido) con OpenArena + una terminal con `claude agents` + descargas de yt-dlp; hubo que apagarlo. No hay protección (ni `earlyoom` ni `systemd-oomd`).
+- **El guardián reabrió el menú 6 veces en 6 minutos** mientras el usuario intentaba usar el escritorio, y a las 09:11 **reinició Brave 3 s después de que el usuario volvió al menú** (solo contaba como «uso» el de los celulares, no el teclado del Mac).
+- **Piper siguió generando voces 20-30 minutos después de cerrar los juegos** (un hilo por pedido de precarga, hasta 200 frases cada uno): Mac a 89-93 °C y ventilador a 6500 rpm con el menú «en reposo» y con batería.
+- **El menú quieto gastaba ~47 % de un núcleo** (GPU de Brave 21 %, Xorg 13 %, página 10 %, xfwm4 4 %) solo por la deriva del fondo («aurora») a 60 cuadros por segundo. En modo atracción gasta ~3 %.
+- El servidor daba ~120 vueltas por segundo en reposo (hilos de pulsos y giros): 1,4-2 % de un núcleo siempre.
+- Varios `yt-dlp` a la vez (cada uno un Python de ~60 MB) cuando dos juegos pedían música.
+- El QR y el certificado del modo seguro se quedaban con la dirección vieja si el Mac cambiaba de red (o el Wi-Fi conectaba después de arrancar: «Certificado HTTPS creado para 127.0.0.1»).
+
+### Botón «Conectar Wi-Fi»
+- En el menú: **📶 de la cabecera** (siempre visible; dice «Sin Wi-Fi» en rojo si no hay), **tecla W**, la tarjeta «Conectar Wi-Fi» (primera de Viajes) o el QR cuando no hay red.
+- Panel con las redes a la vista (señal, candado, «Conectada»/«Guardada»): ▲ ▼ elegir, Enter conectar, R buscar otra vez, Esc volver. Las guardadas y las abiertas conectan directo; las nuevas piden la **clave con el teclado del Mac** (F2 la muestra). Clave equivocada → lo dice y la vuelve a pedir.
+- Servidor: `GET /api/wifi[?rescan=1]` y `POST /api/wifi {"action":"connect","ssid","password"}` o `{"action":"radio","on"}`, **solo desde 127.0.0.1**, con `nmcli` (NetworkManager deja al usuario de la sesión cambiar de red sin `sudo`; comprobado desde el servicio con `nmcli general permissions`). Un intento fallido borra el perfil a medias; una clave nueva para una red guardada reemplaza la vieja. La clave no se escribe en el registro.
+- Al cambiar de red, `/api/status` trae `ip`: el menú rehace el QR y el guardián rehace el certificado HTTPS (`refresh_tls`) sin reiniciar nada.
+
+### Botón «Cerrar el Centro Multimedia»
+- En el menú: **⏻ de la cabecera**, **tecla Q** o la tarjeta «Cerrar Centro Multimedia» (Viajes). Siempre pregunta, con «Seguir aquí» elegido de entrada.
+- `POST /api/quit {"confirm":true}` (solo local) → `cerrar_centro()`: avisa a los celulares, cierra los juegos del catálogo y el menú (respeta Terminal, VS Code, archivos y otras ventanas del navegador), crea la marca `/run/user/1000/centro-multimedia-cerrado` y **detiene el servicio** (`systemctl --user stop`). El Mac queda como computador normal: sin guardián, sin mandos y sin trabajos de fondo.
+- **Para volver:** ícono «Centro Multimedia» del escritorio o del dock, que ahora ejecuta `~/.local/share/centro-multimedia/abrir.sh` (copia maestra `sistema/abrir.sh`): quita la marca, arranca el servicio si estaba detenido, espera a que responda y abre el menú (o lo trae al frente si ya estaba). Al reiniciar el Mac todo arranca como siempre (`session-start.sh` también quita la marca).
+- Mientras exista la marca, el guardián **no reabre el menú** aunque alguien reinicie el servicio (p. ej. un `deploy.ps1`); la quita el primer latido del menú.
+- Los accesos `.desktop` del Mac se cambiaron a mano (respaldos `*.bak-20261114`); el del escritorio se volvió a marcar como confiable (`gio set … metadata::xfce-exe-checksum <sha256>`). `deploy.ps1` no copia `abrir.sh` ni `session-start.sh`: si cambian, copiarlos con `scp` a la carpeta principal del Mac.
+
+### Arreglos de estabilidad y fluidez (`server.py`, `index.html`)
+- **Voz:** una sola cola y un solo hilo de precarga (`TTS_COLA`, `_tts_obrero`); lo pendiente **se descarta al cerrarse el juego** (`tts_cancelar_precarga`), Piper y ffmpeg de precarga van con `nice -n 12`, y entre frases nuevas descansa lo mismo que tardó (6 s si el Mac pasa de 88 °C). Las frases urgentes no cambian.
+- **yt-dlp:** uno solo a la vez, buscando o bajando (`YT_LOCK`), y la búsqueda también con `nice`.
+- **Guardián:** el menú manda `idle` (segundos sin teclas ni ratón) en cada latido; Brave solo se reinicia en reposo de verdad (`hub_idle`). Aviso de **memoria al límite** con PSI (`/proc/pressure/memory`, «full avg10» ≥ 15 % dos revisiones seguidas): franja en el menú (`mem_low`) y aviso en los celulares. Solo avisa, no cierra nada.
+- **Hilos de pulsos y giros** dormidos mientras nadie gira (`PULSE_EVT`, `TURN_EVT`).
+- **WebSocket:** si un envío falla a medias se corta esa conexión (antes podía seguir con el marco roto); el celular reconecta solo. Las conexiones HTTP que no piden nada se cierran a los 30 s (`HubHandler.timeout`).
+- **Menú:** la aurora del fondo va a 4 pasos por segundo (`steps(152)`, cada paso < 1 px); consulta el estado cada 8 s cuando está detrás de un juego (2,5 s al frente; al volver se actualiza al instante); no rehace los avatares en cada consulta; `fitHeader()` aprieta la cabecera por pasos (esconde el nombre, achica los jugadores) para que Wi-Fi y ⏻ nunca se salgan, incluso con 12 celulares.
+
+### Pruebas
+- `pruebas/servidor_unit.py`: 17 casos nuevos (cola de precarga, hilos dormidos, `hub_idle`, marca de cerrado y guardián, lectura de `nmcli`, errores de Wi-Fi). Total 141.
+- El menú se probó en un navegador sin ventana con un servidor simulado (25 comprobaciones: teclas W y Q, clave corta/mala/buena, red guardada, cabecera con 1 y 12 celulares, sin red). El script quedó en el scratchpad de la sesión, no en el repo.
+- En el Mac: ver «Medido en el Mac» abajo.
+
+### Pendiente / recomendado (no aplicado)
+- **Protección contra falta de memoria** (lo que colgó el Mac): instalar `systemd-oomd` o `earlyoom`. Pide contraseña (`sudo`) y conviene probarlo con el usuario delante; no se aplicó.
+- No correr `claude agents` (varios agentes) ni dos sesiones de pruebas a la vez **en el Mac**: con Brave abierto quedan ~2 GB libres.
+- Las pruebas `pruebas/mac/e2e_*` no se corrieron completas en esta sesión (otra sesión estaba probando en el Mac a la misma hora).
+- La clave del Wi-Fi solo se puede escribir con el teclado del Mac (sin Wi-Fi los celulares no llegan al Mac).
+
+### Medido en el Mac (2026-11-14, por Tailscale, red `CLARO_WIFI33`)
+- **Menú quieto, vista normal:** antes GPU de Brave 21 % + página 9,7 % + Xorg 13 % + xfwm4 3,7 % + servidor 2,1 % (≈ 50 % de un núcleo); después 5,3 % + 6,9 % + 2,0 % + 0,5 % + 0,5 % (≈ 15 %).
+- **Temperatura con el menú en reposo:** 88-93 °C (Piper generando voces de juegos ya cerrados) → 60-65 °C.
+- **Wi-Fi:** `/api/wifi` lista 15 redes; una red inexistente da «no_encontrada» sin soltar la conexión actual; clave corta se rechaza; desde fuera del Mac `/api/wifi` y `/api/quit` dan 403. No se probó cambiar de red de verdad (se habría perdido el acceso remoto): falta hacerlo con el usuario delante.
+- **Cerrar:** con las teclas Q → ▶ → Enter el servicio queda `inactive`, 0 ventanas del menú, 0 procesos de Brave, la marca creada y 2,8 GB de memoria disponible; 25 s después nadie lo reabrió. `abrir.sh` lo levanta en ~10 s y un segundo clic no abre otra ventana.
+- La cabecera cabe con las letras reales del Mac (nombre, 6 pestañas, 4 jugadores, 📶, 🌡️, 🔊, 🔋, reloj y ⏻).
+- Otra sesión corrió `e2e_14_karaoke_puntaje` contra este servidor a las 10:31-10:35 (su resultado lo tiene esa sesión). Ojo: dos sesiones probando a la vez en el Mac se pisaron (mis teclas cayeron en su ventana de Karaoke); se coordinó por mensaje entre sesiones.

@@ -267,24 +267,29 @@ LAST_INPUT = [0.0]  # último uso de un celular (para saber si el hub está en r
 # Pulsos cortos de tecla (giros de OpenArena J2-J4 al deslizar la mira) con un solo hilo
 PULSE_LOCK = threading.Lock()
 PULSES = {}  # tecla -> instante de soltar
+PULSE_EVT = threading.Event()  # hay pulsos pendientes (sin pulsos el hilo duerme: 0 % de CPU en reposo)
 
 
 def pulse_key(key: str, duration: float = 0.06):
     with PULSE_LOCK:
         already = key in PULSES
         PULSES[key] = time.time() + duration
+        PULSE_EVT.set()
     if not already:
         raw_x11_key(key, True)
 
 
 def _pulse_loop():
     while True:
+        PULSE_EVT.wait()
         time.sleep(0.015)
         now = time.time()
         with PULSE_LOCK:
             expired = [k for k, t in PULSES.items() if t <= now]
             for k in expired:
                 PULSES.pop(k, None)
+            if not PULSES:
+                PULSE_EVT.clear()
         if expired:
             held = keys_held_by_clients()
             for k in expired:
@@ -302,6 +307,7 @@ TURN = {}             # cid -> {"rx": float, "phase": float}
 TURN_PROFILES = ("fps1p", "openarena4p")
 MOUSE_TURN_PX = 820   # píxeles por segundo con rx = 1
 TURN_PWM_PERIOD = 0.12
+TURN_EVT = threading.Event()  # alguien está girando (si nadie gira, el hilo de giros duerme)
 
 
 def set_turn(cid: str, rx: float):
@@ -311,6 +317,7 @@ def set_turn(cid: str, rx: float):
             TURN.pop(cid, None)
         else:
             TURN.setdefault(cid, {"rx": 0.0, "phase": 0.0})["rx"] = rx
+            TURN_EVT.set()
 
 
 def mouse_look(profile: str, slot: int) -> bool:
@@ -320,12 +327,17 @@ def mouse_look(profile: str, slot: int) -> bool:
 def _turn_loop():
     last = time.time()
     while True:
+        if not TURN_EVT.is_set():
+            TURN_EVT.wait()
+            last = time.time()
         time.sleep(0.016)
         now = time.time()
         dt = min(0.05, now - last)
         last = now
         with TURN_LOCK:
             items = [(k, dict(v)) for k, v in TURN.items()]
+            if not TURN:
+                TURN_EVT.clear()
         for cid, tv in items:
             with STATE_LOCK:
                 c = CLIENTS.get(cid)
@@ -926,8 +938,16 @@ BRAVE_BIN = Path("/opt/brave.com/brave/brave")
 HEALTH = {
     "started": time.time(), "hub_poll": 0.0, "hub_missing_since": None,
     "last_reload": 0.0, "last_restart": 0.0, "battery_level_warned": None,
+    "hub_input_idle": 0.0,   # s sin teclas ni ratón en el menú (lo informa el hub en cada latido)
+    "mem_hits": 0, "mem_low": 0.0,
     "events": deque(maxlen=40),
 }
+# «Cerrar el Centro Multimedia»: mientras exista esta marca el guardián no reabre el menú (el usuario
+# está usando el Mac como computador). Vive en /run/user/<uid>: se borra sola al reiniciar o cerrar sesión,
+# y la quitan sistema/abrir.sh (ícono del escritorio), session-start.sh y el primer latido del menú.
+CERRADO_FLAG = Path(os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{getattr(os, 'getuid', lambda: 0)()}") \
+    / "centro-multimedia-cerrado"
+MEM_PSI_WARN = 15.0         # % del tiempo con TODO parado esperando memoria (PSI «full avg10»)
 BRAVE_RESTART_MB = 800      # memoria real (PSS); con solo el hub abierto, Brave usa ~450 MB
 HUB_STALE_RELOAD = 40       # s sin noticias del hub (estando en pantalla) -> recargar
 HUB_STALE_RESTART = 150     # s -> reiniciar Brave
@@ -995,8 +1015,66 @@ def restart_hub_brave(reason: str):
 
 
 def hub_idle(now: float) -> bool:
-    """Hub en pantalla, sin sala abierta y sin celulares usados en los últimos 10 minutos."""
-    return current_app() == "hub" and now - LAST_INPUT[0] > 600
+    """Hub en pantalla, sin sala abierta y sin que nadie lo use hace 10 minutos: ni celulares ni el
+    teclado o el ratón del Mac (antes solo contaban los celulares y Brave se reiniciaba en la cara
+    de quien estaba usando el menú con el teclado)."""
+    return (current_app() == "hub" and now - LAST_INPUT[0] > 600
+            and HEALTH["hub_input_idle"] > 600 and now - HEALTH["hub_poll"] < 30)
+
+
+def modo_escritorio() -> bool:
+    return CERRADO_FLAG.exists()
+
+
+def salir_modo_escritorio():
+    try:
+        CERRADO_FLAG.unlink()
+        health_event("el Centro Multimedia volvió a abrirse")
+    except OSError:
+        pass
+
+
+def cerrar_centro():
+    """Botón «Cerrar el Centro Multimedia» del menú: cierra los juegos y el menú, y detiene el servidor.
+    El Mac queda como un computador normal (sin guardián, sin mandos, sin trabajos de fondo).
+    Se vuelve a abrir con el ícono «Centro Multimedia» (sistema/abrir.sh) o al reiniciar el Mac."""
+    health_event("cerrado desde el menú: el Mac queda como computador")
+    HEALTH["cerrado_ts"] = time.time()  # el último latido del menú (aún abierto) no debe quitar la marca
+    try:
+        CERRADO_FLAG.write_text(time.strftime("%Y-%m-%d %H:%M:%S") + "\n")
+    except OSError:
+        LOG.warning("No se pudo crear %s", CERRADO_FLAG)
+    tts_cancelar_precarga()
+    release_all_clients()
+    broadcast_to_pads({"t": "notice", "text": "👋 El Centro Multimedia se cerró en el Mac", "level": "warn"})
+    with STATE_LOCK:
+        LAUNCH.update(app=None, ts=0.0)
+        LOBBY["active"] = False
+    # Juegos y apps del catálogo y el propio menú. Se respetan las herramientas (Terminal, VS Code…)
+    # y cualquier otra ventana del navegador que el usuario tenga abierta.
+    for win, _pid, wm_class, title in list_windows():
+        app = window_app(win, wm_class, title)
+        if app in (None, "blocked", "browser") or app in TOOLS:
+            continue
+        wm("-i", "-c", hex(win))
+    time.sleep(0.6)
+    try:
+        subprocess.Popen(["systemctl", "--user", "stop", "centro-multimedia.service"], start_new_session=True,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except OSError:
+        LOG.warning("No se pudo detener el servicio: el servidor queda en espera (sin reabrir el menú)")
+
+
+def read_mem_pressure():
+    """PSI de memoria: % del tiempo (últimos 10 s) con todos los procesos parados esperando memoria.
+    Es la medida directa de «el Mac se está ahogando» (el 14 de noviembre se colgó así). None si no hay PSI."""
+    try:
+        for line in Path("/proc/pressure/memory").read_text().splitlines():
+            if line.startswith("full"):
+                return float(line.split("avg10=")[1].split()[0])
+    except (OSError, ValueError, IndexError):
+        pass
+    return None
 
 
 class Guardian(threading.Thread):
@@ -1014,8 +1092,15 @@ class Guardian(threading.Thread):
 
     def check(self):
         now = time.time()
+        refresh_tls()
+        self.check_memory()
         wins = list_windows()
         hubs = [w for w, _, c, t in wins if classify_window(c, t) == "hub"]
+        # 0. Cerrado a propósito («Cerrar el Centro Multimedia»): no se reabre ni se toca Brave
+        if modo_escritorio():
+            HEALTH["hub_missing_since"] = None
+            self.check_battery()
+            return
         # 1. El hub tiene que existir
         if not hubs:
             if HEALTH["hub_missing_since"] is None:
@@ -1053,6 +1138,23 @@ class Guardian(threading.Thread):
                 restart_hub_brave("Brave se actualizó")
         # 4. Batería baja: aviso en los celulares (el hub lo muestra con /api/status)
         self.check_battery()
+
+    def check_memory(self):
+        """Memoria al límite (dos revisiones seguidas): aviso en el menú y en los celulares antes de que
+        el Mac se quede pegado. Solo avisa: no cierra nada por su cuenta."""
+        psi = read_mem_pressure()
+        if psi is None or psi < MEM_PSI_WARN:
+            HEALTH["mem_hits"] = 0
+            return
+        HEALTH["mem_hits"] += 1
+        if HEALTH["mem_hits"] < 2:
+            return
+        now = time.time()
+        if now - HEALTH["mem_low"] > 120:
+            health_event(f"memoria al límite (presión {psi:.0f} %): conviene cerrar lo que no se use")
+            broadcast_to_pads({"t": "notice", "level": "warn",
+                               "text": "🧠 El Mac está sin memoria: cierren el juego o las apps que no usen"})
+        HEALTH["mem_low"] = now
 
     def check_battery(self):
         bat = Path("/sys/class/power_supply/BAT0")
@@ -1114,6 +1216,160 @@ def read_wifi_quality():
         pass
     WIFI_CACHE.update(ts=now, value=value)
     return value
+
+
+# =====================================================================
+# Wi-Fi desde el menú (botón «Conectar Wi-Fi»): ver redes y conectarse sin salir del Centro Multimedia.
+# Todo con nmcli (NetworkManager deja al usuario de la sesión cambiar de red sin contraseña de sudo).
+# Solo lo usa la pantalla del Mac (/api/wifi es local): la clave se escribe con el teclado del Mac.
+# =====================================================================
+WIFI_LOCK = threading.Lock()   # una orden de nmcli a la vez
+WIFI_ERRORS = {
+    "clave": "La clave no es correcta",
+    "clave_corta": "La clave debe tener entre 8 y 63 letras o números",
+    "no_encontrada": "Esa red ya no aparece: busca las redes otra vez",
+    "tiempo": "La red no respondió a tiempo: acerca el Mac al router e intenta de nuevo",
+    "ocupado": "Ya se está conectando a otra red: espera un momento",
+    "apagado": "El Wi-Fi del Mac está apagado",
+    "sin_nmcli": "Este Mac no tiene NetworkManager (nmcli)",
+    "fallo": "No se pudo conectar a esa red",
+}
+
+
+def _nmcli(args, timeout=20):
+    """(código, salida, error) de nmcli, en inglés (LC_ALL=C) para reconocer los errores."""
+    try:
+        r = subprocess.run(["nmcli", *args], capture_output=True, text=True, errors="replace", timeout=timeout,
+                           env={**os.environ, "LC_ALL": "C"})
+        return r.returncode, r.stdout, r.stderr
+    except subprocess.TimeoutExpired:
+        return 124, "", "timeout"
+    except OSError as e:
+        return 127, "", str(e)
+
+
+def _nm_fields(line: str) -> list:
+    """Campos de una línea de «nmcli -t»: separados por «:»; dentro de un campo vienen «\\:» y «\\\\»."""
+    out, cur, esc = [], [], False
+    for ch in line:
+        if esc:
+            cur.append(ch)
+            esc = False
+        elif ch == "\\":
+            esc = True
+        elif ch == ":":
+            out.append("".join(cur))
+            cur = []
+        else:
+            cur.append(ch)
+    out.append("".join(cur))
+    return out
+
+
+def parse_wifi_list(text: str, saved=()) -> list:
+    """Salida de «nmcli -t -f IN-USE,SSID,SIGNAL,SECURITY dev wifi list» → redes sin repetir (un router
+    con varias antenas sale varias veces: queda la señal más fuerte), la conectada primero."""
+    nets = {}
+    for line in text.splitlines():
+        f = _nm_fields(line)
+        if len(f) < 4 or not f[1].strip():
+            continue  # redes ocultas (sin nombre)
+        try:
+            signal = max(0, min(100, int(f[2])))
+        except ValueError:
+            signal = 0
+        sec = f[3].strip()
+        n = nets.setdefault(f[1], {"ssid": f[1], "signal": 0, "secure": False, "active": False,
+                                   "saved": f[1] in saved})
+        n["signal"] = max(n["signal"], signal)
+        n["secure"] = n["secure"] or bool(sec and sec != "--")
+        n["active"] = n["active"] or f[0].strip() == "*"
+    return sorted(nets.values(), key=lambda n: (not n["active"], -n["signal"], n["ssid"].lower()))[:30]
+
+
+def wifi_saved() -> set:
+    """Nombres de las redes Wi-Fi guardadas (casi siempre el perfil se llama igual que la red)."""
+    code, out, _ = _nmcli(["-t", "-f", "NAME,TYPE", "connection", "show"], timeout=8)
+    saved = set()
+    for line in out.splitlines() if code == 0 else ():
+        f = _nm_fields(line)
+        if len(f) >= 2 and "wireless" in f[1]:
+            saved.add(f[0])
+    return saved
+
+
+def wifi_status(rescan: bool = False) -> dict:
+    """Estado del Wi-Fi y redes a la vista. rescan=True obliga a buscar de nuevo (tarda unos segundos)."""
+    if not shutil.which("nmcli"):
+        return {"error": "sin_nmcli", "msg": WIFI_ERRORS["sin_nmcli"], "radio": False, "networks": []}
+    with WIFI_LOCK:
+        code, out, _ = _nmcli(["-t", "-f", "WIFI", "radio"], timeout=6)
+        radio = code == 0 and out.strip() == "enabled"
+        nets = []
+        if radio:
+            code, out, err = _nmcli(["-t", "-f", "IN-USE,SSID,SIGNAL,SECURITY", "dev", "wifi", "list",
+                                     "--rescan", "yes" if rescan else "auto"], timeout=25)
+            if code != 0 and rescan:  # «scanning not allowed» justo después de otra búsqueda: lo que haya
+                code, out, err = _nmcli(["-t", "-f", "IN-USE,SSID,SIGNAL,SECURITY", "dev", "wifi", "list",
+                                         "--rescan", "no"], timeout=10)
+            nets = parse_wifi_list(out, wifi_saved()) if code == 0 else []
+    current = next((n["ssid"] for n in nets if n["active"]), None)
+    ip = get_lan_ip()
+    return {"radio": radio, "current": current, "ip": None if ip.startswith("127.") else ip, "networks": nets}
+
+
+def wifi_error(code: int, text: str) -> str:
+    """Tipo de error de «nmcli dev wifi connect» (texto en inglés)."""
+    t = text.lower()
+    if code == 124 or "timeout" in t or "timed out" in t:
+        return "tiempo"
+    if ("secrets were required" in t or "no secrets" in t or "invalid passphrase" in t or "wrong password" in t
+            or "802-11-wireless-security" in t or ("password" in t and "invalid" in t)):
+        return "clave"
+    if "no network with ssid" in t or "could not be found" in t or "not found" in t:
+        return "no_encontrada"
+    return "fallo"
+
+
+def wifi_connect(ssid: str, password: str = "") -> dict:
+    """Conecta el Mac a una red. Sin clave usa la guardada (o entra directo si la red es abierta);
+    si hace falta clave devuelve error «clave» y el menú la pide. Nunca se escribe la clave en el registro."""
+    ssid = str(ssid or "")
+    password = str(password or "")
+    if not ssid.strip() or len(ssid.encode("utf-8")) > 32 or "\0" in ssid or "\0" in password:
+        return {"ok": False, "error": "no_encontrada", "msg": WIFI_ERRORS["no_encontrada"]}
+    if password and not 8 <= len(password) <= 64:
+        return {"ok": False, "error": "clave_corta", "msg": WIFI_ERRORS["clave_corta"]}
+    if not WIFI_LOCK.acquire(timeout=2):
+        return {"ok": False, "error": "ocupado", "msg": WIFI_ERRORS["ocupado"]}
+    try:
+        before = wifi_saved()
+        if password and ssid in before:
+            # Clave nueva para una red ya guardada (cambiaron la clave del router): fuera la vieja
+            _nmcli(["connection", "delete", "id", ssid], timeout=10)
+        args = ["--wait", "30", "dev", "wifi", "connect", ssid] + (["password", password] if password else [])
+        LOG.info("Wi-Fi: conectando a «%s»%s", ssid, " (con clave nueva)" if password else "")
+        code, out, err = _nmcli(args, timeout=45)
+        if code == 0:
+            WIFI_CACHE["ts"] = 0.0
+            health_event(f"Wi-Fi conectado a «{ssid}»")
+            return {"ok": True, "ssid": ssid}
+        kind = wifi_error(code, err + " " + out)
+        # Un intento fallido deja un perfil a medias con el nombre de la red: se borra para que el
+        # próximo intento pida la clave otra vez (los perfiles que ya existían no se tocan)
+        if ssid not in before or password:
+            _nmcli(["connection", "delete", "id", ssid], timeout=10)
+        LOG.warning("Wi-Fi: no se pudo conectar a «%s» (%s): %s", ssid, kind, (err or out).strip()[:160])
+        return {"ok": False, "error": kind, "msg": WIFI_ERRORS[kind]}
+    finally:
+        WIFI_LOCK.release()
+
+
+def wifi_radio(on: bool) -> dict:
+    with WIFI_LOCK:
+        code, _, err = _nmcli(["radio", "wifi", "on" if on else "off"], timeout=10)
+    WIFI_CACHE["ts"] = 0.0
+    return {"ok": code == 0, "msg": "" if code == 0 else err.strip()[:120]}
 
 
 def app_url(app_id):
@@ -1516,6 +1772,12 @@ def ws_send(sock: socket.socket, frame: bytes) -> bool:
             sock.sendall(frame)
             return True
         except Exception:
+            # Envío a medias (celular colgado o sin señal): lo que siga saldría con el marco roto.
+            # Se corta la conexión; su hilo lector termina, suelta las teclas y el celular reconecta solo.
+            try:
+                sock.shutdown(socket.SHUT_RDWR)
+            except Exception:
+                pass
             return False
 
 
@@ -2084,6 +2346,9 @@ LRCLIB_UA = "CentroMultimedia/1.0 (karaoke casero)"
 KARAOKE_JOBS = {}                     # clave -> {"state", "msg", "error", "ts"}
 KARAOKE_LOCK = threading.Lock()
 KARAOKE_DL = threading.Semaphore(1)   # una canción bajando a la vez
+# Un solo yt-dlp a la vez, sea buscando o bajando: cada uno es un Python de ~60 MB que ocupa un núcleo,
+# y con dos juegos pidiendo música a la vez se juntaban varios (el Mac tiene 4 GB y 2 núcleos)
+YT_LOCK = threading.Lock()
 AUDIO_EXT = {".m4a": "audio/mp4", ".webm": "audio/webm", ".opus": "audio/ogg", ".mp3": "audio/mpeg"}
 LRC_TAG = re.compile(r"\[(\d{1,3}):(\d{1,2}(?:[.:]\d{1,3})?)\]")
 KEY_RE = re.compile(r"^[a-z0-9-]{1,90}$")
@@ -2188,10 +2453,11 @@ def karaoke_search(q: str) -> list:
 
 
 def yt_candidates(query: str, n: int = 8) -> list:
-    cmd = [str(YTDLP), *YTDLP_NET, "--flat-playlist", "--no-warnings", "--print",
+    cmd = ["nice", "-n", "10", str(YTDLP), *YTDLP_NET, "--flat-playlist", "--no-warnings", "--print",
            "%(id)s\t%(duration)s\t%(channel)s\t%(title)s", f"ytsearch{n}:{query}"]
-    out = subprocess.run(cmd, capture_output=True, text=True, errors="replace", timeout=60,
-                         env={**os.environ, "HOME": str(HOME)}).stdout
+    with YT_LOCK:
+        out = subprocess.run(cmd, capture_output=True, text=True, errors="replace", timeout=60,
+                             env={**os.environ, "HOME": str(HOME)}).stdout
     res = []
     for line in out.splitlines():
         parts = line.split("\t")
@@ -2231,8 +2497,9 @@ def yt_download_audio(vid: str) -> Path:
     KARAOKE_DIR.mkdir(parents=True, exist_ok=True)
     cmd = ["nice", "-n", "10", str(YTDLP), *YTDLP_NET, "--no-playlist", "--no-warnings", "-f", "ba[ext=m4a]/ba",
            "-o", str(KARAOKE_DIR / "%(id)s.%(ext)s"), f"https://www.youtube.com/watch?v={vid}"]
-    subprocess.run(cmd, capture_output=True, text=True, errors="replace", timeout=300,
-                   env={**os.environ, "HOME": str(HOME)})
+    with YT_LOCK:
+        subprocess.run(cmd, capture_output=True, text=True, errors="replace", timeout=300,
+                       env={**os.environ, "HOME": str(HOME)})
     for p in KARAOKE_DIR.glob(f"{vid}.*"):
         if p.suffix in AUDIO_EXT and not PARTIAL_RE.search(p.name):
             return p
@@ -2365,6 +2632,12 @@ VOZ_DIR = HOME / ".cache/centro-multimedia/voz"
 TTS_LOCK = threading.Lock()
 TTS_URGENTES = {"n": 0}          # frases que un juego necesita YA: la precarga les cede el paso
 TTS_URG_LOCK = threading.Lock()
+TTS_COLA = deque()               # precarga pendiente: (texto, rapidez, región)
+TTS_COLA_LOCK = threading.Lock()
+TTS_COLA_MAX = 400
+TTS_OBRERO = {"vivo": False}     # un solo hilo de precarga para todos los juegos
+TTS_NICE = ["nice", "-n", "12"]  # la precarga no le quita CPU al juego
+TTS_TEMP_MAX = 88                # °C: por encima, la precarga descansa 6 s entre frases
 
 # modelo · lento (× length_scale: >1 más pausado) · cantado (noise_w: más = más melódico)
 # expresion (noise_scale) · tono (semitonos) · acento (reglas de pronunciación, ver acento_region)
@@ -2450,10 +2723,12 @@ def tts_file(texto: str, rapidez: float = 1.0, urgente: bool = True, region: str
         finally:
             with TTS_URG_LOCK:
                 TTS_URGENTES["n"] -= 1
-    return _tts_file(texto, rapidez, region)
+    return _tts_file(texto, rapidez, region, fondo=True)
 
 
-def _tts_file(texto: str, rapidez: float = 1.0, region: str = ""):
+def _tts_file(texto: str, rapidez: float = 1.0, region: str = "", fondo: bool = False):
+    """`fondo`: frase de precarga. Piper y ffmpeg van con prioridad baja (nice) para no quitarle
+    los 2 núcleos al juego que está en pantalla."""
     texto = re.sub(r"\s+", " ", str(texto or "")).strip()[:300]
     rapidez = max(0.6, min(1.8, float(rapidez or 1.0)))
     region = region if region in VOCES_REGION else ""
@@ -2474,6 +2749,8 @@ def _tts_file(texto: str, rapidez: float = 1.0, region: str = ""):
                 "--length_scale", f"{rapidez * v.get('lento', 1.0):.2f}", "--sentence_silence", "0.2"]
         if v:
             args += ["--noise_w", f"{v['cantado']:.2f}", "--noise_scale", f"{v['expresion']:.2f}"]
+        if fondo:
+            args = TTS_NICE + args
         try:
             subprocess.run(args, input=acento_region(texto, region).encode("utf-8"), capture_output=True, timeout=40)
         except (OSError, subprocess.TimeoutExpired) as e:
@@ -2483,12 +2760,12 @@ def _tts_file(texto: str, rapidez: float = 1.0, region: str = ""):
             tmp.unlink(missing_ok=True)
             return None
         if v.get("tono") or v.get("volumen"):
-            _tts_timbre(tmp, v)
+            _tts_timbre(tmp, v, fondo)
         tmp.replace(out)
         return out
 
 
-def _tts_timbre(wav, v: dict):
+def _tts_timbre(wav, v: dict, fondo: bool = False):
     """Tono propio de la región (rubberband conserva los formantes: suena a otra persona, no a ardilla)."""
     filtros = []
     if v.get("tono"):
@@ -2497,7 +2774,8 @@ def _tts_timbre(wav, v: dict):
         filtros.append(f"volume={v['volumen']:.2f},alimiter=limit=0.95")
     tmp2 = wav.with_name(wav.stem + ".tono.wav")
     try:
-        r = subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-y", "-i", str(wav), "-af", ",".join(filtros),
+        r = subprocess.run((TTS_NICE if fondo else []) +
+                           ["ffmpeg", "-nostdin", "-loglevel", "error", "-y", "-i", str(wav), "-af", ",".join(filtros),
                             "-ar", "22050", "-ac", "1", str(tmp2)], capture_output=True, timeout=30)
         if r.returncode == 0 and tmp2.is_file() and tmp2.stat().st_size > 2000:
             tmp2.replace(wav)
@@ -2519,14 +2797,49 @@ def tts_precargar(textos: list, rapidez: float = 1.0, region: str = ""):
             lista.append((str(t)[:300], v))
             if len(lista) >= 200:  # máximo 200 frases útiles por pedido (las vacías no cuentan)
                 break
-
-    def trabajo():
+    # Una sola cola y un solo hilo para todos los pedidos (antes: un hilo por pedido, que seguían
+    # generando voces 20 minutos después de cerrar el juego, con el Mac a 90 °C y el ventilador a tope)
+    with TTS_COLA_LOCK:
         for t, v in lista:
-            while TTS_URGENTES["n"] > 0:  # la balota que se está cantando va primero
-                time.sleep(0.05)
-            tts_file(t, rapidez, urgente=False, region=v)
-    threading.Thread(target=trabajo, daemon=True, name="voz").start()
+            if len(TTS_COLA) >= TTS_COLA_MAX:
+                break
+            TTS_COLA.append((t, rapidez, v))
+        if TTS_COLA and not TTS_OBRERO["vivo"]:
+            TTS_OBRERO["vivo"] = True
+            threading.Thread(target=_tts_obrero, daemon=True, name="voz").start()
     return len(lista)
+
+
+def tts_cancelar_precarga():
+    """El juego que pidió las frases se cerró: lo pendiente se descarta (lo ya generado queda guardado
+    y la próxima vez que se abra el juego la precarga sigue donde iba)."""
+    with TTS_COLA_LOCK:
+        n = len(TTS_COLA)
+        TTS_COLA.clear()
+    if n:
+        LOG.info("Voz: %d frases de precarga descartadas (el juego se cerró)", n)
+
+
+def _tts_obrero():
+    while True:
+        with TTS_COLA_LOCK:
+            if not TTS_COLA:
+                TTS_OBRERO["vivo"] = False
+                return
+            t, rapidez, v = TTS_COLA.popleft()
+        while TTS_URGENTES["n"] > 0:  # la balota que se está cantando va primero
+            time.sleep(0.05)
+        t0 = time.time()
+        try:
+            tts_file(t, rapidez, urgente=False, region=v)
+        except Exception:
+            LOG.exception("Error generando una frase de precarga")
+        gasto = time.time() - t0
+        if gasto > 0.2:
+            # Recién generada (no estaba guardada): un respiro igual de largo para que el Mac no se
+            # caliente ni le falten núcleos al juego; con el Mac ya muy caliente, pausa larga
+            caliente = (read_temp_c() or 0) >= TTS_TEMP_MAX
+            time.sleep(6.0 if caliente else min(3.0, gasto))
 
 
 def karaoke_cached_keys() -> list:
@@ -2585,6 +2898,8 @@ def get_system_status():
         "volume": {"level": VOLUME["level"], "muted": VOLUME["muted"]},
         "temp": read_temp_c(),
         "wifi": read_wifi_quality(),
+        "ip": get_lan_ip(),                      # el menú rehace el QR si el Mac cambia de red
+        "mem_low": now - HEALTH["mem_low"] < 30,  # memoria al límite: franja de aviso en el menú
         "broken": broken_links(),
         "rev": file_rev("index.html"),
     }
@@ -2596,6 +2911,10 @@ PUBLIC_PREFIXES = ("/assets/",)
 
 
 class HubHandler(SimpleHTTPRequestHandler):
+    # Una conexión que no pide nada (los navegadores de los celulares abren conexiones «por si acaso»)
+    # ya no deja un hilo colgado para siempre. Los WebSocket ponen su propio límite (45 s) al conectarse.
+    timeout = 30
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(BASE_DIR), **kwargs)
 
@@ -2740,6 +3059,9 @@ class HubHandler(SimpleHTTPRequestHandler):
                 GAME_APPS.pop(sock, None)
                 if not GAME_CLIENTS:
                     GAME_FOCUSED = False
+                sin_juegos = not GAME_CLIENTS
+            if sin_juegos:
+                tts_cancelar_precarga()  # nadie va a oír esas frases: el Mac descansa
             LOG.info("Juego desconectado: %s", game_app)
 
     def _pad_loop(self, sock, qs, ip):
@@ -2838,7 +3160,18 @@ class HubHandler(SimpleHTTPRequestHandler):
         if path == "/api/status":
             if self.is_local and "hub=1" in parsed.query:
                 HEALTH["hub_poll"] = time.time()  # latido del hub: el guardián sabe que responde
+                try:
+                    HEALTH["hub_input_idle"] = float(parse_qs(parsed.query).get("idle", ["0"])[0])
+                except ValueError:
+                    HEALTH["hub_input_idle"] = 0.0
+                if time.time() - HEALTH.get("cerrado_ts", 0.0) > 20 and modo_escritorio():
+                    salir_modo_escritorio()  # el menú está abierto otra vez: vuelve el guardián
             return self._send_json(get_system_status())
+        if path == "/api/wifi":
+            # Redes Wi-Fi a la vista (solo la pantalla del Mac). ?rescan=1 busca de nuevo.
+            if not self.is_local:
+                return self._send_json({"error": "local_only"}, 403)
+            return self._send_json(wifi_status("rescan=1" in parsed.query))
         if path == "/api/health":
             if not self.is_local:
                 return self._send_json({"error": "local_only"}, 403)
@@ -3019,6 +3352,26 @@ class HubHandler(SimpleHTTPRequestHandler):
                 rap = 1.0
             return self._send_json({"ok": True, "n": tts_precargar(textos, rap, str(body.get("v") or ""))})
 
+        if self.path == "/api/wifi":
+            # Botón «Conectar Wi-Fi» del menú: {"action":"connect","ssid","password"} o {"action":"radio","on"}
+            if not self.is_local:
+                return self._send_json({"error": "local_only"}, 403)
+            if body.get("action") == "connect":
+                return self._send_json(wifi_connect(body.get("ssid", ""), body.get("password", "")))
+            if body.get("action") == "radio":
+                return self._send_json(wifi_radio(bool(body.get("on", True))))
+            return self._send_json({"error": "bad_action"}, 400)
+
+        if self.path == "/api/quit":
+            # Botón «Cerrar el Centro Multimedia» del menú: responde y luego cierra todo
+            if not self.is_local:
+                return self._send_json({"error": "local_only"}, 403)
+            if body.get("confirm") is not True:
+                return self._send_json({"error": "confirm"}, 400)
+            self._send_json({"ok": True})
+            threading.Thread(target=cerrar_centro, daemon=True, name="cerrar").start()
+            return
+
         if self.path == "/api/check_links":
             if not self.is_local:
                 return self._send_json({"error": "local_only"}, 403)
@@ -3078,7 +3431,11 @@ def ensure_tls_cert():
         return None
 
 
+TLS = {"ctx": None, "ip": None}
+
+
 def start_https():
+    TLS["ip"] = get_lan_ip()
     paths = ensure_tls_cert()
     if not paths:
         return
@@ -3090,9 +3447,28 @@ def start_https():
         # El saludo TLS se hace en el hilo de cada conexión (un celular lento no frena a los demás)
         httpsd.socket = ctx.wrap_socket(httpsd.socket, server_side=True, do_handshake_on_connect=False)
         threading.Thread(target=httpsd.serve_forever, daemon=True, name="https").start()
+        TLS["ctx"] = ctx
         LOG.info("Mando seguro (para inclinar el celular) en https://%s:%d/mando", get_lan_ip(), HTTPS_PORT)
     except Exception:
         LOG.exception("No se pudo abrir el puerto seguro %d", HTTPS_PORT)
+
+
+def refresh_tls():
+    """El Mac cambió de red (otra casa, o el Wi-Fi conectó después de arrancar): el certificado del modo
+    seguro se rehace para la IP nueva sin reiniciar el servidor. Antes se quedaba hecho para 127.0.0.1."""
+    ip = get_lan_ip()
+    if ip == TLS["ip"] or ip.startswith("127."):
+        return
+    TLS["ip"] = ip
+    if TLS["ctx"] is None:
+        return start_https()
+    paths = ensure_tls_cert()
+    if paths:
+        try:
+            TLS["ctx"].load_cert_chain(str(paths[0]), str(paths[1]))
+            health_event(f"el Mac cambió de red: ahora es {ip}")
+        except Exception:
+            LOG.exception("No se pudo recargar el certificado HTTPS")
 
 
 class DaemonHTTPServer(ThreadingHTTPServer):
