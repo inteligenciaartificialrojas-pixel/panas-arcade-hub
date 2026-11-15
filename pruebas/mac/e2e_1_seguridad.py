@@ -116,11 +116,14 @@ for i, want in enumerate((1, 1, 0, 0)):
     p = WS(f"role=pad&cid=test_pad{i}&slot={want}&pin={PIN}")
     pads.append((p, p.recv()))
 slots = [m.get("slot") for _, m in pads]
-check("4 mandos -> J1..J4 sin repetir", sorted(slots) == [1, 2, 3, 4], slots)
+# (si la prueba anterior dejó el J1 reservado 45 s, empiezan en el J2: lo que importa es que no se repitan)
+check("4 mandos -> 4 jugadores distintos", len(set(slots)) == 4 and all(isinstance(s, int) and 1 <= s <= 12 for s in slots), slots)
 check("2º mando pidió J1 ocupado -> taken=1", pads[1][1].get("taken") == 1, pads[1][1])
 extra = WS(f"role=pad&cid=test_pad_extra&slot=0&pin={PIN}")
 m = extra.recv()
-check("5º mando -> 'full'", m and m.get("t") == "full", m)
+# Desde el 2026-11-14 hay 12 puestos (J5-J12 para los juegos de familia): el 5º entra; el 13º sería «full»
+# (eso lo prueba pruebas/servidor_unit.py sin tener que abrir 13 conexiones al Mac).
+check("5º mando -> entra como otro jugador (hay 12 puestos)", m and m.get("t") == "welcome" and m.get("slot") not in slots, m)
 extra.close()
 
 p0, w0 = pads[0]

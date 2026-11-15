@@ -28,17 +28,18 @@ def run(title, cmd, env=None):
 
 def main():
     results = {}
-    def sin_mandos(maximo=20):
-        """Espera a que se cierren las conexiones de los celulares simulados de la prueba anterior.
-        (El servidor les guarda el puesto 45 s más por si vuelven; la prueba que necesita un jugador
-        concreto, como el J1 de Armagetron, lo pide con WS.mando(), que espera a que se libere.)"""
+    def sin_mandos(maximo=60):
+        """Espera a que se cierren las conexiones de los celulares simulados de la prueba anterior y a que el
+        servidor suelte sus puestos (se los guarda 45 s por si vuelven: campo «slots» de /api/status). Si no,
+        el celular simulado de la prueba siguiente que pide el J1 entra como J2 o J3 y la prueba se confunde."""
         import json
         import urllib.request
         fin = time.time() + maximo
         while time.time() < fin:
             try:
                 with urllib.request.urlopen(f"http://{MAC_IP}:19870/api/status", timeout=5) as r:
-                    if not json.load(r).get("online"):
+                    st = json.load(r)
+                    if not st.get("online") and not st.get("slots"):
                         return
             except Exception:  # noqa: BLE001 — el Mac reiniciándose: se reintenta
                 pass
