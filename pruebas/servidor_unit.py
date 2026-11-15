@@ -401,7 +401,7 @@ check(r'wifi_qr_text: WPA con ; , : " y \ escapados',
       srv.wifi_qr_text('Casa;"Pérez"', r"cl:ave\x,", "wpa-psk") == r'WIFI:T:WPA;S:Casa\;\"Pérez\";P:cl\:ave\\x\,;;')
 check("wifi_qr_text: red abierta sin clave", srv.wifi_qr_text("Parque", "", "") == "WIFI:T:nopass;S:Parque;;")
 check("wifi_qr_text: WPA3 (sae) también como WPA", srv.wifi_qr_text("A3N", "12345678", "sae").startswith("WIFI:T:WPA;S:A3N;P:12345678"))
-check("wifi_share: sin NetworkManager no inventa nada", srv.wifi_share(force=True) == {"ssid": None, "qr": None})
+check("wifi_share: sin NetworkManager no inventa nada", srv.wifi_share() == {"ssid": None, "qr": None} and srv.wifi_nombre(force=True) is None)
 
 # --- OpenArena: J2-J4 miran arriba/abajo con teclas (deslizar el dedo en la zona de apuntar)
 _b2 = srv.QUAKE4_BINDS[2]

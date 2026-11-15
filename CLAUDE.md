@@ -15,7 +15,7 @@ Este documento resume **todo lo configurado, instalado y programado** en el proy
   - `index.html`: Interfaz principal estilo Smart TV / Consola (6 pestañas, estado de batería/RAM/mandos conectados, generador QR).
   - `mando.html`: Control inalámbrico web para hasta 4 celulares simultáneos (`🔵 J1`, `🔴 J2`, `🟢 J3`, `🟡 J4`) con Cruceta multi-touch, Joystick 360° de origen flotante, botones de giro `↺/↻`, touchpad de mira 360° y auto-rotación horizontal CSS.
   - `shooter4p.html`: **Cyber Arena 4J** — Shooter 3D en primera persona a pantalla dividida (2×2) para 4 jugadores locales en HTML5 Canvas + WebAudio (funciona 100% offline).
-  - Juegos propios de la Fase 4 (`bingo.html`, `preguntas.html`, `esquiva.html`, `lanza.html`, `karaoke.html`, `bombas.html`, `carreras.html`, `fiesta.html`) `sopa.html` (sección 11) y `tertulia.html` (sección 12), con su protocolo `docs/protocolo-juegos.md` (ver sección 8).
+  - Juegos propios de la Fase 4 (`bingo.html`, `preguntas.html`, `esquiva.html`, `lanza.html`, `karaoke.html`, `bombas.html`, `carreras.html`, `fiesta.html`) `sopa.html` (sección 11) y `tertulia.html` (sección 12), con su protocolo `docs/protocolo-juegos.md` (ver sección 8). Lo del 2026-11-15 (Captura la bandera, 20 minijuegos, conexión, Tertulia sin celular) está en la sección 15.
   - `docs/ideas-tertulia-y-mas.md`: menú de ideas pendiente de elegir (juegos de tertulia, rompecabezas de 1000 piezas, 8 jugadores).
   - `pruebas/` (ejecutor `pruebas/correr.py`), `herramientas/` (carátulas, respaldo del Mac), `assets/` (carátulas, fuente, íconos del mando, video para mantener encendido el celular).
   - `setup_entertainment.sh`: Script que configuró el tema oscuro `ZorinBlue-Dark`, el Dock inferior de XFCE (`docklike-3.rc`), iconos SVG personalizados y las carpetas del Escritorio.
@@ -487,3 +487,53 @@ Pedido del usuario: auditoría de **estabilidad, funcionalidad y fluidez**, un b
 - **Cerrar:** con las teclas Q → ▶ → Enter el servicio queda `inactive`, 0 ventanas del menú, 0 procesos de Brave, la marca creada y 2,8 GB de memoria disponible; 25 s después nadie lo reabrió. `abrir.sh` lo levanta en ~10 s y un segundo clic no abre otra ventana.
 - La cabecera cabe con las letras reales del Mac (nombre, 6 pestañas, 4 jugadores, 📶, 🌡️, 🔊, 🔋, reloj y ⏻).
 - Otra sesión corrió `e2e_14_karaoke_puntaje` contra este servidor a las 10:31-10:35 (su resultado lo tiene esa sesión). Ojo: dos sesiones probando a la vez en el Mac se pisaron (mis teclas cayeron en su ventana de Karaoke); se coordinó por mensaje entre sesiones.
+
+---
+
+## 15. Mirar arriba/abajo, Captura la bandera, 20 minijuegos, Celedón y AlcolirykoZ, conexión y Tertulia con pocos celulares (2026-11-15)
+
+Pedido del usuario (seis cosas). Hecho en la rama `mejoras-1115` (carpeta `C:\Users\USER\Documents\cm-mejoras`), en serie y sin subagentes.
+
+### 1. Shooters: todos miran arriba y abajo
+- **OpenArena:** antes solo el Oso podía (con el ratón); J2-J4 giraban con teclas pero no tenían para mirar arriba/abajo. Ahora `QUAKE4_BINDS` tiene `lookU`/`lookD` (J1 ↑ ↓, J2 `1 2`, J3 `3 4`, J4 `5 6`) y `sistema/openarena/autoexec.cfg` los ata a `+lookup/+lookdown`, `+2lookup`… (comprobado que el `mint-cgame.qvm` de Spearmint los tiene; la velocidad es `cg_pitchspeed 140`). Deslizar el dedo arriba/abajo en la zona de apuntar pulsa la tecla un tiempo proporcional (`look_keys_for_aim`, `pulse_key_more`, `LOOK_KEY_DIV`). Hay que copiar el `autoexec.cfg` a `~/.local/opt/spearmint/baseoa/` (se aplica en cada arranque).
+- **Cyber Arena:** con el apuntado automático la mira volvía sola al centro (`autoAimStep`); ya no. Rango `PITCH_MAX = 0.45`. Los disparos siguen siendo en el plano (la altura de la mira es visual).
+- Los shooters de internet (Krunker, Deadshot, Shell Shockers) siguen siendo solo del J1 (con ratón).
+
+### 2. Cyber Arena: Captura la bandera
+- Modo `ctf` («🚩 Captura la bandera»): Azul (Oso + Ratón) contra Rojo (Ardilla + Burro). Cada mapa tiene `ctf: [[x, y], [x, y]]` (izquierda = Azul); `validateMaps` revisa que no toquen paredes y estén en su lado. Se aparece en la mitad propia.
+- Reglas: tocar la bandera rival la toma; llevarla a la base propia **con la propia en casa** = 1 captura; al eliminar a quien la lleva queda tirada, su equipo la devuelve tocándola y sola vuelve a los 15 s; quien la lleva corre un poco más lento y pierde la protección. Gana quien llegue a **3** o, a los **10 min**, el que tenga más (o empate).
+- Pantalla: banderas en 3D (sprite con asta y estrella), base que brilla en el piso, la bandera encima de quien la lleva, **flecha guía arriba de cada vista** («Ve por la bandera roja · 7 m», «¡Lleva la bandera a tu base!», «¡Atrapa a X: tiene tu bandera!»), borde amarillo para quien la lleva, letrero grande al tomar/devolver/capturar, marcador del centro con el estado de cada bandera y el tiempo, banderas en el minimapa de los puestos libres y columna «🚩 Capturas» en el final.
+- Bots: el primero de cada equipo ataca y el segundo cuida la base (salvo que les roben la bandera o falte el compañero); persiguen al que se lleva la propia. Simulado con 4 bots en los 5 mapas: 3 capturas en 70-150 s, sin errores.
+
+### 3. Fiesta 4J: 20 minijuegos (antes 8)
+Nuevos: ⚡ **¡Rápido como el rayo!** (tocar con la estrella; a veces sale un señuelo), 🎈 **Infla sin reventar** (inflar y guardar a tiempo; tiembla cerca del límite), 🫓 **Arepas en la parrilla** (voltear cuando está doradita, dos lados), 🥥 **¿Dónde quedó la bolita?** (tres tapitas que se mezclan), 🎣 **Pesca milagrosa** (franja de color en el carril de cada uno; bota = 0, dorado = 3), 🎨 **¿De qué color es?** (4 colores, la interfaz no cambia entre cosas), 🕵️ **¿De quién es la sombra?** y 🔍 **¿Qué falta?** (preguntas con dibujos, motor común `juegoPreguntas`), 🧊 **Empujones en el hielo** (sacar a los demás y a 2 pingüinos de la pista), 🏐 **¡Que no caiga la pelota!** (cada uno la suya, en columnas), 🥄 **El huevo en la cuchara** (inclinar, con ráfagas de viento) y ⚽ **¡Gol! Penaltis** (deslizar; esquina = 3, centro = 2, el arquero persigue el balón).
+- Cada uno: lógica pura en el bloque `<logica>`, jugador simulado (`crearBots`), fondo, dibujo, animación de la instrucción (`DEMOS`), sonidos sintetizados y efectos. `d.hud(m)` = texto del reloj para los que van por rondas; `d.uiInicial` = interfaz del celular al empezar si no es `d.interfaz`; los de inclinar tienen `uiIntro` para practicar.
+- **Sorteo:** se recuerdan todos los ya jugados hasta que salgan los 20 (4 fiestas sin repetir) y luego vuelve a empezar la vuelta.
+- Título: catálogo en dos filas de 10. Emojis con el mismo color en todos los sistemas (en Windows 🦋 sale rojo: se quitó del azul).
+- Pruebas: 68 en `pruebas/fiesta.test.mjs` (14 nuevas: cada minijuego nuevo se juega completo con 1, 2 y 4 simulados en 25-48 s, más una de reglas por minijuego). Revisados uno por uno con capturas de `fiesta.html?demo=4&mini=<id>` en Edge sin pantalla.
+
+### 4. Karaoke: Jorge Celedón y AlcolirykoZ
+- Dos géneros nuevos, **obligatorios** (el Mac los baja solos 2 min después de arrancar el servicio, `_karaoke_obligatorias_loop`): 🪗 **Jorge Celedón** (16) y 🎤 **AlcolirykoZ (rap paisa)** (16). Todas comprobadas en LRCLIB con las funciones del servidor (`lrclib_find`), con letra sincronizada.
+- Celedón sin letra sincronizada en LRCLIB (no se agregaron): «Qué bonito», «Bendita la hora», «Me gusta, me gusta», «Jamás», «Sólo para ti». «Sin ti» es en realidad «Me quedo sin ti» y «Así es el amor» es «El amor es así».
+- **Falta bajarlas y probarlas en el Mac** (el servicio estaba cerrado ese día): se bajan solas la próxima vez que se abra el Centro Multimedia con internet, o a mano con `sistema/karaoke-obligatorias.py`.
+
+### 5. Conexión de los celulares
+- **Puesto guardado al bloquear:** al apagarse la pantalla o cambiar de app, el mando manda `{"t":"sleep"}` y cierra limpio; el servidor le guarda su jugador **15 min** (`SLEEP_HOLD`, campo `hold` de `CLIENTS`; sin «sleep» sigue siendo 45 s). Al volver, el mando se reconecta **al instante** (`visibilitychange`, `pageshow`, `online`), sin esperar al latido; reintentos a 0,3 s, 1 s, 1,5 s… máx. 3 s. El aviso «Reconectando…» sale a los 2,5 s.
+- **Ayuda de red:** a los 12 s sin conexión el mando muestra «📡 No encuentro el Centro Multimedia: revisa que estés en el Wi-Fi «X» (el mismo del Mac) y sin datos móviles» con Reintentar/Recargar. El nombre del Wi-Fi llega en el `welcome` (`wifi_nombre()`) y se recuerda en el celular.
+- **Menú:** debajo del QR sale «📶 <red>»; tocar el QR, la tecla **C** o la tarjeta «📱 Conectar celulares» (Viajes) abre **dos QR**: ① para entrar al Wi-Fi del Mac (formato `WIFI:T:WPA;S:…;P:…;;`, `/api/wifi_qr`, solo local; la clave se lee con `nmcli -s` solo en ese momento, no se guarda ni va a los celulares) y ② el del mando.
+- **Pantalla siempre encendida:** ⚙️ del mando → «Siempre» pasa al modo seguro (https:19443) donde el navegador deja usar el Wake Lock; el celular lo recuerda y entra directo al modo seguro las próximas veces (`mando_seguro`; «Normal» lo quita). La primera vez el navegador pide confirmar el certificado propio. En el modo normal sigue el video invisible (ahora de 160×90 px: algunos navegadores ignoran los videos diminutos). Si alguien vuelve tras > 20 s fuera, el mando sugiere esta opción una vez.
+- Sin probar con celulares reales: el bloqueo de pantalla en Android/iPhone y el QR del Wi-Fi (la clave depende del permiso de NetworkManager para el servicio).
+
+### 6. Tertulia con pocos celulares
+- **Personas sin celular** («👥 Quiénes juegan» en el menú del celular, o tecla **I** en el Mac): hasta 8, con nombre propio, emoji 👵👴… y color; se recuerdan (`localStorage tertulia_invitados`). Llevan números desde el 101 (`esInvitado`, `participantes(e)`; se registran en `JUGADORES` con `sincronizarInvitados`).
+- **Baúl:** la ruleta también las elige; cuando cuenta alguien sin celular, cualquier celular tiene «Ya contó», «Otra pregunta» y «Que cuente otro». Se juega aunque no haya celulares (START).
+- **La canción de mi vida:** «👵 Que cuente alguien sin celular» (le toca al que menos ha contado).
+- **¿Qué le hace sentir?:** «👵 Por alguien sin celular»: el celular escribe (o dicta) lo que siente esa persona; al adivinar, ese celular no vota la respuesta que escribió.
+- **¿Quién de nosotros…?:** basta **un celular** y 2 personas; se puede votar por las personas sin celular y, después de votar, el celular anota en secreto los votos de ellas («Votos sin celular»); hay 8 s más por cada una.
+- **Descríbalo:** tienen su turno; la palabra secreta llega al celular que les ayuda («📱 Pásale este celular a…», el que menos ha ayudado) y el punto es de ellas.
+- Arreglo de paso en `mando.html`: la interfaz `tvotos` (rejilla de hasta 14 botones) no existía en el mando: con 7 o más personas la votación salía en blanco. Documentada en `docs/protocolo-juegos.md`.
+- Pruebas: 36 en `pruebas/tertulia.test.mjs` (7 nuevas de personas sin celular).
+
+### Pruebas y despliegue
+- Locales: `python pruebas/correr.py` → servidor (incluye 15 casos nuevos: puesto guardado, QR del Wi-Fi, mirar arriba/abajo de OpenArena) y 455 pruebas de juegos, todo OK. Capturas en Edge sin pantalla de Cyber Arena (CTF con bots), los 12 minijuegos, el menú («Conectar celulares»), el mando sin red y la Tertulia con personas sin celular.
+- Ese día el Mac estaba fuera de casa (red 10.167.191.x, solo por Tailscale) y con el Centro Multimedia **cerrado** por el usuario: los archivos se copiaron sin arrancar el servicio. **No se corrieron las e2e en el Mac.** Pendiente la próxima vez que esté en casa: abrir el Centro Multimedia, dejar que baje las 32 canciones, y probar con celulares de verdad OpenArena (mirar arriba/abajo con J2-J4), Captura la bandera, los minijuegos nuevos, el bloqueo de pantalla y la Tertulia con abuelos sin celular.

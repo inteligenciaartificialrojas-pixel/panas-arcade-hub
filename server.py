@@ -1348,7 +1348,7 @@ def wifi_status(rescan: bool = False) -> dict:
     return {"radio": radio, "current": current, "ip": None if ip.startswith("127.") else ip, "networks": nets}
 
 
-WIFI_SHARE = {"ts": 0.0, "value": {"ssid": None, "qr": None}}
+WIFI_SHARE = {"ts": 0.0, "ssid": None}
 
 
 def wifi_qr_text(ssid: str, psk: str, seguridad: str) -> str:
@@ -1360,36 +1360,47 @@ def wifi_qr_text(ssid: str, psk: str, seguridad: str) -> str:
     return f"WIFI:T:{tipo};S:{esc(ssid)};P:{esc(psk)};;"
 
 
-def wifi_share(force: bool = False) -> dict:
-    """{"ssid", "qr"}: nombre del Wi-Fi al que está conectado el Mac y el texto del QR para unirse
-    (None si la clave no se puede leer). Se guarda 60 s. La clave nunca va al registro ni a los celulares."""
+def _wifi_activa():
+    """Nombre del perfil de NetworkManager del Wi-Fi conectado (o None)."""
+    if not shutil.which("nmcli"):
+        return None
+    code, out, _ = _nmcli(["-t", "-f", "NAME,TYPE", "connection", "show", "--active"], timeout=6)
+    for line in out.splitlines() if code == 0 else ():
+        f = _nm_fields(line)
+        if len(f) >= 2 and "wireless" in f[1]:
+            return f[0]
+    return None
+
+
+def _wifi_campo(perfil: str, prop: str, secreto: bool = False) -> str:
+    args = (["-s"] if secreto else []) + ["-e", "no", "-g", prop, "connection", "show", "id", perfil]
+    code, out, _ = _nmcli(args, timeout=6)
+    return out.rstrip("\n") if code == 0 else ""
+
+
+def wifi_nombre(force: bool = False):
+    """Nombre (SSID) del Wi-Fi al que está conectado el Mac, para decírselo a los celulares. Se guarda 60 s."""
     now = time.time()
     if not force and now - WIFI_SHARE["ts"] < 60:
-        return WIFI_SHARE["value"]
-    value = {"ssid": None, "qr": None}
-    if shutil.which("nmcli"):
-        code, out, _ = _nmcli(["-t", "-f", "NAME,TYPE", "connection", "show", "--active"], timeout=6)
-        nombre = None
-        for line in out.splitlines() if code == 0 else ():
-            f = _nm_fields(line)
-            if len(f) >= 2 and "wireless" in f[1]:
-                nombre = f[0]
-                break
-        if nombre:
-            campo = lambda prop: _nmcli(["-s", "-e", "no", "-g", prop, "connection", "show", "id", nombre], timeout=6)
-            code, out, _ = campo("802-11-wireless.ssid")
-            ssid = out.strip() if code == 0 and out.strip() else nombre
-            value["ssid"] = ssid
-            code, seg, _ = campo("802-11-wireless-security.key-mgmt")
-            seg = seg.strip() if code == 0 else ""
-            psk = ""
-            if seg and seg != "none":
-                code, out, _ = campo("802-11-wireless-security.psk")
-                psk = out.rstrip("\n") if code == 0 else ""
-            if not seg or seg == "none" or psk:
-                value["qr"] = wifi_qr_text(ssid, psk, seg)
-    WIFI_SHARE.update(ts=now, value=value)
-    return value
+        return WIFI_SHARE["ssid"]
+    perfil = _wifi_activa()
+    ssid = (_wifi_campo(perfil, "802-11-wireless.ssid").strip() or perfil) if perfil else None
+    WIFI_SHARE.update(ts=now, ssid=ssid)
+    return ssid
+
+
+def wifi_share() -> dict:
+    """{"ssid", "qr"}: nombre del Wi-Fi y texto del QR para que un celular entre a la misma red (qr=None si la
+    clave no se puede leer). Solo se arma cuando alguien abre «Conectar celulares» en la pantalla del Mac:
+    la clave no se guarda, no va al registro y nunca se manda a los celulares."""
+    perfil = _wifi_activa()
+    if not perfil:
+        return {"ssid": None, "qr": None}
+    ssid = _wifi_campo(perfil, "802-11-wireless.ssid").strip() or perfil
+    seg = _wifi_campo(perfil, "802-11-wireless-security.key-mgmt").strip()
+    psk = _wifi_campo(perfil, "802-11-wireless-security.psk", secreto=True) if seg and seg != "none" else ""
+    WIFI_SHARE.update(ts=time.time(), ssid=ssid)
+    return {"ssid": ssid, "qr": wifi_qr_text(ssid, psk, seg) if (not seg or seg == "none" or psk) else None}
 
 
 def wifi_error(code: int, text: str) -> str:
@@ -3162,7 +3173,7 @@ class HubHandler(SimpleHTTPRequestHandler):
         LOG.info("Mando %s (%s) conectado como J%d", cid, ip, slot)
         broadcast_to_games({"t": "join", "slot": slot})
         try:
-            ws_send_json(sock, {"t": "welcome", "slot": slot, "taken": taken, "ssid": wifi_share().get("ssid"),
+            ws_send_json(sock, {"t": "welcome", "slot": slot, "taken": taken, "ssid": wifi_nombre(),
                                 **pad_state(slot)})
             ws_send_json(sock, {"t": "vol", **read_volume()})
             while True:
@@ -3330,12 +3341,12 @@ class HubHandler(SimpleHTTPRequestHandler):
             ip = get_lan_ip()
             url = f"http://{ip}:{PORT}/mando?pin={PIN}"
             return self._send_json({"url": f"http://{ip}:{PORT}/mando", "ip": ip, "pin": PIN, "svg": build_qr_svg(url),
-                                    "ssid": wifi_share().get("ssid")})
+                                    "ssid": wifi_nombre()})
         if path == "/api/wifi_qr":
             # QR para que un celular entre al mismo Wi-Fi del Mac (lleva la clave: solo en la pantalla del Mac)
             if not self.is_local:
                 return self._send_json({"error": "local_only"}, 403)
-            w = wifi_share(force=True)
+            w = wifi_share()
             return self._send_json({"ssid": w.get("ssid"), "svg": build_qr_svg(w["qr"]) if w.get("qr") else None})
         if path in ("/mando", "/mando/"):
             path = "/mando.html"
