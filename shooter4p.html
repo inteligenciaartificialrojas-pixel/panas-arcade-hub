@@ -127,7 +127,7 @@
   .opt-row.focus .arrow { visibility: visible; }
   .modes { display: flex; gap: 0.7rem; }
   .mode {
-    width: 12rem;
+    width: 10.6rem;
     padding: 0.45rem 0.6rem;
     border-radius: 0.9rem;
     background: var(--panel);
@@ -544,29 +544,29 @@ const MAPS = [
     rows: ["1111111111111111", "1......11......1", "1.2..........3.1", "1....3....2....1", "1....3....2....1", "1..2........3..1",
       "1......44......1", "11....4444....11", "11....4444....11", "1......44......1", "1..3........2..1", "1....2....3....1",
       "1....2....3....1", "1.3..........2.1", "1......11......1", "1111111111111111"],
-    spawns: STD_SPAWNS, pickups: STD_PICKUPS },
+    spawns: STD_SPAWNS, pickups: STD_PICKUPS, ctf: [[2.5, 8.0], [13.5, 8.0]] },
   { id: "templo", name: "Templo de neón", icon: "🏛️", desc: "Una sala de pilares dorados alrededor de un altar.",
     rows: ["1111111111111111", "1......11......1", "1.2..........2.1", "1....2....2....1", "1..............1", "1..2..3..3..2..1",
       "1..............1", "11...3.44.3...11", "11...3.44.3...11", "1..............1", "1..2..3..3..2..1", "1..............1",
       "1....2....2....1", "1.2..........2.1", "1......11......1", "1111111111111111"],
-    spawns: STD_SPAWNS, pickups: STD_PICKUPS },
+    spawns: STD_SPAWNS, pickups: STD_PICKUPS, ctf: [[2.5, 8.0], [13.5, 8.0]] },
   { id: "fabrica", name: "Fábrica", icon: "🏭", desc: "Tuberías, cajas y una gran máquina en el medio.",
     rows: ["1111111111111111", "1..............1", "1.33..2..2..33.1", "1.3...2..2...3.1", "1..............1", "1.222......222.1",
       "1......44......1", "1..3...44...3..1", "1..3...44...3..1", "1......44......1", "1.222......222.1", "1..............1",
       "1.3...2..2...3.1", "1.33..2..2..33.1", "1..............1", "1111111111111111"],
-    spawns: [[1.5, 1.5], [14.5, 1.5], [1.5, 14.5], [14.5, 14.5], [5.0, 8.0], [11.0, 8.0]], pickups: STD_PICKUPS },
+    spawns: [[1.5, 1.5], [14.5, 1.5], [1.5, 14.5], [14.5, 14.5], [5.0, 8.0], [11.0, 8.0]], pickups: STD_PICKUPS, ctf: [[1.5, 8.0], [14.5, 8.0]] },
   { id: "cristal", name: "Laberinto de cristal", icon: "💎", desc: "Pasillos de cristal: ideal para esconderse y sorprender.",
     rows: ["1111111111111111", "1.....2..2.....1", "1.33..2..2..33.1", "1.3..........3.1", "1....33..33....1", "122..3....3..221",
       "1..............1", "1..3..4..4..3..1", "1..3..4..4..3..1", "1..............1", "122..3....3..221", "1....33..33....1",
       "1.3..........3.1", "1.33..2..2..33.1", "1.....2..2.....1", "1111111111111111"],
     spawns: [[1.5, 1.5], [14.5, 1.5], [1.5, 14.5], [14.5, 14.5], [1.5, 8.0], [14.5, 8.0]],
-    pickups: [["health", 4.5, 4.5], ["health", 11.5, 11.5], ["weapon", 11.5, 4.5, 1], ["weapon", 4.5, 11.5, 2], ["weapon", 8.0, 8.0, 3], ["shield", 8.0, 2.5]] },
+    pickups: [["health", 4.5, 4.5], ["health", 11.5, 11.5], ["weapon", 11.5, 4.5, 1], ["weapon", 4.5, 11.5, 2], ["weapon", 8.0, 8.0, 3], ["shield", 8.0, 2.5]], ctf: [[1.5, 8.0], [14.5, 8.0]] },
   { id: "jardin", name: "Jardín flotante", icon: "🌸", desc: "Setos, árboles con farolitos y una fuente en el centro.",
     rows: ["1111111111111111", "1..............1", "1.3..........3.1", "1...222..222...1", "1...2......2...1", "1...2......2...1",
       "1..............1", "1.3....44....3.1", "1.3....44....3.1", "1..............1", "1...2......2...1", "1...2......2...1",
       "1...222..222...1", "1.3..........3.1", "1..............1", "1111111111111111"],
     spawns: [[1.5, 1.5], [14.5, 1.5], [1.5, 14.5], [14.5, 14.5], [5.5, 8.0], [10.5, 8.0]],
-    pickups: [["health", 6.5, 4.5], ["health", 9.5, 11.5], ["weapon", 9.5, 4.5, 1], ["weapon", 6.5, 11.5, 2], ["weapon", 8.0, 1.5, 3], ["shield", 8.0, 14.5]] },
+    pickups: [["health", 6.5, 4.5], ["health", 9.5, 11.5], ["weapon", 9.5, 4.5, 1], ["weapon", 6.5, 11.5, 2], ["weapon", 8.0, 1.5, 3], ["shield", 8.0, 14.5]], ctf: [[1.5, 8.0], [14.5, 8.0]] },
 ];
 MAPS.forEach(m => { m.grid = m.rows.join("").split("").map(c => (c === "." ? 0 : +c)); });
 
@@ -574,6 +574,7 @@ let curMap = 0;
 let MAP = MAPS[0].grid;
 let SPAWNS = [];
 let PICKUPS = [];
+let FLAG_BASES = [];   // Captura la bandera: base del Equipo Azul (izquierda) y del Rojo (derecha)
 
 function isWall(x, y) {
   const gx = Math.floor(x), gy = Math.floor(y);
@@ -607,6 +608,7 @@ function loadMap(idx) {
   MAP = m.grid;
   SPAWNS = m.spawns.map(([x, y]) => ({ x, y, ang: openAngle(x, y) }));
   PICKUPS = m.pickups.map(([type, x, y, wid], i) => ({ x, y, type, wid, timer: 0, phase: i * 1.3 }));
+  FLAG_BASES = (m.ctf || [[SPAWNS[4].x, SPAWNS[4].y], [SPAWNS[5].x, SPAWNS[5].y]]).map(([x, y]) => ({ x, y }));
   NAV_CACHE.clear();
   if (!m.orbit) m.orbit = computeOrbit();
   if (themeReady) applyTheme(m.id);
@@ -630,6 +632,8 @@ function validateMaps() {
     loadMap(mi);
     SPAWNS.forEach((s, i) => { if (touchesWall(s.x, s.y)) problems.push(`${m.name}: la aparición #${i} (${s.x}, ${s.y}) toca una pared`); });
     PICKUPS.forEach((pk, i) => { if (touchesWall(pk.x, pk.y)) problems.push(`${m.name}: el objeto #${i} (${pk.type}) toca una pared`); });
+    FLAG_BASES.forEach((b, i) => { if (touchesWall(b.x, b.y)) problems.push(`${m.name}: la base de bandera #${i} toca una pared`); });
+    if (FLAG_BASES[0].x >= MAP_W / 2 || FLAG_BASES[1].x < MAP_W / 2) problems.push(`${m.name}: las bases de bandera están del lado equivocado`);
     const dist = navField(Math.floor(SPAWNS[0].x), Math.floor(SPAWNS[0].y));
     for (let i = 0; i < MAP_W * MAP_H; i++) {
       if (!MAP[i] && dist[i] === 255) { problems.push(`${m.name}: la celda ${i % MAP_W},${(i / MAP_W) | 0} no se puede alcanzar`); break; }
@@ -725,9 +729,18 @@ const FFA_GOAL = 15;          // bajas para ganar en todos contra todos
 const TDM_GOAL = 20;          // bajas de equipo para ganar en 2 contra 2
 const COOP_FAMILY_GOAL = 25;  // bajas que necesita la familia para ganar en cooperativo
 const COOP_BOTS_GOAL = 20;    // bajas que necesitan los CyberBots para ganar en cooperativo
+const CTF_GOAL = 3;           // capturas para ganar en Captura la bandera
+const CTF_TIME = 600;         // a los 10 minutos gana el equipo con más capturas (o empate)
+const FLAG_RETURN_T = 15;     // una bandera tirada vuelve sola a su base a los 15 s
+const FLAG_TOUCH = 0.7;       // distancia para tomar, devolver o capturar una bandera
+const TEAMS = [
+  { name: "Azul", col: "#60a5fa", rgb: [96, 165, 250], dot: "🔵" },
+  { name: "Rojo", col: "#f87171", rgb: [248, 113, 113], dot: "🔴" },
+];
 const COUNTDOWN_SECONDS = 3;
 const AIM_SENS = 0.0036;        // radianes por unidad de deslizamiento del dedo (antes 0.0058: muy sensible)
 const AIM_SENS_ZOOM = 0.0019;
+const PITCH_MAX = 0.45;         // cuánto se puede mirar arriba/abajo (fracción de la altura de la vista)
 const AIM_SMOOTH = 18;          // rapidez con que se aplica lo que mandó el dedo (1/s)
 const TURN_SPEED = 2.5;         // giro con ↺/↻ (rad/s)
 const AUTO_AIM_CONE = 1.3;      // el apuntado automático busca rivales hasta ~75° a cada lado
@@ -737,6 +750,7 @@ const MODES = [
   { id: "ffa", icon: "🏆", name: "Todos contra todos", desc: `Cada uno por su cuenta: gana quien llegue primero a ${FFA_GOAL} bajas.` },
   { id: "tdm", icon: "🤝", name: "2 contra 2", desc: `Equipo Azul (${PLAYER_AVATARS[0]} Oso + ${PLAYER_AVATARS[2]} Ratón) contra Equipo Rojo (${PLAYER_AVATARS[1]} Ardilla + ${PLAYER_AVATARS[3]} Burro): gana el que sume ${TDM_GOAL} bajas.` },
   { id: "coop", icon: "🤖", name: "Familia contra bots", desc: `Todos juntos contra 2 CyberBots: la familia necesita ${COOP_FAMILY_GOAL} bajas y los bots, ${COOP_BOTS_GOAL}.` },
+  { id: "ctf", icon: "🚩", name: "Captura la bandera", desc: `Azul (${PLAYER_AVATARS[0]} + ${PLAYER_AVATARS[2]}) contra Rojo (${PLAYER_AVATARS[1]} + ${PLAYER_AVATARS[3]}): roba la bandera del otro equipo y llévala a tu base. Gana quien capture ${CTF_GOAL}.` },
 ];
 
 // Ajustes recordados entre partidas (solo en este Mac; si el navegador no deja guardar, se usan los de siempre).
@@ -751,10 +765,10 @@ function saveSettings() {
   try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(SETTINGS)); } catch (e) {}
 }
 
-let modeIdx = Math.max(0, Math.min(2, SETTINGS.mode | 0));
+let modeIdx = Math.max(0, Math.min(MODES.length - 1, SETTINGS.mode | 0));
 let mapIdx = Math.max(0, Math.min(MAPS.length, SETTINGS.map | 0));   // MAPS.length = «Al azar»
 let autoAim = SETTINGS.autoAim;   // apuntado automático para quien no sabe mover la cámara
-let gameMode = "ffa";      // "ffa" | "tdm" | "coop" (se fija al empezar cada partida)
+let gameMode = "ffa";      // "ffa" | "tdm" | "coop" | "ctf" (se fija al empezar cada partida)
 let botsEnabled = SETTINGS.bots;  // bots en los puestos sin celular
 let scene = "title";       // "title" | "countdown" | "play" | "end"
 let matchOver = false;
@@ -807,6 +821,7 @@ function placeEntity(p, sp) {
   p.manualT = 0;       // tras mover la cámara a mano, el apuntado automático espera un momento
   p.lock = null;       // rival al que apunta el apuntado automático
   p.lockT = 0;
+  p.carrying = null;   // bandera que lleva (Captura la bandera)
   p.botState = freshBotState();
 }
 
@@ -820,6 +835,8 @@ function resetStats(p) {
   p.dmgDealt = 0;
   p.played = false;
   p.lastKiller = null;
+  p.caps = 0;      // banderas capturadas
+  p.returns = 0;   // banderas propias devueltas
 }
 
 function makeEntity(idx, isBot = false) {
@@ -859,16 +876,22 @@ function isActive(p) {
 function sameTeam(a, b) {
   if (a === b) return true;
   if (gameMode === "ffa") return false;
-  if (gameMode === "tdm") return (a.idx % 2) === (b.idx % 2);
+  if (gameMode === "tdm" || gameMode === "ctf") return (a.idx % 2) === (b.idx % 2);
   if (gameMode === "coop") return (!a.isExtraBot && !b.isExtraBot) || (a.isExtraBot && b.isExtraBot);
   return false;
 }
 
+function teamOf(p) {
+  return p.idx % 2;   // 0 = Azul (Oso y Ratón), 1 = Rojo (Ardilla y Burro)
+}
+
 // Elige el punto de aparición más alejado de los enemigos vivos y evita los ocupados.
+// En Captura la bandera cada equipo aparece en su mitad del mapa.
 function pickSpawn(p) {
   const others = allEntities().filter(e => e !== p && e.deadTimer <= 0);
-  let best = SPAWNS[0], bestScore = -Infinity;
-  for (const sp of SPAWNS) {
+  const pool = gameMode === "ctf" ? SPAWNS.filter(sp => (sp.x < MAP_W / 2) === (teamOf(p) === 0)) : SPAWNS;
+  let best = pool[0] || SPAWNS[0], bestScore = -Infinity;
+  for (const sp of pool) {
     let nearestFoe = 30, crowded = false;
     for (const e of others) {
       const d = Math.hypot(e.x - sp.x, e.y - sp.y);
@@ -920,6 +943,7 @@ function resetMatch() {
   clearParticles();
   PICKUPS.forEach(pk => { pk.timer = 0; });
   extraBots = gameMode === "coop" ? [makeEntity(4, true), makeEntity(5, true)] : [];
+  setupFlags();
   players.forEach((p, i) => {
     resetStats(p);
     placeEntity(p, SPAWNS[i]);
@@ -928,6 +952,146 @@ function resetMatch() {
     p.wasActive = isActive(p);
     p.played = p.wasActive;
   });
+}
+
+// ==================== CAPTURA LA BANDERA ====================
+// Cada equipo tiene una bandera en su base. Se toca la del rival para llevársela, se trae a la base propia
+// (con la propia en casa) y es un punto. Si eliminan a quien la lleva, queda tirada: su equipo la devuelve
+// tocándola y, si nadie la toca, vuelve sola a los 15 s.
+let flags = [];          // [{ team, hx, hy, x, y, state: "home" | "carried" | "dropped", carrier, dropT, phase }]
+let teamCaps = [0, 0];
+let ctfMsg = null;       // letrero grande y corto: { text, col, t }
+
+function setupFlags() {
+  flags = [];
+  teamCaps = [0, 0];
+  ctfMsg = null;
+  for (const p of players) p.carrying = null;
+  if (gameMode !== "ctf") return;
+  for (let t = 0; t < 2; t++) {
+    const b = FLAG_BASES[t];
+    flags.push({ team: t, hx: b.x, hy: b.y, x: b.x, y: b.y, state: "home", carrier: null, dropT: 0, phase: t * 1.7 });
+  }
+}
+
+function flagName(f) {
+  return `la bandera ${f.team === 0 ? "azul" : "roja"}`;
+}
+
+function ctfNote(html, text, col) {
+  if (text) { ctfMsg = { text, col: col || "#f8fafc", t: 2.6 }; return; }   // los grandes van en el letrero
+  const kf = $("killfeed");
+  const el = document.createElement("div");
+  el.className = "kf-item";
+  el.innerHTML = html;
+  kf.appendChild(el);
+  setTimeout(() => el.remove(), 4500);
+}
+
+function takeFlag(f, e) {
+  f.state = "carried";
+  f.carrier = e;
+  f.dropT = 0;
+  e.carrying = f;
+  e.invuln = 0;   // quien lleva la bandera no tiene protección
+  const tm = TEAMS[teamOf(e)];
+  ctfNote(`<span style="color:${e.color}">${label(e)}</span> 🚩 tomó ${flagName(f)}`, `🚩 ¡${e.name} tiene ${flagName(f)}!`, tm.col);
+  playSfx("pickup");
+  for (const p of players) {
+    if (!p.human) continue;
+    if (p === e) buzzPlayer(p, { buzz: [40, 30, 90], toast: "🚩 ¡Tienes la bandera! Llévala a tu base: sigue la flecha" });
+    else if (teamOf(p) === f.team) buzzPlayer(p, { buzz: 80, toast: `⚠️ ¡${label(e)} se lleva tu bandera!` });
+  }
+}
+
+function dropFlag(f) {
+  const c = f.carrier;
+  if (c && c.carrying === f) c.carrying = null;
+  f.carrier = null;
+  f.state = "dropped";
+  f.dropT = FLAG_RETURN_T;
+  ctfNote(`💨 ${flagName(f)} quedó tirada`, null);
+}
+
+function returnFlag(f, by) {
+  if (f.carrier && f.carrier.carrying === f) f.carrier.carrying = null;
+  f.carrier = null;
+  f.state = "home";
+  f.dropT = 0;
+  f.x = f.hx;
+  f.y = f.hy;
+  if (by) {
+    by.returns++;
+    ctfNote(`<span style="color:${by.color}">${label(by)}</span> ↩️ devolvió ${flagName(f)}`, `↩️ ¡${by.name} salvó ${flagName(f)}!`, TEAMS[f.team].col);
+    playSfx("shield");
+    buzzPlayer(by, { buzz: 50, toast: "↩️ ¡Devolviste tu bandera a la base!" });
+  }
+}
+
+function captureFlag(f, c) {
+  const t = teamOf(c);
+  teamCaps[t]++;
+  c.caps++;
+  returnFlag(f, null);
+  const tm = TEAMS[t];
+  ctfNote(`<span style="color:${c.color}">${label(c)}</span> 🏆 capturó ${flagName(f)}`,
+    `🏆 ¡${c.name} anotó! ${TEAMS[0].dot} ${teamCaps[0]} – ${teamCaps[1]} ${TEAMS[1].dot}`, tm.col);
+  playSfx("kill");
+  setTimeout(() => playSfx("health"), 160);
+  for (const p of players) {
+    if (!p.human) continue;
+    if (p === c) buzzPlayer(p, { buzz: [80, 40, 80, 40, 160], toast: "🏆 ¡Capturaste la bandera!" });
+    else buzzPlayer(p, { buzz: teamOf(p) === t ? [60, 40, 60] : 120, toast: `🚩 ${label(c)} anotó para el Equipo ${tm.name}` });
+  }
+  checkWinCondition();
+}
+
+function stepFlags(dt) {
+  if (ctfMsg) { ctfMsg.t -= dt; if (ctfMsg.t <= 0) ctfMsg = null; }
+  for (const f of flags) {
+    if (f.state === "carried") {
+      const c = f.carrier;
+      if (!c || c.deadTimer > 0 || !isActive(c) || c.carrying !== f) { dropFlag(f); continue; }
+      f.x = c.x;
+      f.y = c.y;
+      const own = flags[teamOf(c)];
+      if (own.state === "home" && Math.hypot(c.x - own.hx, c.y - own.hy) < FLAG_TOUCH) captureFlag(f, c);
+      continue;
+    }
+    if (f.state === "dropped") {
+      f.dropT -= dt;
+      if (f.dropT <= 0) {
+        returnFlag(f, null);
+        ctfNote(`↩️ ${flagName(f)} volvió sola a su base`, null);
+        continue;
+      }
+    }
+    for (const e of allEntities()) {
+      if (e.deadTimer > 0 || e.isExtraBot) continue;
+      if (Math.hypot(e.x - f.x, e.y - f.y) > FLAG_TOUCH) continue;
+      if (teamOf(e) !== f.team) {
+        if (!e.carrying) { takeFlag(f, e); break; }
+      } else if (f.state === "dropped") {
+        returnFlag(f, e);
+        break;
+      }
+    }
+  }
+  if (matchTime >= CTF_TIME) checkWinCondition();
+}
+
+// Hacia dónde tiene que ir cada jugador (flecha de su vista y meta de los bots).
+function ctfObjective(p) {
+  if (!flags.length) return null;
+  const my = flags[teamOf(p)], foe = flags[1 - teamOf(p)];
+  if (p.carrying) {
+    if (my.state === "home") return { x: my.hx, y: my.hy, text: "🏃 ¡Lleva la bandera a tu base!", col: "#facc15" };
+    return { x: my.hx, y: my.hy, text: "⏳ Tu bandera no está: ¡que la recuperen!", col: "#fb923c" };
+  }
+  if (my.state === "carried" && my.carrier) return { x: my.carrier.x, y: my.carrier.y, chase: my.carrier, text: `⚠️ ¡Atrapa a ${my.carrier.name}: tiene tu bandera!`, col: "#f87171" };
+  if (my.state === "dropped") return { x: my.x, y: my.y, text: "↩️ ¡Toca tu bandera para devolverla!", col: "#4ade80" };
+  if (foe.state === "carried" && foe.carrier) return { x: foe.carrier.x, y: foe.carrier.y, escort: foe.carrier, text: `🛡️ Protege a ${foe.carrier.name}`, col: "#93c5fd" };
+  return { x: foe.x, y: foe.y, text: `🚩 Ve por ${flagName(foe)}`, col: TEAMS[foe.team].col };
 }
 
 function addKillFeed(killer, victim, wIcon) {
@@ -958,7 +1122,7 @@ function renderTitle() {
   $("t-seats").innerHTML = players.map(p => {
     const st = p.human ? "📱 Conectado" : (botsEnabled ? "🤖 Bot" : "Libre");
     let team = "";
-    if (mode === "tdm") team = p.idx % 2 === 0 ? '<div class="team a">Equipo Azul</div>' : '<div class="team b">Equipo Rojo</div>';
+    if (mode === "tdm" || mode === "ctf") team = p.idx % 2 === 0 ? '<div class="team a">Equipo Azul</div>' : '<div class="team b">Equipo Rojo</div>';
     else if (mode === "coop") team = '<div class="team f">Familia</div>';
     const cls = p.human ? " on" : (botsEnabled ? " bot" : "");
     return `<div class="seat${cls}" style="--c:${p.color}"><div class="av">${p.avatar}</div><div class="nm">${p.name}</div><div class="st">${st}</div>${team}</div>`;
@@ -1015,8 +1179,10 @@ function renderEnd(title, col) {
   $("end-sub").textContent = `${modeName} · ${MAPS[curMap].icon} ${MAPS[curMap].name} · duración ${fmtTime(matchTime)}`;
   const rows = players.filter(p => p.played || p.kills || p.deaths);
   const medals = new Map(rows.map(p => [p, []]));
-  const ranked = rows.slice().sort((a, b) => (b.kills - a.kills) || (a.deaths - b.deaths) || (accuracy(b) - accuracy(a)));
-  const mvp = ranked.length && ranked[0].kills > 0 ? ranked[0] : null;
+  const ctf = gameMode === "ctf";
+  const ranked = rows.slice().sort((a, b) => (ctf ? (b.caps - a.caps) || (b.returns - a.returns) : 0) ||
+    (b.kills - a.kills) || (a.deaths - b.deaths) || (accuracy(b) - accuracy(a)));
+  const mvp = ranked.length && (ranked[0].kills > 0 || (ctf && ranked[0].caps > 0)) ? ranked[0] : null;
   if (mvp) medals.get(mvp).push('<span class="medal gold">👑 MVP</span>');
   const award = (pick, html) => { if (pick) medals.get(pick).push(`<span class="medal">${html}</span>`); };
   const top = (f, ok) => {
@@ -1033,12 +1199,14 @@ function renderEnd(title, col) {
     award(top(p => accuracy(p), p => p.shots >= 8), "🎯 Mejor puntería");
     award(top(p => -p.deaths, p => p.played), "🛡️ Superviviente");
     award(top(p => p.dmgDealt, p => p.dmgDealt > 0), "💪 Más daño");
+    if (ctf) award(top(p => p.returns, p => p.returns > 0), "↩️ Guardián de la bandera");
   }
-  let html = "<tr><th>Jugador</th><th>Bajas</th><th>Muertes</th><th>Puntería</th><th>Racha</th><th>Medallas</th></tr>";
+  let html = `<tr><th>Jugador</th>${ctf ? "<th>🚩 Capturas</th>" : ""}<th>Bajas</th><th>Muertes</th><th>Puntería</th><th>Racha</th><th>Medallas</th></tr>`;
   for (const p of ranked) {
     const tag = p.human ? "📱 celular" : "🤖 bot";
     const m = medals.get(p);
     html += `<tr class="${p === mvp ? "mvp" : ""}"><td><div class="who"><span class="av">${p.avatar}</span><div><div class="nm" style="color:${p.color}">${p.name}</div><div class="tag">${tag}</div></div></div></td>` +
+      (ctf ? `<td>${p.caps}</td>` : "") +
       `<td>${p.kills}</td><td>${p.deaths}</td><td>${p.shots ? Math.round(accuracy(p) * 100) + "%" : "–"}</td><td>${p.bestStreak}</td>` +
       `<td>${m.length ? m.join("") : '<span class="medal">🎮 ¡Buen juego!</span>'}</td></tr>`;
   }
@@ -1101,6 +1269,8 @@ function beginPlay() {
 function goTitle() {
   matchOver = false;
   paused = false;
+  flags = [];
+  ctfMsg = null;
   projectiles = [];
   beams = [];
   clearParticles();
@@ -1345,7 +1515,7 @@ function handleGameMessage(m) {
     // llegan a ráfagas y aplicarlos de golpe hacía que la cámara diera saltos.
     const sens = p.input.zoom ? AIM_SENS_ZOOM : AIM_SENS;
     p.aimQ = Math.max(-1.2, Math.min(1.2, p.aimQ + num(m.dx, 500) * sens));
-    p.pitchQ = Math.max(-0.5, Math.min(0.5, p.pitchQ - num(m.dy, 500) * AIM_SENS * 0.55));
+    p.pitchQ = Math.max(-0.6, Math.min(0.6, p.pitchQ - num(m.dy, 500) * AIM_SENS * 0.7));
     p.manualT = 0.7;
     return;
   }
@@ -1437,6 +1607,9 @@ function announceWinners(title) {
   } else if (gameMode === "tdm") {
     const tA = players[0].kills + players[2].kills, tB = players[1].kills + players[3].kills;
     winners = tA >= tB ? [players[0], players[2]] : [players[1], players[3]];
+  } else if (gameMode === "ctf") {
+    if (teamCaps[0] > teamCaps[1]) winners = [players[0], players[2]];
+    else if (teamCaps[1] > teamCaps[0]) winners = [players[1], players[3]];
   } else {
     const fam = players.reduce((s, p) => s + p.kills, 0);
     if (fam >= COOP_FAMILY_GOAL) winners = players.slice();
@@ -1580,6 +1753,7 @@ function damageEntity(attacker, target, dmg, weapObj) {
     attacker.bestStreak = Math.max(attacker.bestStreak || 0, attacker.streak);
     burst(target.x, target.y, 0.5, 20, 3, 0.75, 0.05, target.rgb, 6);
     addKillFeed(attacker, target, weapObj.icon);
+    if (target.carrying) dropFlag(target.carrying);
     if (target.human) { playSfx("death"); buzzPlayer(target, { buzz: [120, 60, 220], toast: `💥 Te eliminó ${label(attacker)}` }); }
     if (attacker.human) { playSfx("kill"); buzzPlayer(attacker, { buzz: [30, 40, 30], toast: `🎯 ¡Eliminaste a ${label(target)}!` }); }
     checkWinCondition();
@@ -1602,6 +1776,12 @@ function checkWinCondition() {
     const botKills = extraBots.reduce((s, b) => s + b.kills, 0);
     if (famKills >= COOP_FAMILY_GOAL) finishMatch("🏆 ¡La familia derrotó a los CyberBots!", "#4ade80");
     else if (botKills >= COOP_BOTS_GOAL) finishMatch("💀 ¡Ganaron los CyberBots!", "#f43f5e");
+  } else if (gameMode === "ctf") {
+    const [a, b] = teamCaps;
+    if (a < CTF_GOAL && b < CTF_GOAL && matchTime < CTF_TIME) return;
+    if (a > b) finishMatch(`🏆 ¡Gana el Equipo Azul (${PLAYER_AVATARS[0]} + ${PLAYER_AVATARS[2]})! ${a} – ${b}`, "#60a5fa");
+    else if (b > a) finishMatch(`🏆 ¡Gana el Equipo Rojo (${PLAYER_AVATARS[1]} + ${PLAYER_AVATARS[3]})! ${b} – ${a}`, "#f87171");
+    else finishMatch(`🤝 ¡Empate ${a} – ${b}! Se acabó el tiempo`, "#facc15");
   }
 }
 
@@ -1712,7 +1892,77 @@ function explodeRocket(r, ents) {
   burst(r.x, r.y, z, 10, 1.4, 0.5, 0.17, RGB_EMBER, -0.5);
 }
 
+// Camina hacia un punto por el pasillo más corto (rodea las paredes).
+function botWalkTo(p, dt, tx, ty) {
+  const field = navField(Math.floor(tx), Math.floor(ty));
+  const c = Math.floor(p.y) * MAP_W + Math.floor(p.x);
+  let next = -1, bestV = field[c];
+  for (const n of [c - 1, c + 1, c - MAP_W, c + MAP_W]) {
+    if (n >= 0 && n < MAP_W * MAP_H && !MAP[n] && field[n] < bestV) { bestV = field[n]; next = n; }
+  }
+  const gx = next >= 0 ? (next % MAP_W) + 0.5 : tx, gy = next >= 0 ? Math.floor(next / MAP_W) + 0.5 : ty;
+  const want = Math.atan2(gy - p.y, gx - p.x);
+  const d2 = angleDiff(want, p.ang);
+  p.ang += Math.max(-3.2 * dt, Math.min(3.2 * dt, d2));
+  p.botState.ly = Math.abs(d2) < 1.0 ? -0.85 : -0.15;
+  p.botState.lx = 0;
+}
+
+// Bots en Captura la bandera: el primero de cada equipo ataca y el segundo cuida la base
+// (salvo que se roben la bandera propia o falte el compañero). Pelean con quien vean cerca.
+function ctfBotStep(p, dt) {
+  const goal = ctfObjective(p);
+  if (!goal) return false;
+  let foe = goal.chase && goal.chase.deadTimer <= 0 && lineOfSight(p.x, p.y, goal.chase.x, goal.chase.y) ? goal.chase : null;
+  let foeD = foe ? Math.hypot(foe.x - p.x, foe.y - p.y) : 999;
+  if (!foe) {
+    for (const e of allEntities()) {
+      if (e === p || e.deadTimer > 0 || sameTeam(p, e)) continue;
+      const d = Math.hypot(e.x - p.x, e.y - p.y);
+      if (d < foeD && d < (p.carrying ? 4.5 : 6.5) && lineOfSight(p.x, p.y, e.x, e.y)) { foeD = d; foe = e; }
+    }
+  }
+  p.botState.timer -= dt;
+  if (p.botState.timer <= 0) {
+    p.botState.timer = 0.7 + Math.random() * 0.8;
+    p.botState.strafe = Math.random() < 0.5 ? -1 : 1;
+  }
+  if (foe && !p.carrying) {
+    const diff = angleDiff(Math.atan2(foe.y - p.y, foe.x - p.x), p.ang);
+    p.ang += Math.max(-2.4 * dt, Math.min(2.4 * dt, diff));
+    p.botState.ly = foeD > (foe === goal.chase ? 1.2 : 4.2) ? -0.75 : (foeD < 2.2 && foe !== goal.chase ? 0.5 : 0);
+    p.botState.lx = 0.55 * p.botState.strafe;
+    p.botState.fire = Math.abs(diff) < 0.25 && foeD < 13;
+    return true;
+  }
+  const mate = players[(p.idx + 2) % 4];
+  const defender = p.idx >= 2 && isActive(mate) && !goal.chase && !goal.escort && flags[teamOf(p)].state === "home" && !p.carrying;
+  let tx = goal.x, ty = goal.y;
+  if (defender) {
+    const base = flags[teamOf(p)];
+    tx = base.hx + (teamOf(p) === 0 ? 2 : -2);
+    ty = base.hy;
+    if (touchesWall(tx, ty)) { tx = base.hx; ty = base.hy; }
+  }
+  if (Math.hypot(tx - p.x, ty - p.y) < (defender || goal.escort ? 1.6 : 0.2)) {
+    // Cuidando la base o al compañero: mira alrededor
+    p.ang += 0.9 * dt;
+    p.botState.ly = 0;
+    p.botState.lx = 0;
+  } else {
+    botWalkTo(p, dt, tx, ty);
+  }
+  if (foe) {
+    const diff = angleDiff(Math.atan2(foe.y - p.y, foe.x - p.x), p.ang);
+    p.botState.fire = Math.abs(diff) < 0.3;
+  } else {
+    p.botState.fire = false;
+  }
+  return true;
+}
+
 function updateBotAI(p, dt) {
+  if (gameMode === "ctf" && ctfBotStep(p, dt)) return;
   let best = null, bestD = 999;
   for (const e of allEntities()) {
     if (e === p || e.deadTimer > 0 || sameTeam(p, e)) continue;
@@ -1781,7 +2031,7 @@ function autoAimStep(p, dt) {
     p.lockT = 0.2;
     p.lock = findAutoTarget(p);
   }
-  p.pitch += (0 - p.pitch) * Math.min(1, dt * 3);
+  // La altura de la mira la decide cada jugador (antes volvía sola al centro y no dejaba mirar arriba/abajo).
   if (!p.lock) return;
   const diff = angleDiff(Math.atan2(p.lock.y - p.y, p.lock.x - p.x), p.ang);
   const maxStep = AUTO_AIM_SPEED * dt;
@@ -1827,7 +2077,7 @@ function stepSimulation(dt) {
         const da = p.aimQ * k, dp = p.pitchQ * k;
         p.ang += da;
         p.aimQ -= da;
-        p.pitch = Math.max(-0.38, Math.min(0.38, p.pitch + dp));
+        p.pitch = Math.max(-PITCH_MAX, Math.min(PITCH_MAX, p.pitch + dp));
         p.pitchQ -= dp;
         if (Math.abs(p.aimQ) < 1e-4) p.aimQ = 0;
         if (Math.abs(p.pitchQ) < 1e-4) p.pitchQ = 0;
@@ -1854,7 +2104,7 @@ function stepSimulation(dt) {
 
     const fwd = -moveLY;
     const str = (p.human && autoAim) ? 0 : moveLX * 0.55;
-    const spd = 4.1;
+    const spd = p.carrying ? 3.7 : 4.1;   // con la bandera se corre un poco más lento
     const vx = (Math.cos(p.ang) * fwd - Math.sin(p.ang) * str) * spd * dt;
     const vy = (Math.sin(p.ang) * fwd + Math.cos(p.ang) * str) * spd * dt;
     const ox = p.x, oy = p.y;
@@ -1916,6 +2166,7 @@ function stepSimulation(dt) {
   for (const pk of PICKUPS) {
     if (pk.timer > 0) pk.timer -= dt;
   }
+  if (gameMode === "ctf" && !matchOver) stepFlags(dt);
 
   for (let i = projectiles.length - 1; i >= 0; i--) {
     const r = projectiles[i];
@@ -2639,6 +2890,7 @@ function renderObjects(cam, ox, oy, w, h, viewer, info, tags, t) {
   }
   for (const pk of PICKUPS) if (pk.timer <= 0) consider(2, pk);
   for (const r of projectiles) consider(3, r);
+  if (scene !== "title") for (const f of flags) if (f.carrier !== viewer) consider(4, f);
   // de atrás hacia adelante
   for (let i = 1; i < n; i++) {
     const s = SPR_POOL[i];
@@ -2671,10 +2923,40 @@ function renderObjects(cam, ox, oy, w, h, viewer, info, tags, t) {
       const c = pickupRgb(o);
       const pulse = 0.5 + 0.25 * Math.sin(t * 4 + o.phase);
       addGlow(ox, oy, w, h, s.sx, horizon + (camZ - 0.01) * inv, 0.28 * inv, c[0] * pulse * 0.5, c[1] * pulse * 0.5, c[2] * pulse * 0.5, s.depth);
+    } else if (s.kind === 4) {
+      // Bandera: plantada en su base, tirada en el piso (inclinada y parpadeando) o encima de quien la lleva
+      const spr = SPRITES.flags[o.team];
+      const c = TEAMS[o.team].rgb;
+      let hgt = FLAG_H, base = 0, alpha = 1;
+      if (o.state === "carried" && o.carrier) {
+        hgt = 0.6;
+        base = o.carrier.z * JUMP_VIS + ROBOT_H * 0.55;
+      } else if (o.state === "dropped") {
+        hgt = 0.7;
+        alpha = o.dropT < 4 ? 0.55 + 0.45 * Math.abs(Math.sin(t * 8)) : 1;
+      }
+      const sh = hgt * inv, sw = sh * (spr ? spr.w / spr.h : 0.5);
+      const top = horizon + (camZ - base - hgt) * inv;
+      drawSprite(spr, ox, oy, w, h, s.sx + sw * 0.3, top, sw, sh, s.depth - 0.02, alpha, 0);
+      const pulse = 0.55 + 0.3 * Math.sin(t * 5 + o.phase);
+      addGlow(ox, oy, w, h, s.sx, top + sh * 0.2, 0.32 * inv, c[0] * pulse * 0.45, c[1] * pulse * 0.45, c[2] * pulse * 0.45, s.depth);
     } else {
       const z = o.z === undefined ? 0.45 : o.z;
       const sz = 0.3 * inv;
       drawSprite(SPRITES.rocket, ox, oy, w, h, s.sx, horizon + (camZ - z) * inv - sz * 0.5, sz, sz, s.depth, 1, 0);
+    }
+  }
+  // Bases de Captura la bandera: un círculo de luz del color del equipo en el piso
+  if (scene !== "title") {
+    for (const f of flags) {
+      const dx = f.hx - cam.x, dy = f.hy - cam.y;
+      const depth = dx * dirX + dy * dirY;
+      if (depth < 0.4) continue;
+      const inv = proj / depth;
+      const sx = w * 0.5 + (-dx * dirY + dy * dirX) * inv;
+      if (sx < -40 || sx > w + 40) continue;
+      const c = TEAMS[f.team].rgb, k = f.state === "home" ? 0.5 : 0.22 + 0.2 * Math.abs(Math.sin(t * 4));
+      addGlow(ox, oy, w, h, sx, horizon + camZ * inv, Math.min(h * 0.25, 0.55 * inv), c[0] * k, c[1] * k, c[2] * k, depth);
     }
   }
   // Partículas
@@ -2715,7 +2997,8 @@ function renderObjects(cam, ox, oy, w, h, viewer, info, tags, t) {
 
 // ---------- Sprites prerenderizados (robots, objetos, cohete) ----------
 const ROBOT_H = 0.98;
-const SPRITES = { robots: [], pickups: {}, rocket: null };
+const SPRITES = { robots: [], pickups: {}, rocket: null, flags: [] };
+const FLAG_H = 0.95;   // altura de la bandera plantada (unidades de celda)
 
 function makeCanvas(w, h) {
   const c = document.createElement("canvas");
@@ -2965,6 +3248,41 @@ function drawAnimal(g, kind, rgb, frame) {
   g.restore();
 }
 
+// Bandera: asta plateada con punta dorada y tela del color del equipo con una estrella.
+function drawFlagIcon(g, rgb) {
+  g.fillStyle = "#cbd5e1";
+  g.fillRect(6, 4, 4, 72);
+  g.fillStyle = "#64748b";
+  g.fillRect(9, 4, 1, 72);
+  g.fillStyle = "#facc15";
+  g.beginPath(); g.arc(8, 4, 4, 0, Math.PI * 2); g.fill();
+  const light = mix(rgb, [255, 255, 255], 0.35), dark = mix(rgb, [0, 0, 0], 0.35);
+  const gr = g.createLinearGradient(10, 0, 40, 0);
+  gr.addColorStop(0, cssRgb(dark));
+  gr.addColorStop(0.5, cssRgb(rgb));
+  gr.addColorStop(1, cssRgb(light));
+  g.fillStyle = gr;
+  g.beginPath();
+  g.moveTo(10, 8);
+  g.quadraticCurveTo(24, 3, 39, 9);
+  g.lineTo(39, 33);
+  g.quadraticCurveTo(24, 28, 10, 33);
+  g.closePath();
+  g.fill();
+  g.strokeStyle = cssRgb(light);
+  g.lineWidth = 1.5;
+  g.stroke();
+  g.fillStyle = "#fff";
+  g.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 2.6 : 6.2;
+    const x = 25 + Math.cos(a) * r, y = 20 + Math.sin(a) * r;
+    if (i) g.lineTo(x, y); else g.moveTo(x, y);
+  }
+  g.closePath();
+  g.fill();
+}
+
 function drawPickupIcon(g, type, wid) {
   const c = type === "health" ? [74, 222, 128] : (type === "shield" ? [56, 189, 248] : WEAPONS[wid].rgb);
   const halo = g.createRadialGradient(17, 17, 4, 17, 17, 17);
@@ -3018,6 +3336,11 @@ function buildSprites() {
     try { drawPickupIcon(c.getContext("2d"), type, wid); } catch (e) {}
     return canvasToSprite(c);
   };
+  for (let t = 0; t < 2; t++) {
+    const c = makeCanvas(40, 76);
+    try { drawFlagIcon(c.getContext("2d"), TEAMS[t].rgb); } catch (e) {}
+    SPRITES.flags.push(canvasToSprite(c));
+  }
   SPRITES.pickups.health = mk("health");
   SPRITES.pickups.shield = mk("shield");
   for (let w = 1; w < WEAPONS.length; w++) SPRITES.pickups["w" + w] = mk("weapon", w);
@@ -3309,9 +3632,53 @@ function drawHud(p, vx, vy, vw, vh, tags, t) {
     ctx.globalAlpha = 1;
   }
 
+  if (gameMode === "ctf" && p.deadTimer <= 0 && scene === "play") drawCtfGuide(p, vx, vy, vw, vh, sc, t);
+
   ctx.strokeStyle = p.color;
   ctx.lineWidth = 3;
   ctx.strokeRect(vx + 1.5, vy + 1.5, vw - 3, vh - 3);
+}
+
+// Captura la bandera: flecha arriba en el centro de la vista que apunta a donde hay que ir, con un aviso.
+function drawCtfGuide(p, vx, vy, vw, vh, sc, t) {
+  const g = ctfObjective(p);
+  if (!g) return;
+  const rel = angleDiff(Math.atan2(g.y - p.y, g.x - p.x), p.ang);
+  const dist = Math.hypot(g.x - p.x, g.y - p.y);
+  const cx = vx + vw * 0.5, cy = vy + 30 * sc;
+  ctx.font = `800 ${Math.round(13 * sc)}px ${UI_FONT}`;
+  const txt = `${g.text}${dist > 1.2 ? ` · ${Math.round(dist)} m` : ""}`;
+  const tw = ctx.measureText(txt).width;
+  const bw = tw + 52 * sc, bh = 30 * sc;
+  ctx.fillStyle = "rgba(6, 10, 24, 0.8)";
+  rr(cx - bw / 2, cy - bh / 2, bw, bh, bh / 2);
+  ctx.fill();
+  ctx.strokeStyle = g.col;
+  ctx.lineWidth = Math.max(1.5, 2 * sc);
+  ctx.stroke();
+  // flecha: arriba = adelante
+  const ax = cx - bw / 2 + 18 * sc, r = 9 * sc;
+  ctx.save();
+  ctx.translate(ax, cy);
+  ctx.rotate(rel);
+  ctx.fillStyle = p.carrying ? `rgba(250, 204, 21, ${0.75 + 0.25 * Math.sin(t * 8)})` : g.col;
+  ctx.beginPath();
+  ctx.moveTo(0, -r);
+  ctx.lineTo(r * 0.75, r * 0.7);
+  ctx.lineTo(0, r * 0.3);
+  ctx.lineTo(-r * 0.75, r * 0.7);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#f8fafc";
+  ctx.fillText(txt, ax + 16 * sc, cy + 5 * sc);
+  if (p.carrying) {
+    // borde amarillo que late: se nota quién lleva la bandera
+    ctx.strokeStyle = `rgba(250, 204, 21, ${0.4 + 0.3 * Math.sin(t * 6)})`;
+    ctx.lineWidth = 6 * sc;
+    ctx.strokeRect(vx + 4, vy + 4, vw - 8, vh - 8);
+  }
 }
 
 // Puesto sin celular ni bot: mapa táctico con quién está dónde (mucho más barato que una vista 3D).
@@ -3325,6 +3692,19 @@ function drawInactive(p, vx, vy, vw, vh) {
   ctx.drawImage(minimapImage(), mx, my, size, size);
   ctx.globalAlpha = 1;
   const cell = size / MAP_W;
+  for (const f of flags) {
+    ctx.strokeStyle = TEAMS[f.team].col;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(mx + f.hx * cell, my + f.hy * cell, cell * 0.7, 0, Math.PI * 2);
+    ctx.stroke();
+    if (f.state !== "carried") {
+      ctx.font = `${Math.round(cell * 1.3)}px 'Noto Color Emoji', sans-serif`;
+      ctx.textAlign = "center";
+      ctx.fillStyle = TEAMS[f.team].col;
+      ctx.fillText(f.state === "home" ? "🚩" : "⚠️", mx + f.x * cell, my + f.y * cell + cell * 0.4);
+    }
+  }
   for (const e of allEntities()) {
     if (e.deadTimer > 0) continue;
     const ex = mx + e.x * cell, ey = my + e.y * cell;
@@ -3361,6 +3741,11 @@ function drawCenterScore() {
   } else if (gameMode === "tdm") {
     const tA = players[0].kills + players[2].kills, tB = players[1].kills + players[3].kills;
     parts = [[`🔵 ${tA}`, "#60a5fa"], ["  –  ", "#94a3b8"], [`${tB} 🔴`, "#f87171"], [`   meta ${TDM_GOAL}`, "#94a3b8"]];
+  } else if (gameMode === "ctf") {
+    const st = f => !f ? "" : f.state === "home" ? "🚩" : f.state === "carried" ? "🏃" : "⚠️";
+    const left = Math.max(0, CTF_TIME - matchTime);
+    parts = [[`🔵 ${teamCaps[0]} ${st(flags[0])}`, "#60a5fa"], ["  –  ", "#94a3b8"], [`${st(flags[1])} ${teamCaps[1]} 🔴`, "#f87171"],
+      [`   meta ${CTF_GOAL} · ${fmtTime(left)}`, left < 60 ? "#facc15" : "#94a3b8"]];
   } else {
     const fam = players.reduce((s, p) => s + p.kills, 0), bots = extraBots.reduce((s, b) => s + b.kills, 0);
     parts = [[`Familia ${fam}/${COOP_FAMILY_GOAL}`, "#4ade80"], ["   vs   ", "#94a3b8"], [`🤖 ${bots}/${COOP_BOTS_GOAL}`, "#f472b6"]];
@@ -3383,6 +3768,23 @@ function drawCenterScore() {
     ctx.fillStyle = pt[1];
     ctx.fillText(pt[0], x, H / 2 + 5 * sc);
     x += ctx.measureText(pt[0]).width;
+  }
+  if (ctfMsg && scene === "play") {
+    // Aviso grande de Captura la bandera (quién tomó, devolvió o capturó una bandera)
+    const a = Math.min(1, ctfMsg.t / 0.4);
+    ctx.globalAlpha = a;
+    ctx.font = `900 ${Math.round(24 * sc)}px ${UI_FONT}`;
+    ctx.textAlign = "center";
+    const mw = ctx.measureText(ctfMsg.text).width + 40 * sc, mh = 42 * sc, my = H / 2 - bh / 2 - mh - 10 * sc;
+    ctx.fillStyle = "rgba(6, 8, 20, 0.88)";
+    rr(W / 2 - mw / 2, my, mw, mh, mh / 2);
+    ctx.fill();
+    ctx.strokeStyle = ctfMsg.col;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = ctfMsg.col;
+    ctx.fillText(ctfMsg.text, W / 2, my + mh * 0.68);
+    ctx.globalAlpha = 1;
   }
 }
 

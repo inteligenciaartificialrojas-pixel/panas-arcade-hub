@@ -130,9 +130,27 @@ test("otra fiesta: primero salen los minijuegos que no se jugaron la vez pasada"
     const a = plano(F.sortear(azar, 5));
     const b = plano(F.sortear(azar, 5, a));
     assert.equal(new Set(b).size, 5);
-    for (const id of F.IDS) if (!a.includes(id)) assert.ok(b.includes(id), `${id} no se jugó y debió salir`);
-    assert.equal(new Set([...a, ...b]).size, F.IDS.length, "en dos fiestas se ven todos");
+    for (const id of b) assert.ok(!a.includes(id), `${id} se repitió aunque faltaban otros`);
   }
+});
+
+test("fiestas seguidas: no se repite ningún minijuego hasta que salgan todos", () => {
+  for (const semilla of [1, 2, 3, 4, 5]) {
+    const b = banco({ semilla, slots: [1] });
+    const vistos = [];
+    const fiestas = Math.ceil(F.IDS.length / 5);
+    for (let f = 0; f < fiestas; f++) {
+      b.motor.empezar();
+      vistos.push(...plano(b.st.lista));
+    }
+    assert.equal(new Set(vistos).size, F.IDS.length, `semilla ${semilla}: en ${fiestas} fiestas se ven los ${F.IDS.length}`);
+    b.motor.empezar();
+    assert.equal(new Set(plano(b.st.lista)).size, 5, "y después vuelve a empezar la vuelta");
+  }
+});
+
+test("hay al menos 20 minijuegos", () => {
+  assert.ok(F.IDS.length >= 20, `hay ${F.IDS.length}`);
 });
 
 test("puntos de la ronda: por puesto, empates comparten y todos ganan por participar", () => {
@@ -881,7 +899,7 @@ test("cada celular recibe la interfaz que corresponde en cada fase y en cada min
     assert.ok(b.ultimo(2).title.includes("Ardilla"));
     b.motor.empezar();
     const intro = b.ultimo(1);
-    if (id === "canasta") {
+    if (d.uiIntro) {
       assert.equal(intro.ui, "tilt", "con inclinar se puede practicar desde la instrucción");
       assert.ok(intro.button);
       b.motor.act(1, "fire", true);
@@ -901,7 +919,7 @@ test("cada celular recibe la interfaz que corresponde en cada fase y en cada min
     b.hasta(() => b.st.fase === "jugando", 10);
     b.avanzar(0.1);
     const juego = b.ultimo(1);
-    const esperado = { campanas: "message", granja: "quiz" }[id] || d.interfaz;
+    const esperado = { campanas: "message", granja: "quiz" }[id] || d.uiInicial || d.interfaz;
     if (id === "buho" || id === "pinta") assert.equal(juego.ui, "pad");
     assert.equal(juego.ui, esperado, `${id}: interfaz en el juego`);
     if (juego.ui === "pad") assert.ok(juego.buttons.length >= 1 && juego.buttons.length <= 3 && juego.buttons.every(x => ["fire", "jump", "weapon", "zoom"].includes(x.act)));
@@ -1041,4 +1059,289 @@ test("fiesta.html: protocolo, recursos locales, finales de línea LF y modo demo
   assert.ok(HTML.includes("speechSynthesis") && HTML.includes("AudioContext"));
   assert.ok(HTML.includes('"🐴"'), "🫏 se cambia por 🐴 si no se dibuja");
   assert.ok(/<html lang="es">/.test(HTML));
+});
+
+// ==================================================================================
+// Minijuegos nuevos (2026-11-15): uno por uno
+// ==================================================================================
+const NUEVOS = ["reflejos", "infla", "arepas", "tapitas", "pesca", "colores", "sombras", "cambio", "sumo", "nocaiga", "cuchara", "penales"];
+const toque = { tipo: "act", act: "fire", down: true };
+
+test("minijuegos nuevos: están todos y cada uno se juega completo con simulados (1, 2 y 4 jugadores)", () => {
+  for (const id of NUEVOS) assert.ok(F.IDS.includes(id), `falta ${id}`);
+  for (const id of NUEVOS) {
+    for (const n of [1, 2, 4]) {
+      const slots = [1, 2, 3, 4].slice(0, n);
+      const b = banco({ semilla: 9, slots, lista: [id] });
+      const bots = F.crearBots(slots, 31);
+      b.motor.empezar();
+      let ini = 0, fin = 0;
+      for (let i = 0; i < 60 * 120 && b.st.fase !== "podio"; i++) {
+        const antes = b.st.fase;
+        bots.paso(b.motor, DT);
+        b.motor.paso(DT);
+        if (antes !== "jugando" && b.st.fase === "jugando") ini = b.st.reloj;
+        if (antes === "jugando" && b.st.fase !== "jugando") fin = b.st.reloj;
+      }
+      assert.equal(b.st.fase, "podio", `${id} con ${n}`);
+      const d = fin - ini;
+      assert.ok(d >= 25 && d <= 48.5, `${id} con ${n} duró ${d.toFixed(1)} s`);
+      const crudos = slots.map(s => b.st.jug[s].rondas[0].crudo);
+      assert.ok(crudos.some(c => c > 0), `${id} con ${n}: los simulados no hicieron nada (${crudos})`);
+    }
+  }
+});
+
+test("rayo: tocar antes de la estrella pierde la ronda; rápido da 3 y el primero +1", () => {
+  const m = mini("reflejos", [1, 2]);
+  const c = contexto();
+  assert.equal(m.sub, "espera");
+  assert.equal(entrar(m, 1, toque)[0].tipo, "pronto");
+  assert.equal(m.j[1].estado, "pronto");
+  while (m.sub === "espera") F.avanzarMini(m, DT, c);
+  F.avanzarMini(m, 0.2 + LAT, c);
+  const r = entrar(m, 2, toque)[0];
+  assert.equal(r.tipo, "rapido");
+  assert.equal(r.puntos, 4, "menos de 0,45 s = 3, y fue el primero = +1");
+  assert.deepEqual(entrar(m, 1, toque), [], "quien tocó antes ya no juega esta ronda");
+  assert.deepEqual(entrar(m, 2, toque), [], "un solo toque por ronda");
+  // con un solo jugador no hay «primero»
+  const s = mini("reflejos", [1]);
+  while (s.sub === "espera") F.avanzarMini(s, DT, c);
+  F.avanzarMini(s, 0.8 + LAT, c);
+  assert.equal(entrar(s, 1, toque)[0].puntos, 1, "lento (más de 0,7 s) = 1");
+});
+
+test("rayo: el señuelo engaña (tocarlo cuenta como muy pronto) y no sale en las primeras rondas", () => {
+  let vistos = 0;
+  for (let semilla = 1; semilla <= 40; semilla++) {
+    const m = mini("reflejos", [1], semilla);
+    const c = contexto({}, () => true, semilla);
+    for (let i = 0; i < 60 * 46 && !m.fin; i++) {
+      if (m.falsa) assert.ok(m.ronda >= F.REFLEJOS.desdeFalsa, "señuelo en las primeras rondas");
+      if (F.senueloVisible(m) && m.j[1].estado === "espera") {
+        const r = entrar(m, 1, toque)[0];
+        assert.equal(r.tipo, "pronto");
+        assert.equal(r.senuelo, true);
+        vistos++;
+      }
+      F.avanzarMini(m, DT, c);
+    }
+  }
+  assert.ok(vistos > 5, `solo ${vistos} señuelos en 40 partidas`);
+});
+
+test("infla: cada toque infla 5; pasarse revienta sin puntos y guardar da el tamaño entre 10", () => {
+  const m = mini("infla", [1]);
+  const inflar = { tipo: "boton", id: "inflar" }, guardar = { tipo: "boton", id: "guardar" };
+  assert.deepEqual(entrar(m, 1, guardar), [], "sin inflar no se puede guardar");
+  const limite = F.limiteGlobo(m, 1, 0);
+  let t = 0;
+  while (m.j[1].tam + 5 <= limite - 5) { m.t = (t += 0.2); entrar(m, 1, inflar); }
+  const tam = m.j[1].tam;
+  const r = entrar(m, 1, guardar)[0];
+  assert.equal(r.tipo, "guarda");
+  assert.equal(r.puntos, Math.round(tam / 10));
+  assert.equal(m.j[1].tam, 0);
+  // el siguiente se infla hasta reventar
+  m.j[1].espera = 0;
+  const lim2 = F.limiteGlobo(m, 1, 1);
+  let ev = [];
+  while (!ev.length || ev[0].tipo !== "revienta") { m.t = (t += 0.2); ev = entrar(m, 1, inflar); }
+  assert.ok(ev[0].tam > lim2);
+  assert.equal(m.j[1].puntos, r.puntos, "reventar no da ni quita puntos");
+  assert.ok(m.j[1].espera > 0, "un momentito para el globo nuevo");
+});
+
+test("infla: tocar rapidísimo no infla más (tope de velocidad) y tiembla cerca del límite", () => {
+  const m = mini("infla", [1]);
+  m.t = 1;
+  entrar(m, 1, { tipo: "boton", id: "inflar" });
+  entrar(m, 1, { tipo: "boton", id: "inflar" });
+  assert.equal(m.j[1].tam, 5);
+  m.j[1].tam = F.limiteGlobo(m, 1, 0) - 5;
+  assert.ok(F.tiembla(m, 1));
+  m.j[1].tam = 10;
+  assert.ok(!F.tiembla(m, 1) || F.limiteGlobo(m, 1, 0) < 25);
+});
+
+test("arepas: doradita = perfecta, cruda = 0, se quema sola y un doble toque no cuenta", () => {
+  const A = F.AREPA;
+  assert.deepEqual(plano([0.3, 0.7, 0.9, 1.1, 1.3].map(F.notaArepa)), ["cruda", "bien", "perfecta", "tostada", "quemada"]);
+  const m = mini("arepas", [1]);
+  const c = contexto();
+  m.j[1].coc[0] = 0.95;
+  const ev = entrar(m, 1, toque);
+  assert.equal(ev[0].nota, "perfecta");
+  assert.equal(ev[0].puntos, 2);
+  assert.equal(m.j[1].lado, 1);
+  assert.deepEqual(entrar(m, 1, toque), [], "recién volteada: el segundo toque no cuenta");
+  m.j[1].coc[1] = 0.9;
+  const ev2 = entrar(m, 1, toque);
+  assert.equal(ev2[1].tipo, "sirve");
+  assert.equal(ev2[1].bonus, 1, "los dos lados bien: +1");
+  assert.equal(m.j[1].puntos, 5);
+  // la siguiente se deja quemar
+  for (let i = 0; i < 60 * 8; i++) F.avanzarMini(m, DT, c);
+  assert.ok(m.j[1].quemadas >= 1, "se quemó y se volteó sola");
+  assert.ok(A.carbon > A.quemada);
+});
+
+test("bolita: la respuesta sigue a la tapita en cada cambio y acertar rápido da 3", () => {
+  const m = mini("tapitas", [1, 2]);
+  const c = contexto();
+  // a mano: la bolita en la tapita 0 y un cambio entre los lugares 0 y 2
+  m.bola = 0;
+  m.cambios = [{ a: 0, b: 2, t0: 0, dur: 0.5 }];
+  m.mezclaDur = 0.56;
+  assert.equal(F.lugarBola(m), 2);
+  const medio = plano(F.lugaresEn(m, 0.25));
+  assert.ok(medio.pos[0] > 0 && medio.pos[0] < 2, "a mitad del cambio está en camino");
+  while (m.sub !== "elige") F.avanzarMini(m, DT, c);
+  assert.deepEqual(plano(MJ.tapitas.ui(m, 1).buttons.map(x => x.id)), ["t0", "t1", "t2"]);
+  entrar(m, 1, boton("t2"));
+  F.avanzarMini(m, 3, c);
+  entrar(m, 2, boton("t0"));
+  F.avanzarMini(m, DT, c);
+  assert.equal(m.sub, "revela");
+  assert.equal(m.j[1].puntos, 3);
+  assert.equal(m.j[2].puntos, 0);
+  // las rondas tienen cada vez más cambios
+  assert.deepEqual(plano(F.TAPITAS.cambios), [3, 4, 6, 7]);
+});
+
+test("pesca: el pez en la franja se pesca; sin pez hay que esperar; bota 0 y dorado 3", () => {
+  const m = mini("pesca", [1]);
+  const X = F.PESCA.x;
+  m.peces = [{ id: 1, slot: 1, x: X + 30, dir: 1, vel: 200, tipo: "pez", variante: 0, vivo: true }];
+  let r = entrar(m, 1, toque)[0];
+  assert.equal(r.tipo, "pesca");
+  assert.equal(r.puntos, 1);
+  r = entrar(m, 1, toque)[0];
+  assert.equal(r.tipo, "nada");
+  assert.ok(m.j[1].espera > 0);
+  m.j[1].espera = 0;
+  m.peces = [{ id: 2, slot: 1, x: X, dir: -1, vel: 200, tipo: "bota", variante: 0, vivo: true }];
+  assert.equal(entrar(m, 1, toque)[0].puntos, 0);
+  m.j[1].espera = 0;
+  m.peces = [{ id: 3, slot: 1, x: X - 10, dir: -1, vel: 300, tipo: "dorado", variante: 0, vivo: true },
+    { id: 4, slot: 2, x: X, dir: -1, vel: 300, tipo: "pez", variante: 0, vivo: true }];
+  assert.equal(entrar(m, 1, toque)[0].puntos, 3);
+  assert.equal(F.valorPez({ tipo: "pez", vel: 300 }), 2, "los rápidos valen 2");
+});
+
+test("colores: acertar da 2 (+1 el primero), equivocarse bloquea esa cosa y la interfaz no cambia", () => {
+  const m = mini("colores", [1, 2]);
+  const ui0 = JSON.stringify(plano(MJ.colores.ui(m, 1)));
+  const ok = F.COLOR_OPC[m.lista[0].c].id, mal = F.COLOR_OPC[(m.lista[0].c + 1) % 4].id;
+  assert.equal(entrar(m, 2, boton(mal))[0].puntos, 0);
+  assert.deepEqual(entrar(m, 2, boton(ok)), [], "una sola respuesta por cosa");
+  assert.equal(entrar(m, 1, boton(ok))[0].puntos, 3);
+  assert.equal(JSON.stringify(plano(MJ.colores.ui(m, 1))), ui0);
+  for (const o of F.COLOR_OPC) assert.equal(new Set(o.cosas).size, 8);
+  const todas = F.COLOR_OPC.flatMap(o => o.cosas);
+  assert.equal(new Set(todas).size, todas.length, "ninguna cosa en dos colores");
+});
+
+test("sombras y ¿qué falta?: 4 opciones distintas con la correcta; lo que falta estaba en la pantalla", () => {
+  for (let semilla = 1; semilla <= 30; semilla++) {
+    const s = mini("sombras", [1], semilla);
+    for (const p of s.preguntas) {
+      assert.equal(new Set(p.opciones).size, 4);
+      assert.equal(p.opciones[p.correcta], p.nombre);
+    }
+    const c = mini("cambio", [1], semilla);
+    assert.deepEqual(plano(c.preguntas.map(p => p.cosas.length)), [5, 6, 8]);
+    for (const p of c.preguntas) {
+      const nombres = p.cosas.map(x => `${x[0]} ${x[1]}`);
+      assert.equal(p.opciones[p.correcta], nombres[p.falta]);
+      for (const o of p.opciones) assert.ok(nombres.includes(o), "todas las opciones estaban en la pantalla");
+      assert.equal(p.pos.length, p.cosas.length);
+      for (let i = 0; i < p.pos.length; i++) for (let k = i + 1; k < p.pos.length; k++) {
+        assert.ok(Math.hypot(p.pos[i].x - p.pos[k].x, p.pos[i].y - p.pos[k].y) > 90, "dibujos sin encimarse");
+      }
+    }
+  }
+  const c = mini("cambio", [1]);
+  assert.equal(MJ.cambio.ui(c, 1).ui, "message", "primero se mira");
+  while (c.sub !== "pregunta") F.avanzarMini(c, DT, contexto());
+  assert.equal(MJ.cambio.ui(c, 1).ui, "quiz");
+});
+
+test("hielo: sacar a otro da 3 al que lo empujó; caerse solo no da puntos; los pingüinos valen 2", () => {
+  const S = F.SUMO;
+  const m = mini("sumo", [1, 2]);
+  const c = contexto();
+  const a = m.j[1], b = m.j[2];
+  a.prot = b.prot = 0;
+  for (const p of m.ping) { p.x = -9999; p.cae = 99; }  // sin pingüinos en esta prueba
+  a.x = S.cx + S.r - 100; a.y = S.cy; a.vx = 0; a.vy = 0;
+  b.x = S.cx + S.r - 170; b.y = S.cy; b.vx = 600; b.vy = 0;
+  for (let i = 0; i < 60 && a.cae <= 0; i++) F.avanzarMini(m, DT, c);
+  assert.ok(a.cae > 0, "el Oso salió de la pista");
+  assert.equal(b.puntos, S.ptsSacar);
+  assert.equal(a.caidas, 1);
+  // la Ardilla se va sola
+  b.prot = 0; b.x = S.cx - S.r + 20; b.y = S.cy; b.vx = -500; b.vy = 0; b.toque = null;
+  for (let i = 0; i < 60 && b.cae <= 0; i++) F.avanzarMini(m, DT, c);
+  assert.ok(b.cae > 0);
+  assert.equal(a.puntos, 0, "nadie la empujó");
+  // el empujón necesita esperar
+  const m2 = mini("sumo", [1]);
+  m2.t = 5;
+  assert.equal(MJ.sumo.entrada(m2, 1, toque, c)[0].tipo, "empujon");
+  assert.deepEqual(plano(MJ.sumo.entrada(m2, 1, toque, c)), []);
+  assert.equal(S.ptsPinguino, 2);
+});
+
+test("pelota: quedarse debajo la hace rebotar y suma; alejarse la deja caer", () => {
+  const m = mini("nocaiga", [1]);
+  const c = contexto();
+  for (let i = 0; i < 60 * 6; i++) { m.j[1].x = m.j[1].g.x; F.avanzarMini(m, DT, c); }
+  assert.ok(m.j[1].puntos >= 2, `rebotó ${m.j[1].puntos} veces`);
+  const m2 = mini("nocaiga", [1]);
+  for (let i = 0; i < 60 * 3; i++) { m2.j[1].x = m2.j[1].g.x > 0.5 ? 0.07 : 0.93; F.avanzarMini(m2, DT, c); }
+  assert.equal(m2.j[1].puntos, 0);
+  assert.equal(m2.j[1].caidas, 1);
+  assert.ok(F.gravedadGlobo(40) > F.gravedadGlobo(0), "cada vez cae más rápido");
+});
+
+test("huevo: derecho y sin viento suma 2 por segundo; inclinado rueda y se cae", () => {
+  const m = mini("cuchara", [1]);
+  const c = contexto();
+  m.proxViento = 999;
+  for (let i = 0; i < 60 * 5; i++) F.avanzarMini(m, DT, c);
+  assert.ok(m.j[1].puntos >= 9 && m.j[1].puntos <= 10, `${m.j[1].puntos}`);
+  const m2 = mini("cuchara", [1]);
+  m2.proxViento = 999;
+  const c2 = contexto({ 1: { lx: 1 } });
+  for (let i = 0; i < 60 * 4 && !m2.j[1].caidas; i++) F.avanzarMini(m2, DT, c2);
+  assert.equal(m2.j[1].caidas, 1, "inclinado a tope, el huevo se cae");
+});
+
+test("penaltis: esquina lejos del arquero = 3, donde está el arquero = atajada, afuera = 0", () => {
+  const P = F.PENAL, W = F.W;
+  const m = mini("penales", [2]);
+  const c = contexto();
+  const x0 = F.pateadorX(2);
+  const tiro = tx => { const a = Math.atan2(tx - x0, P.y0 - P.linea); return { tipo: "lanzar", dx: Math.sin(a), dy: -Math.cos(a) }; };
+  m.arquero.x = P.x1 - 40;
+  entrar(m, 2, tiro(P.x0 + 40));
+  let ev = [];
+  for (let i = 0; i < 60 && !ev.length; i++) ev = F.avanzarMini(m, DT, c).ev.filter(e => e.tipo === "penal");
+  assert.equal(ev[0].res, "gol");
+  assert.equal(ev[0].puntos, 3);
+  m.t += 2;
+  m.arquero.x = W / 2;
+  entrar(m, 2, tiro(W / 2));
+  ev = [];
+  for (let i = 0; i < 60 && !ev.length; i++) ev = F.avanzarMini(m, DT, c).ev.filter(e => e.tipo === "penal");
+  assert.equal(ev[0].res, "atajada");
+  m.t += 2;
+  entrar(m, 2, tiro(P.x1 + 200));
+  ev = [];
+  for (let i = 0; i < 60 && !ev.length; i++) ev = F.avanzarMini(m, DT, c).ev.filter(e => e.tipo === "penal");
+  assert.equal(ev[0].res, "afuera");
+  assert.equal(m.j[2].puntos, 3);
+  assert.deepEqual(entrar(m, 2, tiro(W / 2)), [], "hay que esperar un momentito entre tiros");
 });

@@ -279,6 +279,34 @@ def pulse_key(key: str, duration: float = 0.06):
         raw_x11_key(key, True)
 
 
+def pulse_key_more(key: str, secs: float, cap: float = 0.3):
+    """Alarga el pulso de una tecla en `secs` (mirar arriba/abajo proporcional a lo que se deslizó el dedo)."""
+    now = time.time()
+    with PULSE_LOCK:
+        already = key in PULSES
+        end = max(PULSES.get(key, now), now) + max(0.02, secs)
+        PULSES[key] = min(end, now + cap)
+        PULSE_EVT.set()
+    if not already:
+        raw_x11_key(key, True)
+
+
+LOOK_KEY_DIV = 1100.0  # unidades del dedo por segundo de tecla (≈ lo que mira el Oso con el ratón)
+
+
+def look_keys_for_aim(binds, dx: float, dy: float):
+    """Teclas de giro y de mirar arriba/abajo para quien mira con teclas (OpenArena J2-J4).
+    Devuelve [(tecla, segundos o None = pulso corto de siempre)]."""
+    out = []
+    if not binds:
+        return out
+    if abs(dx) > 1.2 and binds.get("turnL"):
+        out.append((binds["turnL"] if dx < 0 else binds["turnR"], None))
+    if abs(dy) > 1.2 and binds.get("lookU"):
+        out.append((binds["lookD"] if dy > 0 else binds["lookU"], abs(dy) / LOOK_KEY_DIV))
+    return out
+
+
 def _pulse_loop():
     while True:
         PULSE_EVT.wait()
@@ -464,11 +492,12 @@ def gamepad_maps():
 # Mapas de controles por juego y por jugador
 # =====================================================================
 # OpenArena 4J: 36 teclas sin choques; deben coincidir con ~/.local/opt/spearmint/baseoa/autoexec.cfg
+# lookU/lookD = mirar arriba/abajo (sistema/openarena/autoexec.cfg: +lookup/+2lookup…); el Oso también mira con el ratón
 QUAKE4_BINDS = {
-    1: {"up": "w", "down": "s", "left": "a", "right": "d", "turnL": "Left", "turnR": "Right", "fire": "e", "jump": "space", "weapon": "q", "crouch": "z", "zoom": "Shift_L", "reload": "q"},
-    2: {"up": "i", "down": "k", "left": "j", "right": "l", "turnL": "u", "turnR": "o", "fire": "p", "jump": "m", "weapon": "n", "crouch": "comma", "zoom": "period", "reload": "n"},
-    3: {"up": "t", "down": "g", "left": "f", "right": "h", "turnL": "r", "turnR": "y", "fire": "v", "jump": "b", "weapon": "c", "crouch": "x", "zoom": "Shift_R", "reload": "c"},
-    4: {"up": "F1", "down": "F2", "left": "F3", "right": "F4", "turnL": "F5", "turnR": "F6", "fire": "F7", "jump": "F8", "weapon": "F9", "crouch": "F10", "zoom": "F11", "reload": "F9"},
+    1: {"up": "w", "down": "s", "left": "a", "right": "d", "turnL": "Left", "turnR": "Right", "lookU": "Up", "lookD": "Down", "fire": "e", "jump": "space", "weapon": "q", "crouch": "z", "zoom": "Shift_L", "reload": "q"},
+    2: {"up": "i", "down": "k", "left": "j", "right": "l", "turnL": "u", "turnR": "o", "lookU": "1", "lookD": "2", "fire": "p", "jump": "m", "weapon": "n", "crouch": "comma", "zoom": "period", "reload": "n"},
+    3: {"up": "t", "down": "g", "left": "f", "right": "h", "turnL": "r", "turnR": "y", "lookU": "3", "lookD": "4", "fire": "v", "jump": "b", "weapon": "c", "crouch": "x", "zoom": "Shift_R", "reload": "c"},
+    4: {"up": "F1", "down": "F2", "left": "F3", "right": "F4", "turnL": "F5", "turnR": "F6", "lookU": "5", "lookD": "6", "fire": "F7", "jump": "F8", "weapon": "F9", "crouch": "F10", "zoom": "F11", "reload": "F9"},
 }
 
 # Gun Mayhem 2 (CrazyGames): controles de fábrica para 4 jugadores en un teclado (Bloq Num activado)
@@ -622,6 +651,7 @@ LOBBY = {"active": False, "app": None, "ready": set(), "start": False, "cancel":
 LOBBY_TTL = 600.0                             # la sala se cierra sola a los 10 min
 SPEARMINT_CACHE = {"ts": 0.0, "running": False}
 STALE_SECONDS = 45
+SLEEP_HOLD = 15 * 60   # un celular que avisó que se bloqueó (pantalla apagada) conserva su jugador 15 min
 
 
 def keys_held_by_clients() -> set:
@@ -1318,6 +1348,50 @@ def wifi_status(rescan: bool = False) -> dict:
     return {"radio": radio, "current": current, "ip": None if ip.startswith("127.") else ip, "networks": nets}
 
 
+WIFI_SHARE = {"ts": 0.0, "value": {"ssid": None, "qr": None}}
+
+
+def wifi_qr_text(ssid: str, psk: str, seguridad: str) -> str:
+    """Texto del QR estándar para unirse a un Wi-Fi (las cámaras de Android e iPhone lo entienden)."""
+    esc = lambda v: "".join("\\" + ch if ch in '\\;,:"' else ch for ch in v)
+    if not seguridad or seguridad == "none":
+        return f"WIFI:T:nopass;S:{esc(ssid)};;"
+    tipo = "WEP" if "wep" in seguridad.lower() or seguridad == "ieee8021x" else "WPA"
+    return f"WIFI:T:{tipo};S:{esc(ssid)};P:{esc(psk)};;"
+
+
+def wifi_share(force: bool = False) -> dict:
+    """{"ssid", "qr"}: nombre del Wi-Fi al que está conectado el Mac y el texto del QR para unirse
+    (None si la clave no se puede leer). Se guarda 60 s. La clave nunca va al registro ni a los celulares."""
+    now = time.time()
+    if not force and now - WIFI_SHARE["ts"] < 60:
+        return WIFI_SHARE["value"]
+    value = {"ssid": None, "qr": None}
+    if shutil.which("nmcli"):
+        code, out, _ = _nmcli(["-t", "-f", "NAME,TYPE", "connection", "show", "--active"], timeout=6)
+        nombre = None
+        for line in out.splitlines() if code == 0 else ():
+            f = _nm_fields(line)
+            if len(f) >= 2 and "wireless" in f[1]:
+                nombre = f[0]
+                break
+        if nombre:
+            campo = lambda prop: _nmcli(["-s", "-e", "no", "-g", prop, "connection", "show", "id", nombre], timeout=6)
+            code, out, _ = campo("802-11-wireless.ssid")
+            ssid = out.strip() if code == 0 and out.strip() else nombre
+            value["ssid"] = ssid
+            code, seg, _ = campo("802-11-wireless-security.key-mgmt")
+            seg = seg.strip() if code == 0 else ""
+            psk = ""
+            if seg and seg != "none":
+                code, out, _ = campo("802-11-wireless-security.psk")
+                psk = out.rstrip("\n") if code == 0 else ""
+            if not seg or seg == "none" or psk:
+                value["qr"] = wifi_qr_text(ssid, psk, seg)
+    WIFI_SHARE.update(ts=now, value=value)
+    return value
+
+
 def wifi_error(code: int, text: str) -> str:
     """Tipo de error de «nmcli dev wifi connect» (texto en inglés)."""
     t = text.lower()
@@ -1872,7 +1946,7 @@ def _slot_holders(now: float, exclude: str = None) -> dict:
     """slot -> cid de los mandos conectados o desconectados hace poco (STATE_LOCK tomado)."""
     holders = {}
     for k, v in CLIENTS.items():
-        if k != exclude and (v["ws"] is not None or now - v["ts"] < STALE_SECONDS):
+        if k != exclude and (v["ws"] is not None or now - v["ts"] < STALE_SECONDS or now < v.get("hold", 0)):
             holders[v["slot"]] = k
     return holders
 
@@ -1882,7 +1956,8 @@ def claim_slot(cid: str, preferred: int = 0, ws_writer=None, ip: str = ""):
     `ocupado` es el slot pedido que no se pudo dar porque lo tiene otro celular."""
     now = time.time()
     with STATE_LOCK:
-        stale = [k for k, v in CLIENTS.items() if k != cid and v["ws"] is None and now - v["ts"] > STALE_SECONDS]
+        stale = [k for k, v in CLIENTS.items()
+                 if k != cid and v["ws"] is None and now - v["ts"] > STALE_SECONDS and now >= v.get("hold", 0)]
     for k in stale:
         release_client_inputs(k)
         with STATE_LOCK:
@@ -1900,6 +1975,7 @@ def claim_slot(cid: str, preferred: int = 0, ws_writer=None, ip: str = ""):
                 else:
                     c["slot"] = preferred
             c["ts"] = now
+            c["hold"] = 0  # volvió: ya no hace falta guardarle el puesto
             if ws_writer is not None:
                 c["ws"] = ws_writer
             return c["slot"], taken
@@ -2016,10 +2092,13 @@ def handle_pad_packet(cid: str, slot: int, msg: dict):
                 or (profile == "tanktrouble" and slot == 3) or profile in ("media", "hedgewars"):
             # media y Hedgewars: el touchpad del celular mueve el ratón
             move_x11_mouse_rel(dx, dy)
-        elif profile == "openarena4p" and binds and abs(dx) > 1.2:
-            tkey = binds.get("turnL") if dx < 0 else binds.get("turnR")
-            if tkey:
-                pulse_key(tkey)
+        elif profile == "openarena4p" and binds:
+            # J2-J4 miran con teclas: a los lados gira, arriba/abajo mira arriba/abajo
+            for key, secs in look_keys_for_aim(binds, dx, dy):
+                if secs is None:
+                    pulse_key(key)
+                else:
+                    pulse_key_more(key, secs)
 
     elif t == "act":
         # Acciones del mando: up, down, left, right, turnL, turnR, fire, zoom, jump, reload, weapon, crouch, start, select
@@ -3083,7 +3162,8 @@ class HubHandler(SimpleHTTPRequestHandler):
         LOG.info("Mando %s (%s) conectado como J%d", cid, ip, slot)
         broadcast_to_games({"t": "join", "slot": slot})
         try:
-            ws_send_json(sock, {"t": "welcome", "slot": slot, "taken": taken, **pad_state(slot)})
+            ws_send_json(sock, {"t": "welcome", "slot": slot, "taken": taken, "ssid": wifi_share().get("ssid"),
+                                **pad_state(slot)})
             ws_send_json(sock, {"t": "vol", **read_volume()})
             while True:
                 opcode, data = ws_read_frame(sock)
@@ -3120,6 +3200,13 @@ class HubHandler(SimpleHTTPRequestHandler):
                     ws_send_json(sock, {"t": "welcome", "slot": slot, "taken": taken, **pad_state(slot)})
                 elif msg.get("t") == "ping":
                     ws_send_json(sock, {"t": "pong", "slot": slot, "ts": msg.get("ts"), **pad_state(slot)})
+                elif msg.get("t") == "sleep":
+                    # el celular se va a bloquear (o cambió de app): se le guarda su jugador un buen rato
+                    release_client_inputs(cid)
+                    with STATE_LOCK:
+                        if cid in CLIENTS:
+                            CLIENTS[cid]["hold"] = time.time() + SLEEP_HOLD
+                    LOG.info("Mando %s (J%d) se bloqueó: se le guarda el puesto %d min", cid, slot, SLEEP_HOLD // 60)
                 elif msg.get("t") == "home":
                     threading.Thread(target=go_home, daemon=True, name="inicio").start()
                 elif msg.get("t") == "vol":
@@ -3242,7 +3329,14 @@ class HubHandler(SimpleHTTPRequestHandler):
                 return self._send_json({"error": "local_only"}, 403)
             ip = get_lan_ip()
             url = f"http://{ip}:{PORT}/mando?pin={PIN}"
-            return self._send_json({"url": f"http://{ip}:{PORT}/mando", "ip": ip, "pin": PIN, "svg": build_qr_svg(url)})
+            return self._send_json({"url": f"http://{ip}:{PORT}/mando", "ip": ip, "pin": PIN, "svg": build_qr_svg(url),
+                                    "ssid": wifi_share().get("ssid")})
+        if path == "/api/wifi_qr":
+            # QR para que un celular entre al mismo Wi-Fi del Mac (lleva la clave: solo en la pantalla del Mac)
+            if not self.is_local:
+                return self._send_json({"error": "local_only"}, 403)
+            w = wifi_share(force=True)
+            return self._send_json({"ssid": w.get("ssid"), "svg": build_qr_svg(w["qr"]) if w.get("qr") else None})
         if path in ("/mando", "/mando/"):
             path = "/mando.html"
         elif path in ("/", "/index.html"):

@@ -29,9 +29,9 @@ const { detectarTono } = new Function(`${bloqueTono[1]}\nreturn { detectarTono }
 // ------------------------------------------------------------------------------------------------
 // Catálogo
 // ------------------------------------------------------------------------------------------------
-test("el catálogo tiene al menos 150 canciones en los 10 géneros, sin repetir", () => {
+test("el catálogo tiene al menos 150 canciones en los 12 géneros, sin repetir", () => {
   assert.ok(K.CATALOGO.length >= 150, `solo hay ${K.CATALOGO.length} canciones`);
-  assert.equal(K.GENEROS.length, 10);
+  assert.equal(K.GENEROS.length, 12);
   for (const g of K.GENEROS) assert.ok(K.cancionesDe(g.id).length >= 15, `${g.nombre} tiene pocas canciones`);
   const claves = K.CATALOGO.map(K.claveCancion);
   assert.equal(new Set(claves).size, claves.length, "hay canciones repetidas");
@@ -227,10 +227,12 @@ test("sugerirTurno: le toca al que menos ha cantado (y hace más tiempo)", () =>
 // ------------------------------------------------------------------------------------------------
 // Canciones obligatorias (las pidió el usuario: el Mac las deja bajadas y probadas)
 // ------------------------------------------------------------------------------------------------
-test("géneros obligatorios: Despecho y Hits de hoy van primero, con las canciones pedidas", () => {
+test("géneros obligatorios: Despecho, Hits de hoy, Celedón y AlcolirykoZ van primero, con las canciones pedidas", () => {
   const obl = K.GENEROS.filter(g => g.obligatorio).map(g => g.id);
-  assert.deepEqual(obl, ["popular", "actual"]);
-  assert.deepEqual(K.GENEROS.slice(0, 2).map(g => g.id), obl);
+  assert.deepEqual(obl, ["popular", "actual", "celedon", "alcolirykoz"]);
+  assert.deepEqual(K.GENEROS.slice(0, 4).map(g => g.id), obl);
+  assert.ok(K.cancionesDe("celedon").length >= 12 && K.cancionesDe("celedon").every(c => c.artista === "Jorge Celedón"));
+  assert.ok(K.cancionesDe("alcolirykoz").length >= 12 && K.cancionesDe("alcolirykoz").every(c => c.artista === "AlcolirykoZ"));
   const tiene = (g, art, tit) => K.cancionesDe(g).some(c => c.artista === art && K.normalizar(c.titulo) === K.normalizar(tit));
   assert.ok(tiene("popular", "Vicky", "Y nunca comprendí"));
   assert.ok(tiene("popular", "Juan Gabriel", "Así fue"));
@@ -239,13 +241,13 @@ test("géneros obligatorios: Despecho y Hits de hoy van primero, con las cancion
   for (const art of ["Fonseca", "Manuel Medrano", "Andrés Cepeda", "Bad Bunny"]) {
     assert.ok(K.cancionesDe("actual").filter(c => c.artista === art).length >= 3, `pocas de ${art}`);
   }
-  for (const g of obl) assert.ok(K.cancionesDe(g).length >= 20, `${g} tiene pocas canciones`);
+  for (const g of ["popular", "actual"]) assert.ok(K.cancionesDe(g).length >= 20, `${g} tiene pocas canciones`);
 });
 
 test("el servidor encuentra las obligatorias igual que el catálogo (mismo formato que lee karaoke_obligatorias)", () => {
   // server.py lee assets/canciones.js con una expresión regular: cada canción en su propia línea ["Título", "Artista"],
   const js = readFileSync(new URL("../assets/canciones.js", import.meta.url), "utf8");
-  for (const g of ["popular", "actual"]) {
+  for (const g of ["popular", "actual", "celedon", "alcolirykoz"]) {
     const m = js.match(new RegExp(`^\\s*${g}:\\s*\\[([\\s\\S]*?)^\\s*\\],`, "m"));
     assert.ok(m, `no encontré el bloque ${g}`);
     const filas = [...m[1].matchAll(/^\s*\[\s*"((?:[^"\\]|\\.)*)"\s*,\s*"((?:[^"\\]|\\.)*)"\s*\]/gm)];

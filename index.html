@@ -229,6 +229,16 @@
   .qr-txt { font-size: 0.74rem; color: var(--muted); line-height: 1.3; }
   .qr-txt b { display: block; color: var(--text); font-family: "Outfit", sans-serif; font-size: 0.86rem; }
   .pin { font-family: "Outfit", sans-serif; font-weight: 800; color: #fde047; letter-spacing: 0.22em; font-size: 1.15rem; }
+  .qr-ssid { display: block; color: #93c5fd; font-weight: 700; font-size: 0.7rem; max-width: 7rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* Conectar celulares: QR del Wi-Fi y QR del mando */
+  .jn { width: min(56rem, 92vw); text-align: center; }
+  .jn h2 { font-size: 2.3rem; font-weight: 800; margin-bottom: 1.2rem; }
+  .jn-pasos { display: flex; justify-content: center; gap: 2.4rem; }
+  .jn-paso { width: 17rem; padding: 1.1rem; border-radius: 1.2rem; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14); display: flex; flex-direction: column; align-items: center; gap: 0.4rem; }
+  .jn-paso b { font-family: "Outfit", sans-serif; font-size: 1.35rem; }
+  .jn-paso span { color: #d6dcef; font-size: 1rem; }
+  .jn-num { width: 2.4rem; height: 2.4rem; border-radius: 50%; background: #2563eb; display: grid; place-items: center; font-family: "Outfit", sans-serif; font-weight: 800; font-size: 1.3rem; }
+  .jn-tips { color: #d6dcef; font-size: 1.02rem; line-height: 1.5; margin: 1.2rem auto 0.4rem; max-width: 46rem; }
 
   /* ---------- AVISOS ---------- */
   .toast {
@@ -499,7 +509,7 @@
 
 <div class="qr-corner" id="qr-corner" title="Conectar celulares">
   <div class="qr-mini" id="qr-mini"></div>
-  <div class="qr-txt"><b>Únete con tu celular</b>código <span class="pin" id="pin-mini">····</span></div>
+  <div class="qr-txt"><b>Únete con tu celular</b><span class="qr-ssid" id="ssid-mini"></span>código <span class="pin" id="pin-mini">····</span></div>
 </div>
 
 <div class="toast" id="toast"><span class="spinner"></span><span id="toast-txt">Abriendo…</span></div>
@@ -547,6 +557,19 @@
   </div>
 </div>
 
+<!-- Conectar celulares: QR del Wi-Fi + QR del mando (clic en el QR de la esquina o tecla C) -->
+<div class="overlay" id="join">
+  <div class="jn">
+    <h2 class="display">📱 Conectar celulares</h2>
+    <div class="jn-pasos">
+      <div class="jn-paso"><div class="jn-num">1</div><div class="qr-big" id="jn-wifi"></div><b>Entra al Wi-Fi</b><span id="jn-ssid">el mismo del Mac</span></div>
+      <div class="jn-paso"><div class="jn-num">2</div><div class="qr-big" id="jn-mando"></div><b>Abre el mando</b><span>código <span class="pin" id="jn-pin">····</span></span></div>
+    </div>
+    <p class="jn-tips">Escanea con la cámara del celular, primero el 1 y después el 2.<br>💡 Si el celular usa datos móviles, apágalos un momento. Si se le apaga la pantalla y se desconecta: en el mando, ⚙️ → «Pantalla siempre encendida».</p>
+    <div class="lobby-foot"><span><span class="k-chip">Esc</span> o <span class="k-chip">Enter</span> volver</span></div>
+  </div>
+</div>
+
 <!-- Sala de jugadores (y QR grande) -->
 <div class="overlay" id="lobby">
   <div class="lobby">
@@ -563,6 +586,7 @@
         <div class="qr-big" id="qr-big"></div>
         <div class="url" id="qr-url">http://…/mando</div>
         <div>Código: <span class="pin" id="pin-big">····</span></div>
+        <div class="qr-ssid" id="ssid-big" style="max-width:none;font-size:0.85rem;margin-top:0.4rem"></div>
       </div>
     </div>
     <div class="howto" id="howto"></div>
@@ -707,13 +731,13 @@ const ITEMS = [
   { id: "frozenbubble", cat: "family", group: G.calm, icon: "🫧", title: "Frozen Bubble", isNew: "2026-11-09", chips: ["1-2 jugadores", "Sin internet", "Sin límite de tiempo"], desc: "Lanza burbujas y junta 3 del mismo color para reventarlas. Entre dos, lo que revientas le cae al otro. Sin reloj: cada uno dispara cuando quiera.", grad: "linear-gradient(135deg,#38bdf8,#a855f7)", lobby: 2,
     how: { pad: "dpad", btns: [["🔵", "Lanzar", "#3b82f6"], ["◎", "Centrar", "#a855f7"]], tip: "<b>◀ ▶</b> apuntan y <b>LANZAR</b> dispara. Junta 3 burbujas del mismo color. Con un solo celular sale el menú: elige «1 jugador»." } },
 
-  { id: "fiesta", cat: "family", group: G.local4, icon: "🎉", title: "Fiesta 4J", isNew: "2026-11-08", chips: ["1-4 jugadores", "Sin internet", "Todas las edades"], desc: "5 minijuegos al azar: tambor, búho dormilón, lluvia de frutas, globos, campanitas, contar animales, carrera de patitas y pintar el piso.", grad: "linear-gradient(135deg,#ec4899,#f59e0b)", lobby: 4,
+  { id: "fiesta", cat: "family", group: G.local4, icon: "🎉", title: "Fiesta 4J", isNew: "2026-11-08", chips: ["1-4 jugadores", "Sin internet", "Todas las edades"], desc: "5 minijuegos al azar entre 20: tambor, búho, frutas, globos, arepas, penaltis, pesca, la bolita, empujones en el hielo, sombras y muchos más.", grad: "linear-gradient(135deg,#ec4899,#f59e0b)", lobby: 4,
     how: { pad: "touch", tip: "Antes de cada minijuego sale una frase con dibujo y tu celular cambia solo: <b>toca, desliza o inclina</b> según el juego. Nadie queda eliminado." } },
   { id: "carreras", cat: "family", group: G.local4, icon: "🏎️", title: "Carreras 4J", isNew: "2026-11-08", chips: ["1-4 jugadores", "Sin internet", "Bots opcionales"], desc: "Carreras vistas desde arriba en 4 pistas: parque, playa, nieve y ciudad de noche. El carrito va hacia donde apunta la cruceta.", grad: "linear-gradient(135deg,#22c55e,#0ea5e9)", lobby: 4,
     how: { pad: "stick", btns: [["🚀", "Turbo", "#f59e0b"]], tip: "<b>Apunta la cruceta</b> hacia donde quieres ir y el carrito acelera solo. 3 vueltas; nadie queda eliminado. En el menú se elige la pista con ◀ ▶." } },
   { id: "bombas", cat: "family", group: G.local4, icon: "💣", title: "Arena de Bombas", isNew: "2026-11-08", chips: ["1-4 jugadores", "Sin internet", "Bots opcionales"], desc: "Laberinto con bombas que explotan en cruz, cajas con poderes y 3 corazones por ronda. Sin sangre: el que recibe un golpe se marea.", grad: "linear-gradient(135deg,#a855f7,#f97316)", lobby: 4,
     how: { pad: "dpad", btns: [["💣", "Bomba", "#ef4444"]], tip: "Muévete con la cruceta y pon <b>💣 BOMBA</b> para romper cajas; aléjate antes de que explote. Gana el último con corazones (al mejor de 3)." } },
-  { id: "cyberarena4p", cat: "family", group: G.local4, icon: "🎯", title: "Cyber Arena 4J", chips: ["4 jugadores", "Sin internet", "Bots"], desc: "Shooter 3D a pantalla dividida: todos contra todos, 2 contra 2 o la familia contra bots.", grad: "linear-gradient(135deg,#2563eb,#ef4444)", lobby: 4,
+  { id: "cyberarena4p", cat: "family", group: G.local4, icon: "🎯", title: "Cyber Arena 4J", chips: ["4 jugadores", "Sin internet", "Bots"], desc: "Shooter 3D a pantalla dividida: todos contra todos, 2 contra 2, captura la bandera o la familia contra bots.", grad: "linear-gradient(135deg,#2563eb,#ef4444)", lobby: 4,
     how: { pad: "stick", btns: SHOOTER, tip: "Desliza el dedo en la mitad derecha para apuntar. En la pantalla de título elijan el modo con la cruceta y toquen <b>START</b>." } },
   { id: "openarena4p", cat: "family", group: G.local4, icon: "⚡", title: "OpenArena 4J", chips: ["4 jugadores", "Sin internet"], desc: "El clásico estilo Quake III en pantalla dividida para 4.", grad: "linear-gradient(135deg,#ea580c,#dc2626)", lobby: 4,
     how: { pad: "stick", btns: SHOOTER, tip: "El joystick camina y se mueve de lado; gira con <b>↺ ↻</b> o deslizando el dedo en la mitad derecha." } },
@@ -764,6 +788,7 @@ const ITEMS = [
   { id: "spotify", cat: "music", group: G.music, icon: "🎧", title: "Spotify", chips: ["Gratis con anuncios"], desc: "Tus playlists y podcasts. Pausa y volumen desde el celular.", grad: "linear-gradient(135deg,#16a34a,#065f46)" },
   { id: "ytmusic", cat: "music", group: G.music, icon: "🎵", title: "YouTube Music", chips: ["Menos anuncios"], desc: "Música continua con el bloqueador de Brave.", grad: "linear-gradient(135deg,#e11d48,#9333ea)" },
 
+  { id: "conectar", cat: "tools", group: G.tools, icon: "📱", title: "Conectar celulares", isNew: "2026-11-15", action: "join", verb: "Ver los QR", chips: ["QR del Wi-Fi", "Tecla C"], desc: "Los dos códigos para unirse: el del Wi-Fi de la casa (para que el celular entre a la misma red del Mac) y el del mando. También se abre tocando el QR de la esquina.", grad: "linear-gradient(135deg,#2563eb,#14b8a6)" },
   { id: "wifi", cat: "tools", group: G.tools, icon: "📶", title: "Conectar Wi-Fi", isNew: "2026-11-14", action: "wifi", verb: "Ver las redes", chips: ["Redes cercanas", "Tecla W"], desc: "Mira las redes Wi-Fi que hay cerca y conéctate sin salir del menú: ideal al llegar a otra casa. La clave se escribe con el teclado del Mac. También se abre con 📶 arriba a la derecha.", grad: "linear-gradient(135deg,#0284c7,#22c55e)" },
   { id: "quit", cat: "tools", group: G.tools, icon: "🚪", title: "Cerrar Centro Multimedia", isNew: "2026-11-14", action: "quit", verb: "Cerrar", chips: ["Usar el Mac normal", "Tecla Q"], desc: "Cierra el menú y los juegos y deja el Mac como un computador normal, con toda la memoria libre. Se vuelve a abrir con el ícono «Centro Multimedia» del escritorio o al reiniciar.", grad: "linear-gradient(135deg,#475569,#b91c1c)" },
   { id: "localsend", cat: "tools", group: G.tools, icon: "📲", title: "LocalSend", chips: ["Sin internet"], desc: "Envía archivos directo a tu iPad o celular.", grad: "linear-gradient(135deg,#0ea5e9,#2563eb)" },
@@ -1101,6 +1126,7 @@ function activate() {
   else if (item.action === "diag") openDiag();
   else if (item.action === "music") toggleMusic();
   else if (item.action === "wifi") openWifi();
+  else if (item.action === "join") openJoin();
   else if (item.action === "quit") openQuit();
   else if (item.lobby) openLobby(item);
   else launch(item);
@@ -1261,7 +1287,7 @@ async function updateStatus() {
     // Versión nueva desplegada: recargar cuando no haya nada abierto encima
     if (st.rev) {
       if (hubRev === null) hubRev = st.rev;
-      else if (st.rev !== hubRev && !lobby.open && !diagOpen && !gal.open && !wifi.open && !quit.open) { location.reload(); return; }
+      else if (st.rev !== hubRev && !lobby.open && !diagOpen && !gal.open && !wifi.open && !quit.open && !join.open) { location.reload(); return; }
     }
   } catch (e) {}
   fitHeader();
@@ -1285,6 +1311,9 @@ async function loadQr() {
     $("pin-big").textContent = d.pin || "····";
     $("att-pin").textContent = d.pin || "····";
     $("qr-url").textContent = d.url.replace("http://", "");
+    const red = !netOff && d.ssid ? `📶 ${d.ssid}` : "";
+    $("ssid-mini").textContent = red;
+    $("ssid-big").textContent = red ? `Wi-Fi: ${d.ssid}` : "";
   } catch (e) {}
 }
 
@@ -1503,6 +1532,7 @@ async function loadWifi(rescan) {
   renderWifi();
 }
 function openWifi() {
+  if (join.open) closeJoin();
   if (wifi.open || lobby.open || quit.open) return;
   if (diagOpen) closeDiag();
   if (gal.open) closeGallery(true);
@@ -1613,6 +1643,39 @@ function wifiKey(e) {
 }
 
 // ====================================================================================
+// Conectar celulares: los dos QR (Wi-Fi y mando). El del Wi-Fi lleva la clave: solo se ve en esta pantalla
+// ====================================================================================
+const join = { open: false };
+async function openJoin() {
+  if (join.open || lobby.open || quit.open) return;
+  if (diagOpen) closeDiag();
+  if (gal.open) closeGallery(true);
+  if (wifi.open) closeWifi();
+  join.open = true;
+  SFX.open();
+  $("join").classList.add("open");
+  $("qr-corner").style.display = "none";
+  $("jn-mando").innerHTML = $("qr-mini").innerHTML;
+  $("jn-pin").textContent = $("pin-mini").textContent;
+  $("jn-wifi").innerHTML = `<div class="qr-off"><span>📶</span>Un momento…</div>`;
+  try {
+    const d = await (await fetch("/api/wifi_qr")).json();
+    const ssid = d.ssid ? String(d.ssid) : "";
+    $("jn-ssid").textContent = ssid ? `«${ssid}»` : "el mismo del Mac";
+    if (d.svg) $("jn-wifi").innerHTML = d.svg;
+    else { const t = document.createElement("div"); t.className = "qr-off"; t.innerHTML = "<span>📶</span>"; t.append(ssid || "Wi-Fi del Mac"); $("jn-wifi").replaceChildren(t); }
+  } catch (e) {
+    $("jn-wifi").innerHTML = `<div class="qr-off"><span>📶</span>Wi-Fi del Mac</div>`;
+  }
+}
+function closeJoin() {
+  join.open = false;
+  $("join").classList.remove("open");
+  $("qr-corner").style.display = "";
+  SFX.back();
+}
+
+// ====================================================================================
 // Cerrar el Centro Multimedia: ⏻ de la cabecera, tecla Q o tarjeta de Viajes (siempre pregunta antes)
 // ====================================================================================
 const quit = { open: false, sel: 0, busy: false };
@@ -1704,7 +1767,7 @@ function hideAttract() {
   $("attract").classList.remove("on");
 }
 setInterval(() => {
-  if (!attractOn && !lobby.open && !diagOpen && !gal.open && !wifi.open && !quit.open && document.hasFocus() && Date.now() - lastInput > ATTRACT_AFTER) showAttract();
+  if (!attractOn && !lobby.open && !diagOpen && !gal.open && !wifi.open && !quit.open && !join.open && document.hasFocus() && Date.now() - lastInput > ATTRACT_AFTER) showAttract();
   musicTick();
 }, 2000);
 document.addEventListener("mousemove", () => { if (Date.now() - lastInput > 1000) noteInput(); });
@@ -1793,6 +1856,7 @@ document.addEventListener("keydown", e => {
   if (attractOn) { e.preventDefault(); noteInput(); SFX.tab(); return; }  // la primera tecla solo despierta el hub
   noteInput();
   if (quit.open) return quitKey(e);
+  if (join.open) { e.preventDefault(); if (["Escape", "Backspace", "Enter", " "].includes(e.key)) closeJoin(); return; }
   if (wifi.open) return wifiKey(e);
   if (gal.open) {
     e.preventDefault();
@@ -1835,12 +1899,14 @@ document.addEventListener("keydown", e => {
       toast(muted ? "🔇 Sonidos del menú apagados" : "🔊 Sonidos del menú encendidos", false);
       break;
     case "w": case "W": openWifi(); break;
+    case "c": case "C": if (!e.ctrlKey && !e.altKey && !e.metaKey) openJoin(); break;
     case "q": case "Q": if (!e.ctrlKey && !e.altKey && !e.metaKey) openQuit(); break;
     default:
       if (/^[1-6]$/.test(e.key)) setCat(TABS[parseInt(e.key, 10) - 1].cat);
   }
 });
-$("qr-corner").onclick = () => { if (netOff) openWifi(); else toast("Escanea el QR con la cámara del celular", false); };
+$("qr-corner").onclick = () => { if (netOff) openWifi(); else openJoin(); };
+$("join").onclick = e => { if (e.target.id === "join") closeJoin(); };
 window.addEventListener("resize", () => { update(true); fitHeader(); });
 document.fonts.ready.then(() => { headerSig = null; fitHeader(); });
 

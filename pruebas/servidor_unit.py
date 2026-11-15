@@ -294,7 +294,9 @@ check("tts: precargar recorta la lista (máx. 200) y descarta vacías",
 
 # --- Karaoke: canciones obligatorias (géneros con «obligatorio: true» en assets/canciones.js)
 _obl = srv.karaoke_obligatorias()
-check("karaoke_obligatorias: lee los dos géneros obligatorios (≥ 55 canciones)", len(_obl) >= 55)
+check("karaoke_obligatorias: lee los cuatro géneros obligatorios (≥ 85 canciones)", len(_obl) >= 85)
+check("karaoke_obligatorias: incluye a Jorge Celedón y AlcolirykoZ",
+      ("Jorge Celedón", "Ay hombe") in _obl and ("AlcolirykoZ", "Aguanilé") in _obl)
 check("karaoke_obligatorias: (artista, título) con tildes intactas",
       ("Vicky", "Y nunca comprendí") in _obl and ("Andrés Cepeda", "Día tras día") in _obl
       and ("El Trío América", "El camino de la vida") in _obl)
@@ -379,6 +381,47 @@ check("wifi: nombre vacío o clave corta se rechazan sin llamar a nmcli",
 check("wifi: sin NetworkManager avisa en vez de fallar", srv.wifi_status()["error"] == "sin_nmcli")
 check("memoria: sin PSI (este PC) no hay aviso", srv.read_mem_pressure() is None)
 
+
+# --- Conexión (2026-11-15): un celular que se bloquea conserva su jugador 15 min
+srv.CLIENTS["dormilon"] = {"slot": 7, "ts": srv.time.time() - 600, "ws": None, "ip": "", "stick_keys": set(), "btn_keys": set(),
+                           "mbtns": set(), "mode_override": "auto", "hold": srv.time.time() + 300}
+_s, _t = srv.claim_slot("nuevo-cel", 7, ws_writer=object())
+check("bloqueado hace 10 min con «sleep»: nadie le quita su jugador", _s != 7 and _t == 7)
+_s, _t = srv.claim_slot("dormilon", 7, ws_writer=object())
+check("al volver recupera su jugador y deja de estar guardado", _s == 7 and srv.CLIENTS["dormilon"]["hold"] == 0)
+srv.CLIENTS["dormilon"].update(ws=None, ts=srv.time.time() - 600)
+_s, _t = srv.claim_slot("otro-cel", 7, ws_writer=object())
+check("sin «sleep» el puesto se libera a los 45 s, como antes", _s == 7)
+for _k in ("dormilon", "nuevo-cel", "otro-cel"):
+    srv.CLIENTS.pop(_k, None)
+check("SLEEP_HOLD = 15 min", srv.SLEEP_HOLD == 900)
+
+# --- QR para entrar al Wi-Fi del Mac (formato estándar con escapes)
+check(r'wifi_qr_text: WPA con ; , : " y \ escapados',
+      srv.wifi_qr_text('Casa;"Pérez"', r"cl:ave\x,", "wpa-psk") == r'WIFI:T:WPA;S:Casa\;\"Pérez\";P:cl\:ave\\x\,;;')
+check("wifi_qr_text: red abierta sin clave", srv.wifi_qr_text("Parque", "", "") == "WIFI:T:nopass;S:Parque;;")
+check("wifi_qr_text: WPA3 (sae) también como WPA", srv.wifi_qr_text("A3N", "12345678", "sae").startswith("WIFI:T:WPA;S:A3N;P:12345678"))
+check("wifi_share: sin NetworkManager no inventa nada", srv.wifi_share(force=True) == {"ssid": None, "qr": None})
+
+# --- OpenArena: J2-J4 miran arriba/abajo con teclas (deslizar el dedo en la zona de apuntar)
+_b2 = srv.QUAKE4_BINDS[2]
+check("OpenArena: todos los jugadores tienen mirar arriba/abajo",
+      all(srv.QUAKE4_BINDS[s].get("lookU") and srv.QUAKE4_BINDS[s].get("lookD") for s in (1, 2, 3, 4)))
+_todas = [k for s in (1, 2, 3, 4) for k in srv.QUAKE4_BINDS[s].values()]
+_mirar = [srv.QUAKE4_BINDS[s][a] for s in (1, 2, 3, 4) for a in ("lookU", "lookD")]
+check("OpenArena: las teclas de mirar no chocan con ninguna otra", all(_todas.count(k) == 1 for k in _mirar))
+_k = srv.look_keys_for_aim(_b2, 0, -40)
+check("deslizar hacia arriba = mirar arriba (proporcional)", len(_k) == 1 and _k[0][0] == _b2["lookU"] and abs(_k[0][1] - 40 / srv.LOOK_KEY_DIV) < 1e-9)
+_k = srv.look_keys_for_aim(_b2, 30, 20)
+check("en diagonal gira y mira abajo a la vez", [k for k, _ in _k] == [_b2["turnR"], _b2["lookD"]])
+check("un temblor del dedo no mueve la cámara", srv.look_keys_for_aim(_b2, 0.5, -0.8) == [])
+_cfg = open(os.path.join(os.path.dirname(SERVER), "sistema", "openarena", "autoexec.cfg"), encoding="utf-8").read()
+check("autoexec.cfg: +2lookup/+3lookup/+4lookup con las mismas teclas del servidor",
+      'bind 1 "+2lookup"' in _cfg and 'bind 4 "+3lookdown"' in _cfg and 'bind 5 "+4lookup"' in _cfg and 'bind UPARROW "+lookup"' in _cfg)
+EVENTS.clear()
+set_active("openarena4p")
+srv.handle_pad_packet("c3", 3, {"t": "aim", "dx": 0, "dy": 50})
+check("OpenArena J3: deslizar hacia abajo pulsa su tecla de mirar abajo", ("key", "4", True) in EVENTS)
 
 print(f"\n{'TODO OK' if not fails else str(fails) + ' FALLOS'}")
 sys.exit(1 if fails else 0)

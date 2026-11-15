@@ -88,7 +88,8 @@
   .reconnect.show { display: flex; }
   .reconnect .spin { width: 16px; height: 16px; border-radius: 50%; border: 3px solid rgba(255,255,255,0.3); border-top-color: #fff; animation: spin 0.8s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
-  #nosleep { position: fixed; left: 0; bottom: 0; width: 2px; height: 2px; opacity: 0.01; pointer-events: none; }
+  /* video invisible que mantiene la pantalla encendida en el modo normal (algunos navegadores ignoran los videos diminutos) */
+  #nosleep { position: fixed; left: 0; bottom: 0; width: 160px; height: 90px; opacity: 0.01; pointer-events: none; z-index: -1; }
 
   /* ---------- ZONA DE CONTROLES ---------- */
   #deck { flex: 1; position: relative; display: flex; }
@@ -412,6 +413,16 @@
     </div>
   </div>
 
+  <div class="overlay" id="ov-net">
+    <div class="card">
+      <h2>📡 No encuentro el Centro Multimedia</h2>
+      <p id="net-txt">Revisa que este celular esté conectado al mismo Wi-Fi del Mac y que no esté usando datos móviles.</p>
+      <p class="ov-msg">En la pantalla del Mac, toca el código QR: ahí sale otro QR para entrar al Wi-Fi.</p>
+      <div class="btns"><button class="btn" id="net-retry">🔄 Reintentar</button><button class="btn ghost" id="net-reload">↻ Recargar</button></div>
+      <button class="btn ghost" id="net-normal" style="display:none;margin-top:10px">🔓 Volver al modo normal</button>
+    </div>
+  </div>
+
   <div class="overlay" id="ov-full">
     <div class="card">
       <h2>🎮 Ya hay 12 mandos</h2>
@@ -465,6 +476,9 @@
         <div class="seg" data-cfg="sens"><button data-v="0.6">Baja</button><button data-v="1">Normal</button><button data-v="1.5">Alta</button><button data-v="2.1">Máx.</button></div></div>
       <div class="cfg-row"><label>Vibración<small>Al tocar botones y en los avisos</small></label>
         <div class="seg" data-cfg="vib"><button data-v="1">Sí</button><button data-v="0">No</button></div></div>
+      <h3>📶 Conexión</h3>
+      <div class="cfg-row"><label>Pantalla siempre encendida<small>Si el celular se bloquea y se desconecta, elige «Siempre» (modo seguro). La primera vez el navegador pregunta: toca «Configuración avanzada» y luego «Continuar».</small></label>
+        <div class="seg" id="cfg-awake"><button data-awake="0">Normal</button><button data-awake="1">Siempre</button></div></div>
       <div class="install" id="cfg-install">📲 Para tenerlo como app: en el menú del navegador toca «Agregar a la pantalla principal».</div>
       <div class="btns"><button class="btn" id="cfg-close">Listo</button></div>
     </div>
@@ -549,7 +563,7 @@ const REBUILD_CFG = new Set(["fps", "move", "size", "lefty", "latch"]);  // camb
 function applyCfg() {
   document.documentElement.style.setProperty("--kz", cfg.size);
   $("deck").classList.toggle("lefty", cfg.lefty === "1");
-  document.querySelectorAll("#ov-cfg .seg").forEach(seg =>
+  document.querySelectorAll("#ov-cfg .seg[data-cfg]").forEach(seg =>
     seg.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === cfg[seg.dataset.cfg])));
 }
 
@@ -563,6 +577,13 @@ if (/^\d{4}$/.test(qs.get("pin") || "")) store.set("mando_pin", qs.get("pin"));
 if (location.search) history.replaceState(null, "", location.pathname);
 let PIN = store.get("mando_pin", "");
 let mySlot = parseInt(store.get("mando_slot", "0"), 10) || 0;
+// «Pantalla siempre encendida»: en el modo seguro (https) el celular deja usar el bloqueo de pantalla del
+// navegador (Wake Lock). Si alguien lo eligió, este celular entra directo al modo seguro las próximas veces.
+const urlSegura = () => `https://${location.hostname}:19443/mando?pin=${encodeURIComponent(PIN)}&cid=${encodeURIComponent(CLIENT_ID)}&slot=${mySlot}`;
+const urlNormal = () => `http://${location.hostname}:19870/mando?normal=1&pin=${encodeURIComponent(PIN)}&cid=${encodeURIComponent(CLIENT_ID)}&slot=${mySlot}`;
+if (qs.has("normal")) store.set("mando_seguro", "0");
+const IR_A_SEGURO = location.protocol === "http:" && store.get("mando_seguro", "0") === "1" && !/^(localhost|127\.)/.test(location.hostname);
+if (IR_A_SEGURO) location.replace(urlSegura());
 let ws = null, blocked = false;
 let st = { app: null, profile: null, active: true };
 let lobbyReady = [];
@@ -586,18 +607,52 @@ function toast(text) {
 }
 function buzz(ms) { if (cfg.vib === "1" && navigator.vibrate) navigator.vibrate(ms); }
 
-// ---------- Conexión estable: reconexión, aviso visible y retraso ----------
-let lastPong = 0, everConnected = false, reconnectTimer = null;
+// ---------- Conexión estable: reconexión rápida, aviso visible y retraso ----------
+// - Si se corta, reintenta enseguida (0,3 s, 1 s, 1,5 s… máx. 3 s).
+// - Al bloquear el celular o cambiar de app avisa al Mac («sleep»: le guarda su jugador 15 min) y cierra limpio;
+//   al volver se reconecta al instante, sin esperar al latido.
+// - Si pasan 12 s sin conexión explica qué revisar (casi siempre: el celular no está en el Wi-Fi del Mac).
+let lastPong = 0, everConnected = false, reconnectTimer = null, retryTimer = null, wakeCheck = null, sleepTimer = null;
+let retries = 0, downSince = 0, sleeping = false, hiddenAt = 0;
+let SSID = store.get("mando_ssid", "");
 function showReconnect(on) {
-  clearTimeout(reconnectTimer);
-  if (on) reconnectTimer = setTimeout(() => $("reconnect").classList.add("show"), 1500);
-  else $("reconnect").classList.remove("show");
+  if (on) {
+    if (!downSince) downSince = performance.now();
+    // el aviso sale si la conexión no vuelve en 2,5 s (los reintentos no reinician la cuenta)
+    if (!reconnectTimer && !$("reconnect").classList.contains("show")) {
+      reconnectTimer = setTimeout(() => { reconnectTimer = null; $("reconnect").classList.add("show"); }, 2500);
+    }
+  } else {
+    clearTimeout(reconnectTimer);
+    reconnectTimer = null;
+    downSince = 0;
+    $("reconnect").classList.remove("show");
+    $("ov-net").classList.remove("show");
+  }
+}
+function showNetHelp() {
+  $("net-txt").innerHTML = SSID
+    ? `Revisa que este celular esté conectado al Wi-Fi <b>«${esc(SSID)}»</b> (el mismo del Mac) y que no esté usando datos móviles.`
+    : "Revisa que este celular esté conectado al mismo Wi-Fi del Mac y que no esté usando datos móviles.";
+  $("net-normal").style.display = location.protocol === "https:" ? "" : "none";
+  $("ov-net").classList.add("show");
+}
+function scheduleRetry() {
+  clearTimeout(retryTimer);
+  const wait = [300, 1000, 1500, 2500, 3000][Math.min(retries, 4)];
+  retries++;
+  retryTimer = setTimeout(connect, wait);
+  if (downSince && performance.now() - downSince > 12000 && !blocked) showNetHelp();
 }
 function connect() {
-  if (blocked || (ws && ws.readyState <= 1)) return;
+  clearTimeout(retryTimer);
+  if (blocked || sleeping || IR_A_SEGURO || (ws && ws.readyState <= 1)) return;
   const proto = location.protocol === "https:" ? "wss:" : "ws:";
-  ws = new WebSocket(`${proto}//${location.host}/ws?role=pad&cid=${encodeURIComponent(CLIENT_ID)}&slot=${mySlot}&pin=${encodeURIComponent(PIN)}`);
+  try {
+    ws = new WebSocket(`${proto}//${location.host}/ws?role=pad&cid=${encodeURIComponent(CLIENT_ID)}&slot=${mySlot}&pin=${encodeURIComponent(PIN)}`);
+  } catch (e) { ws = null; showReconnect(true); scheduleRetry(); return; }
   ws.onopen = () => {
+    retries = 0;
     $("dot").classList.remove("off");
     lastPong = performance.now();
     if (everConnected && $("reconnect").classList.contains("show")) toast("✅ Conectado de nuevo");
@@ -608,7 +663,9 @@ function connect() {
   ws.onclose = () => {
     $("dot").classList.add("off");
     $("rtt").textContent = "";
-    if (!blocked) { showReconnect(true); setTimeout(connect, 1000); }
+    if (blocked || sleeping) return;
+    showReconnect(true);
+    scheduleRetry();
   };
   ws.onmessage = ev => {
     let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
@@ -625,6 +682,7 @@ function connect() {
       case "needpin": blocked = true; releaseAll(); showPin(m.wait || 0); break;
       case "full": blocked = true; releaseAll(); $("ov-full").classList.add("show"); break;
       case "welcome":
+        if (m.ssid) { SSID = m.ssid; store.set("mando_ssid", m.ssid); }
         applySlot(m.slot);
         if (m.taken && m.taken !== m.slot) toast(`${PLAYERS[m.taken]?.name || "Ese jugador"} ya tiene dueño: sigues como ${PLAYERS[m.slot]?.name || "J" + m.slot}`);
         setState(m); break;
@@ -637,13 +695,43 @@ function connect() {
     }
   };
 }
-function send(obj) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); }
+function send(obj) { if (ws && ws.readyState === 1) { try { ws.send(JSON.stringify(obj)); } catch (e) {} } }
 // Latido cada 4 s; si el Mac no contesta en 10 s la conexión está muerta (p. ej. el celular cambió de Wi-Fi)
 setInterval(() => {
-  if (!ws || ws.readyState !== 1) return;
+  if (!ws || ws.readyState !== 1 || sleeping) return;
   if (performance.now() - lastPong > 10000) { try { ws.close(); } catch (e) {} return; }
   send({ t: "ping", ts: performance.now() });
 }, 4000);
+// Al volver (desbloquear, regresar a la pestaña, volver la red): reconectar ya, sin esperar al latido
+function wake() {
+  sleeping = false;
+  clearTimeout(sleepTimer);
+  if (blocked) return;
+  keepAwake();
+  if (!ws || ws.readyState > 1) { retries = 0; connect(); return; }
+  if (ws.readyState === 1) {
+    const antes = lastPong;
+    send({ t: "ping", ts: performance.now() });
+    clearTimeout(wakeCheck);
+    wakeCheck = setTimeout(() => { if (lastPong === antes && ws && ws.readyState === 1) { try { ws.close(); } catch (e) {} } }, 2500);
+  }
+}
+function goSleep() {
+  hiddenAt = performance.now();
+  send({ t: "sleep" });
+  clearTimeout(sleepTimer);
+  sleepTimer = setTimeout(() => {
+    if (document.visibilityState === "visible") return;
+    sleeping = true;
+    clearTimeout(retryTimer);
+    if (ws) { try { ws.close(); } catch (e) {} }
+  }, 400);
+}
+window.addEventListener("online", wake);
+window.addEventListener("pageshow", e => { if (e.persisted) wake(); });
+$("net-retry").onclick = () => { $("ov-net").classList.remove("show"); downSince = performance.now(); retries = 0; blocked = false; connect(); };
+$("net-reload").onclick = () => location.reload();
+$("net-normal").onclick = () => { location.href = urlNormal(); };
 
 // ---------- Pantalla siempre encendida mientras el mando está abierto ----------
 let wakeLock = null;
@@ -717,7 +805,7 @@ $("slot-close").onclick = () => $("ov-slot").classList.remove("show");
 $("b-cfg").onclick = () => { applyCfg(); $("ov-cfg").classList.add("show"); };
 $("cfg-close").onclick = () => $("ov-cfg").classList.remove("show");
 $("cfg-edit").onclick = () => { $("ov-cfg").classList.remove("show"); startEdit(); };
-document.querySelectorAll("#ov-cfg .seg").forEach(seg => seg.querySelectorAll("button").forEach(b => b.onclick = () => {
+document.querySelectorAll("#ov-cfg .seg[data-cfg]").forEach(seg => seg.querySelectorAll("button").forEach(b => b.onclick = () => {
   const k = seg.dataset.cfg;
   cfg[k] = b.dataset.v;
   store.set("mando_" + k, cfg[k]);
@@ -801,8 +889,22 @@ function moveZone(withOk) {
 
 const SCHEME_NAMES = { clasico: "Control clásico", facil: "Control fácil", giro: "Inclinar para girar" };
 function goSecure() {
-  location.href = `https://${location.hostname}:19443/mando?pin=${encodeURIComponent(PIN)}&cid=${encodeURIComponent(CLIENT_ID)}&slot=${mySlot}`;
+  location.href = urlSegura();
 }
+(function ajustePantalla() {
+  const seguro = location.protocol === "https:";
+  document.querySelectorAll("#cfg-awake button").forEach(b => {
+    b.classList.toggle("on", (b.dataset.awake === "1") === seguro);
+    b.onclick = () => {
+      if (b.dataset.awake === "1") {
+        if (seguro) { toast("🔆 Ya está activado: la pantalla no se apaga"); return; }
+        store.set("mando_seguro", "1");
+        goSecure();
+      } else if (seguro) location.href = urlNormal();
+      else store.set("mando_seguro", "0");
+    };
+  });
+})();
 function key(act, cls, icon, label, style) {
   return `<div class="key round ${cls}" data-act="${act}" style="${style}"><i>${icon}</i><span>${label}</span></div>`;
 }
@@ -2095,8 +2197,15 @@ function releaseAll() {
 window.addEventListener("blur", releaseAll);
 window.addEventListener("pagehide", releaseAll);
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState !== "visible") releaseAll();
-  else { connect(); keepAwake(); }
+  if (document.visibilityState !== "visible") { releaseAll(); goSleep(); return; }
+  const fuera = hiddenAt ? performance.now() - hiddenAt : 0;
+  hiddenAt = 0;
+  wake();
+  // Volvió después de un buen rato: si fue porque se apagó la pantalla, hay una opción para evitarlo
+  if (fuera > 20000 && !window.isSecureContext && st.app && st.app !== "hub" && store.get("mando_tip_pantalla", "0") !== "1") {
+    store.set("mando_tip_pantalla", "1");
+    setTimeout(() => toast("💡 ¿Se apagó la pantalla? En ⚙️ activa «Pantalla siempre encendida»"), 1200);
+  }
 });
 
 applySlot(mySlot || 1);
@@ -2104,6 +2213,7 @@ applyCfg();
 setState({ app: "hub", profile: "hub", active: true });
 $("game").textContent = "Conectando…";
 connect();
+keepAwake();
 </script>
 </body>
 </html>
