@@ -112,7 +112,7 @@ test("al menos 6 minijuegos con nombre propio, una frase de instrucción e inter
 
 test("sorteo: 5 minijuegos al azar sin repetir", () => {
   const vistos = new Set(), primeros = new Set();
-  for (let semilla = 1; semilla <= 300; semilla++) {
+  for (let semilla = 1; semilla <= 1500; semilla++) {
     const l = plano(F.sortear(F.crearAzar(semilla), 5));
     assert.equal(l.length, 5);
     assert.equal(new Set(l).size, 5, `repetidos con semilla ${semilla}: ${l}`);
@@ -1092,6 +1092,39 @@ test("minijuegos nuevos: están todos y cada uno se juega completo con simulados
   }
 });
 
+// ==================================================================================
+// Los 30 de 2026-11-16 (de 20 a 50): uno por uno con simulados
+// ==================================================================================
+const NUEVOS50 = ["sumas", "diferente", "sigue", "reloj", "refranes", "vive", "contrarios", "zoom", "banderas", "mas", "adivinanzas", "revueltas",
+  "sonidos", "tinta", "ppt", "dados", "verdad", "cofre", "mayor", "cronometro", "topos", "cuerda", "vuelo", "blanco", "iguales", "cafe", "cocos",
+  "laberinto", "aro", "latas"];
+
+test("hay 50 minijuegos y los 30 nuevos se juegan completos con simulados (1, 2 y 4 jugadores)", () => {
+  assert.equal(F.IDS.length, 50);
+  for (const id of NUEVOS50) assert.ok(F.IDS.includes(id), `falta ${id}`);
+  for (const id of NUEVOS50) {
+    for (const n of [1, 2, 4]) {
+      const slots = [1, 2, 3, 4].slice(0, n);
+      const b = banco({ semilla: 9, slots, lista: [id] });
+      const bots = F.crearBots(slots, 31);
+      b.motor.empezar();
+      let ini = 0, fin = 0;
+      for (let i = 0; i < 60 * 120 && b.st.fase !== "podio"; i++) {
+        const antes = b.st.fase;
+        bots.paso(b.motor, DT);
+        b.motor.paso(DT);
+        if (antes !== "jugando" && b.st.fase === "jugando") ini = b.st.reloj;
+        if (antes === "jugando" && b.st.fase !== "jugando") fin = b.st.reloj;
+      }
+      assert.equal(b.st.fase, "podio", `${id} con ${n}`);
+      const d = fin - ini;
+      assert.ok(d >= 25 && d <= 48.5, `${id} con ${n} duró ${d.toFixed(1)} s`);
+      const crudos = slots.map(s => b.st.jug[s].rondas[0].crudo);
+      assert.ok(crudos.some(c => c > 0), `${id} con ${n}: los simulados no hicieron nada (${crudos})`);
+    }
+  }
+});
+
 test("rayo: tocar antes de la estrella pierde la ronda; rápido da 3 y el primero +1", () => {
   const m = mini("reflejos", [1, 2]);
   const c = contexto();
@@ -1344,4 +1377,149 @@ test("penaltis: esquina lejos del arquero = 3, donde está el arquero = atajada,
   assert.equal(ev[0].res, "afuera");
   assert.equal(m.j[2].puntos, 3);
   assert.deepEqual(entrar(m, 2, tiro(W / 2)), [], "hay que esperar un momentito entre tiros");
+});
+
+test("preguntas nuevas: opciones distintas con la correcta; sumas, reloj, más y letras revueltas bien armadas", () => {
+  for (const id of ["sumas", "diferente", "sigue", "reloj", "refranes", "vive", "contrarios", "zoom", "banderas", "mas", "adivinanzas", "revueltas", "sonidos"]) {
+    for (const semilla of [1, 2, 3]) {
+      const m = mini(id, [1], semilla);
+      for (const p of m.preguntas) {
+        assert.ok(p.opciones.length >= 2 && p.opciones.length <= 4, id);
+        assert.equal(new Set(p.opciones).size, p.opciones.length, `${id}: opciones repetidas ${p.opciones}`);
+        assert.ok(p.correcta >= 0 && p.correcta < p.opciones.length, id);
+      }
+    }
+  }
+  const s = mini("sumas", [1], 4);
+  for (const p of s.preguntas) assert.equal(p.opciones[p.correcta], String(p.a + p.b));
+  const r = mini("reloj", [1], 4);
+  for (const p of r.preguntas) assert.equal(p.opciones[p.correcta], `${p.h}:${String(p.mi).padStart(2, "0")}`);
+  const ms = mini("mas", [1], 4);
+  for (const p of ms.preguntas) assert.equal(p.correcta, p.a > p.b ? 0 : p.b > p.a ? 1 : 2);
+  const rv = mini("revueltas", [1], 4);
+  for (const p of rv.preguntas) {
+    assert.notEqual(p.letras, p.palabra);
+    assert.equal([...p.letras].sort().join(""), [...p.palabra].sort().join(""));
+  }
+  const b = mini("banderas", [1], 4);
+  assert.match(b.preguntas[0].nombre, /Colombia/, "la primera bandera es la nuestra");
+});
+
+test("preguntas que se leen en voz alta (refranes, adivinanzas, sonidos) mandan el texto a la voz", () => {
+  for (const id of ["refranes", "adivinanzas", "sonidos"]) {
+    const m = mini(id, [1]);
+    const { ev } = correr(m, contexto(), 0.1);
+    const p = ev.find(e => e.tipo === "pregunta");
+    assert.ok(p && p.decir, `${id}: la primera pregunta se lee`);
+  }
+});
+
+test("rondas: piedra le gana a tijera (3), empate 1; en verdad o mentira el primero que acierta +1", () => {
+  const m = mini("ppt", [1, 2], 3);
+  m.rondas[0].mac = "tijera";
+  const c = contexto();
+  assert.equal(entrar(m, 1, boton("piedra")).length, 1);
+  entrar(m, 2, boton("tijera"));
+  assert.equal(entrar(m, 1, boton("papel")).length, 0, "solo cuenta la primera elección");
+  correr(m, c, 1);
+  assert.equal(m.j[1].puntos, 3);
+  assert.equal(m.j[2].puntos, 1);
+  const v = mini("verdad", [1, 2], 3);
+  const R = v.rondas[0], bien = R.v ? "v" : "m", mal = R.v ? "m" : "v";
+  correr(v, c, 0.5);
+  entrar(v, 2, boton(bien));
+  correr(v, c, 0.3);
+  entrar(v, 1, boton(bien));
+  correr(v, c, 1);
+  assert.equal(v.j[2].puntos, 3, "acertó primero");
+  assert.equal(v.j[1].puntos, 2);
+  const d = mini("dados", [1], 3);
+  d.rondas[0] = { d1: 3, d2: 4 };
+  entrar(d, 1, boton("siete"));
+  correr(d, c, 1);
+  assert.equal(d.j[1].puntos, 5, "el siete vale 5");
+  assert.ok(mal);
+});
+
+test("para el reloj: más cerca de la meta = más puntos; el reloj se esconde a los 2,5 s", () => {
+  const m = mini("cronometro", [1, 2]);
+  const c = contexto();
+  correr(m, c, F.CRONO.listo + 0.01);
+  assert.equal(m.sub, "corre");
+  correr(m, c, 2.6);
+  assert.ok(m.escondido);
+  correr(m, c, 5 - 2.6 - 0.01 + LAT);
+  entrar(m, 1, boton("parar"));
+  correr(m, c, 1.5);
+  entrar(m, 2, boton("parar"));
+  correr(m, c, 0.2);
+  assert.equal(m.sub, "res");
+  assert.equal(m.j[1].res.pts, 5);
+  assert.ok(m.j[2].res.pts < 3);
+});
+
+test("topos: el primero que toca el hoyo correcto gana; tocar un hoyo vacío castiga un momentito", () => {
+  const m = mini("topos", [1, 2]);
+  const c = contexto();
+  correr(m, c, 1.3);
+  const t = m.topos[0];
+  assert.ok(t, "asomó un topo");
+  const vacio = [0, 1, 2, 3, 4, 5].find(h => h !== t.k);
+  assert.equal(entrar(m, 2, boton("h" + vacio))[0].tipo, "falla");
+  assert.equal(entrar(m, 2, boton("h" + t.k)).length, 0, "castigado");
+  assert.equal(entrar(m, 1, boton("h" + t.k))[0].tipo, "golpeTopo");
+  assert.equal(m.j[1].puntos, t.oro ? 4 : 2);
+});
+
+test("cuerda: saltar justo antes de que pase suma; no saltar corta la racha", () => {
+  const m = mini("cuerda", [1, 2]);
+  const c = contexto();
+  const tk = m.abajos[0];
+  correr(m, c, tk - 0.15 + LAT);
+  entrar(m, 1, boton("saltar"));
+  correr(m, c, 0.4);
+  assert.equal(m.j[1].puntos, 1);
+  assert.equal(m.j[2].puntos, 0);
+  assert.equal(m.j[2].racha, 0);
+});
+
+test("laberinto: siempre tiene salida; llegar a la estrella da 3 y trae otro", () => {
+  for (const semilla of [1, 2, 3]) {
+    const m = mini("laberinto", [1], semilla);
+    for (const muros of m.labs) assert.ok(F.caminoLab(muros, 0).length >= F.LAB.n * 2 - 2, "hay camino a la meta");
+  }
+  const m = mini("laberinto", [1], 5);
+  const e = { 1: { lx: 0, ly: 0 } };
+  const c = contexto(e);
+  for (let k = 0; k < 400 && m.j[1].hechos === 0; k++) {
+    const cam = F.caminoLab(m.labs[m.j[1].lab], m.j[1].i), d = cam[0] - m.j[1].i;
+    c.entrada[1].lx = d === 1 ? 1 : d === -1 ? -1 : 0; c.entrada[1].ly = d === F.LAB.n ? 1 : d === -F.LAB.n ? -1 : 0;
+    correr(m, c, 0.18);
+  }
+  assert.equal(m.j[1].hechos, 1);
+  assert.equal(m.j[1].puntos, 3);
+  assert.equal(m.j[1].i, 0);
+});
+
+test("encesta y latas: el balón va hacia donde se desliza; tumbar todas da +3 y se vuelven a armar", () => {
+  const m = mini("aro", [1]);
+  const c = contexto();
+  correr(m, c, 1);
+  const x0 = F.tiradorX(m, 1), objetivo = F.aroX(m, m.t + F.ARO.vuelo);
+  entrar(m, 1, { tipo: "lanzar", dx: (objetivo - x0) / (F.ARO.yLanza - F.ARO.y), dy: -1, speed: 1.5 });
+  correr(m, c, F.ARO.vuelo + 0.05);
+  assert.ok(m.j[1].puntos >= 2, `encestó (${m.j[1].puntos})`);
+  const l = mini("latas", [1]);
+  correr(l, c, 0.5);
+  let n = 0;
+  while (l.latas.some(x => !x.caida) && n++ < 10) {
+    const lata = l.latas.find(x => !x.caida && x.f === 0) || l.latas.find(x => !x.caida);
+    l.j[1].ultimo = -9;
+    entrar(l, 1, { tipo: "lanzar", dx: (lata.x - F.tiradorX(l, 1)) / (F.LATAS.yLanza - F.LATAS.y), dy: -1, speed: 1.5 });
+    correr(l, c, F.LATAS.vuelo + 0.05);
+  }
+  assert.ok(l.latas.every(x => x.caida));
+  assert.ok(l.j[1].puntos >= 9, "6 latas + 3 de premio");
+  correr(l, c, F.LATAS.rearmar + 0.1);
+  assert.ok(l.latas.every(x => !x.caida), "se vuelven a armar");
 });

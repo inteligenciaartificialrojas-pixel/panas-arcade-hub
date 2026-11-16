@@ -563,3 +563,28 @@ Pedido del usuario: «un juego tipo Fuego y Agua pero de 3 jugadores en local»,
 - Revisado en Windows con Edge sin pantalla: menú, cuenta con el consejo, niveles 1, 5, 9 y 10, nivel superado y pausa; jugado con el teclado (la Ardilla cruza la lava, el Oso cae en ella y vuelve, el Ratón sube al tablón). Sin errores de consola.
 - **Desplegado en el Mac el 2026-11-16** por Tailscale (`.\deploy.ps1 -Remoto -Files trio.html,index.html,server.py,assets`), a pedido del usuario: archivos iguales a `main` (SHA-256), `/trio.html` y la carátula responden 200 y el registro del servicio sin errores. No se abrió el juego en la pantalla del Mac (la familia la estaba usando).
 - **Falta:** jugarlo en el Mac con celulares de verdad (sala de 3, CAMBIAR con 1-2 celulares, voz de Piper al empezar cada nivel) y medir los cuadros por segundo en la HD 6000.
+
+---
+
+## 17. Trío Elemental con 50 niveles y Fiesta 4J con 50 minijuegos (2026-11-16)
+
+Pedido del usuario: «Quiero que Minijuegos sean 50 y Niveles del Trio elemental 50 (con innovaciones, poderes)». Rama `cincuenta` (carpeta `C:\Users\USER\Documents\cm-mejoras`), en serie y sin subagentes.
+
+### Trío Elemental: 5 mundos de 10 niveles
+- **Mundos** (`MUNDOS`, cada nivel trae `mundo` 0-4 y el fondo cambia de colores): 🏛️ Templo de piedra (1-10), 💎 Cueva de cristal (11-20), 🌳 Bosque encantado (21-30), 🌋 El volcán (31-40) y ☁️ Reino de las nubes (41-50).
+- **Mecanismos nuevos en el motor:** resortes (saltar parado en uno = súper salto de ~5,7 casillas), botones con reloj (`tiempo`: la reja sigue abierta unos segundos), plataformas que van y vienen solas (`auto`), hielo `~` (cuesta frenar), abismo (hueco en el piso de abajo = vuelve al inicio), bloques que se caen `%` (0,55 s después de pisarlos; vuelven a los 5 s), cintas `<` `>`, viento (sube a quien entra; puede depender de un botón), portales (pares del mismo color) y altares (cada uno prende solo el de su elemento y queda prendido).
+- **Poderes de cada uno:** la Ardilla quema la madera seca `m` (el fuego pasa a la de al lado), el Oso riega semillas y salen hojas (tablones que aparecen uno por uno) y el Ratón trepa enredaderas manteniendo SALTAR (sale arriba de un saltito).
+- **Poderes que se recogen:** 🫧 burbuja (cruza cualquier charco 8 s), 🪶 pluma (doble salto 12 s) y ⚡ rayo (corre 45 % más rápido 10 s); vuelven a aparecer a los 6 s. Se ven en el personaje y en el marcador de arriba (con los segundos que le quedan); el celular avisa al tomarlo y al acabarse.
+- **Niveles:** plantillas con parámetros (quién va en cada piso, espejo) en `niveles2.js` dentro del bloque de lógica: resortes, botones con reloj, abismo, hielo; quema, semillas, enredaderas, altares; puentes que se caen (con altares en el piso de otro), cintas con caja, viento, portales; burbujas, plumas, rayo y finales que mezclan todo. Los niveles 7-10 del primer mundo tienen ahora el ascensor en la columna 13 (sube por un hueco del techo; antes estorbaba al saltar por la escalera).
+- **Guiones de solución:** pasos nuevos `trepar`, `portal`, `subir`, `esperarPlataforma`, `ir … aire` y `saltar … doble`; después de cada salto se acomodan en la orilla del tablón (así no dependen del impulso). `espejar()` también voltea hojas, portales, viento y los pasos de trepar/portal.
+- **Menú:** pestañas de los 5 mundos con sus estrellas y los 10 niveles del mundo elegido; en el celular «Mundo anterior/siguiente» (⏪ ⏩), en el teclado ↑ ↓. Al terminar un mundo: «🏅 ¡Terminaron …!».
+- **Pruebas:** `pruebas/trio.test.mjs` (50): los 50 niveles se pasan con su solución (sin caídas, todas las gemas, a tiempo), la demo los pasa seguidos y una prueba por mecanismo y poder.
+
+### Fiesta 4J: de 20 a 50 minijuegos
+- **Preguntas** (`juegoPreguntas`, ahora con límite propio, pregunta que cambia, voz y jugador simulado): Sumas con frutas, ¿Cuál es diferente?, ¿Qué sigue?, ¿Qué hora es? (reloj de manecillas), Completa el refrán (24 refranes; la voz lee el comienzo), ¿Dónde vive?, Lo contrario, ¿Qué es? De cerquita (el dibujo se va alejando), Banderas del mundo (la primera es Colombia), ¿Dónde hay más?, Adivinanzas (18; las lee la voz), Letras revueltas (con pista) y ¿Quién hace…? (sonidos de animales).
+- **Rondas para elegir** (`juegoRondas`, botones): Piedra, papel o tijera (contra la mano del Mac), Dados de la suerte (menor/siete/mayor), ¿Verdad o mentira? (27 frases; el primero que acierta +1), El cofre del tesoro (suerte) y ¿Mayor o menor? (cartas).
+- **Ritmo y puntería:** ¿De qué color está escrita? (tinta contra palabra), Para el reloj (el reloj se esconde; metas de 5, 10 y 7 s), Topos traviesos (6 flechas en el celular), Salta la cuerda, Vuelo del cóndor (aletear para quedarse en la franja), Tiro al blanco (10 tiros) e ¡Iguales!.
+- **Moverse y lanzar:** Cosecha de café (cruceta, abejas que pican), Lluvia de cocos (esquivar cocos y atrapar mangos), Laberinto de estrellas (un laberinto por jugador, 💡 pista), ¡Encesta! (deslizar a un aro que se mueve) y Tumba latas.
+- Cada minijuego nuevo trae su jugador simulado (`bot` en la definición; `crearBots` lo usa si existe), su dibujo, fondo, instrucción animada (`demoGen`) e `INFO`; los efectos van en el evento (`fx`: sonido, texto que flota, chispas) y los dibuja el caso genérico de `efectoMini`.
+- El título muestra los 50 como dibujitos en dos filas. El sorteo sigue sin repetir hasta que salgan todos (10 fiestas).
+- **Pruebas:** `pruebas/fiesta.test.mjs`: los 30 nuevos se juegan completos con 1, 2 y 4 simulados (25-48,5 s y alguien suma), reglas de preguntas, rondas, reloj, topos, cuerda, laberinto (siempre tiene salida), encesta y latas.
