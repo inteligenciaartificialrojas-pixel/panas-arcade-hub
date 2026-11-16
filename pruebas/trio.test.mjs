@@ -60,8 +60,12 @@ function poner(nv, id, c, f) {
 // ---------------------------------------------------------------------------------
 // Niveles
 // ---------------------------------------------------------------------------------
-test("la lógica no usa nada del navegador y trae 10 niveles", () => {
-  assert.equal(L.NIVELES.length, 10);
+test("la lógica no usa nada del navegador y trae 50 niveles en 5 mundos de 10", () => {
+  assert.equal(L.NIVELES.length, 50);
+  assert.equal(L.MUNDOS.length, 5);
+  for (let m = 0; m < 5; m++) assert.equal(L.NIVELES.filter(n => n.mundo === m).length, 10, `mundo ${m + 1}`);
+  // los niveles de cada mundo van seguidos (11-20 = mundo 2…)
+  L.NIVELES.forEach((n, i) => assert.equal(n.mundo, Math.floor(i / 10), n.nombre));
   assert.deepEqual(plano(L.IDS), ["agua", "fuego", "planta"]);
   assert.deepEqual(plano(L.ELEMENTOS.map(e => [e.nombre, e.slot])), [["Oso", 1], ["Ardilla", 2], ["Ratón", 3]]);
 });
@@ -80,7 +84,7 @@ test("cada nivel está bien armado: 17×32, tres inicios, tres puertas y gemas d
     }
     // el borde es pared (en el piso de abajo puede haber charcos)
     assert.ok(def.mapa[0].split("").every(ch => ch === "#"), def.nombre);
-    assert.ok(def.mapa[FILAS - 1].split("").every(ch => "#LWTX".includes(ch)), def.nombre);
+    assert.ok(def.mapa[FILAS - 1].split("").every(ch => "#LWTX.<>~%".includes(ch)), def.nombre);  // «.» = abismo
     assert.ok(def.mapa.every(f => f[0] === "#" && f[COLS - 1] === "#"), def.nombre);
   }
   const nombres = L.NIVELES.map(n => n.nombre);
@@ -527,18 +531,19 @@ test("al pasar un nivel: estrellas, progreso guardado y «Siguiente nivel»", ()
 });
 
 test("el progreso guardado se respeta (y lo que no sirve se ignora); el menú empieza en el primero sin pasar", () => {
-  const { j } = nuevoJuego({ progreso: { 0: { e: 3, t: 20 }, 1: { e: 2, t: 50 }, 7: { e: 9 }, x: 4, 40: { e: 1 }, 3: "nada" } });
+  const { j } = nuevoJuego({ progreso: { 0: { e: 3, t: 20 }, 1: { e: 2, t: 50 }, 7: { e: 9 }, x: 4, 400: { e: 1 }, 3: "nada" } });
   assert.equal(j.st.sel, 2);
   assert.deepEqual(plano(j.st.progreso), { 0: { e: 3, t: 20 }, 1: { e: 2, t: 50 }, 7: { e: 3, t: 0 } });
   const k = nuevoJuego({ nivel: 6 });
   assert.equal(k.j.st.sel, 6);
 });
 
-test("la demo pasa los 10 niveles seguidos sin caerse", () => {
+test("la demo pasa los 50 niveles seguidos sin caerse", () => {
   const { j, avanzar, ev } = nuevoJuego({ demo: true });
-  avanzar(10 * (L.AJUSTES.cuenta + 30 + L.AJUSTES.listoDemo) + 5);
+  const total = L.NIVELES.reduce((a, n, i) => a + L.AJUSTES.cuenta + L.probarNivel(L.NIVELES, i).t + L.AJUSTES.listoDemo + 0.5, 0);
+  avanzar(total + 5);
   const completos = ev.filter(e => e[0] === "completo").map(e => e[1].idx);
-  assert.deepEqual(completos.slice(0, 10), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  assert.deepEqual(plano(completos.slice(0, 50)), plano(L.NIVELES.map((n, i) => i)));
   assert.equal(ev.filter(e => e[0] === "ups").length, 0);
   assert.ok(j.st.fase);
 });
@@ -563,4 +568,252 @@ test("las interfaces del celular respetan el protocolo (botones máx. 6, ids de 
   avanzar(5);
   j.act(1, "select", true);
   revisar();
+});
+
+// ---------------------------------------------------------------------------------
+// Mundos 2 a 5: mecanismos nuevos y poderes
+// ---------------------------------------------------------------------------------
+test("resorte: saltar parado en él es un súper salto (~5,7 casillas); al lado, salto normal", () => {
+  const alto = c => {
+    const nv = crear({}, [{ t: "resorte", c: 6, f: 15 }]);
+    poner(nv, "agua", c, 15);
+    correr(nv, 0.1);
+    const y0 = nv.pj.agua.y;
+    let min = y0;
+    for (let i = 0; i < 80; i++) { L.pasoNivel(nv, DT, con("agua", { lx: 0, salto: i < 3 })); min = Math.min(min, nv.pj.agua.y); }
+    return y0 - min;
+  };
+  assert.ok(alto(6) > 5 * T, `súper salto ${alto(6)}`);
+  assert.ok(alto(9) < 1.5 * T, `salto corto lejos del resorte ${alto(9)}`);
+});
+
+test("botón con reloj: la reja sigue abierta unos segundos después de bajarse", () => {
+  const nv = crear({}, [{ t: "boton", c: 6, f: 15, enlace: "a", tiempo: 2 }, { t: "reja", c: 12, f: 12, an: 1, al: 4, enlace: "a" }]);
+  poner(nv, "agua", 6, 15);
+  correr(nv, 0.6);
+  poner(nv, "agua", 3, 15);
+  correr(nv, 1.2);
+  assert.ok(nv.botones[0].activo, "a 1,2 s de bajarse todavía cuenta");
+  assert.equal(nv.rejas[0].abre, 1);
+  correr(nv, 1.6);
+  assert.equal(nv.botones[0].activo, false);
+  assert.ok(nv.rejas[0].abre < 0.5);
+});
+
+test("plataforma «auto»: va y viene sola, espera en cada punta y lleva al que va encima", () => {
+  const nv = crear({ 14: fila("") }, [{ t: "plataforma", c: 8, f: 14, an: 2, c2: 14, auto: true, pausa: 0.5 }]);
+  const p = nv.plataformas[0];
+  poner(nv, "agua", 8, 13);
+  nv.pj.agua.x = 8 * T + 27;
+  correr(nv, 0.3);
+  assert.equal(nv.pj.agua.suelo, p);
+  correr(nv, 0.2 + 240 / L.FIS.plataforma + 0.25);   // a mitad de la espera en la otra punta
+  assert.equal(Math.round(p.x), 14 * T, "llegó al otro lado");
+  assert.ok(col(nv.pj.agua) > 14, "lo llevó encima");
+  correr(nv, 0.5 + 240 / L.FIS.plataforma);          // otra vez a mitad de la espera
+  assert.equal(Math.round(p.x), 8 * T, "y volvió");
+});
+
+test("hielo: cuesta frenar (resbala más del doble que en piedra)", () => {
+  const frenado = piso => {
+    const nv = crear({ 16: "#" + piso.repeat(COLS - 2) + "#" });
+    poner(nv, "agua", 4, 15);
+    correr(nv, 1, con("agua", { lx: 1, salto: false }));
+    const x = nv.pj.agua.x;
+    correr(nv, 1.5);
+    return nv.pj.agua.x - x;
+  };
+  const piedra = frenado("#"), hielo = frenado("~");
+  assert.ok(hielo > piedra * 2 && hielo > 60, `hielo ${hielo} vs piedra ${piedra}`);
+});
+
+test("bloque que se cae: se desmorona poco después de pisarlo y vuelve a los 5 s", () => {
+  const nv = crear({ 13: fila("....%") });
+  poner(nv, "agua", 5, 12);
+  let ev = correr(nv, 0.3);
+  assert.ok(ev.some(e => e.tipo === "cruje"));
+  ev = correr(nv, 0.6);
+  assert.ok(ev.some(e => e.tipo === "rompe"));
+  assert.ok(nv.pj.agua.y + nv.pj.agua.h > 14 * T, "se cayó al romperse");
+  ev = correr(nv, L.FIS.fragilVuelve + 0.3);
+  assert.ok(ev.some(e => e.tipo === "repara"));
+  assert.equal(L.solidos(nv, { x: 5 * T + 5, y: 13 * T + 5, w: 10, h: 10 }).length, 1, "volvió a estar");
+});
+
+test("madera: solo la Ardilla la quema (y el fuego pasa a la madera de al lado)", () => {
+  for (const id of L.IDS) {
+    const nv = crear({ 15: fila("213.mmm") });
+    poner(nv, id, 4, 15);
+    const ev = correr(nv, 2, con(id, { lx: 1, salto: false }));
+    const quemo = ev.some(e => e.tipo === "ceniza");
+    assert.equal(quemo, id === "fuego", id);
+    if (id === "fuego") assert.equal(L.celda(nv, 7, 15), ".", "se quemó toda la fila");
+    else assert.ok(col(nv.pj[id]) < 5, `${id} pasó la madera`);
+  }
+});
+
+test("semilla: el Oso la riega y salen las hojas (tablones) una por una; los demás no", () => {
+  for (const id of L.IDS) {
+    const nv = crear({}, [{ t: "semilla", c: 6, f: 15, hojas: [[8, 9, 13], [10, 11, 11]] }]);
+    poner(nv, id, 4, 15);
+    const ev = correr(nv, 1.5, con(id, { lx: 1, salto: false }));
+    const hojas = ev.filter(e => e.tipo === "hoja").length;
+    assert.equal(hojas, id === "agua" ? 2 : 0, id);
+    if (id === "agua") { assert.equal(L.celda(nv, 8, 13), "="); assert.equal(L.celda(nv, 11, 11), "="); assert.ok(nv.hojas["8,13"]); }
+  }
+});
+
+test("enredadera: el Ratón sube manteniendo SALTAR y sale arriba de un saltito; los demás no trepan", () => {
+  const mapa = { 12: fila("........==="), 13: fila("") };
+  const nv = crear(mapa, [{ t: "enredadera", c: 12, f: 12, al: 4 }]);
+  poner(nv, "planta", 12, 15);
+  correr(nv, 2.5, n => { const q = n.pj.planta; return con("planta", { lx: !q.trepando && q.y + q.h <= 12 * T + 2 && col(q) > 10.5 ? -1 : 0, salto: true }); });
+  assert.equal(Math.round(nv.pj.planta.y + nv.pj.planta.h), 12 * T, "el Ratón quedó en la repisa");
+  const nv2 = crear(mapa, [{ t: "enredadera", c: 12, f: 12, al: 4 }]);
+  poner(nv2, "agua", 12, 15);
+  correr(nv2, 2.5, () => con("agua", { lx: -1, salto: true }));
+  assert.ok(nv2.pj.agua.y + nv2.pj.agua.h > 15 * T, "el Oso no trepa");
+});
+
+test("viento: sube a quien entra (solo si su botón está apretado, cuando tiene uno)", () => {
+  for (const conBoton of [false, true]) {
+    const nv = crear({}, [{ t: "viento", c: 8, f: 9, an: 2, al: 7, enlace: conBoton ? "v" : undefined }, { t: "boton", c: 4, f: 15, enlace: "v" }]);
+    poner(nv, "agua", 8, 15);
+    correr(nv, 2);
+    if (!conBoton) assert.ok(nv.pj.agua.y + nv.pj.agua.h < 10 * T + 10, "lo subió hasta arriba del viento");
+    else {
+      assert.equal(Math.round(nv.pj.agua.y + nv.pj.agua.h), 16 * T, "sin el botón no sopla");
+      poner(nv, "fuego", 4, 15);
+      correr(nv, 2);
+      assert.ok(nv.pj.agua.y + nv.pj.agua.h < 10 * T + 10, "con el botón apretado, sopla");
+    }
+  }
+});
+
+test("portal: al entrar sale por el otro y no vuelve hasta salir y entrar de nuevo", () => {
+  const nv = crear({}, [{ t: "portal", c: 8, f: 15, c2: 20, f2: 15 }]);
+  poner(nv, "agua", 6, 15);
+  const ev = correr(nv, 0.8, con("agua", { lx: 1, salto: false }));
+  assert.equal(ev.filter(e => e.tipo === "portal").length, 1);
+  assert.ok(col(nv.pj.agua) > 20, `salió por el otro (${col(nv.pj.agua)})`);
+  assert.equal(nv.pj.agua.viajes, 1);
+  poner(nv, "agua", 20, 15);
+  nv.pj.agua.portalLibre = L.FIS.portalLibre;
+  assert.equal(correr(nv, 1).filter(e => e.tipo === "portal").length, 0, "quieto en el portal de salida no rebota");
+});
+
+test("altar: solo lo prende su elemento y se queda prendido", () => {
+  const nv = crear({}, [{ t: "altar", c: 8, f: 15, el: "planta", enlace: "a" }, { t: "reja", c: 14, f: 12, an: 1, al: 4, enlace: "a" }]);
+  poner(nv, "fuego", 8, 15); poner(nv, "agua", 8, 15);
+  correr(nv, 0.5);
+  assert.equal(nv.altares[0].encendido, false);
+  poner(nv, "planta", 8, 15);
+  const ev = correr(nv, 0.3);
+  assert.ok(ev.some(e => e.tipo === "altar" && e.el === "planta"));
+  poner(nv, "planta", 3, 15);
+  correr(nv, 1);
+  assert.equal(nv.altares[0].encendido, true);
+  assert.equal(nv.rejas[0].abre, 1);
+});
+
+test("burbuja: por 8 s se puede cruzar cualquier charco; después no", () => {
+  const piso = "#".repeat(6) + "LLL" + "#".repeat(COLS - 9);
+  const nv = crear({ 16: piso }, [{ t: "poder", c: 4, f: 15, tipo: "burbuja" }]);
+  poner(nv, "agua", 3, 15);
+  const ev = correr(nv, 2, con("agua", { lx: 1, salto: false }));
+  assert.ok(ev.some(e => e.tipo === "poder" && e.poder === "burbuja"));
+  assert.equal(nv.pj.agua.caidas, 0, "con la burbuja no se cae en la lava");
+  assert.ok(col(nv.pj.agua) > 9);
+  correr(nv, L.FIS.poderDur.burbuja);
+  assert.equal(nv.pj.agua.poder, null);
+  poner(nv, "agua", 5, 15);
+  correr(nv, 1, con("agua", { lx: 1, salto: false }));
+  assert.equal(nv.pj.agua.caidas, 1, "sin burbuja, sí");
+});
+
+test("pluma: un segundo salto en el aire (solo uno hasta tocar el piso)", () => {
+  const nv = crear({}, [{ t: "poder", c: 6, f: 15, tipo: "pluma" }]);
+  poner(nv, "agua", 6, 15);
+  correr(nv, 0.2);
+  assert.equal(nv.pj.agua.poder, "pluma");
+  const y0 = nv.pj.agua.y;
+  let min = y0, dobles = 0;
+  for (let i = 0; i < 90; i++) {
+    const t = i * DT;
+    const salto = t < 0.3 || (t > 0.33 && t < 0.62) || (t > 0.7 && t < 0.8);
+    for (const e of L.pasoNivel(nv, DT, con("agua", { lx: 0, salto }))) if (e.tipo === "doble") dobles++;
+    min = Math.min(min, nv.pj.agua.y);
+  }
+  assert.equal(dobles, 1);
+  assert.ok(y0 - min > 3.3 * T, `con doble salto sube ${y0 - min}`);
+});
+
+test("rayo: corre 45 % más rápido mientras dura", () => {
+  const nv = crear({}, [{ t: "poder", c: 3, f: 15, tipo: "rapido" }]);
+  poner(nv, "agua", 3, 15);
+  correr(nv, 0.1);
+  const x0 = nv.pj.agua.x;
+  correr(nv, 1, con("agua", { lx: 1, salto: false }));
+  assert.ok(nv.pj.agua.x - x0 > L.FIS.vel * 1.3, `${nv.pj.agua.x - x0}`);
+});
+
+test("cinta: lleva lo que está encima; una caja que la cinta trae contra alguien se detiene", () => {
+  const piso = "#".repeat(5) + ">>>>" + "#".repeat(COLS - 9);
+  const nv = crear({ 16: piso }, [{ t: "caja", c: 20, f: 15 }]);
+  poner(nv, "agua", 5, 15);
+  correr(nv, 1);
+  assert.ok(col(nv.pj.agua) > 7, "la cinta lo llevó");
+  const nv2 = crear({ 16: piso }, [{ t: "caja", c: 5, f: 15 }]);
+  poner(nv2, "agua", 9, 15);
+  const x = nv2.pj.agua.x;
+  correr(nv2, 2);
+  assert.ok(nv2.cajas[0].x + nv2.cajas[0].w <= nv2.pj.agua.x + 0.5, "la caja no se le mete encima");
+  assert.ok(nv2.cajas[0].x + nv2.cajas[0].w > nv2.pj.agua.x - 2, "la cinta la trajo hasta el Oso");
+  assert.ok(Math.abs(nv2.pj.agua.x - x) < 2, "y el Oso no se movió");
+});
+
+test("abismo: caer por un hueco del piso de abajo = vuelve al inicio", () => {
+  const piso = "#".repeat(8) + "...." + "#".repeat(COLS - 12);
+  const nv = crear({ 16: piso });
+  poner(nv, "agua", 6, 15);
+  const ev = correr(nv, 2, con("agua", { lx: 1, salto: false }));
+  assert.ok(ev.some(e => e.tipo === "ups" && e.charco === "vacio"));
+});
+
+test("espejo: también voltea las hojas de las semillas, los portales y los pasos de trepar y de portal", () => {
+  const def = { nombre: "x", objetivo: 9, mapa: Array.from({ length: FILAS }, () => "#..1".padEnd(COLS, ".")),
+    cosas: [{ t: "semilla", c: 4, f: 15, hojas: [[1, 3, 12]] }, { t: "portal", c: 1, f: 11, c2: 23, f2: 10 }, { t: "viento", c: 5, f: 10, an: 2, al: 6 }],
+    solucion: [{ pj: "planta", trepar: 9 }, { pj: "agua", portal: 1 }] };
+  const m = L.espejar(def);
+  assert.deepEqual(plano(m.cosas[0].hojas), [[28, 30, 12]]);
+  assert.equal(m.cosas[1].c, 30);
+  assert.equal(m.cosas[1].c2, 8);
+  assert.equal(m.cosas[2].c, COLS - 2 - 5);
+  assert.equal(m.solucion[0].trepar, COLS - 1 - 9);
+  assert.equal(m.solucion[1].portal, COLS - 2);
+});
+
+test("menú por mundos: ⏪ ⏩ saltan al primer nivel del mundo anterior o siguiente", () => {
+  const { j, avanzar, ultima } = nuevoJuego();
+  j.hello([1]);
+  avanzar(1);
+  const ui = ultima(1);
+  assert.deepEqual(plano(ui.buttons.map(b => b.id)), ["jugar", "ant", "sig", "mundoAnt", "mundoSig"]);
+  assert.match(ui.sub, /Mundo 1/);
+  j.custom(1, { kind: "button", id: "mundoSig" });
+  assert.equal(j.st.sel, 10);
+  assert.match(ultima(1).sub, /Mundo 2: Cueva de cristal/);
+  j.custom(1, { kind: "button", id: "mundoAnt" });
+  j.custom(1, { kind: "button", id: "mundoAnt" });
+  assert.equal(j.st.sel, 40, "del mundo 1 hacia atrás da la vuelta al 5");
+});
+
+test("cada mundo estrena algo: resortes, poderes de cada uno, volcán y poderes que se recogen", () => {
+  const usa = (m, f) => L.NIVELES.filter(n => n.mundo === m).some(f);
+  const cosa = t => n => n.cosas.some(k => k.t === t);
+  const enMapa = re => n => n.mapa.some(f => re.test(f));
+  assert.ok(usa(1, cosa("resorte")) && usa(1, n => n.cosas.some(k => k.tiempo)) && usa(1, n => n.cosas.some(k => k.auto)) && usa(1, enMapa(/~/)));
+  assert.ok(usa(2, enMapa(/m/)) && usa(2, cosa("semilla")) && usa(2, cosa("enredadera")) && usa(2, cosa("altar")));
+  assert.ok(usa(3, enMapa(/%/)) && usa(3, enMapa(/[<>]/)) && usa(3, cosa("viento")) && usa(3, cosa("portal")));
+  for (const tipo of ["burbuja", "pluma", "rapido"]) assert.ok(usa(4, n => n.cosas.some(k => k.t === "poder" && k.tipo === tipo)), tipo);
 });

@@ -53,7 +53,7 @@
   .niveles h2, .como h2 { font-size: 32px; font-weight: 800; text-align: center; }
   .rejilla { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
   .nivel {
-    position: relative; height: 112px; border-radius: 20px; padding: 8px 8px 6px; text-align: center;
+    position: relative; height: 100px; border-radius: 20px; padding: 8px 8px 6px; text-align: center;
     background: rgba(255, 248, 225, 0.07); border: 3px solid rgba(255, 248, 225, 0.16);
     display: flex; flex-direction: column; align-items: center; justify-content: space-between;
     transition: transform 0.15s, border-color 0.15s, background 0.15s;
@@ -63,6 +63,11 @@
   .nivel i { font-style: normal; font-size: 21px; letter-spacing: -2px; }
   .nivel.sel { transform: scale(1.07); border-color: var(--oro); background: rgba(252, 211, 77, 0.2); box-shadow: 0 0 0 4px rgba(252, 211, 77, 0.25), 0 10px 30px rgba(0, 0, 0, 0.4); }
   .nivel.sel span { color: #fff8e1; }
+  .mundos { display: flex; gap: 8px; }
+  .mundo { flex: 1; border-radius: 14px; padding: 3px 4px 4px; text-align: center; font-size: 17px; font-weight: 800; color: var(--muted);
+    background: rgba(255, 248, 225, 0.06); border: 2px solid rgba(255, 248, 225, 0.14); white-space: nowrap; }
+  .mundo b { display: block; font-size: 24px; line-height: 1.1; }
+  .mundo.sel { border-color: var(--oro); background: rgba(252, 211, 77, 0.2); color: #fff8e1; }
   .elegido { font-size: 30px; font-weight: 800; text-align: center; color: #fff8e1; min-height: 36px; }
   .como { width: 500px; padding: 14px 18px 16px; display: flex; flex-direction: column; gap: 9px; }
   .pj { display: flex; align-items: center; gap: 12px; padding: 5px 14px 5px 6px; border-radius: 999px; background: rgba(0, 0, 0, 0.3); border: 3px solid var(--c); }
@@ -92,6 +97,7 @@
   .chip .ok { color: #86efac; }
   .chip .libre { color: #fca5a5; font-size: 19px; }
   .chip .mando { font-size: 19px; color: var(--muted); }
+  .chip .pod { color: #fde68a; font-variant-numeric: tabular-nums; }
   .hud-reloj { width: 360px; text-align: right; font-size: 30px; font-weight: 900; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .hud-reloj small { font-size: 22px; font-weight: 700; color: #86efac; margin-left: 8px; }
   .hud-reloj small.tarde { color: var(--muted); }
@@ -160,19 +166,20 @@
     </div>
     <div class="cuerpo">
       <div class="panel niveles">
-        <h2>🗺️ Elijan el nivel</h2>
+        <h2 id="mundo-titulo">🗺️ Elijan el nivel</h2>
+        <div class="mundos" id="mundos"></div>
         <div class="rejilla" id="rejilla"></div>
         <div class="elegido" id="elegido"></div>
       </div>
       <div class="panel como">
         <h2>¿Cómo se juega?</h2>
         <div id="menu-pjs"></div>
-        <div class="regla">Cada uno pisa SOLO su charco. El barro morado 🟣 no lo aguanta nadie.<br>Lleguen los tres a su puerta 🚪</div>
+        <div class="regla">Cada uno pisa SOLO su charco. El barro morado 🟣 no lo aguanta nadie.<br>Lleguen los tres a su puerta 🚪 · Poderes: 🫧 🪶 ⚡</div>
         <div class="regla" style="color:#e9e2c8">◀ ▶ caminar · <b>SALTAR</b> (o ▲) · <b>🔁 CAMBIAR</b> = manejar a otro<br>(con 1 o 2 celulares, CAMBIAR salta al personaje libre)</div>
       </div>
     </div>
     <div class="indica" id="indica"></div>
-    <div class="teclas">Teclado: Oso ← → ↑ · Ardilla A D W · Ratón J L I · Enter = jugar · ← → del menú = nivel · Esc = pausa · M = música</div>
+    <div class="teclas">Teclado: Oso ← → ↑ · Ardilla A D W · Ratón J L I · Enter = jugar · en el menú ← → nivel, ↑ ↓ mundo · Esc = pausa · M = música</div>
   </div>
 
   <div id="cuenta"><small id="cuenta-nivel"></small><b id="cuenta-num"></b><p id="cuenta-consejo"></p></div>
@@ -229,23 +236,44 @@ const Trio = (() => {
     grav: 2000, caidaMax: 900, salto: 620, vel: 230, acel: 2600, freno: 3200, aire: 1800,
     coyote: 0.1, buffer: 0.15, corte: 0.45, escalon: 16, empuje: 120, sub: 1 / 120,
     plataforma: 90, reja: 2.6, reaparecer: 1.1, puerta: 0.5,
+    resorte: 960,                         // súper salto desde un resorte (~5,7 casillas)
+    trepa: 150, saltoTrepa: 330, resbala: 70,  // enredaderas (solo el Ratón)
+    viento: 3400, vientoMax: 270,         // corrientes de aire: suben a quien entra
+    cinta: 90,                            // cintas transportadoras
+    hieloAcel: 650, hieloFreno: 260,      // hielo: cuesta arrancar y frenar
+    fragil: 0.55, fragilVuelve: 5,        // bloques que se caen al pisarlos (y vuelven)
+    quema: 0.45, quemaPaso: 0.12,         // la Ardilla quema la madera seca (se propaga)
+    hoja: 0.3,                            // el Oso riega una semilla: sale una hoja cada 0,3 s
+    portalLibre: 0.15,
+    poderDur: { burbuja: 8, pluma: 12, rapido: 10 }, poderVuelve: 6, rapido: 1.45, pluma: 580,
   };
   const PJ = { w: 26, h: 34 };
   const CAJA = 36;
   const SUPERFICIE = 14;  // la superficie de los charcos está 14 px por debajo del borde de la casilla
   const TABLON = 14;      // grosor de los tablones «=»: se atraviesan saltando desde abajo y se cae parado encima
+  const PODERES = {
+    burbuja: { emoji: "🫧", nombre: "Burbuja", texto: "cruza cualquier charco" },
+    pluma: { emoji: "🪶", nombre: "Pluma", texto: "doble salto" },
+    rapido: { emoji: "⚡", nombre: "Rayo", texto: "corre más rápido" },
+  };
+  // casillas sólidas: pared, madera (se quema), bloque frágil, cintas y hielo
+  const SOLIDO = { "#": "pared", m: "madera", "%": "fragil", "<": "cinta", ">": "cinta", "~": "hielo" };
 
   const limitar = (v, a, b) => (v < a ? a : v > b ? b : v);
   const numero = v => { v = Number(v); return Number.isFinite(v) ? v : 0; };
   const choca = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
   const el = id => ELEMENTOS.find(e => e.id === id);
+  const clave = (c, f) => c + "," + f;
 
   // ---------- Leer un nivel (mapa de texto + cosas) ----------
   //  # pared   = tablón (se atraviesa desde abajo)   . vacío   L lava   W agua   T zarzas   X barro (charcos: en el piso)
+  //  m madera seca (la quema la Ardilla)   % bloque que se cae   < > cintas   ~ hielo
   //  1 2 3 = donde empiezan el Oso (agua), la Ardilla (fuego) y el Ratón (hoja)
   //  A F P = sus puertas   w f p = sus gemas
-  //  cosas: { t: "boton"|"palanca", c, f, enlace } · { t: "reja", c, f, an, al, enlace }
-  //         { t: "plataforma", c, f, an, c2, f2, enlace } · { t: "caja", c, f }
+  //  cosas: { t: "boton", c, f, enlace, tiempo? } · { t: "palanca", c, f, enlace, izq? } · { t: "reja", c, f, an, al, enlace, invertida? }
+  //         { t: "plataforma", c, f, an, c2, f2, enlace | auto } · { t: "caja", c, f } · { t: "resorte", c, f }
+  //         { t: "enredadera", c, f, al } · { t: "viento", c, f, an, al, enlace? } · { t: "portal", c, f, c2, f2 }
+  //         { t: "altar", c, f, el, enlace } · { t: "semilla", c, f, hojas: [[c0, c1, fila], …] } · { t: "poder", c, f, tipo }
   function leerNivel(def) {
     const filas = def.mapa;
     if (filas.length !== FILAS) throw new Error(`${def.nombre}: ${filas.length} filas`);
@@ -258,7 +286,7 @@ const Trio = (() => {
         if (ch === "1" || ch === "2" || ch === "3") inicios[IDS[+ch - 1]] = { c, f };
         else if (ch === "F" || ch === "A" || ch === "P") puertas[{ F: "fuego", A: "agua", P: "planta" }[ch]] = { c, f };
         else if (ch === "f" || ch === "w" || ch === "p") gemas.push({ el: { f: "fuego", w: "agua", p: "planta" }[ch], c, f });
-        r.push("#=LWTX".includes(ch) ? ch : ".");
+        r.push("#=LWTXm%<>~".includes(ch) ? ch : ".");
       }
       celdas.push(r);
     });
@@ -268,34 +296,49 @@ const Trio = (() => {
     }
     return { celdas, inicios, puertas, gemas, cosas: def.cosas || [] };
   }
-  const celda = (nv, c, f) => (c < 0 || f < 0 || c >= COLS || f >= FILAS ? "#" : nv.celdas[f][c]);
+  // fuera del mapa: paredes a los lados y arriba; por debajo, el vacío
+  const celda = (nv, c, f) => (f >= FILAS ? "." : c < 0 || f < 0 || c >= COLS ? "#" : nv.celdas[f][c]);
 
   // ---------- Crear el estado de un nivel ----------
   function crearNivel(defs, idx) {
     const def = defs[idx];
     const L = leerNivel(def);
     const nv = {
-      idx, nombre: def.nombre, consejo: def.consejo || "", objetivo: def.objetivo || 90,
+      idx, nombre: def.nombre, consejo: def.consejo || "", objetivo: def.objetivo || 90, mundo: def.mundo || 0,
       celdas: L.celdas, puertas: L.puertas, t: 0, completo: false, enPuertas: 0,
       gemas: L.gemas.map((g, i) => ({ id: i, el: g.el, x: g.c * T + T / 2, y: g.f * T + T / 2, tomada: false })),
-      botones: [], palancas: [], rejas: [], plataformas: [], cajas: [], enlaces: {}, pj: {},
+      botones: [], palancas: [], rejas: [], plataformas: [], cajas: [], resortes: [], enredaderas: [], vientos: [],
+      portales: [], altares: [], semillas: [], poderes: [], enlaces: {}, pj: {},
+      rotas: {}, pisadas: {}, quemando: {}, hojas: {},
     };
     for (const k of L.cosas) {
-      if (k.t === "boton") nv.botones.push({ c: k.c, f: k.f, enlace: k.enlace, activo: false });
+      if (k.t === "boton") nv.botones.push({ c: k.c, f: k.f, enlace: k.enlace, activo: false, tiempo: k.tiempo || 0, resta: 0 });
       else if (k.t === "palanca") nv.palancas.push({ c: k.c, f: k.f, enlace: k.enlace, estado: k.estado ? 1 : 0, izq: !!k.izq });
       else if (k.t === "reja") nv.rejas.push({ x: k.c * T, y: k.f * T, w: (k.an || 1) * T, h: (k.al || 1) * T, enlace: k.enlace, abre: 0, invertida: !!k.invertida });
       else if (k.t === "plataforma") {
         nv.plataformas.push({ x: k.c * T, y: k.f * T, w: (k.an || 2) * T, h: 16, x1: k.c * T, y1: k.f * T,
-          x2: (k.c2 == null ? k.c : k.c2) * T, y2: (k.f2 == null ? k.f : k.f2) * T, enlace: k.enlace, dx: 0, dy: 0 });
+          x2: (k.c2 == null ? k.c : k.c2) * T, y2: (k.f2 == null ? k.f : k.f2) * T, enlace: k.enlace, dx: 0, dy: 0,
+          auto: !!k.auto, pausa: k.pausa == null ? 0.8 : k.pausa, ida: false, espera: 0 });
       } else if (k.t === "caja") nv.cajas.push({ x: k.c * T + (T - CAJA) / 2, y: (k.f + 1) * T - CAJA, w: CAJA, h: CAJA, vy: 0, suelo: null, dx: 0, dy: 0 });
+      else if (k.t === "resorte") nv.resortes.push({ c: k.c, f: k.f, x: k.c * T + 4, y: (k.f + 1) * T - 10, w: T - 8, h: 10, t: 9 });
+      else if (k.t === "enredadera") nv.enredaderas.push({ c: k.c, f: k.f, x: k.c * T + 4, y: k.f * T, w: T - 8, h: (k.al || 3) * T });
+      else if (k.t === "viento") nv.vientos.push({ x: k.c * T, y: k.f * T, w: (k.an || 1) * T, h: (k.al || 3) * T, enlace: k.enlace || null });
+      else if (k.t === "portal") {
+        const a = { c: k.c, f: k.f, x: k.c * T + 6, y: k.f * T, w: T - 12, h: T }, b = { c: k.c2, f: k.f2, x: k.c2 * T + 6, y: k.f2 * T, w: T - 12, h: T };
+        a.otro = b; b.otro = a; a.par = b.par = nv.portales.length / 2;
+        nv.portales.push(a, b);
+      } else if (k.t === "altar") nv.altares.push({ c: k.c, f: k.f, el: k.el, enlace: k.enlace, encendido: false, x: k.c * T + 4, y: (k.f + 1) * T - 36, w: T - 8, h: 36 });
+      else if (k.t === "semilla") nv.semillas.push({ c: k.c, f: k.f, hojas: (k.hojas || []).map(h => h.slice()), x: k.c * T + 6, y: (k.f + 1) * T - 22, w: T - 12, h: 22, regada: false, t: 0, salen: 0 });
+      else if (k.t === "poder") nv.poderes.push({ c: k.c, f: k.f, tipo: k.tipo, x: k.c * T + 6, y: k.f * T + 6, w: T - 12, h: T - 12, vuelve: 0 });
     }
     for (const id of IDS) {
       const i = L.inicios[id];
       const x = i.c * T + (T - PJ.w) / 2, y = (i.f + 1) * T - PJ.h;
       nv.pj[id] = { el: id, x, y, w: PJ.w, h: PJ.h, vx: 0, vy: 0, suelo: null, coyote: 0, buffer: 0, sube: false,
-        dir: id === "agua" ? -1 : 1, muerto: 0, enPuerta: false, inicio: { x, y }, caidas: 0, gemas: 0, saltoAntes: false };
+        dir: id === "agua" ? -1 : 1, muerto: 0, enPuerta: false, inicio: { x, y }, caidas: 0, gemas: 0, saltoAntes: false,
+        trepando: false, poder: null, poderT: 0, saltosAire: 0, portalLibre: 0, viajes: 0, superSaltos: 0 };
     }
-    actualizarEnlaces(nv);
+    actualizarEnlaces(nv, 0);
     return nv;
   }
 
@@ -308,9 +351,13 @@ const Trio = (() => {
     for (let f = f0; f <= f1; f++) {
       for (let c = c0; c <= c1; c++) {
         const ch = celda(nv, c, f);
-        if (ch === "#") out.push({ x: c * T, y: f * T, w: T, h: T, tipo: "pared" });
-        else if (ch === "=") { if (piesAntes != null && piesAntes <= f * T + 0.5) out.push({ x: c * T, y: f * T, w: T, h: TABLON, tipo: "tablon" }); }
-        else if (ch !== ".") out.push({ x: c * T, y: f * T + SUPERFICIE, w: T, h: T - SUPERFICIE, tipo: "charco" });
+        if (ch === ".") continue;
+        const tipo = SOLIDO[ch];
+        if (tipo) {
+          if (ch === "%" && nv.rotas[clave(c, f)]) continue;
+          out.push({ x: c * T, y: f * T, w: T, h: T, tipo, c, f });
+        } else if (ch === "=") { if (piesAntes != null && piesAntes <= f * T + 0.5) out.push({ x: c * T, y: f * T, w: T, h: TABLON, tipo: "tablon", c, f }); }
+        else out.push({ x: c * T, y: f * T + SUPERFICIE, w: T, h: T - SUPERFICIE, tipo: "charco", c, f });
       }
     }
     for (const g of nv.rejas) {
@@ -322,14 +369,22 @@ const Trio = (() => {
     return out.filter(s => choca(r, s));
   }
   const libre = (nv, r, excluir) => solidos(nv, r, excluir).length === 0;
+  // casillas que tiene justo debajo de los pies
+  function bajoPies(nv, e) {
+    const f = Math.floor((e.y + e.h + 1) / T), out = [];
+    for (let c = Math.floor((e.x + 1) / T); c <= Math.floor((e.x + e.w - 1) / T); c++) out.push({ c, f, ch: celda(nv, c, f) });
+    return out;
+  }
 
   // Mueve en x; devuelve cuánto se movió. Sube escalones bajitos (salir de un charco) y empuja cajas.
   function moverX(nv, e, dx, esPj) {
     if (!dx) return 0;
     const x0 = e.x;
+    // lo que ya estaba encimado antes de moverse (p. ej. una caja que trajo la cinta) no lo hace saltar al otro lado
+    const antes = solidos(nv, e, e).map(s => s.obj || s.tipo + s.c + "," + s.f);
     e.x += dx;
     for (let k = 0; k < 4; k++) {
-      const s = solidos(nv, e, e)[0];
+      const s = solidos(nv, e, e).find(q => !antes.includes(q.obj || q.tipo + q.c + "," + q.f));
       if (!s) break;
       // escalón bajito: si está en el piso y arriba hay espacio, se sube
       const pies = e.y + e.h;
@@ -348,7 +403,7 @@ const Trio = (() => {
       e.x = dx > 0 ? s.x - e.w : s.x + s.w;
       if (e.vx !== undefined) e.vx = 0;
     }
-    if (!libre(nv, e, e)) e.x = x0;
+    if (solidos(nv, e, e).some(q => !antes.includes(q.obj || q.tipo + q.c + "," + q.f))) e.x = x0;
     return e.x - x0;
   }
   // Mueve en y; marca el piso (pared, charco, plataforma o caja) si choca bajando.
@@ -375,22 +430,27 @@ const Trio = (() => {
   function apoyo(nv, e) {
     const ss = solidos(nv, { x: e.x, y: e.y + e.h, w: e.w, h: 1 }, e, e.y + e.h);
     if (!ss.length) return null;
-    const s = ss[0];
+    const s = ss.find(x => x.obj) || ss[0];
     return s.obj || s.tipo;
   }
 
-  // ---------- Botones, palancas y lo que mueven ----------
-  function actualizarEnlaces(nv) {
+  // ---------- Botones, palancas, altares y lo que mueven ----------
+  function actualizarEnlaces(nv, dt) {
     const en = {};
     const sobre = (r) => IDS.some(id => { const p = nv.pj[id]; return p.muerto <= 0 && choca(p, r); }) || nv.cajas.some(b => choca(b, r));
     for (const b of nv.botones) {
       const r = { x: b.c * T + 4, y: (b.f + 1) * T - 8, w: T - 8, h: 8 };
-      const antes = b.activo;
-      b.activo = sobre(r);
+      const antes = b.activo, encima = sobre(r);
+      // botones con reloj: siguen apretados unos segundos después de soltarlos
+      if (encima) b.resta = b.tiempo;
+      else b.resta = Math.max(0, b.resta - dt);
+      b.encima = encima;
+      b.activo = encima || b.resta > 0;
       b.cambio = b.activo !== antes;
       if (b.activo) en[b.enlace] = true;
     }
     for (const p of nv.palancas) if (p.estado) en[p.enlace] = true;
+    for (const a of nv.altares) if (a.encendido) en[a.enlace] = true;
     nv.enlaces = en;
   }
   const activo = (nv, enlace) => !!nv.enlaces[enlace];
@@ -408,23 +468,33 @@ const Trio = (() => {
     }
     return ev;
   }
+  // ¿Hay alguien (o una caja) dentro de este rectángulo?
+  const ocupado = (nv, r) => IDS.some(id => nv.pj[id].muerto <= 0 && choca(r, nv.pj[id])) || nv.cajas.some(b => choca(r, b));
   function subpaso(nv, dt, ent, ev) {
     nv.t += dt;
-    // plataformas
+    // plataformas (las «auto» van y vienen solas; las semillas no se usan aquí)
     for (const p of nv.plataformas) {
-      const on = activo(nv, p.enlace);
+      let on;
+      if (p.auto) {
+        on = p.ida;
+        const tx = on ? p.x2 : p.x1, ty = on ? p.y2 : p.y1;
+        if (Math.abs(tx - p.x) < 0.01 && Math.abs(ty - p.y) < 0.01) {
+          p.espera += dt;
+          if (p.espera >= p.pausa) { p.ida = !p.ida; p.espera = 0; on = p.ida; }
+        }
+      } else on = activo(nv, p.enlace);
       const tx = on ? p.x2 : p.x1, ty = on ? p.y2 : p.y1;
       const dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy);
       const paso = Math.min(d, FIS.plataforma * dt);
       let mx = d ? dx / d * paso : 0, my = d ? dy / d * paso : 0;
-      // bajando no aplasta a nadie: si hay alguien debajo, se detiene
+      // no aplasta ni empuja a nadie: si alguien estorba, se detiene
       if (my > 0 || mx) {
         const futuro = { x: p.x + mx, y: p.y + my, w: p.w, h: p.h };
         const debajo = IDS.map(id => nv.pj[id]).filter(q => q.muerto <= 0 && q.suelo !== p).concat(nv.cajas.filter(b => b.suelo !== p));
         if (debajo.some(q => choca(futuro, q))) { mx = 0; my = 0; }
       }
       p.x += mx; p.y += my; p.dx = mx; p.dy = my;
-      if (mx || my) p.moviendo = true; else p.moviendo = false;
+      p.moviendo = !!(mx || my);
     }
     // rejas
     for (const g of nv.rejas) {
@@ -432,97 +502,67 @@ const Trio = (() => {
       if (quiere > g.abre) g.abre = Math.min(1, g.abre + FIS.reja * dt);
       else if (quiere < g.abre) {
         const nuevo = Math.max(0, g.abre - FIS.reja * dt);
-        const r = { x: g.x, y: g.y, w: g.w, h: g.h * (1 - nuevo) };
-        const tapa = IDS.some(id => nv.pj[id].muerto <= 0 && choca(r, nv.pj[id])) || nv.cajas.some(b => choca(r, b));
-        if (!tapa) g.abre = nuevo;  // no se cierra encima de nadie
+        if (!ocupado(nv, { x: g.x, y: g.y, w: g.w, h: g.h * (1 - nuevo) })) g.abre = nuevo;  // no se cierra encima de nadie
       }
     }
+    // bloques frágiles que vuelven (si no hay nadie donde estaban)
+    for (const k of Object.keys(nv.rotas)) {
+      nv.rotas[k] -= dt;
+      if (nv.rotas[k] > 0) continue;
+      const [c, f] = k.split(",").map(Number);
+      if (ocupado(nv, { x: c * T, y: f * T, w: T, h: T })) { nv.rotas[k] = 0.2; continue; }
+      delete nv.rotas[k];
+      ev.push({ tipo: "repara", c, f });
+    }
+    for (const k of Object.keys(nv.pisadas)) {
+      nv.pisadas[k] -= dt;
+      if (nv.pisadas[k] > 0) continue;
+      delete nv.pisadas[k];
+      nv.rotas[k] = FIS.fragilVuelve;
+      const [c, f] = k.split(",").map(Number);
+      ev.push({ tipo: "rompe", c, f });
+    }
+    // madera que se quema (y prende la de al lado)
+    for (const k of Object.keys(nv.quemando)) {
+      nv.quemando[k] -= dt;
+      if (nv.quemando[k] > 0) continue;
+      delete nv.quemando[k];
+      const [c, f] = k.split(",").map(Number);
+      if (celda(nv, c, f) !== "m") continue;
+      nv.celdas[f][c] = ".";
+      ev.push({ tipo: "ceniza", c, f });
+      for (const [dc, df] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const k2 = clave(c + dc, f + df);
+        if (celda(nv, c + dc, f + df) === "m" && nv.quemando[k2] == null) nv.quemando[k2] = FIS.quemaPaso;
+      }
+    }
+    // semillas regadas: sale una hoja (tablón) cada tanto
+    for (const s of nv.semillas) {
+      if (!s.regada || s.salen >= s.hojas.length) continue;
+      s.t += dt;
+      while (s.salen < s.hojas.length && s.t >= (s.salen + 1) * FIS.hoja) {
+        const [c0, c1, f] = s.hojas[s.salen++];
+        for (let c = c0; c <= c1; c++) if (celda(nv, c, f) === ".") { nv.celdas[f][c] = "="; nv.hojas[clave(c, f)] = true; }
+        ev.push({ tipo: "hoja", c0, c1, f });
+      }
+    }
+    // poderes que vuelven a aparecer
+    for (const q of nv.poderes) if (q.vuelve > 0) q.vuelve = Math.max(0, q.vuelve - dt);
     // cajas
     for (const b of nv.cajas) {
       if (b.suelo && b.suelo.dx !== undefined) { moverX(nv, b, b.suelo.dx, false); moverY(nv, b, b.suelo.dy); }
+      cinta(nv, b, dt);
       b.vy = Math.min(FIS.caidaMax, b.vy + FIS.grav * dt);
       moverY(nv, b, b.vy * dt);
       b.suelo = apoyo(nv, b);
       if (b.suelo) b.vy = 0;
-      if (b.y > FILAS * T + 200) { b.y = -CAJA; }  // nunca se pierde: vuelve a caer desde arriba
+      if (b.y > FILAS * T + 200) { b.y = -CAJA; b.x = b.x0 != null ? b.x0 : b.x; }  // nunca se pierde: vuelve a caer desde arriba
     }
     // personajes
-    for (const id of IDS) {
-      const p = nv.pj[id], e = ent[id] || {};
-      if (p.muerto > 0) {
-        p.muerto -= dt;
-        if (p.muerto <= 0) {
-          p.x = p.inicio.x; p.y = p.inicio.y; p.vx = 0; p.vy = 0; p.suelo = null;
-          if (!libre(nv, p, p)) p.y -= T;  // si una caja quedó en el inicio, aparece encima
-          ev.push({ tipo: "vuelve", el: id });
-        }
-        continue;
-      }
-      // lo lleva la plataforma (o la caja) en la que está parado
-      if (p.suelo && typeof p.suelo === "object" && (p.suelo.dx || p.suelo.dy)) {
-        moverX(nv, p, p.suelo.dx, false);
-        moverY(nv, p, p.suelo.dy);
-      }
-      const lx = limitar(numero(e.lx), -1, 1);
-      const quiere = Math.abs(lx) < 0.2 ? 0 : Math.sign(lx) * FIS.vel * Math.min(1, Math.abs(lx) * 1.3);
-      const ac = p.suelo ? (quiere ? FIS.acel : FIS.freno) : FIS.aire;
-      if (p.vx < quiere) p.vx = Math.min(quiere, p.vx + ac * dt);
-      else if (p.vx > quiere) p.vx = Math.max(quiere, p.vx - ac * dt);
-      if (quiere) p.dir = Math.sign(quiere);
-      // salto con «tiempo de coyote» y «salto guardado»: más fácil para los que tocan un poquito tarde o temprano
-      const salto = !!e.salto;
-      if (salto && !p.saltoAntes) p.buffer = FIS.buffer;
-      p.saltoAntes = salto;
-      p.coyote = p.suelo ? FIS.coyote : Math.max(0, p.coyote - dt);
-      p.buffer = Math.max(0, p.buffer - dt);
-      if (p.buffer > 0 && p.coyote > 0) {
-        p.vy = -FIS.salto; p.suelo = null; p.coyote = 0; p.buffer = 0; p.sube = true;
-        ev.push({ tipo: "salta", el: id });
-      }
-      if (p.sube && !salto && p.vy < 0) { p.vy *= FIS.corte; p.sube = false; }  // soltar antes = salto más bajito
-      if (p.vy >= 0) p.sube = false;
-      p.vy = Math.min(FIS.caidaMax, p.vy + FIS.grav * dt);
-      p.empujando = false;
-      const velX = p.empujando ? Math.sign(p.vx) * Math.min(Math.abs(p.vx), FIS.empuje) : p.vx;
-      moverX(nv, p, velX * dt, true);
-      if (p.empujando && Math.abs(p.vx) > FIS.empuje) p.vx = Math.sign(p.vx) * FIS.empuje;
-      const antesSuelo = p.suelo;
-      moverY(nv, p, p.vy * dt);
-      if (p.vy >= 0) p.suelo = apoyo(nv, p);
-      if (!antesSuelo && p.suelo && p.cayendo > 0.25) ev.push({ tipo: "aterriza", el: id });
-      p.cayendo = p.suelo ? 0 : (p.cayendo || 0) + dt;
-      // charcos: tocar la superficie de uno que no es el suyo = ¡ups!
-      const pies = { x: p.x + 4, y: p.y + p.h - 2, w: p.w - 8, h: 4 };
-      let peligro = null;
-      for (let c = Math.floor(pies.x / T); c <= Math.floor((pies.x + pies.w) / T); c++) {
-        const f = Math.floor((pies.y + pies.h) / T);
-        const ch = celda(nv, c, f);
-        if (ch in LIQUIDOS && pies.y + pies.h >= f * T + SUPERFICIE - 1 && LIQUIDOS[ch] !== id) peligro = ch;
-      }
-      if (peligro || p.y > FILAS * T + 60) {
-        p.muerto = FIS.reaparecer; p.caidas++; p.vx = 0; p.vy = 0;
-        ev.push({ tipo: "ups", el: id, charco: peligro || "vacio", x: p.x + p.w / 2, y: p.y + p.h });
-        continue;
-      }
-      // gemas
-      for (const g of nv.gemas) {
-        if (g.tomada || g.el !== id) continue;
-        if (choca(p, { x: g.x - 13, y: g.y - 13, w: 26, h: 26 })) { g.tomada = true; p.gemas++; ev.push({ tipo: "gema", el: id, x: g.x, y: g.y }); }
-      }
-      // palancas: se empujan caminando (hacia la derecha = encendida; las «izq», hacia la izquierda)
-      for (const k of nv.palancas) {
-        if (!choca(p, { x: k.c * T + 8, y: k.f * T + 10, w: T - 16, h: T - 10 }) || Math.abs(p.vx) < 40) continue;
-        const nuevo = (p.vx > 0) !== k.izq ? 1 : 0;
-        if (nuevo !== k.estado) { k.estado = nuevo; ev.push({ tipo: "palanca", el: id, estado: nuevo }); }
-      }
-      // ¿está en su puerta?
-      const d = nv.puertas[id], antes = p.enPuerta;
-      p.enPuerta = !!p.suelo && Math.abs(p.x + p.w / 2 - (d.c * T + T / 2)) < 14 && Math.abs(p.y + p.h - (d.f + 1) * T) < 6;
-      if (p.enPuerta && !antes) ev.push({ tipo: "puerta", el: id });
-    }
+    for (const id of IDS) personaje(nv, nv.pj[id], ent[id] || {}, dt, ev);
     // botones y lo que mueven
     const antes = JSON.stringify(nv.enlaces);
-    actualizarEnlaces(nv);
+    actualizarEnlaces(nv, dt);
     for (const b of nv.botones) if (b.cambio) ev.push({ tipo: "boton", activo: b.activo, c: b.c, f: b.f });
     if (JSON.stringify(nv.enlaces) !== antes) ev.push({ tipo: "mecanismo" });
     // ¿los tres en su puerta?
@@ -530,6 +570,175 @@ const Trio = (() => {
       nv.enPuertas += dt;
       if (nv.enPuertas >= FIS.puerta && !nv.completo) { nv.completo = true; ev.push({ tipo: "completo" }); }
     } else nv.enPuertas = 0;
+  }
+  // Las cintas llevan lo que está encima
+  function cinta(nv, e, dt) {
+    if (!e.suelo || typeof e.suelo === "object") return;
+    let dir = 0;
+    for (const q of bajoPies(nv, e)) { if (q.ch === ">") dir = 1; else if (q.ch === "<") dir = -1; }
+    if (!dir) return;
+    const x0 = e.x;
+    moverX(nv, e, dir * FIS.cinta * dt, false);
+    // una caja que la cinta lleva contra un personaje se queda quieta (él la está deteniendo)
+    if (!e.el && IDS.some(id => nv.pj[id].muerto <= 0 && choca(e, nv.pj[id]))) e.x = x0;
+  }
+  const conPoder = (p, tipo) => p.poder === tipo && p.poderT > 0;
+  function morir(p, ev, charco) {
+    p.muerto = FIS.reaparecer; p.caidas++; p.vx = 0; p.vy = 0;
+    p.trepando = false; p.poder = null; p.poderT = 0;
+    ev.push({ tipo: "ups", el: p.el, charco, x: p.x + p.w / 2, y: p.y + p.h });
+  }
+  function personaje(nv, p, e, dt, ev) {
+    const id = p.el;
+    if (p.muerto > 0) {
+      p.muerto -= dt;
+      if (p.muerto <= 0) {
+        p.x = p.inicio.x; p.y = p.inicio.y; p.vx = 0; p.vy = 0; p.suelo = null; p.portalLibre = FIS.portalLibre;
+        if (!libre(nv, p, p)) p.y -= T;  // si una caja quedó en el inicio, aparece encima
+        ev.push({ tipo: "vuelve", el: id });
+      }
+      return;
+    }
+    // lo lleva la plataforma (o la caja) en la que está parado, o la cinta
+    if (p.suelo && typeof p.suelo === "object" && (p.suelo.dx || p.suelo.dy)) {
+      moverX(nv, p, p.suelo.dx, false);
+      moverY(nv, p, p.suelo.dy);
+    }
+    cinta(nv, p, dt);
+    // poder que se acaba
+    if (p.poder) {
+      p.poderT -= dt;
+      if (p.poderT <= 0) { ev.push({ tipo: "poderFin", el: id, poder: p.poder }); p.poder = null; p.poderT = 0; }
+    }
+    const lx = limitar(numero(e.lx), -1, 1);
+    const vel = FIS.vel * (conPoder(p, "rapido") ? FIS.rapido : 1);
+    const quiere = Math.abs(lx) < 0.2 ? 0 : Math.sign(lx) * vel * Math.min(1, Math.abs(lx) * 1.3);
+    const hielo = p.suelo === "hielo";
+    const ac = p.suelo ? (quiere ? (hielo ? FIS.hieloAcel : FIS.acel) : (hielo ? FIS.hieloFreno : FIS.freno)) : FIS.aire;
+    if (p.vx < quiere) p.vx = Math.min(quiere, p.vx + ac * dt);
+    else if (p.vx > quiere) p.vx = Math.max(quiere, p.vx - ac * dt);
+    if (quiere) p.dir = Math.sign(quiere);
+    const salto = !!e.salto;
+    const nuevoToque = salto && !p.saltoAntes;
+    if (nuevoToque) p.buffer = FIS.buffer;
+    p.saltoAntes = salto;
+    // enredaderas: el Ratón sube manteniendo SALTAR (o ▲) y baja despacito si suelta
+    const vid = id === "planta" ? nv.enredaderas.find(v => p.x + p.w / 2 > v.x - 4 && p.x + p.w / 2 < v.x + v.w + 4 && p.y + p.h > v.y + 2 && p.y < v.y + v.h) : null;
+    if (vid && (salto || p.trepando)) {
+      if (!p.trepando) ev.push({ tipo: "trepa", el: id });
+      p.trepando = true;
+    } else if (p.trepando) {
+      p.trepando = false;
+      if (!vid && salto && p.y + p.h <= p.yVid + 6) { p.vy = -FIS.saltoTrepa; p.sube = false; }  // sale arriba con un saltito
+    }
+    if (p.trepando) {
+      p.yVid = vid.y;
+      p.vy = salto ? -FIS.trepa : Math.min(FIS.resbala, p.vy + FIS.grav * dt);
+      p.buffer = 0; p.coyote = 0; p.saltosAire = 0;
+    } else {
+      p.coyote = p.suelo ? FIS.coyote : Math.max(0, p.coyote - dt);
+      p.buffer = Math.max(0, p.buffer - dt);
+      if (p.buffer > 0 && p.coyote > 0) {
+        // parado en un resorte: súper salto
+        const pies = { x: p.x + 3, y: p.y + p.h - 2, w: p.w - 6, h: 4 };
+        const res = p.suelo ? nv.resortes.find(r => choca(pies, { x: r.x, y: r.y - 2, w: r.w, h: r.h + 4 })) : null;
+        if (res) { p.vy = -FIS.resorte; p.sube = false; res.t = 0; p.superSaltos++; ev.push({ tipo: "super", el: id, x: res.x + res.w / 2, y: res.y }); }
+        else { p.vy = -FIS.salto; p.sube = true; ev.push({ tipo: "salta", el: id }); }
+        p.suelo = null; p.coyote = 0; p.buffer = 0;
+      } else if (nuevoToque && !p.suelo && p.coyote <= 0 && conPoder(p, "pluma") && p.saltosAire < 1) {
+        // con la pluma: un segundo salto en el aire
+        p.vy = -FIS.pluma; p.sube = true; p.saltosAire++; p.buffer = 0;
+        ev.push({ tipo: "doble", el: id, x: p.x + p.w / 2, y: p.y + p.h });
+      }
+      if (p.sube && !salto && p.vy < 0) { p.vy *= FIS.corte; p.sube = false; }  // soltar antes = salto más bajito
+      if (p.vy >= 0) p.sube = false;
+      p.vy = Math.min(FIS.caidaMax, p.vy + FIS.grav * dt);
+      // corrientes de aire: suben a quien está adentro
+      for (const v of nv.vientos) {
+        if ((v.enlace && !activo(nv, v.enlace)) || !choca(p, v)) continue;
+        p.vy = Math.max(-FIS.vientoMax, p.vy - FIS.viento * dt);
+        p.saltosAire = 0;
+      }
+    }
+    p.empujando = false;
+    const velX = p.vx;
+    moverX(nv, p, velX * dt, true);
+    if (p.empujando && Math.abs(p.vx) > FIS.empuje) p.vx = Math.sign(p.vx) * FIS.empuje;
+    const antesSuelo = p.suelo;
+    moverY(nv, p, p.vy * dt);
+    if (p.vy >= 0) p.suelo = apoyo(nv, p);
+    if (p.suelo) p.saltosAire = 0;
+    if (!antesSuelo && p.suelo && p.cayendo > 0.25) ev.push({ tipo: "aterriza", el: id });
+    p.cayendo = p.suelo ? 0 : (p.cayendo || 0) + dt;
+    // charcos: tocar la superficie de uno que no es el suyo = ¡ups! (con la burbuja no pasa nada)
+    const pies = { x: p.x + 4, y: p.y + p.h - 2, w: p.w - 8, h: 4 };
+    let peligro = null;
+    for (let c = Math.floor(pies.x / T); c <= Math.floor((pies.x + pies.w) / T); c++) {
+      const f = Math.floor((pies.y + pies.h) / T);
+      const ch = celda(nv, c, f);
+      if (ch in LIQUIDOS && pies.y + pies.h >= f * T + SUPERFICIE - 1 && LIQUIDOS[ch] !== id) peligro = ch;
+    }
+    if (peligro && conPoder(p, "burbuja")) peligro = null;
+    if (peligro || p.y > FILAS * T + 60) { morir(p, ev, peligro || "vacio"); return; }
+    // bloques frágiles: se caen un momento después de pisarlos
+    if (p.suelo === "fragil") {
+      for (const q of bajoPies(nv, p)) {
+        const k = clave(q.c, q.f);
+        if (q.ch === "%" && !nv.rotas[k] && nv.pisadas[k] == null) { nv.pisadas[k] = FIS.fragil; ev.push({ tipo: "cruje", c: q.c, f: q.f }); }
+      }
+    }
+    // la Ardilla prende la madera que toca
+    if (id === "fuego") {
+      const r = { x: p.x - 3, y: p.y - 3, w: p.w + 6, h: p.h + 6 };
+      for (let f = Math.floor(r.y / T); f <= Math.floor((r.y + r.h) / T); f++) {
+        for (let c = Math.floor(r.x / T); c <= Math.floor((r.x + r.w) / T); c++) {
+          if (celda(nv, c, f) !== "m" || nv.quemando[clave(c, f)] != null) continue;
+          if (!choca(r, { x: c * T, y: f * T, w: T, h: T })) continue;
+          nv.quemando[clave(c, f)] = FIS.quema;
+          ev.push({ tipo: "quema", el: id, c, f });
+        }
+      }
+    }
+    // el Oso riega las semillas
+    if (id === "agua") for (const s of nv.semillas) if (!s.regada && choca(p, s)) { s.regada = true; ev.push({ tipo: "crece", el: id, c: s.c, f: s.f }); }
+    // altares: cada uno prende solo el suyo
+    for (const a of nv.altares) if (!a.encendido && a.el === id && choca(p, a)) { a.encendido = true; ev.push({ tipo: "altar", el: id, c: a.c, f: a.f }); }
+    // portales: al entrar sale por el otro (hay que salir del portal para volver a usarlo)
+    const centro = { x: p.x + p.w / 2 - 1, y: p.y + p.h / 2 - 1, w: 2, h: 2 };
+    const pt = nv.portales.find(q => choca(centro, q));
+    if (!pt) p.portalLibre = Math.max(0, p.portalLibre - dt);
+    else if (p.portalLibre <= 0) {
+      const o = pt.otro;
+      const x = o.x + o.w / 2 - p.w / 2, y = o.y + o.h - p.h - 1;
+      const antesX = p.x, antesY = p.y;
+      p.x = x; p.y = y;
+      if (libre(nv, p, p)) {
+        p.portalLibre = FIS.portalLibre; p.viajes++; p.vy = Math.min(p.vy, 0); p.suelo = null;
+        ev.push({ tipo: "portal", el: id, de: [pt.c, pt.f], a: [o.c, o.f] });
+      } else { p.x = antesX; p.y = antesY; }
+    } else p.portalLibre = FIS.portalLibre;
+    // poderes
+    for (const q of nv.poderes) {
+      if (q.vuelve > 0 || !choca(p, q)) continue;
+      q.vuelve = FIS.poderVuelve;
+      p.poder = q.tipo; p.poderT = FIS.poderDur[q.tipo] || 8; p.saltosAire = 0;
+      ev.push({ tipo: "poder", el: id, poder: q.tipo, x: q.x + q.w / 2, y: q.y + q.h / 2 });
+    }
+    // gemas
+    for (const g of nv.gemas) {
+      if (g.tomada || g.el !== id) continue;
+      if (choca(p, { x: g.x - 13, y: g.y - 13, w: 26, h: 26 })) { g.tomada = true; p.gemas++; ev.push({ tipo: "gema", el: id, x: g.x, y: g.y }); }
+    }
+    // palancas: se empujan caminando (hacia la derecha = encendida; las «izq», hacia la izquierda)
+    for (const k of nv.palancas) {
+      if (!choca(p, { x: k.c * T + 8, y: k.f * T + 10, w: T - 16, h: T - 10 }) || Math.abs(p.vx) < 40) continue;
+      const nuevo = (p.vx > 0) !== k.izq ? 1 : 0;
+      if (nuevo !== k.estado) { k.estado = nuevo; ev.push({ tipo: "palanca", el: id, estado: nuevo }); }
+    }
+    // ¿está en su puerta?
+    const d = nv.puertas[id], antes = p.enPuerta;
+    p.enPuerta = !!p.suelo && Math.abs(p.x + p.w / 2 - (d.c * T + T / 2)) < 14 && Math.abs(p.y + p.h - (d.f + 1) * T) < 6;
+    if (p.enPuerta && !antes) ev.push({ tipo: "puerta", el: id });
   }
 
   // Estrellas: ⭐ pasar el nivel, ⭐ todas las gemas, ⭐ a tiempo
@@ -550,17 +759,16 @@ const Trio = (() => {
   const PISOS = ["fuego", "agua", "planta"];
   const FILA_PISO = [15, 10, 5];        // fila donde se camina en cada piso
   const FILA_CHARCO = [16, 11, 6];      // fila de los charcos (el piso de cada piso)
+  // tablones de la escalera: B1 (se para en la fila 13), B2 (11), B3 (9), B4 (7) y B5 (5, sigue en el piso de arriba)
+  const TABLONES = { B1: [5, 14, 7, 14], B2: [1, 12, 3, 12], B3: [5, 10, 7, 10], B4: [1, 8, 3, 8], B5: [5, 6, 8, 6] };
   function base(opc = {}) {
     const pisos = opc.pisos || PISOS;
     const g = Array.from({ length: FILAS }, (_, f) => Array.from({ length: COLS }, (_, c) =>
       (f === 0 || f === FILAS - 1 || c === 0 || c === COLS - 1) ? "#" : "."));
     const r = (c0, f0, c1, f1, ch) => { for (let f = f0; f <= f1; f++) for (let c = c0; c <= c1; c++) g[f][c] = ch; };
     // escalera de la izquierda: tablones de madera que se atraviesan saltando desde abajo
-    r(5, 14, 7, 14, "=");                 // B1  (se para en la fila 13)
-    r(1, 12, 3, 12, "=");                 // B2  (fila 11)
-    r(5, 10, 7, 10, "=");                 // B3  (fila 9)
-    if (!opc.sinB4) r(1, 8, 3, 8, "=");   // B4  (fila 7); sin él, al piso de arriba solo se llega en ascensor
-    r(5, 6, 8, 6, "=");                   // B5  (fila 5, sigue en el piso de arriba)
+    const sin = opc.sin || (opc.sinB4 ? ["B4"] : []);
+    for (const [k, [c0, f0, c1, f1]] of Object.entries(TABLONES)) if (!sin.includes(k)) r(c0, f0, c1, f1, "=");
     r(8, 11, 30, 11, "#");                // piso del medio (se camina en la fila 10)
     r(9, 6, 30, 6, "#");                  // piso de arriba (fila 5)
     g[15][1] = "2"; g[15][2] = "1"; g[15][3] = "3";   // Ardilla, Oso y Ratón empiezan abajo a la izquierda
@@ -576,23 +784,33 @@ const Trio = (() => {
   // Rejas que tapan un piso entero de alto (abajo 4, al medio 4, arriba 5)
   const reja = (c, piso, enlace) => ({ t: "reja", c, f: [12, 7, 1][piso], an: 1, al: [4, 4, 5][piso], enlace });
   // pasos de la solución: subir por la escalera hasta el piso del medio (B1, B2, B3) o hasta arriba (… B4, B5)
-  const alMedio = pj => [{ pj, ir: 4 }, { pj, saltar: 6 }, { pj, saltar: 2 }, { pj, saltar: 6 }, { pj, ir: 9 }];
-  const arriba = pj => [{ pj, ir: 4 }, { pj, saltar: 6 }, { pj, saltar: 2 }, { pj, saltar: 6 }, { pj, saltar: 2 }, { pj, saltar: 6 }, { pj, ir: 9 }];
-  const alAscensor = pj => [{ pj, ir: 4 }, { pj, saltar: 6 }, { pj, saltar: 2 }, { pj, ir: 4 }];
+  // saltos encadenados: después de cada salto se acomoda en la orilla del tablón que da al siguiente
+  // (así no depende del impulso con que cayó). saltos(pj, [[salta a, se acomoda en], …])
+  const saltos = (pj, pares) => pares.flatMap(([c, a]) => (a == null ? [{ pj, saltar: c }] : [{ pj, saltar: c }, { pj, ir: a }]));
+  const alMedio = pj => [{ pj, ir: 4 }, ...saltos(pj, [[6, 5], [2, 3], [6]]), { pj, ir: 9 }];
+  const arriba = pj => [{ pj, ir: 4 }, ...saltos(pj, [[6, 5], [2, 3], [6, 5], [2, 3], [6]]), { pj, ir: 9 }];
+  // el ascensor está en la columna 13 del piso del medio y sube por un hueco del techo
+  const alAscensor = pj => [...alMedio(pj), { pj, ir: 13 }];
+  const ASCENSOR = { t: "plataforma", c: 13, f: 10.6, an: 1, f2: 6, enlace: "e" };
   // Voltea un nivel de izquierda a derecha (mapa, cosas y solución). Las palancas se encienden empujándolas
   // hacia la izquierda.
   function espejar(def) {
     const m = c => COLS - 1 - c;
     const cosas = def.cosas.map(k => {
       const n = Object.assign({}, k);
-      const an = k.t === "reja" ? (k.an || 1) : k.t === "plataforma" ? (k.an || 2) : 1;
+      const an = k.t === "reja" || k.t === "viento" ? (k.an || 1) : k.t === "plataforma" ? (k.an || 2) : 1;
       n.c = COLS - an - k.c;
       if (k.t === "plataforma" && k.c2 != null) n.c2 = COLS - an - k.c2;
+      if (k.t === "portal") n.c2 = COLS - 1 - k.c2;
+      if (k.t === "semilla") n.hojas = k.hojas.map(([c0, c1, f]) => [COLS - 1 - c1, COLS - 1 - c0, f]);
       if (k.t === "palanca") n.izq = !k.izq;
       return n;
     });
-    const solucion = def.solucion.map(s => (s.ir != null ? Object.assign({}, s, { ir: m(s.ir) })
-      : s.saltar != null ? Object.assign({}, s, { saltar: m(s.saltar) }) : s));
+    const solucion = def.solucion.map(s => {
+      const n = Object.assign({}, s);
+      for (const k of ["ir", "saltar", "trepar", "portal"]) if (s[k] != null) n[k] = m(s[k]);
+      return n;
+    });
     return Object.assign({}, def, { mapa: def.mapa.map(f => f.split("").reverse().join("")), cosas, solucion, espejo: !def.espejo });
   }
 
@@ -648,37 +866,39 @@ const Trio = (() => {
   }
   // 5 y 9. El ascensor: al piso de arriba solo se sube si alguien aprieta su botón
   function nivelAscensor(pisos, nombre, objetivo) {
-    const b = base({ sinB4: true, pisos });
+    const b = base({ sin: ["B4", "B5"], pisos });
     const [abajo, medio, alto] = b.pisos;
     charcos(b.r, b.pisos);
+    b.r(13, 6, 13, 6, ".");     // hueco del ascensor
     gemas(b.g, gemasPisos(b.pisos));
     return { nombre, objetivo,
       consejo: "Al piso de arriba solo se sube en ascensor: alguien tiene que apretar su botón",
       mapa: texto(b.g),
-      cosas: [{ t: "plataforma", c: 4, f: 12, an: 1, f2: 6, enlace: "e" }, { t: "boton", c: 10, f: 10, enlace: "e" },
+      cosas: [ASCENSOR, { t: "boton", c: 10, f: 10, enlace: "e" },
         { t: "palanca", c: 11, f: 15, enlace: "medio" }, reja(22, 1, "medio"),
         { t: "palanca", c: 11, f: 5, enlace: "abajo" }, reja(22, 0, "abajo")],
       solucion: [{ pj: abajo, ir: 13 }, ...alAscensor(alto),
-        ...alMedio(medio), { pj: medio, ir: 10 }, { esperar: 3.2 }, { pj: alto, ir: 13 },
+        ...alMedio(medio), { pj: medio, ir: 10 }, { esperarPlataforma: 0, extremo: 2 }, { pj: alto, ir: 10 }, { pj: alto, ir: 14 },
         { pj: alto, ir: 28 }, { pj: medio, ir: 28 }, { pj: abajo, ir: 28 }] };
   }
   // 6 y 10. Todo junto: caja, ascensor, palanca, botones y barro que nadie aguanta
   function nivelJuntos(pisos, nombre, objetivo) {
-    const b = base({ sinB4: true, pisos });
+    const b = base({ sin: ["B4", "B5"], pisos });
     const [abajo, medio, alto] = b.pisos;
     charcos(b.r, b.pisos);
+    b.r(13, 6, 13, 6, ".");     // hueco del ascensor
     b.r(24, 11, 25, 11, "X");   // barro morado en el piso del medio: hay que saltarlo
     gemas(b.g, [[CH_GEMA[abajo], 17, 15], [CH_GEMA[medio], 17, 10], [CH_GEMA[alto], 17, 5],
       [CH_GEMA[abajo], 27, 13], [CH_GEMA[medio], 21, 10], [CH_GEMA[alto], 24, 5]]);
     return { nombre, objetivo,
       consejo: "Caja, ascensor, palanca y botones: ¡pónganse de acuerdo! El barro morado no lo aguanta nadie",
       mapa: texto(b.g),
-      cosas: [{ t: "plataforma", c: 4, f: 12, an: 1, f2: 6, enlace: "e" }, { t: "boton", c: 10, f: 10, enlace: "e" },
+      cosas: [ASCENSOR, { t: "boton", c: 10, f: 10, enlace: "e" },
         { t: "caja", c: 9, f: 15 }, { t: "boton", c: 13, f: 15, enlace: "b" }, reja(12, 1, "b"),
         { t: "palanca", c: 11, f: 5, enlace: "c" }, reja(22, 0, "c"),
         { t: "boton", c: 25, f: 15, enlace: "d" }, reja(22, 2, "d")],
       solucion: [{ pj: abajo, ir: 12 }, ...alAscensor(alto),
-        ...alMedio(medio), { pj: medio, ir: 10 }, { esperar: 3.2 }, { pj: alto, ir: 21 },
+        ...alMedio(medio), { pj: medio, ir: 10 }, { esperarPlataforma: 0, extremo: 2 }, { pj: alto, ir: 10 }, { pj: alto, ir: 21 },
         { pj: abajo, saltar: 15 }, { pj: abajo, ir: 25 }, { pj: alto, ir: 28 },
         { pj: medio, ir: 23 }, { pj: medio, saltar: 26 }, { pj: medio, ir: 28 },
         { pj: abajo, ir: 26 }, { pj: abajo, saltar: 27 }, { pj: abajo, ir: 28 }] };
@@ -697,11 +917,389 @@ const Trio = (() => {
     espejar(nivelJuntos(["agua", "planta", "fuego"], "El gran reto", 130)),
   ];
 
+  // ====================================================================================
+  // Mundos 2 a 5: mecanismos nuevos y poderes
+  // ====================================================================================
+  const MUNDOS = [
+    { nombre: "Templo de piedra", emoji: "🏛️" },
+    { nombre: "Cueva de cristal", emoji: "💎" },
+    { nombre: "Bosque encantado", emoji: "🌳" },
+    { nombre: "El volcán", emoji: "🌋" },
+    { nombre: "Reino de las nubes", emoji: "☁️" },
+  ];
+  for (const n of NIVELES) n.mundo = n.mundo || 0;
+  const palancas3 = () => [{ t: "palanca", c: 11, f: 15, enlace: "arriba" }, { t: "palanca", c: 11, f: 10, enlace: "abajo" }, { t: "palanca", c: 11, f: 5, enlace: "medio" },
+    reja(22, 0, "abajo"), reja(22, 1, "medio"), reja(22, 2, "arriba")];
+  const nivel = (mundo, nombre, objetivo, consejo, b, cosas, solucion) => ({ nombre, objetivo, consejo, mundo, mapa: texto(b.g), cosas, solucion });
+
+  // ---------- Mundo 2: Cueva de cristal (resortes, botones con reloj, plataformas que van y vienen, hielo) ----------
+  // Resortes: saltar parado en uno = súper salto. La escalera es solo una repisa y dos resortes.
+  const resMedio = pj => [{ pj, ir: 6 }, { pj, saltar: 6 }, { pj, ir: 9 }];
+  const resArriba = pj => [{ pj, ir: 6 }, { pj, saltar: 6 }, { pj, ir: 3 }, ...saltos(pj, [[5]]), { pj, ir: 9 }];
+  // repisa al nivel del piso del medio (con un hueco junto a la pared para volver a bajar) y dos resortes
+  const escaleraResortes = b => { b.r(2, 11, 7, 11, "="); return [{ t: "resorte", c: 6, f: 15 }, { t: "resorte", c: 3, f: 10 }]; };
+  const bajarResortes = pj => [{ pj, ir: 1 }];
+  function nivelResortes(pisos, nombre, objetivo) {
+    const b = base({ pisos, sin: ["B1", "B2", "B3", "B4"] });
+    const [A, M, Z] = b.pisos;
+    const res = escaleraResortes(b);
+    charcos(b.r, b.pisos);
+    gemas(b.g, gemasPisos(b.pisos).concat([[CH_GEMA[A], 20, 12]]));
+    return nivel(1, nombre, objetivo, "Salten parados en un resorte para volar alto: así se sube. Las palancas abren las rejas de los otros", b,
+      [...res, { t: "resorte", c: 20, f: 15 }, ...palancas3()],
+      [{ pj: A, ir: 13 }, ...resMedio(M), { pj: M, ir: 13 }, ...resArriba(Z), { pj: Z, ir: 13 },
+        { pj: A, ir: 20 }, { pj: A, saltar: 20 }, { pj: A, ir: 28 }, { pj: M, ir: 28 }, { pj: Z, ir: 28 }]);
+  }
+  // Botones con reloj: siguen abiertos unos segundos después de soltarlos. El último es una carrera.
+  function nivelReloj(pisos, nombre, objetivo, tiempo = 4) {
+    const b = base({ pisos });
+    const [A, M, Z] = b.pisos;
+    charcos(b.r, b.pisos);
+    gemas(b.g, gemasPisos(b.pisos));
+    return nivel(1, nombre, objetivo, `Los botones con reloj dejan la reja abierta ${tiempo} segundos: ¡corran apenas se abra!`, b,
+      [{ t: "boton", c: 10, f: 10, enlace: "a", tiempo }, reja(12, 0, "a"),
+        { t: "boton", c: 10, f: 5, enlace: "b", tiempo }, reja(12, 1, "b"),
+        { t: "boton", c: 13, f: 5, enlace: "c", tiempo: 2.5 }, reja(21, 2, "c")],
+      [{ pj: A, ir: 11 }, ...alMedio(M), { pj: M, ir: 10 }, { pj: M, ir: 11 }, { pj: A, ir: 13 },
+        ...arriba(Z), { pj: Z, ir: 10 }, { pj: M, ir: 13 }, { pj: Z, ir: 13 }, { pj: Z, ir: 28 }, { pj: M, ir: 28 }, { pj: A, ir: 28 }]);
+  }
+  // El abismo: un hueco sin fondo en el piso de abajo y una plataforma que va y viene sola
+  function nivelViajeras(pisos, nombre, objetivo) {
+    const b = base({ pisos });
+    const [A, M, Z] = b.pisos;
+    charcos(b.r, b.pisos);
+    b.r(10, 16, 13, 16, ".");                // abismo en el piso de abajo
+    gemas(b.g, gemasPisos(b.pisos).concat([[CH_GEMA[A], 11, 14]]));
+    return nivel(1, nombre, objetivo, "La plataforma se mueve sola: súbanse cuando llegue. ¡No se caigan al abismo!", b,
+      [{ t: "plataforma", c: 8, f: 15, an: 2, c2: 12, auto: true, pausa: 1 },
+        { t: "boton", c: 24, f: 15, enlace: "a" }, reja(12, 1, "a"), { t: "palanca", c: 11, f: 5, enlace: "b" }, reja(22, 0, "b")],
+      [...arriba(Z), { pj: Z, ir: 13 }, ...alMedio(M), { pj: M, ir: 11 },
+        { pj: A, ir: 7 }, { esperarPlataforma: 0, extremo: 1 }, { pj: A, saltar: 9 }, { esperarPlataforma: 0, extremo: 2 }, { pj: A, ir: 14 },
+        { pj: A, ir: 24 }, { pj: M, ir: 28 }, { pj: Z, ir: 28 }, { pj: A, ir: 28 }]);
+  }
+  // Pista de hielo: cuesta frenar. Los botones están sobre el hielo.
+  function nivelHielo(pisos, nombre, objetivo) {
+    const b = base({ pisos });
+    const [A, M, Z] = b.pisos;
+    charcos(b.r, b.pisos);
+    b.r(8, 11, 13, 11, "~"); b.r(20, 11, 27, 11, "~"); b.r(9, 6, 13, 6, "~"); b.r(20, 16, 27, 16, "~");
+    gemas(b.g, gemasPisos(b.pisos));
+    return nivel(1, nombre, objetivo, "¡Cuidado, el hielo resbala! Frenen antes y párense en los botones para abrir las rejas", b,
+      [{ t: "boton", c: 10, f: 10, enlace: "a" }, reja(12, 0, "a"),
+        { t: "boton", c: 10, f: 5, enlace: "b" }, reja(12, 1, "b"),
+        { t: "boton", c: 24, f: 15, enlace: "c" }, reja(12, 2, "c")],
+      [...alMedio(M), { pj: M, ir: 10 }, { pj: A, ir: 24 }, ...arriba(Z), { pj: Z, ir: 10 },
+        { pj: M, ir: 28 }, { pj: Z, ir: 28 }, { pj: A, ir: 28 }]);
+  }
+  NIVELES.push(
+    nivelResortes(PISOS, "Resortes saltarines", 70),
+    nivelReloj(PISOS, "Botones con reloj", 80),
+    nivelViajeras(PISOS, "El abismo", 100),
+    espejar(nivelResortes(["agua", "planta", "fuego"], "Rebotes al revés", 70)),
+    nivelHielo(PISOS, "Pista de hielo", 90),
+    espejar(nivelReloj(["planta", "fuego", "agua"], "Corre, que se cierra", 80, 3)),
+    nivelResortes(["planta", "agua", "fuego"], "Saltos de cristal", 70),
+    espejar(nivelViajeras(["agua", "fuego", "planta"], "Abismo del otro lado", 100)),
+    espejar(nivelHielo(["fuego", "planta", "agua"], "Hielo y más hielo", 90)),
+    nivelReloj(["agua", "planta", "fuego"], "Reloj de cristal", 80, 3.5),
+  );
+
+  // ---------- Mundo 3: Bosque encantado (poderes de cada uno y altares) ----------
+  // La Ardilla quema la madera seca; el Oso riega semillas y salen hojas; el Ratón trepa enredaderas.
+  // Altares: cada uno prende solo el de su elemento (🔥 fogata, 💧 fuente, 🌿 flor) y queda prendido.
+  const AG = "agua", FU = "fuego", PL = "planta";
+  const dePiso = (pisos, id) => pisos.indexOf(id);              // 0 abajo, 1 medio, 2 arriba
+  const bajarAlPiso = pj => [{ pj, ir: 4 }];                    // desde un piso alto: caminar a la columna 4 y caer hasta el piso de abajo
+  // de vuelta a la escalera desde el piso del medio (columna 8) hasta arriba
+  const delMedioArriba = pj => [{ pj, ir: 8 }, ...saltos(pj, [[6, 5], [2, 3], [6]]), { pj, ir: 9 }];
+  // Madera: tapa la entrada del piso del medio y la del de arriba. Solo la Ardilla abre paso.
+  function nivelQuema(pisos, nombre, objetivo) {
+    const b = base({ pisos });
+    const [A, M, Z] = b.pisos;
+    charcos(b.r, b.pisos);
+    b.r(8, 7, 8, 10, "m"); b.r(9, 1, 9, 5, "m");
+    b.r(13, 12, 13, 15, "m");            // y un tronco en el piso de abajo (antes del charco)
+    gemas(b.g, gemasPisos(b.pisos).concat([[CH_GEMA[FU], 14, 15]]));
+    const sol = [{ pj: FU, ir: 14 }, { pj: FU, ir: 4 }, ...saltos(FU, [[6, 5], [2, 3], [6]]), { pj: FU, ir: 8 }, ...delMedioArriba(FU)];
+    if (Z !== FU) sol.push(...bajarAlPiso(FU));
+    if (M === FU) sol.push(...alMedio(FU));
+    if (M !== FU) sol.push(...alMedio(M));
+    if (Z !== FU) sol.push(...arriba(Z));
+    sol.push({ pj: A, ir: 13 }, { pj: M, ir: 13 }, { pj: Z, ir: 13 });
+    sol.push({ pj: A, ir: 28 }, { pj: M, ir: 28 }, { pj: Z, ir: 28 });
+    return nivel(2, nombre, objetivo, "La madera seca 🪵 solo la quema la Ardilla 🔥: ¡que vaya abriendo paso a los demás!", b,
+      [...palancas3()], sol);
+  }
+  // Semillas: el Oso las riega y salen hojas (los escalones que faltan y un puente sobre el charco del medio).
+  // El altar del de abajo está al otro lado del charco del medio.
+  function nivelSemillas(pisos, nombre, objetivo) {
+    const b = base({ pisos, sin: ["B2", "B4"] });
+    const [A, M, Z] = b.pisos;
+    charcos(b.r, b.pisos);
+    gemas(b.g, gemasPisos(b.pisos));
+    const sol = [{ pj: AG, ir: 5 }, { esperar: 0.8 }, ...alMedio(AG), { pj: AG, ir: 14 }, { esperar: 1.8 }];
+    // el de abajo cruza el puente de hojas para prender su altar y vuelve
+    const cruzar = pj => [{ pj, saltar: 16 }, { pj, ir: 21 }, { pj, saltar: 18 }, { pj, ir: 13 }];
+    if (A === AG) sol.push(...cruzar(AG), ...bajarAlPiso(AG));
+    else {
+      if (M !== AG) sol.push(...(Z === AG ? delMedioArriba(AG) : []));
+      sol.push(...alMedio(A), { pj: A, ir: 14 }, ...cruzar(A), ...bajarAlPiso(A));
+    }
+    if (M !== AG && M !== A) sol.push(...alMedio(M));
+    if (Z !== AG) sol.push(...arriba(Z));
+    sol.push({ pj: Z, ir: 13 }, { pj: A, ir: 13 }, { pj: M, ir: 13 });
+    sol.push({ pj: A, ir: 28 }, { pj: M, ir: 28 }, { pj: Z, ir: 28 });
+    return nivel(2, nombre, objetivo, "El Oso 💧 riega las semillas 🌱 y crecen hojas: escalones y un puente para cruzar el charco", b,
+      [{ t: "semilla", c: 4, f: 15, hojas: [[1, 3, 12], [1, 3, 8]] }, { t: "semilla", c: 13, f: 10, hojas: [[15, 15, 9], [16, 17, 9], [18, 19, 9]] },
+        { t: "altar", c: 21, f: 10, el: A, enlace: "abajo" }, reja(22, 0, "abajo"),
+        { t: "palanca", c: 11, f: 5, enlace: "medio" }, reja(22, 1, "medio"),
+        { t: "palanca", c: 11, f: 15, enlace: "arriba" }, reja(22, 2, "arriba")], sol);
+  }
+  // Enredaderas: el Ratón sube a las repisas altas (con SALTAR mantenido) y mueve las palancas de allá
+  function nivelEnredaderas(pisos, nombre, objetivo) {
+    const b = base({ pisos });
+    const [A, M, Z] = b.pisos;
+    charcos(b.r, b.pisos);
+    b.r(9, 13, 11, 13, "="); b.r(9, 8, 11, 8, "=");
+    gemas(b.g, gemasPisos(b.pisos).concat([[CH_GEMA[PL], 9, 12], [CH_GEMA[PL], 9, 7]]));
+    const sol = [{ pj: PL, ir: 12 }, { pj: PL, trepar: 9 }, { pj: PL, ir: 8 }];
+    sol.push(...alMedio(PL));
+    sol.push({ pj: PL, ir: 12 }, { pj: PL, trepar: 9 }, { pj: PL, ir: 8 });
+    if (Z === PL) sol.push(...delMedioArriba(PL));
+    else if (A === PL) sol.push(...bajarAlPiso(PL));
+    if (M !== PL) sol.push(...alMedio(M));
+    if (Z !== PL) sol.push(...arriba(Z));
+    sol.push({ pj: A, ir: 14 }, { pj: A, ir: 28 }, { pj: M, ir: 28 }, { pj: Z, ir: 28 });
+    return nivel(2, nombre, objetivo, "Solo el Ratón 🐭 trepa las enredaderas: mantén SALTAR para subir a las repisas y mover las palancas", b,
+      [{ t: "enredadera", c: 12, f: 13, al: 3 }, { t: "enredadera", c: 12, f: 8, al: 3 },
+        { t: "palanca", c: 10, f: 12, enlace: "medio", izq: true }, reja(22, 1, "medio"),
+        { t: "palanca", c: 10, f: 7, enlace: "abajo", izq: true }, reja(22, 0, "abajo"),
+        { t: "palanca", c: 13, f: 15, enlace: "arriba" }, reja(22, 2, "arriba")], sol);
+  }
+  // Altares: cada uno prende su altar en el piso de OTRO; además madera arriba y una semilla para el escalón que falta
+  function nivelAltares(pisos, nombre, objetivo) {
+    const b = base({ pisos, sin: ["B4"] });
+    const [A, M, Z] = b.pisos;
+    charcos(b.r, b.pisos);
+    b.r(9, 1, 9, 5, "m");
+    gemas(b.g, gemasPisos(b.pisos));
+    const sol = [{ pj: AG, ir: 5 }, { esperar: 0.5 }];
+    // la Ardilla abre arriba (y se queda si es su piso)
+    sol.push(...arriba(FU));
+    // el de abajo prende su altar arriba y vuelve
+    if (A === FU) sol.push({ pj: A, ir: 11 }, ...bajarAlPiso(A));
+    else { if (Z !== FU) sol.push(...bajarAlPiso(FU)); sol.push(...arriba(A), { pj: A, ir: 11 }, ...bajarAlPiso(A)); }
+    // el del medio prende el suyo abajo y sube
+    sol.push({ pj: M, ir: 13 }, ...alMedio(M));
+    // el de arriba prende el suyo en el piso del medio y sube
+    if (Z === FU) sol.push(...bajarAlPiso(Z));
+    sol.push(...alMedio(Z), { pj: Z, ir: 11 }, ...delMedioArriba(Z));
+    sol.push({ pj: A, ir: 28 }, { pj: M, ir: 28 }, { pj: Z, ir: 28 });
+    return nivel(2, nombre, objetivo, "Cada altar se prende solo con su elemento: 🔥 fogata, 💧 fuente, 🌿 flor. ¡Y están en el piso de otro!", b,
+      [{ t: "semilla", c: 4, f: 15, hojas: [[1, 3, 8]] },
+        { t: "altar", c: 11, f: 5, el: A, enlace: "abajo" }, reja(22, 0, "abajo"),
+        { t: "altar", c: 13, f: 15, el: M, enlace: "medio" }, reja(22, 1, "medio"),
+        { t: "altar", c: 11, f: 10, el: Z, enlace: "arriba" }, reja(22, 2, "arriba")], sol);
+  }
+  NIVELES.push(
+    nivelQuema(PISOS, "La Ardilla abre paso", 90),
+    nivelSemillas(PISOS, "Semillas mágicas", 110),
+    nivelEnredaderas(PISOS, "Trepa, Ratón, trepa", 100),
+    espejar(nivelQuema(["agua", "fuego", "planta"], "Troncos del bosque", 100)),
+    nivelAltares(PISOS, "Los tres altares", 130),
+    espejar(nivelSemillas(["planta", "fuego", "agua"], "El puente de hojas", 120)),
+    nivelQuema(["planta", "agua", "fuego"], "Fogata en la cima", 100),
+    espejar(nivelEnredaderas(["planta", "agua", "fuego"], "Enredaderas al revés", 110)),
+    nivelSemillas(["agua", "planta", "fuego"], "El jardín del Oso", 120),
+    espejar(nivelAltares(["agua", "planta", "fuego"], "El corazón del bosque", 140)),
+  );
+
+  // ---------- Mundo 4: El volcán (puentes que se caen, cintas, viento y portales) ----------
+  // Puentes que se caen: cada uno cruza el charco de OTRO por un puente que se desmorona para mover su palanca
+  const cruzarPuente = pj => [{ pj, ir: 13 }, { pj, saltar: 16 }, { pj, ir: 21 }, { esperar: 5.6 }, { pj, saltar: 19 }, { pj, ir: 14 }];
+  function nivelPuentes(pisos, nombre, objetivo) {
+    const b = base({ pisos });
+    const [A, M, Z] = b.pisos;
+    charcos(b.r, b.pisos);
+    b.r(15, 14, 19, 14, "%"); b.r(15, 9, 19, 9, "%"); b.r(15, 4, 19, 4, "%");
+    gemas(b.g, gemasPisos(b.pisos).concat([[CH_GEMA[M], 17, 13], [CH_GEMA[Z], 17, 8], [CH_GEMA[A], 17, 3]]));
+    return nivel(3, nombre, objetivo, "Los puentes de piedra se caen apenas los pisan (y vuelven a los 5 s): crúcenlos para prender su altar en el piso de otro", b,
+      [{ t: "altar", c: 21, f: 15, el: M, enlace: "arriba" }, reja(23, 2, "arriba"),
+        { t: "altar", c: 21, f: 10, el: Z, enlace: "abajo" }, reja(23, 0, "abajo"),
+        { t: "altar", c: 21, f: 5, el: A, enlace: "medio" }, reja(23, 1, "medio")],
+      [...cruzarPuente(M), ...alMedio(M),
+        ...alMedio(Z), ...cruzarPuente(Z), ...delMedioArriba(Z),
+        ...arriba(A), ...cruzarPuente(A), ...bajarAlPiso(A),
+        { pj: A, ir: 28 }, { pj: M, ir: 28 }, { pj: Z, ir: 28 }]);
+  }
+  // Cintas: la caja hay que empujarla contra una cinta; las otras cintas empujan hacia los charcos
+  function nivelCintas(pisos, nombre, objetivo) {
+    const b = base({ pisos });
+    const [A, M, Z] = b.pisos;
+    charcos(b.r, b.pisos);
+    b.r(10, 16, 12, 16, "<"); b.r(20, 16, 27, 16, "<");      // abajo: contra la caja y contra la puerta
+    b.r(9, 11, 13, 11, ">");                                  // medio: empuja hacia el charco
+    b.r(20, 6, 27, 6, ">");                                   // arriba: ayuda a llegar
+    gemas(b.g, gemasPisos(b.pisos));
+    return nivel(3, nombre, objetivo, "Las cintas mueven todo lo que está encima: ¡empujen la caja contra la cinta hasta el botón!", b,
+      [{ t: "caja", c: 9, f: 15 }, { t: "boton", c: 14, f: 15, enlace: "a" }, reja(12, 1, "a"),
+        { t: "palanca", c: 13, f: 10, enlace: "b" }, reja(22, 2, "b"),
+        { t: "palanca", c: 11, f: 5, enlace: "c" }, reja(22, 0, "c")],
+      [{ pj: A, ir: 13 }, ...alMedio(M), { pj: M, ir: 14 }, ...arriba(Z), { pj: Z, ir: 13 },
+        { pj: A, saltar: 16 }, { pj: A, ir: 28 }, { pj: M, ir: 28 }, { pj: Z, ir: 28 }]);
+  }
+  // Viento: dos corrientes de aire hacen de escalera; la de arriba solo sopla si alguien aprieta su botón
+  function nivelViento(pisos, nombre, objetivo) {
+    const b = base({ pisos, sin: ["B1", "B2", "B3", "B4", "B5"] });
+    const [A, M, Z] = b.pisos;
+    charcos(b.r, b.pisos);
+    b.r(1, 11, 7, 11, "="); b.r(4, 6, 8, 6, "=");
+    gemas(b.g, gemasPisos(b.pisos).concat([[CH_GEMA[M], 5, 12], [CH_GEMA[Z], 3, 7]]));
+    return nivel(3, nombre, objetivo, "Métanse en el viento 🌪️ y los sube. El de arriba solo sopla mientras alguien aprieta su botón", b,
+      [{ t: "viento", c: 5, f: 10, an: 2, al: 6 }, { t: "viento", c: 2, f: 5, an: 2, al: 6, enlace: "v" }, { t: "boton", c: 9, f: 15, enlace: "v" },
+        ...palancas3()],
+      [{ pj: A, ir: 9 },
+        { pj: Z, ir: 5, aire: 1 }, { pj: Z, subir: 9 }, { pj: Z, ir: 7 }, { pj: Z, ir: 3, aire: 1 }, { pj: Z, subir: 4 }, { pj: Z, ir: 5 }, { pj: Z, ir: 13 },
+        { pj: M, ir: 5, aire: 1 }, { pj: M, subir: 9 }, { pj: M, ir: 7 }, { pj: M, ir: 13 },
+        { pj: A, ir: 13 }, { pj: A, ir: 28 }, { pj: M, ir: 28 }, { pj: Z, ir: 28 }]);
+  }
+  // Portales: el del medio tiene una pared; solo se llega a su puerta por el portal (en el tablón de la izquierda)
+  function nivelPortales(pisos, nombre, objetivo) {
+    const b = base({ pisos });
+    const [A, M, Z] = b.pisos;
+    charcos(b.r, b.pisos);
+    b.r(15, 11, 19, 11, "#"); b.r(26, 11, 27, 11, CH_CHARCO[M]);   // el charco del medio queda después del portal
+    b.r(22, 7, 22, 10, "#");                                        // pared en el piso del medio
+    gemas(b.g, [[CH_GEMA[A], 17, 15], [CH_GEMA[A], 24, 15], [CH_GEMA[M], 24, 10], [CH_GEMA[M], 27, 10], [CH_GEMA[Z], 17, 5], [CH_GEMA[Z], 24, 5]]);
+    return nivel(3, nombre, objetivo, "Entren a un portal 🌀 y salen por el otro. El del medio solo llega a su puerta por el portal", b,
+      [{ t: "portal", c: 1, f: 11, c2: 23, f2: 10 },
+        { t: "boton", c: 25, f: 10, enlace: "b" }, reja(22, 0, "b"),
+        { t: "boton", c: 25, f: 15, enlace: "c" }, reja(22, 2, "c")],
+      [...arriba(Z), { pj: Z, ir: 21 }, { pj: A, ir: 21 },
+        { pj: M, ir: 4 }, ...saltos(M, [[6, 5], [2, 3]]), { pj: M, portal: 1 }, { pj: M, ir: 25 },
+        { pj: A, ir: 25 }, { pj: Z, ir: 28 }, { pj: A, ir: 28 }, { pj: M, ir: 28 }]);
+  }
+  NIVELES.push(
+    nivelPuentes(PISOS, "Puentes que se caen", 110),
+    nivelCintas(PISOS, "Cintas del volcán", 90),
+    nivelViento(PISOS, "Corrientes de aire", 90),
+    nivelPortales(PISOS, "Los portales", 90),
+    espejar(nivelPuentes(["agua", "planta", "fuego"], "Piedras flojas", 110)),
+    espejar(nivelCintas(["planta", "fuego", "agua"], "La fábrica de lava", 90)),
+    nivelPortales(["planta", "agua", "fuego"], "Saltos de portal", 90),
+    espejar(nivelViento(["agua", "fuego", "planta"], "Ventarrón", 90)),
+    nivelPuentes(["planta", "fuego", "agua"], "El cráter", 110),
+    espejar(nivelPortales(["fuego", "planta", "agua"], "Portales al revés", 90)),
+  );
+
+  // ---------- Mundo 5: Reino de las nubes (poderes: burbuja, pluma y rayo) ----------
+  // Charcos a la medida en un piso (i = 0 abajo, 1 medio, 2 arriba)
+  const charco = (b, i, c0, c1, id) => b.r(c0, FILA_CHARCO[i], c1, FILA_CHARCO[i], id == null ? "X" : CH_CHARCO[id]);
+  // Burbujas: cada piso tiene su charco y después el de otro. La burbuja 🫧 deja cruzar cualquier charco 8 s.
+  // Cada uno prende su altar en el piso de otro (cruzando con la burbuja de allá) y vuelve.
+  function nivelBurbujas(pisos, nombre, objetivo, conResortes) {
+    const b = base({ pisos, sin: conResortes ? ["B1", "B2", "B3", "B4"] : [] });
+    const [A, M, Z] = b.pisos;
+    const extra = conResortes ? escaleraResortes(b) : [];
+    b.pisos.forEach((id, i) => { charco(b, i, 14, 17, id); charco(b, i, 20, 22, b.pisos[(i + 1) % 3]); });
+    gemas(b.g, b.pisos.flatMap((id, i) => [[CH_GEMA[id], 16, FILA_PISO[i]], [CH_GEMA[id], 21, FILA_PISO[i]]]));
+    const medio = conResortes ? resMedio : alMedio, alto = conResortes ? resArriba : arriba, bajar = conResortes ? bajarResortes : bajarAlPiso;
+    const ida = pj => [{ pj, ir: 12 }, { pj, ir: 24 }, { pj, ir: 12 }];
+    return nivel(4, nombre, objetivo, "La burbuja 🫧 deja cruzar CUALQUIER charco por 8 segundos. Cada uno prende su altar en el piso de otro", b,
+      [...extra, ...b.pisos.map((id, i) => ({ t: "poder", c: 12, f: FILA_PISO[i], tipo: "burbuja" })),
+        { t: "altar", c: 24, f: 15, el: Z, enlace: "arriba" }, reja(25, 2, "arriba"),
+        { t: "altar", c: 24, f: 10, el: A, enlace: "abajo" }, reja(25, 0, "abajo"),
+        { t: "altar", c: 24, f: 5, el: M, enlace: "medio" }, reja(25, 1, "medio")],
+      [...ida(Z), ...alto(Z),
+        ...medio(A), ...ida(A), ...bajar(A),
+        ...alto(M), ...ida(M), ...bajar(M), ...medio(M),
+        { esperar: 1 }, { pj: A, ir: 12 }, { pj: A, ir: 28 }, { pj: M, ir: 12 }, { pj: M, ir: 28 }, { pj: Z, ir: 12 }, { pj: Z, ir: 28 }]);
+  }
+  // Plumas: un hoyo de barro de 4 casillas en cada piso; con la pluma 🪶 se puede saltar otra vez en el aire
+  function nivelPlumas(pisos, nombre, objetivo) {
+    const b = base({ pisos });
+    const [A, M, Z] = b.pisos;
+    b.pisos.forEach((id, i) => { charco(b, i, 13, 16, id); charco(b, i, 20, 23); });
+    gemas(b.g, b.pisos.flatMap((id, i) => [[CH_GEMA[id], 15, FILA_PISO[i]], [CH_GEMA[id], 21, FILA_PISO[i] - 2]]));
+    const cruzar = pj => [{ pj, ir: 18 }, { pj, ir: 19 }, { pj, saltar: 24, doble: 1 }];
+    return nivel(4, nombre, objetivo, "Con la pluma 🪶 se salta otra vez en el aire: toquen SALTAR de nuevo arriba para cruzar el barro", b,
+      [...b.pisos.map((id, i) => ({ t: "poder", c: 18, f: FILA_PISO[i], tipo: "pluma" })),
+        { t: "palanca", c: 11, f: 15, enlace: "arriba" }, reja(26, 2, "arriba"),
+        { t: "palanca", c: 11, f: 10, enlace: "abajo" }, reja(26, 0, "abajo"),
+        { t: "palanca", c: 11, f: 5, enlace: "medio" }, reja(26, 1, "medio")],
+      [{ pj: A, ir: 12 }, ...alMedio(M), { pj: M, ir: 12 }, ...arriba(Z), { pj: Z, ir: 12 },
+        ...cruzar(A), { pj: A, ir: 28 }, ...cruzar(M), { pj: M, ir: 28 }, ...cruzar(Z), { pj: Z, ir: 28 }]);
+  }
+  // Rayo: un botón que abre la reja apenas un segundo. Sin el rayo ⚡ no se alcanza a pasar.
+  function nivelRayo(pisos, nombre, objetivo, conViento) {
+    const b = base({ pisos, sin: conViento ? ["B1", "B2", "B3", "B4", "B5"] : [] });
+    const [A, M, Z] = b.pisos;
+    const extra = [];
+    if (conViento) {
+      b.r(1, 11, 7, 11, "="); b.r(4, 6, 8, 6, "=");
+      extra.push({ t: "viento", c: 5, f: 10, an: 2, al: 6 }, { t: "viento", c: 2, f: 5, an: 2, al: 6 });
+    }
+    b.pisos.forEach((id, i) => charco(b, i, 14, 16, id));
+    gemas(b.g, b.pisos.flatMap((id, i) => [[CH_GEMA[id], 15, FILA_PISO[i]], [CH_GEMA[id], 24, FILA_PISO[i]]]));
+    const correr = pj => [{ pj, ir: 18 }, { pj, ir: 19 }, { pj, ir: 28 }];
+    const medio = conViento ? (pj => [{ pj, ir: 5, aire: 1 }, { pj, subir: 9 }, { pj, ir: 7 }, { pj, ir: 9 }]) : alMedio;
+    const alto = conViento ? (pj => [{ pj, ir: 5, aire: 1 }, { pj, subir: 9 }, { pj, ir: 7 }, { pj, ir: 3, aire: 1 }, { pj, subir: 4 }, { pj, ir: 5 }, { pj, ir: 9 }]) : arriba;
+    return nivel(4, nombre, objetivo, "Los botones de nube abren la reja apenas un segundo: tomen el rayo ⚡ y corran rapidísimo", b,
+      [...extra, ...b.pisos.flatMap((id, i) => [{ t: "poder", c: 18, f: FILA_PISO[i], tipo: "rapido" }, { t: "boton", c: 19, f: FILA_PISO[i], enlace: "r" + i, tiempo: 1 },
+        reja(27, i, "r" + i)]),
+        { t: "palanca", c: 11, f: 15, enlace: "arriba" }, reja(12, 2, "arriba"),
+        { t: "palanca", c: 11, f: 10, enlace: "abajo" }, reja(12, 0, "abajo"),
+        { t: "palanca", c: 11, f: 5, enlace: "medio" }, reja(12, 1, "medio")],
+      [{ pj: A, ir: 11 }, ...medio(M), { pj: M, ir: 11 }, ...alto(Z), { pj: Z, ir: 11 },
+        ...correr(A), ...correr(M), ...correr(Z)]);
+  }
+  // Final del bosque en las nubes: la Ardilla quema las entradas y el Ratón trepa a mover las palancas
+  function nivelFinalBosque(pisos, nombre, objetivo) {
+    const b = base({ pisos });
+    const [A, M, Z] = b.pisos;
+    charcos(b.r, b.pisos);
+    b.r(8, 7, 8, 10, "m"); b.r(9, 1, 9, 5, "m");
+    b.r(9, 13, 11, 13, "="); b.r(9, 8, 11, 8, "=");
+    gemas(b.g, gemasPisos(b.pisos).concat([[CH_GEMA[PL], 9, 12], [CH_GEMA[PL], 9, 7]]));
+    const sol = [{ pj: FU, ir: 4 }, ...saltos(FU, [[6, 5], [2, 3], [6]]), { pj: FU, ir: 8 }, ...delMedioArriba(FU)];
+    if (Z !== FU) sol.push(...bajarAlPiso(FU));
+    if (M === FU) sol.push(...alMedio(FU));
+    sol.push({ pj: PL, ir: 12 }, { pj: PL, trepar: 9 }, { pj: PL, ir: 8 }, ...alMedio(PL), { pj: PL, ir: 12 }, { pj: PL, trepar: 9 }, { pj: PL, ir: 8 });
+    if (Z === PL) sol.push(...delMedioArriba(PL));
+    else if (A === PL) sol.push(...bajarAlPiso(PL));
+    if (M !== PL && M !== FU) sol.push(...alMedio(M));
+    if (Z !== PL && Z !== FU) sol.push(...arriba(Z));
+    sol.push({ pj: A, ir: 14 }, { pj: A, ir: 28 }, { pj: M, ir: 28 }, { pj: Z, ir: 28 });
+    return nivel(4, nombre, objetivo, "¡Todo junto! La Ardilla 🔥 quema la madera y el Ratón 🐭 trepa a las repisas para mover las palancas", b,
+      [{ t: "enredadera", c: 12, f: 13, al: 3 }, { t: "enredadera", c: 12, f: 8, al: 3 },
+        { t: "palanca", c: 10, f: 12, enlace: "medio", izq: true }, reja(22, 1, "medio"),
+        { t: "palanca", c: 10, f: 7, enlace: "abajo", izq: true }, reja(22, 0, "abajo"),
+        { t: "palanca", c: 13, f: 15, enlace: "arriba" }, reja(22, 2, "arriba")], sol);
+  }
+  NIVELES.push(
+    nivelBurbujas(PISOS, "Burbujas mágicas", 140),
+    nivelPlumas(PISOS, "Plumas al viento", 90),
+    nivelRayo(PISOS, "Rayos y truenos", 90),
+    espejar(nivelBurbujas(["agua", "planta", "fuego"], "Burbujas al revés", 140)),
+    espejar(nivelPlumas(["planta", "fuego", "agua"], "Vuelo de plumas", 90)),
+    nivelFinalBosque(PISOS, "El bosque en las nubes", 130),
+    espejar(nivelRayo(["fuego", "planta", "agua"], "La gran carrera", 100, true)),
+    nivelBurbujas(["planta", "agua", "fuego"], "Burbujas y resortes", 150, true),
+    espejar(nivelFinalBosque(["agua", "planta", "fuego"], "El castillo de las nubes", 140)),
+    nivelRayo(["agua", "fuego", "planta"], "La cima del mundo", 100, true),
+  );
+
   // ---------- Guiones: una forma de pasar cada nivel (pruebas y demostración) ----------
-  //  { pj, ir: col }       camina hasta el centro de esa columna
-  //  { pj, saltar: col }   salta hacia esa columna y termina al caer
+  //  { pj, ir: col }            camina hasta el centro de esa columna (y queda parado)
+  //  { pj, ir: col, aire: 1 }   igual, pero no espera a estar parado (en el viento)
+  //  { pj, saltar: col }        salta hacia esa columna y termina al caer (en un resorte, súper salto)
+  //  { pj, saltar: col, doble: 1 }  con la pluma: salta otra vez en lo más alto
+  //  { pj, trepar: col }        el Ratón sube por la enredadera y al llegar arriba se va hacia esa columna
+  //  { pj, portal: col }        camina hasta el portal de esa columna y termina al salir por el otro
+  //  { pj, subir: fila }        se queda quieto (en el viento) hasta que sus pies estén a la altura de esa fila
+  //  { esperarPlataforma: i, extremo: 1 | 2 }   espera a que la plataforma i llegue a un extremo
   //  { esperar: s }
-  function crearGuion(pasos) { return { pasos: pasos || [], i: 0, t: 0, salto: false, despego: false, fallo: "" }; }
+  function crearGuion(pasos) { return { pasos: pasos || [], i: 0, t: 0, salto: false, despego: false, doble: 0, fallo: "", viajes: -1, salio: false }; }
   function guionEntradas(g, nv, dt) {
     const ent = {};
     for (const id of IDS) ent[id] = { lx: 0, salto: false };
@@ -709,17 +1307,52 @@ const Trio = (() => {
       const s = g.pasos[g.i];
       g.t += dt;
       if (g.t > 25) { g.fallo = `el paso ${g.i} (${JSON.stringify(s)}) no terminó`; g.i = g.pasos.length; break; }
+      const sig = () => { g.i++; g.t = 0; g.salto = false; g.despego = false; g.doble = 0; g.viajes = -1; g.salio = false; g.subio = false; };
       if (s.esperar != null) {
-        if (g.t >= s.esperar) { g.i++; g.t = 0; continue; }
+        if (g.t >= s.esperar) { sig(); continue; }
+        break;
+      }
+      if (s.esperarPlataforma != null) {
+        const q = nv.plataformas[s.esperarPlataforma];
+        const [x, y] = s.extremo === 2 ? [q.x2, q.y2] : [q.x1, q.y1];
+        if (Math.abs(q.x - x) < 1 && Math.abs(q.y - y) < 1) { sig(); continue; }
         break;
       }
       const p = nv.pj[s.pj];
       if (p.muerto > 0) break;
-      const meta = (s.ir != null ? s.ir : s.saltar) * T + T / 2;
+      if (s.subir != null) {
+        if (p.y + p.h <= (s.subir + 1) * T + 6) { sig(); continue; }
+        break;
+      }
+      const col = s.ir != null ? s.ir : s.saltar != null ? s.saltar : s.trepar != null ? s.trepar : s.portal;
+      const meta = col * T + T / 2;
       const dif = meta - (p.x + p.w / 2);
+      const hacia = (lento) => {
+        if (Math.abs(dif) < 5) return 0;
+        // en el hielo: frena antes de pasarse
+        if (Math.sign(p.vx) === Math.sign(dif) && Math.abs(p.vx) * 0.32 > Math.abs(dif) && p.suelo === "hielo") return -Math.sign(dif) * 0.6;
+        return Math.sign(dif) * (lento && Math.abs(dif) < 30 ? 0.6 : 1);
+      };
+      if (s.portal != null) {
+        if (g.viajes < 0) g.viajes = p.viajes;
+        if (p.viajes > g.viajes) {
+          if (p.suelo) { sig(); continue; }
+          break;
+        }
+        ent[s.pj].lx = Math.sign(dif) || 1;
+        break;
+      }
       if (s.ir != null) {
-        if (Math.abs(dif) < 5 && p.suelo) { g.i++; g.t = 0; continue; }
-        ent[s.pj].lx = Math.abs(dif) < 5 ? 0 : Math.sign(dif) * (Math.abs(dif) < 30 ? 0.6 : 1);
+        if (Math.abs(dif) < 5 && (p.suelo || s.aire) && (Math.abs(p.vx) < 30 || s.aire || p.suelo !== "hielo")) { sig(); continue; }
+        ent[s.pj].lx = hacia(true);
+        break;
+      }
+      if (s.trepar != null) {
+        ent[s.pj].salto = true;
+        if (p.trepando) { g.salio = false; g.subio = true; }
+        else if (g.subio) g.salio = true;
+        ent[s.pj].lx = g.salio && Math.abs(dif) > 6 ? Math.sign(dif) : 0;
+        if (g.salio && p.suelo) { sig(); continue; }
         break;
       }
       // saltar
@@ -732,14 +1365,20 @@ const Trio = (() => {
         }
       }
       ent[s.pj].salto = p.vy < 0;
+      if (s.doble) {
+        // suelta un momento en lo más alto y vuelve a saltar
+        if (g.doble === 0 && p.vy > -60) { g.doble = 1; ent[s.pj].salto = false; }
+        else if (g.doble === 1) { g.doble = 2; ent[s.pj].salto = true; }
+        else if (g.doble === 2) ent[s.pj].salto = p.vy < 0;
+      }
       ent[s.pj].lx = Math.abs(dif) > 8 ? Math.sign(dif) : 0;
-      if (p.suelo) { g.i++; g.t = 0; g.salto = false; g.despego = false; continue; }
+      if (p.suelo) { sig(); continue; }
       break;
     }
     return ent;
   }
   // Corre un nivel con su guion (sin pantalla). Devuelve lo que pasó.
-  function probarNivel(defs, idx, maxT = 150) {
+  function probarNivel(defs, idx, maxT = 180) {
     const nv = crearNivel(defs, idx);
     const g = crearGuion(defs[idx].solucion);
     const dt = 1 / 60;
@@ -839,6 +1478,8 @@ const Trio = (() => {
       jugar: { id: "jugar", label: "¡A jugar!", emoji: "▶️", color: "#16a34a" },
       ant: { id: "ant", label: "Nivel anterior", emoji: "◀️", color: "#2563eb" },
       sig: { id: "sig", label: "Nivel siguiente", emoji: "▶️", color: "#2563eb" },
+      mundoAnt: { id: "mundoAnt", label: "Mundo anterior", emoji: "⏪", color: "#7c3aed" },
+      mundoSig: { id: "mundoSig", label: "Mundo siguiente", emoji: "⏩", color: "#7c3aed" },
       seguir: { id: "seguir", label: "Seguir", emoji: "▶️", color: "#16a34a" },
       reiniciar: { id: "reiniciar", label: "Empezar de nuevo", emoji: "🔄", color: "#d97706" },
       niveles: { id: "niveles", label: "Otros niveles", emoji: "🗺️", color: "#2563eb" },
@@ -846,6 +1487,8 @@ const Trio = (() => {
       repetir: { id: "repetir", label: "Otra vez", emoji: "🔁", color: "#d97706" },
     };
     const titulo = i => `Nivel ${i + 1}: ${defs[i].nombre}`;
+    const mundoDe = i => defs[i].mundo || 0;
+    const mundoTxt = i => { const m = MUNDOS[mundoDe(i)] || MUNDOS[0]; return `${m.emoji} Mundo ${mundoDe(i) + 1}: ${m.nombre}`; };
     function quienSoy(slot) {
       const id = personajeDe(slot), j = JUGADORES[slot];
       if (!id) return `${j.emoji} ${j.nombre}`;
@@ -858,8 +1501,8 @@ const Trio = (() => {
         case "menu": {
           const p = progreso[st.sel];
           return { ui: "buttons", title: titulo(st.sel),
-            sub: `${p && p.e ? estrellasTxt(p.e) : "Sin jugar todavía"} · Juegas con ${quienSoy(slot)}`,
-            buttons: [B.jugar, B.ant, B.sig] };
+            sub: `${mundoTxt(st.sel)} · ${p && p.e ? estrellasTxt(p.e) : "sin jugar"} · Juegas con ${quienSoy(slot)}`,
+            buttons: [B.jugar, B.ant, B.sig, B.mundoAnt, B.mundoSig] };
         }
         case "cuenta": case "jugando": {
           const id = personajeDe(slot);
@@ -884,8 +1527,9 @@ const Trio = (() => {
         case "listo": {
           const r = st.resultado || { e: 1 };
           const ultimo = st.nv && st.nv.idx >= defs.length - 1;
+          const finMundo = !ultimo && mundoDe(st.nv.idx + 1) !== mundoDe(st.nv.idx);
           return { ui: "buttons", title: `🎉 ¡Pasaron el nivel! ${estrellasTxt(r.e)}`,
-            sub: ultimo ? "¡Terminaron todos los niveles! 🏆" : `Sigue: ${titulo(st.nv.idx + 1)}`,
+            sub: ultimo ? "¡Terminaron todos los niveles! 🏆" : finMundo ? `¡Mundo terminado! Sigue: ${mundoTxt(st.nv.idx + 1)}` : `Sigue: ${titulo(st.nv.idx + 1)}`,
             buttons: ultimo ? [B.repetir, B.niveles] : [B.siguiente, B.repetir, B.niveles] };
         }
         default:
@@ -932,7 +1576,7 @@ const Trio = (() => {
       st.sinHumanos = 0;
       st.guion = st.demo ? crearGuion(defs[idx].solucion) : null;
       asignar();
-      emit("nivel", { idx, nombre: defs[idx].nombre, consejo: defs[idx].consejo || "" });
+      emit("nivel", { idx, nombre: defs[idx].nombre, consejo: defs[idx].consejo || "", mundo: defs[idx].mundo || 0 });
       cambiar("cuenta");
       return true;
     }
@@ -950,6 +1594,14 @@ const Trio = (() => {
     }
     function elegir(d) {
       st.sel = (st.sel + d + defs.length) % defs.length;
+      emit("elegir", { idx: st.sel });
+      sincronizar();
+    }
+    // salta al primer nivel del mundo anterior o siguiente
+    function elegirMundo(d) {
+      const n = MUNDOS.length, m = (mundoDe(st.sel) + d + n) % n;
+      const i = defs.findIndex(x => (x.mundo || 0) === m);
+      st.sel = i < 0 ? 0 : i;
       emit("elegir", { idx: st.sel });
       sincronizar();
     }
@@ -978,6 +1630,14 @@ const Trio = (() => {
           break;
         }
         case "gema": if (slot) alCelular(slot, { buzz: 25 }); break;
+        case "poder": {
+          const q = PODERES[e.poder];
+          if (slot && q) alCelular(slot, { buzz: [40, 30, 40], toast: `${q.emoji} ¡${q.nombre}! ${q.texto[0].toUpperCase() + q.texto.slice(1)} (${FIS.poderDur[e.poder]} s)` });
+          break;
+        }
+        case "poderFin": if (slot) alCelular(slot, { buzz: 30, toast: `Se acabó ${e.poder === "pluma" ? "la pluma" : e.poder === "rapido" ? "el rayo" : "la burbuja"}` }); break;
+        case "super": if (slot) alCelular(slot, { buzz: 35 }); break;
+        case "altar": if (slot) alCelular(slot, { buzz: [60, 40, 60] }); break;
         case "puerta": if (slot) alCelular(slot, { buzz: 40, toast: "🚪 ¡Llegaste a tu puerta! Espera a los demás" }); break;
         case "completo": completar(); return;
       }
@@ -1062,6 +1722,8 @@ const Trio = (() => {
         case "menu":
           if (id === "ant") elegir(-1);
           else if (id === "sig") elegir(1);
+          else if (id === "mundoAnt") elegirMundo(-1);
+          else if (id === "mundoSig") elegirMundo(1);
           else if (id === "jugar" && listo) empezar(st.sel);
           break;
         case "cuenta": case "jugando":
@@ -1138,12 +1800,12 @@ const Trio = (() => {
 
     return {
       st, defs, humanos, uiPara, personajeDe, libres, hello, join, leave, desconectado, teclado, stick, act, custom,
-      actualizar, tick, empezar, pausar, seguir, irMenu, elegir, cambiarPersonaje, tomar, asignar,
+      actualizar, tick, empezar, pausar, seguir, irMenu, elegir, elegirMundo, cambiarPersonaje, tomar, asignar,
     };
   }
 
   return {
-    W, H, T, COLS, FILAS, OX, OY, SLOTS, JUGADORES, ELEMENTOS, IDS, LIQUIDOS, SLOT_DE, FIS, PJ, CAJA, SUPERFICIE, TABLON,
+    W, H, T, COLS, FILAS, OX, OY, SLOTS, JUGADORES, ELEMENTOS, IDS, LIQUIDOS, SLOT_DE, FIS, PJ, CAJA, SUPERFICIE, TABLON, PODERES, MUNDOS,
     AJUSTES, CHARCO_TXT, NIVELES, leerNivel, celda, crearNivel, solidos, pasoNivel, estrellas, espejar,
     crearGuion, guionEntradas, probarNivel, crearJuego, nombres, estrellasTxt,
   };
@@ -1278,42 +1940,85 @@ function construirSprites() {
 }
 
 // ---------- Fondo de cada nivel (paredes, tablones, puertas: no cambian) ----------
+// Cada mundo tiene sus colores: piedra con musgo, cristal, bosque, volcán y nubes
+const TEMAS = [
+  { cielo: "#1d180c", lad: ["#2c2614", "#3a321b"], luz: "rgba(255,214,140,0.10)", piedra: ["#62562f", "#7a6b40"], borde: "#b39b5e", sombra: "#2b2412",
+    techo: ["#4d7c0f", "#65a30d"], cuelga: ["#3f5f1a", "#5b8a24"], marco: ["#4b4128", "#a08a52"], adorno: "musgo" },
+  { cielo: "#0c1029", lad: ["#161c45", "#1f2758"], luz: "rgba(147,197,253,0.13)", piedra: ["#3b4580", "#4b579b"], borde: "#a5b4fc", sombra: "#111633",
+    techo: ["#67e8f9", "#c4b5fd"], cuelga: ["#6366f1", "#a5b4fc"], marco: ["#262d63", "#8b9cf5"], adorno: "cristal" },
+  { cielo: "#0f1a0c", lad: ["#1d2a15", "#26361b"], luz: "rgba(190,242,100,0.10)", piedra: ["#5a3e22", "#6e4b29"], borde: "#a3a35a", sombra: "#22170c",
+    techo: ["#3f8f1f", "#65b32e"], cuelga: ["#2f6b16", "#4c9a24"], marco: ["#3b2a17", "#8b6b3e"], adorno: "pasto" },
+  { cielo: "#1a0806", lad: ["#2e0f0b", "#3d1510"], luz: "rgba(251,146,60,0.14)", piedra: ["#4a2620", "#5d3027"], borde: "#f97316", sombra: "#1a0a07",
+    techo: ["#7c2d12", "#ea580c"], cuelga: ["#7f1d1d", "#b45309"], marco: ["#3a1712", "#c2410c"], adorno: "brasas" },
+  { cielo: "#7dd3fc", lad: ["#93c5fd", "#a5d0fd"], luz: "rgba(255,255,255,0.20)", piedra: ["#e0e7ef", "#f1f5f9"], borde: "#ffffff", sombra: "#94a3b8",
+    techo: ["#ffffff", "#e0f2fe"], cuelga: ["#cbd5e1", "#f8fafc"], marco: ["#cbd5e1", "#f8fafc"], adorno: "nubes" },
+];
 const fondos = new Map();
+const SOLIDAS = "#m%<>~";
 function esPared(nv, c, f) { return L.celda(nv, c, f) === "#"; }
 function construirFondo(nv) {
+  const tm = TEMAS[nv.mundo] || TEMAS[0];
   return lienzo(W, H, g => {
-    // fondo del templo: ladrillos oscuros
-    g.fillStyle = "#1d180c"; g.fillRect(0, 0, W, H);
-    for (let f = 0; f < FILAS * 2 + 2; f++) {
-      const y = OY - 20 + f * 20;
-      const des = f % 2 ? 20 : 0;
-      for (let x = OX - 40 + des; x < OX + COLS * T; x += 40) {
-        const h = hash(Math.floor(x / 40), f, 7);
-        g.fillStyle = mezcla("#2c2614", "#3a321b", h);
-        g.fillRect(x + 1, y + 1, 38, 18);
-        if (h > 0.9) { g.fillStyle = "rgba(0,0,0,0.25)"; g.fillRect(x + 1, y + 1, 38, 18); }
+    // fondo: ladrillos oscuros (o el cielo con nubes)
+    g.fillStyle = tm.cielo; g.fillRect(0, 0, W, H);
+    if (tm.adorno === "nubes") {
+      const cg = g.createLinearGradient(0, 0, 0, H);
+      cg.addColorStop(0, "#38bdf8"); cg.addColorStop(1, "#bae6fd");
+      g.fillStyle = cg; g.fillRect(0, 0, W, H);
+      g.fillStyle = "rgba(255,255,255,0.75)";
+      for (let k = 0; k < 14; k++) {
+        const x = hash(k, 1, 40) * W, y = 80 + hash(k, 2, 40) * 620, r = 30 + hash(k, 3, 40) * 40;
+        circulo(g, x, y, r); circulo(g, x + r * 0.9, y + 6, r * 0.75); circulo(g, x - r * 0.9, y + 8, r * 0.7);
+      }
+    } else {
+      for (let f = 0; f < FILAS * 2 + 2; f++) {
+        const y = OY - 20 + f * 20;
+        const des = f % 2 ? 20 : 0;
+        for (let x = OX - 40 + des; x < OX + COLS * T; x += 40) {
+          const h = hash(Math.floor(x / 40), f, 7);
+          g.fillStyle = mezcla(tm.lad[0], tm.lad[1], h);
+          g.fillRect(x + 1, y + 1, 38, 18);
+          if (h > 0.9) { g.fillStyle = "rgba(0,0,0,0.25)"; g.fillRect(x + 1, y + 1, 38, 18); }
+        }
+      }
+      if (tm.adorno === "cristal") {
+        for (let k = 0; k < 40; k++) { g.fillStyle = `rgba(199,210,254,${0.15 + hash(k, 5) * 0.4})`; circulo(g, hash(k, 6) * W, hash(k, 7) * H, 1 + hash(k, 8) * 2); }
+      } else if (tm.adorno === "pasto") {
+        for (let k = 0; k < 7; k++) {
+          const x = OX + 60 + k * 190 + hash(k, 9) * 60;
+          g.fillStyle = "rgba(10,20,6,0.55)"; g.fillRect(x, OY, 26 + hash(k, 10) * 20, H);
+        }
+      } else if (tm.adorno === "brasas") {
+        for (let k = 0; k < 30; k++) { g.fillStyle = `rgba(251,146,60,${0.12 + hash(k, 11) * 0.3})`; circulo(g, hash(k, 12) * W, hash(k, 13) * H, 1.5 + hash(k, 14) * 2.5); }
       }
     }
-    // luz cálida en el centro y sombra en los bordes
+    // luz en el centro y sombra en los bordes
     const vi = g.createRadialGradient(W / 2, H / 2, 200, W / 2, H / 2, 820);
-    vi.addColorStop(0, "rgba(255,214,140,0.10)"); vi.addColorStop(1, "rgba(0,0,0,0.45)");
+    vi.addColorStop(0, tm.luz); vi.addColorStop(1, tm.adorno === "nubes" ? "rgba(14,116,144,0.25)" : "rgba(0,0,0,0.45)");
     g.fillStyle = vi; g.fillRect(0, 0, W, H);
-    // enredaderas que cuelgan de los techos
+    // lo que cuelga de los techos (enredaderas, cristales, raíces, estalactitas, hilos de nube)
     for (let c = 1; c < COLS - 1; c++) {
       for (let f = 1; f < FILAS - 1; f++) {
         if (!esPared(nv, c, f - 1) || L.celda(nv, c, f) !== ".") continue;
         const h = hash(c, f, 3);
         if (h > 0.28) continue;
-        const largo = 18 + h * 160;
         const x = OX + c * T + 8 + hash(c, f, 4) * 24, y = OY + f * T;
-        g.strokeStyle = "#3f5f1a"; g.lineWidth = 3;
+        if (tm.adorno === "cristal" || tm.adorno === "brasas") {
+          const largo = 12 + h * 70;
+          g.fillStyle = tm.cuelga[h > 0.14 ? 1 : 0];
+          g.beginPath(); g.moveTo(x - 7, y); g.lineTo(x + 7, y); g.lineTo(x, y + largo); g.fill();
+          g.fillStyle = "rgba(255,255,255,0.35)"; g.beginPath(); g.moveTo(x - 3, y); g.lineTo(x, y); g.lineTo(x - 1, y + largo * 0.6); g.fill();
+          continue;
+        }
+        const largo = 18 + h * 160;
+        g.strokeStyle = tm.cuelga[0]; g.lineWidth = 3;
         g.beginPath(); g.moveTo(x, y);
         g.quadraticCurveTo(x + 8, y + largo / 2, x - 2, y + largo); g.stroke();
-        g.fillStyle = "#5b8a24";
+        g.fillStyle = tm.cuelga[1];
         for (let k = 10; k < largo; k += 11) { g.beginPath(); g.ellipse(x + (k % 22 ? 5 : -4), y + k, 5, 3, k % 22 ? 0.6 : -0.6, 0, Math.PI * 2); g.fill(); }
       }
     }
-    // paredes de piedra con bordes claros y musgo encima
+    // paredes con bordes claros y adorno encima
     for (let f = 0; f < FILAS; f++) {
       for (let c = 0; c < COLS; c++) {
         const ch = L.celda(nv, c, f);
@@ -1323,7 +2028,7 @@ function construirFondo(nv) {
             const des = (f + k) % 2 ? 20 : 0;
             for (let bx = -des; bx < T; bx += 40) {
               const h = hash(c * 2 + Math.floor((bx + des) / 40), f * 2 + k, 11);
-              g.fillStyle = mezcla("#62562f", "#7a6b40", h);
+              g.fillStyle = mezcla(tm.piedra[0], tm.piedra[1], h);
               const x0 = Math.max(0, bx), x1 = Math.min(T, bx + 40);
               g.fillRect(x + x0, y + k * 20, x1 - x0, 20);
               g.fillStyle = "rgba(255,240,190,0.10)"; g.fillRect(x + x0, y + k * 20, x1 - x0, 2);
@@ -1331,43 +2036,75 @@ function construirFondo(nv) {
               if (bx + 40 <= T) { g.fillStyle = "rgba(0,0,0,0.25)"; g.fillRect(x + bx + 38, y + k * 20, 2, 20); }
             }
           }
-          // bordes que dan al aire: dorado arriba, sombra abajo
-          const libre = (dc, df) => { const q = L.celda(nv, c + dc, f + df); return q !== "#" && !"LWTX".includes(q); };
-          g.fillStyle = "#b39b5e";
+          if (tm.adorno === "brasas" && hash(c, f, 50) > 0.8) {
+            g.strokeStyle = "rgba(249,115,22,0.7)"; g.lineWidth = 2;
+            g.beginPath(); g.moveTo(x + 6, y + 8); g.lineTo(x + 18, y + 20); g.lineTo(x + 14, y + 32); g.stroke();
+          }
+          // bordes que dan al aire: claros arriba, sombra abajo
+          const libre = (dc, df) => { const q = L.celda(nv, c + dc, f + df); return !SOLIDAS.includes(q) && !"LWTX#".includes(q); };
+          g.fillStyle = tm.borde;
           if (libre(0, -1) && ch === "#") g.fillRect(x, y, T, 4);
           if (libre(-1, 0)) g.fillRect(x, y, 3, T);
           if (libre(1, 0)) g.fillRect(x + T - 3, y, 3, T);
-          if (libre(0, 1)) { g.fillStyle = "#2b2412"; g.fillRect(x, y + T - 4, T, 4); }
-          // musgo
+          if (libre(0, 1)) { g.fillStyle = tm.sombra; g.fillRect(x, y + T - 4, T, 4); }
+          // adorno encima del piso: musgo, cristales, pasto, brasas o nube
           if (libre(0, -1) && ch === "#" && f > 0) {
-            g.fillStyle = "#4d7c0f";
+            g.fillStyle = tm.techo[0];
             g.fillRect(x, y - 2, T, 5);
-            g.fillStyle = "#65a30d";
-            for (let k = 0; k < 5; k++) {
-              const h = hash(c, f, 20 + k);
-              circulo(g, x + 4 + k * 8 + h * 4, y + 1 + h * 2, 3 + h * 2);
-            }
-            if (hash(c, f, 30) > 0.65) {
-              g.fillStyle = "#4d7c0f";
-              const hx = x + 6 + hash(c, f, 31) * 26;
-              g.beginPath(); g.ellipse(hx, y + 6, 3, 7, 0, 0, Math.PI * 2); g.fill();
+            g.fillStyle = tm.techo[1];
+            if (tm.adorno === "cristal") {
+              if (hash(c, f, 30) > 0.55) {
+                const hx = x + 8 + hash(c, f, 31) * 22;
+                g.beginPath(); g.moveTo(hx - 5, y); g.lineTo(hx, y - 12 - hash(c, f, 32) * 8); g.lineTo(hx + 5, y); g.fill();
+              }
+            } else {
+              for (let k = 0; k < 5; k++) {
+                const h = hash(c, f, 20 + k);
+                circulo(g, x + 4 + k * 8 + h * 4, y + 1 + h * 2, 3 + h * 2);
+              }
+              if (tm.adorno === "pasto" && hash(c, f, 30) > 0.5) {
+                g.strokeStyle = tm.techo[1]; g.lineWidth = 2;
+                const hx = x + 6 + hash(c, f, 31) * 26;
+                g.beginPath(); g.moveTo(hx, y); g.lineTo(hx - 3, y - 9); g.moveTo(hx + 3, y); g.lineTo(hx + 5, y - 8); g.stroke();
+              } else if (tm.adorno === "musgo" && hash(c, f, 30) > 0.65) {
+                g.fillStyle = tm.techo[0];
+                const hx = x + 6 + hash(c, f, 31) * 26;
+                g.beginPath(); g.ellipse(hx, y + 6, 3, 7, 0, 0, Math.PI * 2); g.fill();
+              }
             }
           }
           // charco: hueco en el piso (el líquido se dibuja en cada cuadro)
           if ("LWTX".includes(ch)) { g.fillStyle = "#17120a"; g.fillRect(x, y, T, 32); }
         } else if (ch === "=") {
-          // tablón de madera
-          g.fillStyle = "#8a5a2b"; g.fillRect(x, y, T, 14);
-          g.fillStyle = "#c08a4f"; g.fillRect(x, y, T, 3);
-          g.fillStyle = "#4a2e12"; g.fillRect(x, y + 12, T, 2);
-          g.strokeStyle = "rgba(60,35,12,0.6)"; g.lineWidth = 1;
-          g.beginPath(); g.moveTo(x + 3, y + 7 + hash(c, f) * 3); g.lineTo(x + T - 3, y + 6 + hash(c, f, 2) * 3); g.stroke();
-          if (L.celda(nv, c - 1, f) !== "=") { g.fillStyle = "#2a1a08"; g.fillRect(x, y, 2, 14); }
-          if (L.celda(nv, c + 1, f) !== "=") { g.fillStyle = "#2a1a08"; g.fillRect(x + T - 2, y, 2, 14); }
-          g.fillStyle = "#d6d3d1"; circulo(g, x + 6, y + 7, 1.6); circulo(g, x + T - 6, y + 7, 1.6);
+          // tablón de madera (o de nube en el cielo)
+          const nube = tm.adorno === "nubes";
+          g.fillStyle = nube ? "#f8fafc" : "#8a5a2b"; g.fillRect(x, y, T, 14);
+          g.fillStyle = nube ? "#ffffff" : "#c08a4f"; g.fillRect(x, y, T, 3);
+          g.fillStyle = nube ? "#cbd5e1" : "#4a2e12"; g.fillRect(x, y + 12, T, 2);
+          if (!nube) {
+            g.strokeStyle = "rgba(60,35,12,0.6)"; g.lineWidth = 1;
+            g.beginPath(); g.moveTo(x + 3, y + 7 + hash(c, f) * 3); g.lineTo(x + T - 3, y + 6 + hash(c, f, 2) * 3); g.stroke();
+            if (L.celda(nv, c - 1, f) !== "=") { g.fillStyle = "#2a1a08"; g.fillRect(x, y, 2, 14); }
+            if (L.celda(nv, c + 1, f) !== "=") { g.fillStyle = "#2a1a08"; g.fillRect(x + T - 2, y, 2, 14); }
+            g.fillStyle = "#d6d3d1"; circulo(g, x + 6, y + 7, 1.6); circulo(g, x + T - 6, y + 7, 1.6);
+          }
           // soporte si está pegado a una pared
-          if (esPared(nv, c - 1, f)) { g.fillStyle = "#5c3a17"; g.beginPath(); g.moveTo(x, y + 14); g.lineTo(x + 14, y + 14); g.lineTo(x, y + 28); g.fill(); }
-          if (esPared(nv, c + 1, f)) { g.fillStyle = "#5c3a17"; g.beginPath(); g.moveTo(x + T, y + 14); g.lineTo(x + T - 14, y + 14); g.lineTo(x + T, y + 28); g.fill(); }
+          g.fillStyle = nube ? "#cbd5e1" : "#5c3a17";
+          if (esPared(nv, c - 1, f)) { g.beginPath(); g.moveTo(x, y + 14); g.lineTo(x + 14, y + 14); g.lineTo(x, y + 28); g.fill(); }
+          if (esPared(nv, c + 1, f)) { g.beginPath(); g.moveTo(x + T, y + 14); g.lineTo(x + T - 14, y + 14); g.lineTo(x + T, y + 28); g.fill(); }
+        } else if (ch === "<" || ch === ">" || ch === "~") {
+          // cintas e hielo no cambian: van en el fondo
+          if (ch === "~") {
+            const ig = g.createLinearGradient(0, y, 0, y + T);
+            ig.addColorStop(0, "#e0f2fe"); ig.addColorStop(1, "#7dd3fc");
+            g.fillStyle = ig; g.fillRect(x, y, T, T);
+            g.fillStyle = "rgba(255,255,255,0.7)"; g.fillRect(x + 4, y + 6, 14, 3); g.fillRect(x + 22, y + 18, 10, 3);
+            g.fillStyle = "#38bdf8"; g.fillRect(x, y + T - 3, T, 3);
+          } else {
+            g.fillStyle = "#334155"; g.fillRect(x, y, T, T);
+            g.fillStyle = "#1e293b"; g.fillRect(x, y + 6, T, T - 12);
+            g.fillStyle = "#64748b"; circulo(g, x + 10, y + T / 2, 6); circulo(g, x + 30, y + T / 2, 6);
+          }
         }
       }
     }
@@ -1385,14 +2122,22 @@ function construirFondo(nv) {
         g.beginPath(); g.moveTo(x0, y + 12); g.lineTo(x0 + 12, y - 46); g.lineTo(x1 - 12, y - 46); g.lineTo(x1, y + 12); g.fill();
       }
     }
-    // puertas: arco de piedra con el símbolo de cada uno
+    // abismo: oscuridad que baja
+    for (let c = 0; c < COLS; c++) {
+      if (L.celda(nv, c, FILAS - 1) !== ".") continue;
+      const x = OX + c * T, y = OY + (FILAS - 1) * T;
+      const ag = g.createLinearGradient(0, y, 0, y + T + 26);
+      ag.addColorStop(0, "rgba(0,0,0,0.6)"); ag.addColorStop(1, "#000");
+      g.fillStyle = ag; g.fillRect(x, y, T, T + 26);
+    }
+    // puertas: arco con el símbolo de cada uno
     for (const id of L.IDS) {
       const d = nv.puertas[id], e = EL[id];
       const x = OX + d.c * T, y = OY + d.f * T;
       const px = x - 6, py = y - T - 6, pw = T + 12, ph = 2 * T + 6;
-      g.fillStyle = "#4b4128";
+      g.fillStyle = tm.marco[0];
       redondo(g, px - 4, py - 4, pw + 8, ph + 4, 18); g.fill();
-      g.fillStyle = "#a08a52";
+      g.fillStyle = tm.marco[1];
       redondo(g, px, py, pw, ph, 16); g.fill();
       const ig = g.createLinearGradient(0, py, 0, py + ph);
       ig.addColorStop(0, mezcla(e.color, "#000000", 0.55)); ig.addColorStop(1, "#0b0904");
@@ -1439,7 +2184,7 @@ function prepararNivel(nv) {
   }
   const colores = {};
   let i = 0;
-  for (const k of [...nv.botones, ...nv.palancas, ...nv.rejas, ...nv.plataformas]) {
+  for (const k of [...nv.botones, ...nv.palancas, ...nv.altares, ...nv.vientos, ...nv.rejas, ...nv.plataformas]) {
     if (k.enlace != null && !(k.enlace in colores)) colores[k.enlace] = COLOR_ENLACE[i++ % COLOR_ENLACE.length];
   }
   nv.dib = { tiras, colores };
@@ -1535,7 +2280,7 @@ function dibujarCosas(nv) {
   }
   // botones
   for (const b of nv.botones) {
-    const c = col[b.enlace], x = OX + b.c * T, y = OY + (b.f + 1) * T;
+    const c = col[b.enlace] || "#e2e8f0", x = OX + b.c * T, y = OY + (b.f + 1) * T;
     const alto = b.activo ? 3 : 8;
     g.fillStyle = "#3a3220"; redondo(g, x + 2, y - 5, T - 4, 5, 2); g.fill();
     g.fillStyle = c; redondo(g, x + 6, y - 5 - alto, T - 12, alto + 1, 3); g.fill();
@@ -1544,7 +2289,7 @@ function dibujarCosas(nv) {
   }
   // palancas
   for (const k of nv.palancas) {
-    const c = col[k.enlace], x = OX + k.c * T + T / 2, y = OY + (k.f + 1) * T;
+    const c = col[k.enlace] || "#e2e8f0", x = OX + k.c * T + T / 2, y = OY + (k.f + 1) * T;
     const on = k.estado ? 1 : -1, dir = k.izq ? -1 : 1;
     const ang = 0.6 * on * dir;
     g.save();
@@ -1565,7 +2310,7 @@ function dibujarCosas(nv) {
   }
   // rejas (suben al techo cuando se abren)
   for (const r of nv.rejas) {
-    const c = col[r.enlace], alto = r.h * (1 - r.abre);
+    const c = col[r.enlace] || "#e2e8f0", alto = r.h * (1 - r.abre);
     const x = OX + r.x, y = OY + r.y;
     g.fillStyle = "#2b2614"; g.fillRect(x - 3, y, r.w + 6, 8);
     if (alto < 2) continue;
@@ -1580,7 +2325,7 @@ function dibujarCosas(nv) {
   }
   // ascensores
   for (const p of nv.plataformas) {
-    const c = col[p.enlace], x = OX + p.x, y = OY + p.y;
+    const c = col[p.enlace] || "#e2e8f0", x = OX + p.x, y = OY + p.y;
     g.strokeStyle = "rgba(120,110,80,0.55)"; g.lineWidth = 2;
     g.beginPath(); g.moveTo(x + 6, y); g.lineTo(x + 6, OY + Math.min(p.y1, p.y2) - 40); g.moveTo(x + p.w - 6, y); g.lineTo(x + p.w - 6, OY + Math.min(p.y1, p.y2) - 40); g.stroke();
     g.fillStyle = "#8a7a50"; redondo(g, x, y, p.w, p.h, 4); g.fill();
@@ -1590,6 +2335,198 @@ function dibujarCosas(nv) {
   }
   // cajas
   for (const b of nv.cajas) g.drawImage(SPR.caja, OX + b.x, OY + b.y, b.w, b.h);
+}
+// ---------- Lo que cambia mientras se juega: madera, bloques que se caen, hojas y los mecanismos nuevos ----------
+const COLOR_PORTAL = ["#a855f7", "#06b6d4", "#f472b6"];
+function dibujarVivos(nv) {
+  const g = ctx;
+  for (let f = 0; f < FILAS; f++) {
+    for (let c = 0; c < COLS; c++) {
+      const ch = nv.celdas[f][c], k = c + "," + f, x = OX + c * T, y = OY + f * T;
+      if (ch === "m") {
+        // madera seca: troncos con anillos; si se está quemando, llamas encima
+        const arde = nv.quemando[k] != null;
+        g.fillStyle = arde ? "#7c2d12" : "#92582a"; g.fillRect(x + 1, y + 1, T - 2, T - 2);
+        g.fillStyle = arde ? "#9a3412" : "#a96a35"; g.fillRect(x + 1, y + 1, T - 2, 6);
+        g.strokeStyle = "rgba(60,30,10,0.7)"; g.lineWidth = 1.5;
+        g.beginPath(); g.arc(x + 20, y + 22, 9, 0, Math.PI * 2); g.stroke();
+        g.beginPath(); g.arc(x + 20, y + 22, 4, 0, Math.PI * 2); g.stroke();
+        g.fillStyle = "#3b2010"; g.fillRect(x, y, T, 1.5); g.fillRect(x, y + T - 1.5, T, 1.5);
+        if (arde) {
+          for (let i = 0; i < 3; i++) {
+            const fx = x + 8 + i * 12, al = 14 + Math.sin(reloj * 14 + i * 2 + c) * 5;
+            g.fillStyle = i % 2 ? "#fb923c" : "#fde047";
+            g.beginPath(); g.moveTo(fx - 6, y + 24); g.quadraticCurveTo(fx, y + 24 - al * 2, fx + 6, y + 24); g.fill();
+          }
+          if (Math.random() < 0.3) particula(x + 20 + (Math.random() - 0.5) * 30, y + 10, (Math.random() - 0.5) * 40, -80, 0.6, Math.random() < 0.5 ? "#fde047" : "#fb923c", 3, -40);
+        }
+      } else if (ch === "%") {
+        // bloque que se cae: piedra agrietada; tiembla antes de caerse y deja una silueta mientras vuelve
+        const roto = nv.rotas[k] != null, tiembla = nv.pisadas[k] != null;
+        if (roto) {
+          g.strokeStyle = "rgba(255,255,255,0.25)"; g.setLineDash([5, 5]); g.lineWidth = 2;
+          g.strokeRect(x + 3, y + 3, T - 6, T - 6); g.setLineDash([]);
+          continue;
+        }
+        const dx = tiembla ? Math.sin(reloj * 60) * 2 : 0;
+        g.fillStyle = "#78716c"; g.fillRect(x + 1 + dx, y + 1, T - 2, T - 2);
+        g.fillStyle = "#a8a29e"; g.fillRect(x + 1 + dx, y + 1, T - 2, 4);
+        g.strokeStyle = "#292524"; g.lineWidth = 1.5;
+        g.beginPath(); g.moveTo(x + 8 + dx, y + 6); g.lineTo(x + 18 + dx, y + 20); g.lineTo(x + 12 + dx, y + 34);
+        g.moveTo(x + 18 + dx, y + 20); g.lineTo(x + 32 + dx, y + 16); g.stroke();
+      } else if (ch === "=" && nv.hojas[k]) {
+        // hoja gigante que creció de una semilla
+        g.fillStyle = "#16a34a";
+        g.beginPath(); g.ellipse(x + 20, y + 7, 22, 8, 0, 0, Math.PI * 2); g.fill();
+        g.fillStyle = "#4ade80";
+        g.beginPath(); g.ellipse(x + 20, y + 5, 18, 5, 0, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = "#14532d"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x + 4, y + 7); g.lineTo(x + 36, y + 7); g.stroke();
+      }
+    }
+  }
+  // semillas: brote antes de regarla, tallo después
+  for (const s of nv.semillas) {
+    const x = OX + s.c * T + T / 2, y = OY + (s.f + 1) * T;
+    g.fillStyle = "#57534e"; redondo(g, x - 12, y - 10, 24, 10, 4); g.fill();
+    if (!s.regada) {
+      g.strokeStyle = "#16a34a"; g.lineWidth = 3;
+      g.beginPath(); g.moveTo(x, y - 10); g.lineTo(x, y - 22); g.stroke();
+      g.fillStyle = "#4ade80"; g.beginPath(); g.ellipse(x - 5, y - 22, 6, 3, -0.5, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.ellipse(x + 5, y - 24, 6, 3, 0.5, 0, Math.PI * 2); g.fill();
+      g.globalAlpha = 0.5 + 0.4 * Math.sin(reloj * 4);
+      emoji(g, "💧", x, y - 44, 18);
+      g.globalAlpha = 1;
+    } else {
+      let arriba = y - 22;
+      for (let i = 0; i < s.salen; i++) arriba = Math.min(arriba, OY + s.hojas[i][2] * T + 7);
+      g.strokeStyle = "#15803d"; g.lineWidth = 5;
+      g.beginPath(); g.moveTo(x, y - 10);
+      for (let yy = y - 10; yy > arriba; yy -= 20) g.lineTo(x + Math.sin(yy * 0.08) * 5, yy);
+      g.lineTo(x, arriba); g.stroke();
+    }
+  }
+  // enredaderas (solo las trepa el Ratón)
+  for (const v of nv.enredaderas) {
+    const x = OX + v.x + v.w / 2, y0 = OY + v.y, y1 = OY + v.y + v.h;
+    g.strokeStyle = "#166534"; g.lineWidth = 4;
+    g.beginPath(); g.moveTo(x, y0);
+    for (let yy = y0; yy <= y1; yy += 8) g.lineTo(x + Math.sin(yy * 0.15) * 4, yy);
+    g.stroke();
+    g.fillStyle = "#22c55e";
+    for (let yy = y0 + 8; yy < y1; yy += 14) {
+      const lado = (yy / 14) % 2 < 1 ? 1 : -1;
+      g.beginPath(); g.ellipse(x + lado * 7, yy, 7, 3.5, lado * 0.6, 0, Math.PI * 2); g.fill();
+    }
+    g.globalAlpha = 0.55; emoji(g, "🐭", x, y1 - 10, 16); g.globalAlpha = 1;
+  }
+  // corrientes de aire: ventilador abajo y rayitas que suben
+  for (const v of nv.vientos) {
+    const on = !v.enlace || nv.enlaces[v.enlace];
+    const x = OX + v.x, y = OY + v.y, base = y + v.h;
+    if (on) {
+      g.fillStyle = "rgba(186,230,253,0.10)"; g.fillRect(x, y, v.w, v.h);
+      g.strokeStyle = "rgba(224,242,254,0.55)"; g.lineWidth = 2;
+      for (let i = 0; i < 6; i++) {
+        const lx = x + 8 + (i * 13) % (v.w - 12), ly = base - ((reloj * 220 + i * 57) % v.h);
+        g.beginPath(); g.moveTo(lx, ly); g.lineTo(lx + Math.sin(reloj * 6 + i) * 3, ly - 16); g.stroke();
+      }
+    }
+    g.fillStyle = "#475569"; redondo(g, x + 4, base - 10, v.w - 8, 10, 4); g.fill();
+    g.save(); g.translate(x + v.w / 2, base - 5);
+    g.rotate(on ? reloj * 18 : 0);
+    g.fillStyle = on ? "#e2e8f0" : "#94a3b8";
+    for (let i = 0; i < 3; i++) { g.rotate(Math.PI * 2 / 3); g.beginPath(); g.ellipse(10, 0, 10, 3, 0, 0, Math.PI * 2); g.fill(); }
+    g.restore();
+    if (v.enlace) { g.fillStyle = prepararNivel(nv).colores[v.enlace] || "#fff"; circulo(g, x + v.w / 2, base - 5, 3.5); }
+  }
+  // resortes
+  for (const r of nv.resortes) {
+    r.t = (r.t || 0) + 1 / 60;
+    const x = OX + r.x, base = OY + r.y + r.h, k = r.t < 0.25 ? 0.4 + r.t * 2.4 : 1;
+    const alto = 6 + 10 * k;
+    g.fillStyle = "#334155"; g.fillRect(x + 2, base - 4, r.w - 4, 4);
+    g.strokeStyle = "#cbd5e1"; g.lineWidth = 2.5;
+    g.beginPath(); g.moveTo(x + 8, base - 4);
+    for (let i = 1; i <= 4; i++) g.lineTo(x + (i % 2 ? r.w - 8 : 8), base - 4 - alto * i / 4);
+    g.stroke();
+    g.fillStyle = "#f43f5e"; redondo(g, x, base - 8 - alto, r.w, 6, 3); g.fill();
+    g.fillStyle = "rgba(255,255,255,0.6)"; g.fillRect(x + 4, base - 8 - alto, r.w - 8, 2);
+  }
+  // portales: remolinos del mismo color en cada par
+  for (const q of nv.portales) {
+    const c = COLOR_PORTAL[q.par % COLOR_PORTAL.length], x = OX + q.x + q.w / 2, y = OY + q.y + q.h / 2;
+    g.save(); g.translate(x, y);
+    g.fillStyle = rgba(c, 0.25); g.beginPath(); g.ellipse(0, 0, 17, 22, 0, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = c; g.lineWidth = 3;
+    for (let i = 0; i < 3; i++) {
+      g.beginPath(); g.ellipse(0, 0, 16 - i * 4, 21 - i * 5, 0, reloj * (3 + i) + i, reloj * (3 + i) + i + 4); g.stroke();
+    }
+    g.restore();
+  }
+  // altares: fogata 🔥, fuente 💧 o flor 🌿 (apagados hasta que llega su dueño)
+  for (const a of nv.altares) {
+    const x = OX + a.c * T + T / 2, y = OY + (a.f + 1) * T, e = EL[a.el];
+    g.fillStyle = "#57534e"; redondo(g, x - 15, y - 12, 30, 12, 3); g.fill();
+    g.fillStyle = "#78716c"; redondo(g, x - 11, y - 20, 22, 9, 3); g.fill();
+    if (a.encendido) {
+      g.globalAlpha = 0.6; g.drawImage(SPR["l" + a.el], x - 40, y - 60, 80, 80); g.globalAlpha = 1;
+      if (a.el === "fuego") {
+        for (let i = 0; i < 3; i++) {
+          const al = 14 + Math.sin(reloj * 12 + i * 2) * 4;
+          g.fillStyle = ["#f97316", "#fde047", "#ef4444"][i];
+          g.beginPath(); g.moveTo(x - 9 + i * 6, y - 20); g.quadraticCurveTo(x - 6 + i * 6, y - 20 - al * 2, x - 1 + i * 6, y - 20); g.fill();
+        }
+      } else if (a.el === "agua") {
+        g.fillStyle = "#38bdf8"; g.beginPath(); g.ellipse(x, y - 21, 11, 4, 0, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = "#bae6fd"; g.lineWidth = 2;
+        for (let i = -1; i <= 1; i++) { g.beginPath(); g.moveTo(x, y - 22); g.quadraticCurveTo(x + i * 8, y - 42 - Math.sin(reloj * 6) * 2, x + i * 12, y - 22); g.stroke(); }
+      } else {
+        g.strokeStyle = "#15803d"; g.lineWidth = 3; g.beginPath(); g.moveTo(x, y - 20); g.lineTo(x, y - 36); g.stroke();
+        g.fillStyle = "#f472b6";
+        for (let i = 0; i < 5; i++) { const an = i * Math.PI * 2 / 5 + reloj; circulo(g, x + Math.cos(an) * 6, y - 40 + Math.sin(an) * 6, 4.5); }
+        g.fillStyle = "#fde047"; circulo(g, x, y - 40, 3.5);
+      }
+    } else {
+      g.globalAlpha = 0.55 + 0.3 * Math.sin(reloj * 3);
+      g.drawImage(SPR["s" + a.el], x - 13, y - 48, 26, 26);
+      g.globalAlpha = 1;
+      g.strokeStyle = e.color; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y - 22, 11, 4, 0, 0, Math.PI * 2); g.stroke();
+    }
+  }
+  // poderes flotando (y la silueta mientras vuelven a aparecer)
+  for (const q of nv.poderes) {
+    const x = OX + q.x + q.w / 2, y = OY + q.y + q.h / 2 + Math.sin(reloj * 3 + q.c) * 4;
+    const P = L.PODERES[q.tipo];
+    if (q.vuelve > 0) { g.globalAlpha = 0.2; emoji(g, P.emoji, x, y, 22); g.globalAlpha = 1; continue; }
+    g.globalAlpha = 0.6; brillo(g, x, y, 30, q.tipo === "burbuja" ? "#7dd3fc" : q.tipo === "pluma" ? "#f5f5f4" : "#fde047"); g.globalAlpha = 1;
+    emoji(g, P.emoji, x, y, 28 + Math.sin(reloj * 5) * 2);
+  }
+  // botones con reloj: un anillo que se va acabando
+  for (const b of nv.botones) {
+    if (!b.tiempo) continue;
+    const x = OX + b.c * T + T / 2, y = OY + (b.f + 1) * T - 26;
+    g.strokeStyle = "rgba(255,255,255,0.25)"; g.lineWidth = 4; g.beginPath(); g.arc(x, y, 10, 0, Math.PI * 2); g.stroke();
+    const f = b.encima ? 1 : b.resta / b.tiempo;
+    if (f > 0) { g.strokeStyle = prepararNivel(nv).colores[b.enlace] || "#fff"; g.beginPath(); g.arc(x, y, 10, -Math.PI / 2, -Math.PI / 2 + f * Math.PI * 2); g.stroke(); }
+    g.fillStyle = "#fff"; g.font = `800 11px ${LETRA}`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("⏱", x, y + 1);
+  }
+}
+// lo que lleva encima cada personaje según su poder
+function dibujarPoder(g, p, cx, pie) {
+  if (!p.poder || p.poderT <= 0) return;
+  if (p.poderT < 2 && Math.floor(reloj * 8) % 2) return;  // parpadea cuando se va a acabar
+  if (p.poder === "burbuja") {
+    g.fillStyle = "rgba(186,230,253,0.22)"; g.strokeStyle = "rgba(224,242,254,0.85)"; g.lineWidth = 2;
+    g.beginPath(); g.arc(cx, pie - 26, 32, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.fillStyle = "rgba(255,255,255,0.7)"; g.beginPath(); g.ellipse(cx - 12, pie - 44, 7, 4, -0.6, 0, Math.PI * 2); g.fill();
+  } else if (p.poder === "pluma") {
+    emoji(g, "🪶", cx - 22, pie - 44 + Math.sin(reloj * 8) * 3, 18);
+    emoji(g, "🪶", cx + 22, pie - 44 + Math.sin(reloj * 8 + 1) * 3, 18);
+  } else if (p.poder === "rapido") {
+    g.strokeStyle = "rgba(253,224,71,0.8)"; g.lineWidth = 3;
+    for (let i = 0; i < 3; i++) { const yy = pie - 10 - i * 11; g.beginPath(); g.moveTo(cx - p.dir * 18, yy); g.lineTo(cx - p.dir * (34 + i * 6), yy); g.stroke(); }
+    emoji(g, "⚡", cx, pie - 62, 16);
+  }
 }
 // el cuerpo de cada personaje: gota de agua, llama o hoja, con el animalito encima
 function aura(g, id, w, h) {
@@ -1647,6 +2584,7 @@ function dibujarPersonajes(nv, quietos) {
     g.drawImage(SPR[(p.dir < 0 ? "b" : "a") + id], -21, -44, 42, 42);
     g.restore();
     if (v.flash > 0) { g.globalAlpha = v.flash; g.drawImage(SPR["l" + id], cx - 50, pie - 75, 100, 100); g.globalAlpha = 1; }
+    dibujarPoder(g, p, cx, pie - bote);
     // quién lo maneja (si no es el de siempre) o «libre»
     if (st.fase === "jugando" || st.fase === "cuenta") {
       const s = st.control[id];
@@ -1691,6 +2629,7 @@ function dibujar() {
   }
   ctx.drawImage(fondoDe(nv), 0, 0, W, H);
   dibujarCharcos(nv);
+  dibujarVivos(nv);
   // puertas iluminadas
   for (const id of L.IDS) {
     const p = nv.pj[id];
@@ -1794,6 +2733,20 @@ const Sonido = (() => {
     elegir() { tono(700, 0.06, "sine", 0.08); },
     pausa() { tono(440, 0.15, "sine", 0.1); tono(330, 0.2, "sine", 0.1, 0.12); },
     hola() { tono(660, 0.1, "sine", 0.1); tono(990, 0.14, "sine", 0.1, 0.08); },
+    super() { tono(180, 0.35, "sine", 0.14, 0, 720); tono(360, 0.2, "triangle", 0.05, 0.05, 900); },
+    trepa() { ruido(0.12, 0.08, "bandpass", 2400); },
+    quema() { ruido(0.6, 0.22, "bandpass", 900, 0, 2500); tono(120, 0.4, "sawtooth", 0.03, 0, 200); },
+    ceniza() { ruido(0.15, 0.12, "highpass", 2500); },
+    crece() { [392, 523, 659, 784, 1047].forEach((f, i) => tono(f, 0.2, "sine", 0.08, i * 0.07)); },
+    hoja() { tono(700, 0.08, "sine", 0.07, 0, 1000); },
+    cruje() { ruido(0.12, 0.15, "lowpass", 900); },
+    rompe() { ruido(0.35, 0.25, "lowpass", 500, 0, 120); tono(110, 0.25, "triangle", 0.08, 0, 60); },
+    repara() { tono(300, 0.1, "sine", 0.04, 0, 450); },
+    portal() { tono(300, 0.4, "sine", 0.1, 0, 1200); tono(1200, 0.4, "sine", 0.05, 0.05, 300); },
+    altar() { [523, 659, 784].forEach(f => tono(f, 0.9, "sine", 0.07)); tono(1047, 0.6, "triangle", 0.05, 0.15); },
+    poder() { [659, 784, 988, 1319].forEach((f, i) => tono(f, 0.14, "square", 0.04, i * 0.06)); },
+    poderFin() { tono(660, 0.15, "sine", 0.06, 0, 330); },
+    doble() { ruido(0.2, 0.1, "bandpass", 1800, 0, 600); tono(500, 0.15, "sine", 0.06, 0, 900); },
   };
 })();
 function despertarSonido() { Sonido.iniciar(); }
@@ -1878,7 +2831,7 @@ function alEvento(tipo, d) {
     case "nivel":
       PART.length = 0; TEXTOS.length = 0;
       for (const id of L.IDS) Object.assign(VIS[id], { sx: 1, sy: 1, paso: 0, flash: 0 });
-      $("cuenta-nivel").textContent = `Nivel ${d.idx + 1} de ${L.NIVELES.length}`;
+      $("cuenta-nivel").textContent = `Nivel ${d.idx + 1} de ${L.NIVELES.length} · ${L.MUNDOS[d.mundo || 0].emoji} ${L.MUNDOS[d.mundo || 0].nombre}`;
       $("cuenta-num").textContent = d.nombre;
       $("consejo").textContent = "💡 " + d.consejo;
       $("cuenta-consejo").textContent = "💡 " + d.consejo;
@@ -1916,6 +2869,25 @@ function alEvento(tipo, d) {
       break;
     }
     case "elegir": Sonido.elegir(); pintarMenu(); break;
+    case "super": if (pj) { VIS[d.el].sx = 0.7; VIS[d.el].sy = 1.35; chispas(px(d.x), py(d.y), 10, ["#f43f5e", "#fff"], 160); Sonido.super(); } break;
+    case "trepa": Sonido.trepa(); break;
+    case "quema": chispas(px(d.c * T + T / 2), py(d.f * T + T / 2), 10, ["#fde047", "#fb923c", "#ef4444"], 140); Sonido.quema(); break;
+    case "ceniza": for (let i = 0; i < 6; i++) particula(px(d.c * T + T / 2) + (Math.random() - 0.5) * 30, py(d.f * T + T / 2), (Math.random() - 0.5) * 50, -40, 1, "rgba(120,113,108,0.7)", 5, -10); Sonido.ceniza(); break;
+    case "crece": texto(px(d.c * T + T / 2), py(d.f * T), "🌱", "#bbf7d0"); Sonido.crece(); break;
+    case "hoja": chispas(px((d.c0 + d.c1 + 1) / 2 * T), py(d.f * T), 8, ["#4ade80", "#bbf7d0"], 100); Sonido.hoja(); break;
+    case "cruje": Sonido.cruje(); break;
+    case "rompe": for (let i = 0; i < 8; i++) particula(px(d.c * T + Math.random() * T), py(d.f * T + Math.random() * T), (Math.random() - 0.5) * 80, -30, 0.8, "#a8a29e", 4 + Math.random() * 4, 900); Sonido.rompe(); break;
+    case "repara": Sonido.repara(); break;
+    case "portal": {
+      chispas(px(d.de[0] * T + T / 2), py(d.de[1] * T + T / 2), 14, ["#a855f7", "#e9d5ff"], 160);
+      chispas(px(d.a[0] * T + T / 2), py(d.a[1] * T + T / 2), 14, ["#a855f7", "#e9d5ff"], 160);
+      Sonido.portal();
+      break;
+    }
+    case "altar": chispas(px(d.c * T + T / 2), py(d.f * T + 10), 24, [EL[d.el].color, "#fde68a", "#ffffff"], 220); texto(px(d.c * T + T / 2), py(d.f * T - 10), "✨", "#fde68a"); Sonido.altar(); break;
+    case "poder": { const P = L.PODERES[d.poder]; chispas(px(d.x), py(d.y), 18, ["#ffffff", "#fde68a", "#7dd3fc"], 200); texto(px(d.x), py(d.y) - 30, `${P.emoji} ${P.nombre}`, "#fef3c7"); Sonido.poder(); break; }
+    case "poderFin": Sonido.poderFin(); break;
+    case "doble": chispas(px(d.x), py(d.y), 10, ["#ffffff", "#e7e5e4"], 120); Sonido.doble(); break;
     case "pausa": Sonido.pausa(); break;
     case "hola": {
       const j = JUG[d.slot];
@@ -1982,7 +2954,16 @@ function pintarMenu(forzar) {
   const firma = JSON.stringify([st.sel, [...st.conectados], st.control, st.progreso]);
   if (!forzar && firma === firmaMenu) return;
   firmaMenu = firma;
+  // los niveles del mundo elegido (10 por mundo) y una pestaña por mundo con sus estrellas
+  const m = L.NIVELES[st.sel].mundo || 0, M = L.MUNDOS[m];
+  $("mundo-titulo").textContent = `${M.emoji} Mundo ${m + 1}: ${M.nombre}`;
+  $("mundos").innerHTML = L.MUNDOS.map((x, k) => {
+    const idx = L.NIVELES.map((n, i) => (n.mundo || 0) === k ? i : -1).filter(i => i >= 0);
+    const est = idx.reduce((a, i) => a + (st.progreso[i] ? st.progreso[i].e : 0), 0);
+    return `<div class="mundo ${k === m ? "sel" : ""}"><b>${x.emoji}</b>⭐ ${est}/${idx.length * 3}</div>`;
+  }).join("");
   $("rejilla").innerHTML = L.NIVELES.map((n, i) => {
+    if ((n.mundo || 0) !== m) return "";
     const p = st.progreso[i];
     const e = p ? p.e : 0;
     return `<div class="nivel ${i === st.sel ? "sel" : ""}"><b>${i + 1}</b><span>${n.nombre}</span><i>${e ? "⭐".repeat(e) + "☆".repeat(3 - e) : "☆☆☆"}</i></div>`;
@@ -2009,7 +2990,7 @@ function actualizarHUD(forzar) {
   const st = juego.st, nv = st.nv;
   if (!nv) return;
   if (forzar) { firmaHUD = ""; segHUD = -1; }
-  const firma = JSON.stringify([nv.idx, st.control, nv.gemas.map(g => g.tomada), L.IDS.map(id => nv.pj[id].enPuerta), st.conectados.size]);
+  const firma = JSON.stringify([nv.idx, st.control, nv.gemas.map(g => g.tomada), L.IDS.map(id => [nv.pj[id].enPuerta, nv.pj[id].poder, Math.ceil(nv.pj[id].poderT)]), st.conectados.size]);
   if (firma !== firmaHUD) {
     firmaHUD = firma;
     $("hud-nivel").innerHTML = `<b>${nv.idx + 1}.</b> ${nv.nombre}`;
@@ -2017,8 +2998,9 @@ function actualizarHUD(forzar) {
       const p = nv.pj[e.id], s = st.control[e.id];
       const tot = nv.gemas.filter(g => g.el === e.id).length, tom = nv.gemas.filter(g => g.el === e.id && g.tomada).length;
       const quien = s ? (s === e.slot ? "" : `<span class="mando">${JUG[s].emoji}</span>`) : (st.conectados.size ? `<span class="libre">libre</span>` : "");
+      const pod = p.poder && p.poderT > 0 ? `<span class="pod">${L.PODERES[p.poder].emoji} ${Math.ceil(p.poderT)}</span>` : "";
       return `<div class="chip" style="--c:${e.color}"><span class="av">${e.animal}<i>${e.emoji}</i></span>
-        <span class="gem">💎 ${tom}/${tot}</span>${p.enPuerta ? `<span class="ok">🚪✓</span>` : ""}${quien}</div>`;
+        <span class="gem">💎 ${tom}/${tot}</span>${pod}${p.enPuerta ? `<span class="ok">🚪✓</span>` : ""}${quien}</div>`;
     }).join("");
   }
   const seg = Math.floor(nv.t);
@@ -2030,7 +3012,9 @@ function actualizarHUD(forzar) {
 }
 function pintarListo(d) {
   const ultimo = d.idx >= L.NIVELES.length - 1;
-  $("listo-titulo").textContent = ultimo ? "🏆 ¡Terminaron todos los niveles!" : d.e === 3 ? "🌟 ¡Nivel perfecto!" : "🎉 ¡Nivel superado!";
+  const m = L.NIVELES[d.idx].mundo || 0, finMundo = !ultimo && (L.NIVELES[d.idx + 1].mundo || 0) !== m;
+  $("listo-titulo").textContent = ultimo ? "🏆 ¡Terminaron todos los niveles!" : finMundo ? `🏅 ¡Terminaron ${L.MUNDOS[m].nombre}!`
+    : d.e === 3 ? "🌟 ¡Nivel perfecto!" : "🎉 ¡Nivel superado!";
   $("listo-nombre").textContent = `Nivel ${d.idx + 1}: ${L.NIVELES[d.idx].nombre}`;
   const nv = juego.st.nv;
   const est = [
@@ -2061,7 +3045,13 @@ addEventListener("keydown", e => {
   if (st.fase === "menu") {
     if (k === "arrowleft" || k === "a") { juego.elegir(-1); return; }
     if (k === "arrowright" || k === "d") { juego.elegir(1); return; }
-    if (/^[0-9]$/.test(k)) { const i = k === "0" ? 9 : +k - 1; if (i < L.NIVELES.length) { st.sel = i; Sonido.elegir(); pintarMenu(true); } return; }
+    if (k === "arrowup" || k === "w") { juego.elegirMundo(-1); return; }
+    if (k === "arrowdown" || k === "s") { juego.elegirMundo(1); return; }
+    if (/^[0-9]$/.test(k)) {
+      const base = (L.NIVELES[st.sel].mundo || 0) * 10, i = base + (k === "0" ? 9 : +k - 1);
+      if (i < L.NIVELES.length) { st.sel = i; Sonido.elegir(); pintarMenu(true); }
+      return;
+    }
   }
   teclas.add(k);
   if (TODAS.has(k)) juego.teclado();
