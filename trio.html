@@ -1,0 +1,2145 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trío Elemental</title>
+<style>
+  @font-face {
+    font-family: "Outfit";
+    src: url("/assets/fonts/outfit-latin-wght.woff2") format("woff2");
+    font-weight: 100 900;
+    font-display: swap;
+  }
+  :root {
+    --bg: #0d0b06;
+    --text: #fbf7ea;
+    --muted: #d9cfb0;
+    --panel: rgba(28, 22, 10, 0.92);
+    --borde: rgba(253, 230, 138, 0.35);
+    --oro: #fcd34d;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--text);
+    font-family: "Outfit", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.2;
+    user-select: none; -webkit-user-select: none;
+  }
+  body.sin-cursor, body.sin-cursor * { cursor: none !important; }
+
+  /* Escenario lógico de 1366×768 (la pantalla del MacBook Air); se escala si la ventana es otra */
+  #stage { position: absolute; left: 0; top: 0; width: 1366px; height: 768px; transform-origin: 0 0; overflow: hidden; background: #15110a; }
+  #cv { position: absolute; left: 0; top: 0; width: 1366px; height: 768px; display: block; }
+  .capa { position: absolute; inset: 0; display: none; }
+  .capa.ver { display: flex; }
+  .panel { background: var(--panel); border: 3px solid var(--borde); border-radius: 30px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55); }
+
+  /* ---------- MENÚ ---------- */
+  #menu {
+    flex-direction: column; align-items: center; gap: 12px; padding: 16px 36px 14px;
+    background: radial-gradient(1000px 520px at 50% 0%, rgba(252, 211, 77, 0.22), transparent 70%), rgba(12, 10, 5, 0.72);
+  }
+  .titulo { display: flex; align-items: center; gap: 18px; font-size: 84px; font-weight: 900; line-height: 1; color: #fff8e1;
+    text-shadow: 0 5px 0 #92400e, 0 14px 34px rgba(0, 0, 0, 0.6); letter-spacing: 1px; }
+  .titulo .e { font-size: 62px; display: inline-block; animation: flota 2.4s ease-in-out infinite; }
+  .titulo .e:nth-child(3) { animation-delay: -0.8s; }
+  .titulo .e:nth-child(4) { animation-delay: -1.6s; }
+  @keyframes flota { 50% { transform: translateY(-8px) rotate(-6deg); } }
+  .subtitulo { font-size: 30px; font-weight: 700; color: var(--oro); margin-top: -4px; }
+  .cuerpo { display: flex; gap: 20px; align-items: stretch; }
+  .niveles { width: 760px; padding: 14px 18px 16px; display: flex; flex-direction: column; gap: 10px; }
+  .niveles h2, .como h2 { font-size: 32px; font-weight: 800; text-align: center; }
+  .rejilla { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+  .nivel {
+    position: relative; height: 112px; border-radius: 20px; padding: 8px 8px 6px; text-align: center;
+    background: rgba(255, 248, 225, 0.07); border: 3px solid rgba(255, 248, 225, 0.16);
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    transition: transform 0.15s, border-color 0.15s, background 0.15s;
+  }
+  .nivel b { font-size: 34px; font-weight: 900; line-height: 1; }
+  .nivel span { font-size: 18px; font-weight: 700; line-height: 1.05; color: var(--muted); }
+  .nivel i { font-style: normal; font-size: 21px; letter-spacing: -2px; }
+  .nivel.sel { transform: scale(1.07); border-color: var(--oro); background: rgba(252, 211, 77, 0.2); box-shadow: 0 0 0 4px rgba(252, 211, 77, 0.25), 0 10px 30px rgba(0, 0, 0, 0.4); }
+  .nivel.sel span { color: #fff8e1; }
+  .elegido { font-size: 30px; font-weight: 800; text-align: center; color: #fff8e1; min-height: 36px; }
+  .como { width: 500px; padding: 14px 18px 16px; display: flex; flex-direction: column; gap: 9px; }
+  .pj { display: flex; align-items: center; gap: 12px; padding: 5px 14px 5px 6px; border-radius: 999px; background: rgba(0, 0, 0, 0.3); border: 3px solid var(--c); }
+  .pj .av { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; font-size: 36px; background: color-mix(in srgb, var(--c) 55%, transparent); flex: none; position: relative; }
+  .pj .av i { position: absolute; right: -8px; bottom: -6px; font-size: 24px; font-style: normal; }
+  .pj div { font-size: 25px; font-weight: 800; line-height: 1.05; }
+  .pj small { display: block; font-size: 20px; font-weight: 700; color: var(--muted); }
+  .pj .quien { margin-left: auto; font-size: 20px; font-weight: 800; color: var(--muted); text-align: right; white-space: nowrap; }
+  .pj .quien.on { color: #bbf7d0; }
+  .regla { font-size: 22px; font-weight: 700; color: #fde68a; text-align: center; line-height: 1.25; }
+  .indica { font-size: 30px; font-weight: 800; text-align: center; color: #fff7d6; }
+  .teclas { font-size: 19px; font-weight: 600; color: var(--muted); text-align: center; }
+
+  /* ---------- MARCADOR DE ARRIBA ---------- */
+  #hud { position: absolute; left: 0; right: 0; top: 0; height: 62px; display: none; align-items: center; justify-content: space-between; padding: 0 43px; pointer-events: none; }
+  #hud.ver { display: flex; }
+  .hud-nivel { font-size: 27px; font-weight: 800; white-space: nowrap; width: 360px; overflow: hidden; text-overflow: ellipsis; }
+  .hud-nivel b { color: var(--oro); }
+  .hud-pjs { display: flex; gap: 10px; }
+  .chip {
+    display: flex; align-items: center; gap: 7px; height: 50px; padding: 3px 14px 3px 4px; border-radius: 999px;
+    background: rgba(20, 16, 8, 0.9); border: 3px solid var(--c); white-space: nowrap; font-size: 22px; font-weight: 800;
+  }
+  .chip .av { position: relative; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; font-size: 28px; background: color-mix(in srgb, var(--c) 60%, transparent); }
+  .chip .av i { position: absolute; right: -8px; bottom: -6px; font-size: 18px; font-style: normal; }
+  .chip .gem { font-variant-numeric: tabular-nums; }
+  .chip .ok { color: #86efac; }
+  .chip .libre { color: #fca5a5; font-size: 19px; }
+  .chip .mando { font-size: 19px; color: var(--muted); }
+  .hud-reloj { width: 360px; text-align: right; font-size: 30px; font-weight: 900; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .hud-reloj small { font-size: 22px; font-weight: 700; color: #86efac; margin-left: 8px; }
+  .hud-reloj small.tarde { color: var(--muted); }
+
+  /* ---------- CUENTA, CONSEJO Y AVISOS ---------- */
+  #cuenta {
+    position: absolute; left: 183px; width: 1000px; top: 170px; padding: 26px 40px 30px; text-align: center; pointer-events: none; opacity: 0;
+    background: rgba(20, 16, 8, 0.9); border: 3px solid var(--oro); border-radius: 34px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+  }
+  #cuenta small { display: block; font-size: 40px; font-weight: 900; color: var(--oro); }
+  #cuenta b { display: block; font-size: 84px; font-weight: 900; line-height: 1.05; color: #fff; text-shadow: 0 6px 0 #92400e; margin-top: 4px; }
+  #cuenta p { font-size: 34px; font-weight: 800; line-height: 1.25; margin-top: 18px; color: #fff7d6; }
+  #consejo {
+    position: absolute; left: 50%; bottom: 2px; transform: translateX(-50%); width: max-content; max-width: 1290px; max-height: 62px;
+    padding: 3px 22px; border-radius: 18px; background: rgba(20, 16, 8, 0.94); border: 2px solid var(--oro);
+    font-size: 23px; font-weight: 800; line-height: 1.17; text-align: center; opacity: 0; pointer-events: none; transition: opacity 0.6s;
+  }
+  #consejo.ver { opacity: 1; }
+  #aviso {
+    position: absolute; left: 50%; top: 76px; transform: translateX(-50%);
+    padding: 10px 32px; border-radius: 28px; background: rgba(20, 16, 8, 0.94); border: 3px solid #fde68a;
+    font-size: 34px; font-weight: 900; white-space: nowrap; opacity: 0; pointer-events: none;
+  }
+
+  /* ---------- PAUSA Y NIVEL SUPERADO ---------- */
+  #pausa, #listo { align-items: center; justify-content: center; background: rgba(8, 6, 2, 0.62); }
+  .pausa { padding: 40px 80px 46px; text-align: center; }
+  .pausa h2 { font-size: 92px; font-weight: 900; line-height: 1; }
+  .pausa p { font-size: 36px; font-weight: 700; margin-top: 18px; }
+  .pausa p.chico { font-size: 26px; color: var(--muted); }
+  .listo { width: 900px; padding: 30px 50px 34px; text-align: center; }
+  .listo h2 { font-size: 72px; font-weight: 900; line-height: 1.05; }
+  .listo .nombre { font-size: 32px; font-weight: 700; color: var(--muted); margin-top: 4px; }
+  .estrellas { display: flex; justify-content: center; gap: 26px; margin: 18px 0 8px; }
+  .estrellas div { width: 200px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .estrellas .st { font-size: 96px; line-height: 1; filter: grayscale(1) brightness(0.45); transform: scale(0.6); }
+  .estrellas .st.on { filter: none; animation: estrella 0.6s cubic-bezier(.2, 1.6, .5, 1) both; }
+  .estrellas div:nth-child(2) .st.on { animation-delay: 0.35s; }
+  .estrellas div:nth-child(3) .st.on { animation-delay: 0.7s; }
+  @keyframes estrella { from { transform: scale(0.2) rotate(-40deg); } to { transform: scale(1) rotate(0); } }
+  .estrellas span { font-size: 24px; font-weight: 800; color: var(--muted); line-height: 1.1; }
+  .listo .datos { font-size: 30px; font-weight: 700; margin-top: 10px; }
+  .listo .sigue { font-size: 30px; font-weight: 800; color: var(--oro); margin-top: 16px; }
+
+  #conexion {
+    position: absolute; right: 18px; bottom: 6px; padding: 6px 18px; border-radius: 16px; display: none;
+    background: rgba(127, 29, 29, 0.92); border: 2px solid #fca5a5; font-size: 22px; font-weight: 800;
+  }
+  #conexion.ver { display: block; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="cv" width="1366" height="768"></canvas>
+
+  <div id="hud">
+    <div class="hud-nivel" id="hud-nivel"></div>
+    <div class="hud-pjs" id="hud-pjs"></div>
+    <div class="hud-reloj" id="hud-reloj"></div>
+  </div>
+
+  <div class="capa" id="menu">
+    <div>
+      <div class="titulo"><span>Trío Elemental</span><span class="e">💧</span><span class="e">🔥</span><span class="e">🌿</span></div>
+      <div class="subtitulo">Tres animalitos, tres elementos: ¡solo llegan si se ayudan!</div>
+    </div>
+    <div class="cuerpo">
+      <div class="panel niveles">
+        <h2>🗺️ Elijan el nivel</h2>
+        <div class="rejilla" id="rejilla"></div>
+        <div class="elegido" id="elegido"></div>
+      </div>
+      <div class="panel como">
+        <h2>¿Cómo se juega?</h2>
+        <div id="menu-pjs"></div>
+        <div class="regla">Cada uno pisa SOLO su charco. El barro morado 🟣 no lo aguanta nadie.<br>Lleguen los tres a su puerta 🚪</div>
+        <div class="regla" style="color:#e9e2c8">◀ ▶ caminar · <b>SALTAR</b> (o ▲) · <b>🔁 CAMBIAR</b> = manejar a otro<br>(con 1 o 2 celulares, CAMBIAR salta al personaje libre)</div>
+      </div>
+    </div>
+    <div class="indica" id="indica"></div>
+    <div class="teclas">Teclado: Oso ← → ↑ · Ardilla A D W · Ratón J L I · Enter = jugar · ← → del menú = nivel · Esc = pausa · M = música</div>
+  </div>
+
+  <div id="cuenta"><small id="cuenta-nivel"></small><b id="cuenta-num"></b><p id="cuenta-consejo"></p></div>
+  <div id="consejo"></div>
+  <div id="aviso"></div>
+
+  <div class="capa" id="pausa">
+    <div class="panel pausa">
+      <h2>⏸ Pausa</h2>
+      <p id="pausa-quien"></p>
+      <p class="chico">En el celular: Seguir · Empezar de nuevo · Otros niveles<br>(Enter = seguir, R = empezar de nuevo)</p>
+    </div>
+  </div>
+
+  <div class="capa" id="listo">
+    <div class="panel listo">
+      <h2 id="listo-titulo">🎉 ¡Nivel superado!</h2>
+      <div class="nombre" id="listo-nombre"></div>
+      <div class="estrellas" id="listo-estrellas"></div>
+      <div class="datos" id="listo-datos"></div>
+      <div class="sigue" id="listo-sigue"></div>
+    </div>
+  </div>
+
+  <div id="conexion">📡 Sin conexión con el Centro Multimedia…</div>
+</div>
+<script src="/assets/voz.js"></script>
+<script>
+"use strict";
+// <logica>
+// Trío Elemental: un juego original de plataformas para 3, con el Oso (agua), la Ardilla (fuego) y el Ratón (hoja).
+// Todo lo de aquí es lógica pura (sin pantalla ni navegador): la prueban pruebas/trio.test.mjs y la demo.
+const Trio = (() => {
+  const W = 1366, H = 768, T = 40, COLS = 32, FILAS = 17, OX = 43, OY = 62;
+  const SLOTS = [1, 2, 3, 4];
+  const JUGADORES = {
+    1: { nombre: "Oso", emoji: "🐻", color: "#3b82f6" },
+    2: { nombre: "Ardilla", emoji: "🐿️", color: "#ef4444" },
+    3: { nombre: "Ratón", emoji: "🐭", color: "#22c55e" },
+    4: { nombre: "Burro", emoji: "🫏", color: "#eab308" },
+  };
+  // Los tres personajes son los animalitos de la familia, cada uno con su elemento (y el color de su celular).
+  // «liquido» = el charco que puede pisar sin problema.
+  const ELEMENTOS = [
+    { id: "agua", nombre: "Oso", animal: "🐻", emoji: "💧", color: "#3b82f6", claro: "#bfdbfe", liquido: "W", charco: "agua", slot: 1, art: "el" },
+    { id: "fuego", nombre: "Ardilla", animal: "🐿️", emoji: "🔥", color: "#ef4444", claro: "#fecaca", liquido: "L", charco: "lava", slot: 2, art: "la" },
+    { id: "planta", nombre: "Ratón", animal: "🐭", emoji: "🌿", color: "#22c55e", claro: "#bbf7d0", liquido: "T", charco: "zarzas", slot: 3, art: "el" },
+  ];
+  const IDS = ELEMENTOS.map(e => e.id);
+  const LIQUIDOS = { L: "fuego", W: "agua", T: "planta", X: null };  // X = barro morado: nadie lo aguanta
+  const SLOT_DE = { agua: 1, fuego: 2, planta: 3 };                   // dueño de cada personaje al empezar
+
+  const FIS = {
+    grav: 2000, caidaMax: 900, salto: 620, vel: 230, acel: 2600, freno: 3200, aire: 1800,
+    coyote: 0.1, buffer: 0.15, corte: 0.45, escalon: 16, empuje: 120, sub: 1 / 120,
+    plataforma: 90, reja: 2.6, reaparecer: 1.1, puerta: 0.5,
+  };
+  const PJ = { w: 26, h: 34 };
+  const CAJA = 36;
+  const SUPERFICIE = 14;  // la superficie de los charcos está 14 px por debajo del borde de la casilla
+  const TABLON = 14;      // grosor de los tablones «=»: se atraviesan saltando desde abajo y se cae parado encima
+
+  const limitar = (v, a, b) => (v < a ? a : v > b ? b : v);
+  const numero = v => { v = Number(v); return Number.isFinite(v) ? v : 0; };
+  const choca = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  const el = id => ELEMENTOS.find(e => e.id === id);
+
+  // ---------- Leer un nivel (mapa de texto + cosas) ----------
+  //  # pared   = tablón (se atraviesa desde abajo)   . vacío   L lava   W agua   T zarzas   X barro (charcos: en el piso)
+  //  1 2 3 = donde empiezan el Oso (agua), la Ardilla (fuego) y el Ratón (hoja)
+  //  A F P = sus puertas   w f p = sus gemas
+  //  cosas: { t: "boton"|"palanca", c, f, enlace } · { t: "reja", c, f, an, al, enlace }
+  //         { t: "plataforma", c, f, an, c2, f2, enlace } · { t: "caja", c, f }
+  function leerNivel(def) {
+    const filas = def.mapa;
+    if (filas.length !== FILAS) throw new Error(`${def.nombre}: ${filas.length} filas`);
+    const celdas = [], inicios = {}, puertas = {}, gemas = [];
+    filas.forEach((fila, f) => {
+      if (fila.length !== COLS) throw new Error(`${def.nombre}: fila ${f} con ${fila.length} columnas`);
+      const r = [];
+      for (let c = 0; c < COLS; c++) {
+        const ch = fila[c];
+        if (ch === "1" || ch === "2" || ch === "3") inicios[IDS[+ch - 1]] = { c, f };
+        else if (ch === "F" || ch === "A" || ch === "P") puertas[{ F: "fuego", A: "agua", P: "planta" }[ch]] = { c, f };
+        else if (ch === "f" || ch === "w" || ch === "p") gemas.push({ el: { f: "fuego", w: "agua", p: "planta" }[ch], c, f });
+        r.push("#=LWTX".includes(ch) ? ch : ".");
+      }
+      celdas.push(r);
+    });
+    for (const id of IDS) {
+      if (!inicios[id]) throw new Error(`${def.nombre}: falta el inicio de ${id}`);
+      if (!puertas[id]) throw new Error(`${def.nombre}: falta la puerta de ${id}`);
+    }
+    return { celdas, inicios, puertas, gemas, cosas: def.cosas || [] };
+  }
+  const celda = (nv, c, f) => (c < 0 || f < 0 || c >= COLS || f >= FILAS ? "#" : nv.celdas[f][c]);
+
+  // ---------- Crear el estado de un nivel ----------
+  function crearNivel(defs, idx) {
+    const def = defs[idx];
+    const L = leerNivel(def);
+    const nv = {
+      idx, nombre: def.nombre, consejo: def.consejo || "", objetivo: def.objetivo || 90,
+      celdas: L.celdas, puertas: L.puertas, t: 0, completo: false, enPuertas: 0,
+      gemas: L.gemas.map((g, i) => ({ id: i, el: g.el, x: g.c * T + T / 2, y: g.f * T + T / 2, tomada: false })),
+      botones: [], palancas: [], rejas: [], plataformas: [], cajas: [], enlaces: {}, pj: {},
+    };
+    for (const k of L.cosas) {
+      if (k.t === "boton") nv.botones.push({ c: k.c, f: k.f, enlace: k.enlace, activo: false });
+      else if (k.t === "palanca") nv.palancas.push({ c: k.c, f: k.f, enlace: k.enlace, estado: k.estado ? 1 : 0, izq: !!k.izq });
+      else if (k.t === "reja") nv.rejas.push({ x: k.c * T, y: k.f * T, w: (k.an || 1) * T, h: (k.al || 1) * T, enlace: k.enlace, abre: 0, invertida: !!k.invertida });
+      else if (k.t === "plataforma") {
+        nv.plataformas.push({ x: k.c * T, y: k.f * T, w: (k.an || 2) * T, h: 16, x1: k.c * T, y1: k.f * T,
+          x2: (k.c2 == null ? k.c : k.c2) * T, y2: (k.f2 == null ? k.f : k.f2) * T, enlace: k.enlace, dx: 0, dy: 0 });
+      } else if (k.t === "caja") nv.cajas.push({ x: k.c * T + (T - CAJA) / 2, y: (k.f + 1) * T - CAJA, w: CAJA, h: CAJA, vy: 0, suelo: null, dx: 0, dy: 0 });
+    }
+    for (const id of IDS) {
+      const i = L.inicios[id];
+      const x = i.c * T + (T - PJ.w) / 2, y = (i.f + 1) * T - PJ.h;
+      nv.pj[id] = { el: id, x, y, w: PJ.w, h: PJ.h, vx: 0, vy: 0, suelo: null, coyote: 0, buffer: 0, sube: false,
+        dir: id === "agua" ? -1 : 1, muerto: 0, enPuerta: false, inicio: { x, y }, caidas: 0, gemas: 0, saltoAntes: false };
+    }
+    actualizarEnlaces(nv);
+    return nv;
+  }
+
+  // ---------- Lo que es sólido ----------
+  // «piesAntes» (solo al bajar): los tablones cuentan si los pies estaban encima de ellos
+  function solidos(nv, r, excluir, piesAntes) {
+    const out = [];
+    const c0 = Math.floor(r.x / T), c1 = Math.floor((r.x + r.w - 0.001) / T);
+    const f0 = Math.floor(r.y / T), f1 = Math.floor((r.y + r.h - 0.001) / T);
+    for (let f = f0; f <= f1; f++) {
+      for (let c = c0; c <= c1; c++) {
+        const ch = celda(nv, c, f);
+        if (ch === "#") out.push({ x: c * T, y: f * T, w: T, h: T, tipo: "pared" });
+        else if (ch === "=") { if (piesAntes != null && piesAntes <= f * T + 0.5) out.push({ x: c * T, y: f * T, w: T, h: TABLON, tipo: "tablon" }); }
+        else if (ch !== ".") out.push({ x: c * T, y: f * T + SUPERFICIE, w: T, h: T - SUPERFICIE, tipo: "charco" });
+      }
+    }
+    for (const g of nv.rejas) {
+      const alto = g.h * (1 - g.abre);
+      if (alto > 1) out.push({ x: g.x, y: g.y, w: g.w, h: alto, tipo: "reja", obj: g });
+    }
+    for (const p of nv.plataformas) if (p !== excluir) out.push({ x: p.x, y: p.y, w: p.w, h: p.h, tipo: "plataforma", obj: p });
+    for (const b of nv.cajas) if (b !== excluir) out.push({ x: b.x, y: b.y, w: b.w, h: b.h, tipo: "caja", obj: b });
+    return out.filter(s => choca(r, s));
+  }
+  const libre = (nv, r, excluir) => solidos(nv, r, excluir).length === 0;
+
+  // Mueve en x; devuelve cuánto se movió. Sube escalones bajitos (salir de un charco) y empuja cajas.
+  function moverX(nv, e, dx, esPj) {
+    if (!dx) return 0;
+    const x0 = e.x;
+    e.x += dx;
+    for (let k = 0; k < 4; k++) {
+      const s = solidos(nv, e, e)[0];
+      if (!s) break;
+      // escalón bajito: si está en el piso y arriba hay espacio, se sube
+      const pies = e.y + e.h;
+      if (esPj && e.suelo && pies - s.y > 0 && pies - s.y <= FIS.escalon) {
+        const y0 = e.y;
+        e.y = s.y - e.h;
+        if (libre(nv, e, e)) continue;
+        e.y = y0;
+      }
+      if (esPj && s.tipo === "caja") {
+        const caja = s.obj;
+        const quiere = dx > 0 ? e.x + e.w - caja.x : e.x - (caja.x + caja.w);
+        const movida = moverX(nv, caja, quiere, false);
+        if (Math.abs(movida) > 0.01) { e.empujando = true; continue; }
+      }
+      e.x = dx > 0 ? s.x - e.w : s.x + s.w;
+      if (e.vx !== undefined) e.vx = 0;
+    }
+    if (!libre(nv, e, e)) e.x = x0;
+    return e.x - x0;
+  }
+  // Mueve en y; marca el piso (pared, charco, plataforma o caja) si choca bajando.
+  function moverY(nv, e, dy) {
+    if (!dy) return 0;
+    const y0 = e.y;
+    e.y += dy;
+    const ss = solidos(nv, e, e, dy > 0 ? y0 + e.h : null);
+    if (ss.length) {
+      if (dy > 0) {
+        const top = Math.min(...ss.map(s => s.y));
+        e.y = top - e.h;
+        const s = ss.find(x => x.y === top);
+        e.suelo = s.obj || s.tipo;
+      } else {
+        e.y = Math.max(...ss.map(s => s.y + s.h));
+      }
+      e.vy = 0;
+    } else if (dy > 0) e.suelo = null;
+    if (!libre(nv, e, e)) e.y = y0;
+    return e.y - y0;
+  }
+  // ¿Está apoyado en algo? (mira 1 px debajo)
+  function apoyo(nv, e) {
+    const ss = solidos(nv, { x: e.x, y: e.y + e.h, w: e.w, h: 1 }, e, e.y + e.h);
+    if (!ss.length) return null;
+    const s = ss[0];
+    return s.obj || s.tipo;
+  }
+
+  // ---------- Botones, palancas y lo que mueven ----------
+  function actualizarEnlaces(nv) {
+    const en = {};
+    const sobre = (r) => IDS.some(id => { const p = nv.pj[id]; return p.muerto <= 0 && choca(p, r); }) || nv.cajas.some(b => choca(b, r));
+    for (const b of nv.botones) {
+      const r = { x: b.c * T + 4, y: (b.f + 1) * T - 8, w: T - 8, h: 8 };
+      const antes = b.activo;
+      b.activo = sobre(r);
+      b.cambio = b.activo !== antes;
+      if (b.activo) en[b.enlace] = true;
+    }
+    for (const p of nv.palancas) if (p.estado) en[p.enlace] = true;
+    nv.enlaces = en;
+  }
+  const activo = (nv, enlace) => !!nv.enlaces[enlace];
+
+  // ---------- Un paso de la simulación ----------
+  // ent[el] = { lx (-1..1), salto (mantenido) }. Devuelve eventos para el sonido y los efectos.
+  function pasoNivel(nv, dt, ent) {
+    const ev = [];
+    let resto = Math.min(0.1, Math.max(0, dt));
+    while (resto > 1e-9) {
+      const h = Math.min(FIS.sub, resto);
+      resto -= h;
+      subpaso(nv, h, ent || {}, ev);
+      if (nv.completo) break;
+    }
+    return ev;
+  }
+  function subpaso(nv, dt, ent, ev) {
+    nv.t += dt;
+    // plataformas
+    for (const p of nv.plataformas) {
+      const on = activo(nv, p.enlace);
+      const tx = on ? p.x2 : p.x1, ty = on ? p.y2 : p.y1;
+      const dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy);
+      const paso = Math.min(d, FIS.plataforma * dt);
+      let mx = d ? dx / d * paso : 0, my = d ? dy / d * paso : 0;
+      // bajando no aplasta a nadie: si hay alguien debajo, se detiene
+      if (my > 0 || mx) {
+        const futuro = { x: p.x + mx, y: p.y + my, w: p.w, h: p.h };
+        const debajo = IDS.map(id => nv.pj[id]).filter(q => q.muerto <= 0 && q.suelo !== p).concat(nv.cajas.filter(b => b.suelo !== p));
+        if (debajo.some(q => choca(futuro, q))) { mx = 0; my = 0; }
+      }
+      p.x += mx; p.y += my; p.dx = mx; p.dy = my;
+      if (mx || my) p.moviendo = true; else p.moviendo = false;
+    }
+    // rejas
+    for (const g of nv.rejas) {
+      const quiere = activo(nv, g.enlace) !== g.invertida ? 1 : 0;
+      if (quiere > g.abre) g.abre = Math.min(1, g.abre + FIS.reja * dt);
+      else if (quiere < g.abre) {
+        const nuevo = Math.max(0, g.abre - FIS.reja * dt);
+        const r = { x: g.x, y: g.y, w: g.w, h: g.h * (1 - nuevo) };
+        const tapa = IDS.some(id => nv.pj[id].muerto <= 0 && choca(r, nv.pj[id])) || nv.cajas.some(b => choca(r, b));
+        if (!tapa) g.abre = nuevo;  // no se cierra encima de nadie
+      }
+    }
+    // cajas
+    for (const b of nv.cajas) {
+      if (b.suelo && b.suelo.dx !== undefined) { moverX(nv, b, b.suelo.dx, false); moverY(nv, b, b.suelo.dy); }
+      b.vy = Math.min(FIS.caidaMax, b.vy + FIS.grav * dt);
+      moverY(nv, b, b.vy * dt);
+      b.suelo = apoyo(nv, b);
+      if (b.suelo) b.vy = 0;
+      if (b.y > FILAS * T + 200) { b.y = -CAJA; }  // nunca se pierde: vuelve a caer desde arriba
+    }
+    // personajes
+    for (const id of IDS) {
+      const p = nv.pj[id], e = ent[id] || {};
+      if (p.muerto > 0) {
+        p.muerto -= dt;
+        if (p.muerto <= 0) {
+          p.x = p.inicio.x; p.y = p.inicio.y; p.vx = 0; p.vy = 0; p.suelo = null;
+          if (!libre(nv, p, p)) p.y -= T;  // si una caja quedó en el inicio, aparece encima
+          ev.push({ tipo: "vuelve", el: id });
+        }
+        continue;
+      }
+      // lo lleva la plataforma (o la caja) en la que está parado
+      if (p.suelo && typeof p.suelo === "object" && (p.suelo.dx || p.suelo.dy)) {
+        moverX(nv, p, p.suelo.dx, false);
+        moverY(nv, p, p.suelo.dy);
+      }
+      const lx = limitar(numero(e.lx), -1, 1);
+      const quiere = Math.abs(lx) < 0.2 ? 0 : Math.sign(lx) * FIS.vel * Math.min(1, Math.abs(lx) * 1.3);
+      const ac = p.suelo ? (quiere ? FIS.acel : FIS.freno) : FIS.aire;
+      if (p.vx < quiere) p.vx = Math.min(quiere, p.vx + ac * dt);
+      else if (p.vx > quiere) p.vx = Math.max(quiere, p.vx - ac * dt);
+      if (quiere) p.dir = Math.sign(quiere);
+      // salto con «tiempo de coyote» y «salto guardado»: más fácil para los que tocan un poquito tarde o temprano
+      const salto = !!e.salto;
+      if (salto && !p.saltoAntes) p.buffer = FIS.buffer;
+      p.saltoAntes = salto;
+      p.coyote = p.suelo ? FIS.coyote : Math.max(0, p.coyote - dt);
+      p.buffer = Math.max(0, p.buffer - dt);
+      if (p.buffer > 0 && p.coyote > 0) {
+        p.vy = -FIS.salto; p.suelo = null; p.coyote = 0; p.buffer = 0; p.sube = true;
+        ev.push({ tipo: "salta", el: id });
+      }
+      if (p.sube && !salto && p.vy < 0) { p.vy *= FIS.corte; p.sube = false; }  // soltar antes = salto más bajito
+      if (p.vy >= 0) p.sube = false;
+      p.vy = Math.min(FIS.caidaMax, p.vy + FIS.grav * dt);
+      p.empujando = false;
+      const velX = p.empujando ? Math.sign(p.vx) * Math.min(Math.abs(p.vx), FIS.empuje) : p.vx;
+      moverX(nv, p, velX * dt, true);
+      if (p.empujando && Math.abs(p.vx) > FIS.empuje) p.vx = Math.sign(p.vx) * FIS.empuje;
+      const antesSuelo = p.suelo;
+      moverY(nv, p, p.vy * dt);
+      if (p.vy >= 0) p.suelo = apoyo(nv, p);
+      if (!antesSuelo && p.suelo && p.cayendo > 0.25) ev.push({ tipo: "aterriza", el: id });
+      p.cayendo = p.suelo ? 0 : (p.cayendo || 0) + dt;
+      // charcos: tocar la superficie de uno que no es el suyo = ¡ups!
+      const pies = { x: p.x + 4, y: p.y + p.h - 2, w: p.w - 8, h: 4 };
+      let peligro = null;
+      for (let c = Math.floor(pies.x / T); c <= Math.floor((pies.x + pies.w) / T); c++) {
+        const f = Math.floor((pies.y + pies.h) / T);
+        const ch = celda(nv, c, f);
+        if (ch in LIQUIDOS && pies.y + pies.h >= f * T + SUPERFICIE - 1 && LIQUIDOS[ch] !== id) peligro = ch;
+      }
+      if (peligro || p.y > FILAS * T + 60) {
+        p.muerto = FIS.reaparecer; p.caidas++; p.vx = 0; p.vy = 0;
+        ev.push({ tipo: "ups", el: id, charco: peligro || "vacio", x: p.x + p.w / 2, y: p.y + p.h });
+        continue;
+      }
+      // gemas
+      for (const g of nv.gemas) {
+        if (g.tomada || g.el !== id) continue;
+        if (choca(p, { x: g.x - 13, y: g.y - 13, w: 26, h: 26 })) { g.tomada = true; p.gemas++; ev.push({ tipo: "gema", el: id, x: g.x, y: g.y }); }
+      }
+      // palancas: se empujan caminando (hacia la derecha = encendida; las «izq», hacia la izquierda)
+      for (const k of nv.palancas) {
+        if (!choca(p, { x: k.c * T + 8, y: k.f * T + 10, w: T - 16, h: T - 10 }) || Math.abs(p.vx) < 40) continue;
+        const nuevo = (p.vx > 0) !== k.izq ? 1 : 0;
+        if (nuevo !== k.estado) { k.estado = nuevo; ev.push({ tipo: "palanca", el: id, estado: nuevo }); }
+      }
+      // ¿está en su puerta?
+      const d = nv.puertas[id], antes = p.enPuerta;
+      p.enPuerta = !!p.suelo && Math.abs(p.x + p.w / 2 - (d.c * T + T / 2)) < 14 && Math.abs(p.y + p.h - (d.f + 1) * T) < 6;
+      if (p.enPuerta && !antes) ev.push({ tipo: "puerta", el: id });
+    }
+    // botones y lo que mueven
+    const antes = JSON.stringify(nv.enlaces);
+    actualizarEnlaces(nv);
+    for (const b of nv.botones) if (b.cambio) ev.push({ tipo: "boton", activo: b.activo, c: b.c, f: b.f });
+    if (JSON.stringify(nv.enlaces) !== antes) ev.push({ tipo: "mecanismo" });
+    // ¿los tres en su puerta?
+    if (IDS.every(id => nv.pj[id].enPuerta && nv.pj[id].muerto <= 0)) {
+      nv.enPuertas += dt;
+      if (nv.enPuertas >= FIS.puerta && !nv.completo) { nv.completo = true; ev.push({ tipo: "completo" }); }
+    } else nv.enPuertas = 0;
+  }
+
+  // Estrellas: ⭐ pasar el nivel, ⭐ todas las gemas, ⭐ a tiempo
+  function estrellas(nv) {
+    const todas = nv.gemas.every(g => g.tomada);
+    return 1 + (todas ? 1 : 0) + (nv.t <= nv.objetivo ? 1 : 0);
+  }
+
+  // ---------- Los niveles ----------
+  // Todos tienen tres pisos (abajo, al medio y arriba) y una escalera de tablones a un lado.
+  // Cada animalito llega a su puerta cruzando SOLO su charco; botones, palancas, rejas, cajas y el
+  // ascensor los obligan a ayudarse. «solucion» = una forma de pasarlo (la usan las pruebas y la demo).
+  // «pisos» = quién va en cada piso [abajo, al medio, arriba]; los niveles se escriben con la escalera a la
+  // izquierda y «espejar» los voltea (la escalera queda a la derecha).
+  const CH_PUERTA = { fuego: "F", agua: "A", planta: "P" };
+  const CH_GEMA = { fuego: "f", agua: "w", planta: "p" };
+  const CH_CHARCO = { fuego: "L", agua: "W", planta: "T" };
+  const PISOS = ["fuego", "agua", "planta"];
+  const FILA_PISO = [15, 10, 5];        // fila donde se camina en cada piso
+  const FILA_CHARCO = [16, 11, 6];      // fila de los charcos (el piso de cada piso)
+  function base(opc = {}) {
+    const pisos = opc.pisos || PISOS;
+    const g = Array.from({ length: FILAS }, (_, f) => Array.from({ length: COLS }, (_, c) =>
+      (f === 0 || f === FILAS - 1 || c === 0 || c === COLS - 1) ? "#" : "."));
+    const r = (c0, f0, c1, f1, ch) => { for (let f = f0; f <= f1; f++) for (let c = c0; c <= c1; c++) g[f][c] = ch; };
+    // escalera de la izquierda: tablones de madera que se atraviesan saltando desde abajo
+    r(5, 14, 7, 14, "=");                 // B1  (se para en la fila 13)
+    r(1, 12, 3, 12, "=");                 // B2  (fila 11)
+    r(5, 10, 7, 10, "=");                 // B3  (fila 9)
+    if (!opc.sinB4) r(1, 8, 3, 8, "=");   // B4  (fila 7); sin él, al piso de arriba solo se llega en ascensor
+    r(5, 6, 8, 6, "=");                   // B5  (fila 5, sigue en el piso de arriba)
+    r(8, 11, 30, 11, "#");                // piso del medio (se camina en la fila 10)
+    r(9, 6, 30, 6, "#");                  // piso de arriba (fila 5)
+    g[15][1] = "2"; g[15][2] = "1"; g[15][3] = "3";   // Ardilla, Oso y Ratón empiezan abajo a la izquierda
+    pisos.forEach((id, i) => { g[FILA_PISO[i]][28] = CH_PUERTA[id]; });
+    return { g, r, pisos };
+  }
+  const texto = g => g.map(fila => fila.join(""));
+  // charcos de cada piso (columnas 15-19): el de quien va en ese piso
+  function charcos(r, pisos) { pisos.forEach((id, i) => r(15, FILA_CHARCO[i], 19, FILA_CHARCO[i], CH_CHARCO[id])); }
+  function gemas(g, lista) { for (const [ch, c, f] of lista) g[f][c] = ch; }
+  // dos gemas por piso (una sobre el charco y otra más adelante), del color de quien va en ese piso
+  const gemasPisos = pisos => pisos.flatMap((id, i) => [[CH_GEMA[id], 17, FILA_PISO[i]], [CH_GEMA[id], 24, FILA_PISO[i]]]);
+  // Rejas que tapan un piso entero de alto (abajo 4, al medio 4, arriba 5)
+  const reja = (c, piso, enlace) => ({ t: "reja", c, f: [12, 7, 1][piso], an: 1, al: [4, 4, 5][piso], enlace });
+  // pasos de la solución: subir por la escalera hasta el piso del medio (B1, B2, B3) o hasta arriba (… B4, B5)
+  const alMedio = pj => [{ pj, ir: 4 }, { pj, saltar: 6 }, { pj, saltar: 2 }, { pj, saltar: 6 }, { pj, ir: 9 }];
+  const arriba = pj => [{ pj, ir: 4 }, { pj, saltar: 6 }, { pj, saltar: 2 }, { pj, saltar: 6 }, { pj, saltar: 2 }, { pj, saltar: 6 }, { pj, ir: 9 }];
+  const alAscensor = pj => [{ pj, ir: 4 }, { pj, saltar: 6 }, { pj, saltar: 2 }, { pj, ir: 4 }];
+  // Voltea un nivel de izquierda a derecha (mapa, cosas y solución). Las palancas se encienden empujándolas
+  // hacia la izquierda.
+  function espejar(def) {
+    const m = c => COLS - 1 - c;
+    const cosas = def.cosas.map(k => {
+      const n = Object.assign({}, k);
+      const an = k.t === "reja" ? (k.an || 1) : k.t === "plataforma" ? (k.an || 2) : 1;
+      n.c = COLS - an - k.c;
+      if (k.t === "plataforma" && k.c2 != null) n.c2 = COLS - an - k.c2;
+      if (k.t === "palanca") n.izq = !k.izq;
+      return n;
+    });
+    const solucion = def.solucion.map(s => (s.ir != null ? Object.assign({}, s, { ir: m(s.ir) })
+      : s.saltar != null ? Object.assign({}, s, { saltar: m(s.saltar) }) : s));
+    return Object.assign({}, def, { mapa: def.mapa.map(f => f.split("").reverse().join("")), cosas, solucion, espejo: !def.espejo });
+  }
+
+  // 1 y 8. Sin mecanismos: aprender que cada uno pisa solo su charco
+  function nivelCaminos(nombre, objetivo, consejo) {
+    const { g, r, pisos } = base();
+    charcos(r, pisos);
+    gemas(g, gemasPisos(pisos));
+    return { nombre, objetivo, consejo, mapa: texto(g), cosas: [],
+      solucion: [{ pj: "fuego", ir: 28 }, ...alMedio("agua"), { pj: "agua", ir: 28 }, ...arriba("planta"), { pj: "planta", ir: 28 }] };
+  }
+  // 2. Palancas: cada una abre la reja de otro piso
+  function nivelPalancas() {
+    const { g, r, pisos } = base();
+    charcos(r, pisos);
+    gemas(g, gemasPisos(pisos));
+    return { nombre: "Las palancas", objetivo: 60,
+      consejo: "Cada palanca abre la reja de OTRO piso: empújenla caminando hacia la reja",
+      mapa: texto(g),
+      cosas: [{ t: "palanca", c: 11, f: 15, enlace: "arriba" }, { t: "palanca", c: 11, f: 10, enlace: "abajo" }, { t: "palanca", c: 11, f: 5, enlace: "medio" },
+        reja(22, 0, "abajo"), reja(22, 1, "medio"), reja(22, 2, "arriba")],
+      solucion: [{ pj: "fuego", ir: 13 }, ...alMedio("agua"), { pj: "agua", ir: 13 }, ...arriba("planta"), { pj: "planta", ir: 13 },
+        { pj: "fuego", ir: 28 }, { pj: "agua", ir: 28 }, { pj: "planta", ir: 28 }] };
+  }
+  // 3 y 7. Botones: abren su reja solo mientras alguien está encima
+  function nivelBotones(pisos, nombre, objetivo) {
+    const b = base({ pisos });
+    const [abajo, medio, alto] = b.pisos;
+    charcos(b.r, b.pisos);
+    gemas(b.g, gemasPisos(b.pisos));
+    return { nombre, objetivo,
+      consejo: "Un botón abre su reja solo mientras alguien está encima: uno espera mientras el otro pasa",
+      mapa: texto(b.g),
+      cosas: [{ t: "boton", c: 10, f: 10, enlace: "a" }, reja(12, 0, "a"),
+        { t: "boton", c: 10, f: 5, enlace: "b" }, reja(12, 1, "b"),
+        { t: "boton", c: 24, f: 15, enlace: "c" }, reja(12, 2, "c")],
+      solucion: [...alMedio(medio), { pj: medio, ir: 10 }, { pj: abajo, ir: 24 }, ...arriba(alto), { pj: alto, ir: 10 },
+        { pj: medio, ir: 28 }, { pj: alto, ir: 28 }, { pj: abajo, ir: 28 }] };
+  }
+  // 4. La caja: aprieta un botón para siempre
+  function nivelCaja() {
+    const { g, r, pisos } = base();
+    charcos(r, pisos);
+    gemas(g, gemasPisos(pisos));
+    return { nombre: "La caja pesada", objetivo: 80,
+      consejo: "Una caja también aprieta un botón: empújenla encima y el botón queda apretado",
+      mapa: texto(g),
+      cosas: [{ t: "caja", c: 10, f: 15 }, { t: "boton", c: 13, f: 15, enlace: "a" }, reja(12, 1, "a"),
+        { t: "palanca", c: 11, f: 5, enlace: "b" }, reja(22, 0, "b"),
+        { t: "boton", c: 24, f: 10, enlace: "c" }, reja(12, 2, "c")],
+      solucion: [{ pj: "fuego", ir: 12 }, { pj: "fuego", saltar: 15 }, { pj: "fuego", ir: 21 }, ...alMedio("agua"), { pj: "agua", ir: 24 },
+        ...arriba("planta"), { pj: "planta", ir: 28 }, { pj: "agua", ir: 28 }, { pj: "fuego", ir: 28 }] };
+  }
+  // 5 y 9. El ascensor: al piso de arriba solo se sube si alguien aprieta su botón
+  function nivelAscensor(pisos, nombre, objetivo) {
+    const b = base({ sinB4: true, pisos });
+    const [abajo, medio, alto] = b.pisos;
+    charcos(b.r, b.pisos);
+    gemas(b.g, gemasPisos(b.pisos));
+    return { nombre, objetivo,
+      consejo: "Al piso de arriba solo se sube en ascensor: alguien tiene que apretar su botón",
+      mapa: texto(b.g),
+      cosas: [{ t: "plataforma", c: 4, f: 12, an: 1, f2: 6, enlace: "e" }, { t: "boton", c: 10, f: 10, enlace: "e" },
+        { t: "palanca", c: 11, f: 15, enlace: "medio" }, reja(22, 1, "medio"),
+        { t: "palanca", c: 11, f: 5, enlace: "abajo" }, reja(22, 0, "abajo")],
+      solucion: [{ pj: abajo, ir: 13 }, ...alAscensor(alto),
+        ...alMedio(medio), { pj: medio, ir: 10 }, { esperar: 3.2 }, { pj: alto, ir: 13 },
+        { pj: alto, ir: 28 }, { pj: medio, ir: 28 }, { pj: abajo, ir: 28 }] };
+  }
+  // 6 y 10. Todo junto: caja, ascensor, palanca, botones y barro que nadie aguanta
+  function nivelJuntos(pisos, nombre, objetivo) {
+    const b = base({ sinB4: true, pisos });
+    const [abajo, medio, alto] = b.pisos;
+    charcos(b.r, b.pisos);
+    b.r(24, 11, 25, 11, "X");   // barro morado en el piso del medio: hay que saltarlo
+    gemas(b.g, [[CH_GEMA[abajo], 17, 15], [CH_GEMA[medio], 17, 10], [CH_GEMA[alto], 17, 5],
+      [CH_GEMA[abajo], 27, 13], [CH_GEMA[medio], 21, 10], [CH_GEMA[alto], 24, 5]]);
+    return { nombre, objetivo,
+      consejo: "Caja, ascensor, palanca y botones: ¡pónganse de acuerdo! El barro morado no lo aguanta nadie",
+      mapa: texto(b.g),
+      cosas: [{ t: "plataforma", c: 4, f: 12, an: 1, f2: 6, enlace: "e" }, { t: "boton", c: 10, f: 10, enlace: "e" },
+        { t: "caja", c: 9, f: 15 }, { t: "boton", c: 13, f: 15, enlace: "b" }, reja(12, 1, "b"),
+        { t: "palanca", c: 11, f: 5, enlace: "c" }, reja(22, 0, "c"),
+        { t: "boton", c: 25, f: 15, enlace: "d" }, reja(22, 2, "d")],
+      solucion: [{ pj: abajo, ir: 12 }, ...alAscensor(alto),
+        ...alMedio(medio), { pj: medio, ir: 10 }, { esperar: 3.2 }, { pj: alto, ir: 21 },
+        { pj: abajo, saltar: 15 }, { pj: abajo, ir: 25 }, { pj: alto, ir: 28 },
+        { pj: medio, ir: 23 }, { pj: medio, saltar: 26 }, { pj: medio, ir: 28 },
+        { pj: abajo, ir: 26 }, { pj: abajo, saltar: 27 }, { pj: abajo, ir: 28 }] };
+  }
+
+  const NIVELES = [
+    nivelCaminos("Cada uno por su camino", 45, "Cada uno pisa SOLO su charco: la Ardilla la lava 🔥, el Oso el agua 💧 y el Ratón las zarzas 🌿"),
+    nivelPalancas(),
+    nivelBotones(PISOS, "¡Párate en el botón!", 75),
+    espejar(nivelCaminos("Del otro lado", 40, "Ahora la escalera está a la derecha. ¡A ver quién llega primero a su puerta!")),
+    nivelCaja(),
+    espejar(nivelBotones(["planta", "fuego", "agua"], "Pisos cambiados", 80)),
+    nivelAscensor(PISOS, "El ascensor", 90),
+    espejar(nivelAscensor(["agua", "planta", "fuego"], "Ascensor al revés", 95)),
+    nivelJuntos(PISOS, "Los tres juntos", 120),
+    espejar(nivelJuntos(["agua", "planta", "fuego"], "El gran reto", 130)),
+  ];
+
+  // ---------- Guiones: una forma de pasar cada nivel (pruebas y demostración) ----------
+  //  { pj, ir: col }       camina hasta el centro de esa columna
+  //  { pj, saltar: col }   salta hacia esa columna y termina al caer
+  //  { esperar: s }
+  function crearGuion(pasos) { return { pasos: pasos || [], i: 0, t: 0, salto: false, despego: false, fallo: "" }; }
+  function guionEntradas(g, nv, dt) {
+    const ent = {};
+    for (const id of IDS) ent[id] = { lx: 0, salto: false };
+    while (g.i < g.pasos.length) {
+      const s = g.pasos[g.i];
+      g.t += dt;
+      if (g.t > 25) { g.fallo = `el paso ${g.i} (${JSON.stringify(s)}) no terminó`; g.i = g.pasos.length; break; }
+      if (s.esperar != null) {
+        if (g.t >= s.esperar) { g.i++; g.t = 0; continue; }
+        break;
+      }
+      const p = nv.pj[s.pj];
+      if (p.muerto > 0) break;
+      const meta = (s.ir != null ? s.ir : s.saltar) * T + T / 2;
+      const dif = meta - (p.x + p.w / 2);
+      if (s.ir != null) {
+        if (Math.abs(dif) < 5 && p.suelo) { g.i++; g.t = 0; continue; }
+        ent[s.pj].lx = Math.abs(dif) < 5 ? 0 : Math.sign(dif) * (Math.abs(dif) < 30 ? 0.6 : 1);
+        break;
+      }
+      // saltar
+      if (!g.despego) {
+        if (!p.suelo && g.salto) g.despego = true;
+        else {
+          if (p.suelo && g.t > 0.05) { ent[s.pj].salto = true; g.salto = true; }
+          ent[s.pj].lx = Math.abs(dif) > 8 ? Math.sign(dif) : 0;
+          break;
+        }
+      }
+      ent[s.pj].salto = p.vy < 0;
+      ent[s.pj].lx = Math.abs(dif) > 8 ? Math.sign(dif) : 0;
+      if (p.suelo) { g.i++; g.t = 0; g.salto = false; g.despego = false; continue; }
+      break;
+    }
+    return ent;
+  }
+  // Corre un nivel con su guion (sin pantalla). Devuelve lo que pasó.
+  function probarNivel(defs, idx, maxT = 150) {
+    const nv = crearNivel(defs, idx);
+    const g = crearGuion(defs[idx].solucion);
+    const dt = 1 / 60;
+    let caidas = 0;
+    while (!nv.completo && nv.t < maxT && !g.fallo) {
+      const ev = pasoNivel(nv, dt, guionEntradas(g, nv, dt));
+      for (const e of ev) if (e.tipo === "ups") caidas++;
+    }
+    return { completo: nv.completo, t: nv.t, caidas, fallo: g.fallo, paso: g.i, gemas: nv.gemas.filter(x => x.tomada).length,
+      totalGemas: nv.gemas.length, pos: Object.fromEntries(IDS.map(id => [id, [+(nv.pj[id].x / T).toFixed(1), +(nv.pj[id].y / T).toFixed(1)]])) };
+  }
+
+  // ====================================================================================
+  // El juego completo: menú de niveles, quién maneja a quién, pausa y celulares. No toca la pantalla:
+  // avisa con emit(tipo, datos) y habla con los celulares con send(slot, data).
+  // opts: { send, emit, now (ms), demo, nivel (índice inicial), progreso ({idx: {e, t}}), guardar(progreso) }
+  // Fases: menu → cuenta → jugando ⇄ pausa → listo → (cuenta | menu)
+  // ====================================================================================
+  const AJUSTES = { cuenta: 4, bloqueo: 0.6, esperaDedo: 700, reenvios: [1000, 3000], sincronia: 10000, sinHumanos: 25, listoDemo: 5, menuDemo: 1.5 };
+  const nombres = l => (l.length <= 1 ? l[0] || "" : l.slice(0, -1).join(", ") + " y " + l[l.length - 1]);
+  const estrellasTxt = n => "⭐".repeat(n) + "☆".repeat(Math.max(0, 3 - n));
+  const CHARCO_TXT = { L: "la lava", W: "el agua", T: "las zarzas", X: "el barro", vacio: "el vacío" };
+  function crearJuego(opts) {
+    opts = opts || {};
+    const send = opts.send || (() => {});
+    const emit = opts.emit || (() => {});
+    const now = opts.now || (() => Date.now());
+    const guardar = opts.guardar || (() => {});
+    const defs = opts.niveles || NIVELES;
+    const progreso = {};
+    if (opts.progreso && typeof opts.progreso === "object") {
+      for (const [k, v] of Object.entries(opts.progreso)) {
+        const i = Number(k);
+        if (Number.isInteger(i) && i >= 0 && i < defs.length && v && typeof v === "object") progreso[i] = { e: limitar(Math.floor(numero(v.e)), 0, 3), t: numero(v.t) };
+      }
+    }
+    const primeroSinPasar = () => { for (let i = 0; i < defs.length; i++) if (!progreso[i] || !progreso[i].e) return i; return 0; };
+    const st = {
+      fase: "menu", tFase: 0, reloj: 0, demo: !!opts.demo,
+      conectados: new Set(), teclado: false,
+      sel: Number.isInteger(opts.nivel) && opts.nivel >= 0 && opts.nivel < defs.length ? opts.nivel : primeroSinPasar(),
+      nv: null, control: { agua: 0, fuego: 0, planta: 0 }, progreso,
+      entrada: {}, salto: {}, envio: {}, reenvios: {}, espera: {},
+      resultado: null, pausaQuien: 0, sinHumanos: 0, guion: null,
+    };
+    for (const s of SLOTS) { st.entrada[s] = { lx: 0, ly: 0 }; st.salto[s] = false; }
+    const valido = s => SLOTS.includes(s);
+    const humanos = () => SLOTS.filter(s => st.conectados.has(s));
+    const personajeDe = slot => IDS.find(id => st.control[id] === slot) || null;
+    const libres = () => IDS.filter(id => !st.control[id]);
+    const preferido = slot => IDS.find(id => SLOT_DE[id] === slot) || null;
+
+    // ---------- Quién maneja a quién ----------
+    // Cada celular maneja un personaje (el Oso al Oso, la Ardilla a la Ardilla, el Ratón al Ratón; el Burro
+    // toma el que esté libre). Con menos de 3 celulares queda alguno libre: CAMBIAR salta a ese.
+    function asignar() {
+      for (const id of IDS) if (st.control[id] && !st.conectados.has(st.control[id])) st.control[id] = 0;
+      for (const s of humanos()) {
+        if (personajeDe(s)) continue;
+        const p = preferido(s);
+        if (p && !st.control[p]) { st.control[p] = s; continue; }
+      }
+      for (const s of humanos()) {
+        if (personajeDe(s)) continue;
+        const l = libres();
+        if (l.length) st.control[l[0]] = s;
+      }
+    }
+    function cambiarPersonaje(slot) {
+      const actual = personajeDe(slot);
+      const orden = actual ? IDS.slice(IDS.indexOf(actual) + 1).concat(IDS.slice(0, IDS.indexOf(actual))) : IDS;
+      const sig = orden.find(id => !st.control[id]);
+      if (!sig) {
+        alCelular(slot, { toast: "Los tres ya tienen dueño 🙂", buzz: 40 });
+        return false;
+      }
+      if (actual) st.control[actual] = 0;
+      st.control[sig] = slot;
+      st.salto[slot] = false;
+      emit("cambio", { slot, el: sig, antes: actual });
+      alCelular(slot, { buzz: 30 });
+      sincronizar();
+      return true;
+    }
+    function tomar(slot, id) {
+      if (!IDS.includes(id) || st.control[id]) return false;
+      const actual = personajeDe(slot);
+      if (actual) st.control[actual] = 0;
+      st.control[id] = slot;
+      emit("cambio", { slot, el: id, antes: actual });
+      sincronizar();
+      return true;
+    }
+
+    // ---------- Interfaces del celular ----------
+    const B = {
+      jugar: { id: "jugar", label: "¡A jugar!", emoji: "▶️", color: "#16a34a" },
+      ant: { id: "ant", label: "Nivel anterior", emoji: "◀️", color: "#2563eb" },
+      sig: { id: "sig", label: "Nivel siguiente", emoji: "▶️", color: "#2563eb" },
+      seguir: { id: "seguir", label: "Seguir", emoji: "▶️", color: "#16a34a" },
+      reiniciar: { id: "reiniciar", label: "Empezar de nuevo", emoji: "🔄", color: "#d97706" },
+      niveles: { id: "niveles", label: "Otros niveles", emoji: "🗺️", color: "#2563eb" },
+      siguiente: { id: "siguiente", label: "Siguiente nivel", emoji: "⏭️", color: "#16a34a" },
+      repetir: { id: "repetir", label: "Otra vez", emoji: "🔁", color: "#d97706" },
+    };
+    const titulo = i => `Nivel ${i + 1}: ${defs[i].nombre}`;
+    function quienSoy(slot) {
+      const id = personajeDe(slot), j = JUGADORES[slot];
+      if (!id) return `${j.emoji} ${j.nombre}`;
+      const e = el(id);
+      return e.slot === slot ? `${e.animal} ${e.nombre} ${e.emoji}` : `${j.emoji} → ${e.animal} ${e.nombre} ${e.emoji}`;
+    }
+    function uiPara(slot) {
+      const j = JUGADORES[slot];
+      switch (st.fase) {
+        case "menu": {
+          const p = progreso[st.sel];
+          return { ui: "buttons", title: titulo(st.sel),
+            sub: `${p && p.e ? estrellasTxt(p.e) : "Sin jugar todavía"} · Juegas con ${quienSoy(slot)}`,
+            buttons: [B.jugar, B.ant, B.sig] };
+        }
+        case "cuenta": case "jugando": {
+          const id = personajeDe(slot);
+          if (id) {
+            const e = el(id);
+            // el título no cambia mientras maneje al mismo personaje: el celular no redibuja el mando
+            return { ui: "pad", title: `${quienSoy(slot)} · solo ${CHARCO_TXT[e.liquido]}`,
+              buttons: [{ act: "jump", label: "SALTAR", emoji: "⤒" }, { act: "weapon", label: "CAMBIAR", emoji: "🔁" }] };
+          }
+          const l = libres();
+          if (l.length) {
+            return { ui: "buttons", title: `¿A quién manejas, ${j.nombre}?`, sub: "Estos están libres",
+              buttons: l.map(id => { const e = el(id); return { id: "tomar:" + id, label: `${e.nombre} ${e.emoji}`, emoji: e.animal, color: e.color }; }) };
+          }
+          return { ui: "message", emoji: "👀", text: "Los tres ya tienen dueño", sub: "Ayuda a mirar: cuando alguien suelte un personaje (CAMBIAR), te aparece aquí" };
+        }
+        case "pausa": {
+          const q = JUGADORES[st.pausaQuien];
+          return { ui: "buttons", title: "⏸ Pausa", sub: q ? `La pidió ${q.nombre} ${q.emoji}` : "Toquen «Seguir» cuando estén listos",
+            buttons: [B.seguir, B.reiniciar, B.niveles] };
+        }
+        case "listo": {
+          const r = st.resultado || { e: 1 };
+          const ultimo = st.nv && st.nv.idx >= defs.length - 1;
+          return { ui: "buttons", title: `🎉 ¡Pasaron el nivel! ${estrellasTxt(r.e)}`,
+            sub: ultimo ? "¡Terminaron todos los niveles! 🏆" : `Sigue: ${titulo(st.nv.idx + 1)}`,
+            buttons: ultimo ? [B.repetir, B.niveles] : [B.siguiente, B.repetir, B.niveles] };
+        }
+        default:
+          return { ui: "message", emoji: j.emoji, text: "Trío Elemental", sub: "Mira la pantalla del Mac" };
+      }
+    }
+    function dedoPuesto(slot) {
+      const e = st.entrada[slot];
+      return Math.abs(e.lx) > 0.01 || Math.abs(e.ly) > 0.01 || !!st.salto[slot];
+    }
+    function enviarUI(slot, forzar) {
+      if (!st.conectados.has(slot)) return;
+      const data = uiPara(slot);
+      const json = JSON.stringify(data);
+      const reg = st.envio[slot];
+      if (!forzar && reg && reg.json === json) { st.espera[slot] = 0; return; }
+      // con el dedo puesto en la cruceta o en un botón, se espera a que lo suelte (si no, se queda «pegado»)
+      if (reg && reg.ui === "pad" && reg.json !== json && dedoPuesto(slot)) {
+        const t = now();
+        if (!st.espera[slot]) st.espera[slot] = t;
+        if (t - st.espera[slot] < AJUSTES.esperaDedo) return;
+      }
+      st.espera[slot] = 0;
+      if (data.ui !== "pad") { st.entrada[slot] = { lx: 0, ly: 0 }; st.salto[slot] = false; }
+      st.envio[slot] = { json, ui: data.ui, en: now() };
+      send(slot, data);
+    }
+    function sincronizar() { for (const s of st.conectados) enviarUI(s, false); }
+    function alCelular(slot, data) { if (st.conectados.has(slot)) send(slot, data); }
+    function programar(slot) { const t = now(); st.reenvios[slot] = AJUSTES.reenvios.map(d => t + d); }
+
+    // ---------- Pantallas ----------
+    function cambiar(f) {
+      st.fase = f;
+      st.tFase = 0;
+      emit("fase", { fase: f });
+      sincronizar();
+    }
+    function empezar(idx) {
+      if (!Number.isInteger(idx) || idx < 0 || idx >= defs.length) idx = st.sel;
+      st.sel = idx;
+      st.nv = crearNivel(defs, idx);
+      st.resultado = null;
+      st.sinHumanos = 0;
+      st.guion = st.demo ? crearGuion(defs[idx].solucion) : null;
+      asignar();
+      emit("nivel", { idx, nombre: defs[idx].nombre, consejo: defs[idx].consejo || "" });
+      cambiar("cuenta");
+      return true;
+    }
+    function pausar(slot) {
+      if (st.fase !== "jugando" && st.fase !== "cuenta") return;
+      st.pausaQuien = valido(slot) ? slot : 0;
+      cambiar("pausa");
+      emit("pausa", { slot: st.pausaQuien });
+    }
+    function seguir() { if (st.fase === "pausa") cambiar("jugando"); }
+    function irMenu() {
+      st.nv = null;
+      st.resultado = null;
+      cambiar("menu");
+    }
+    function elegir(d) {
+      st.sel = (st.sel + d + defs.length) % defs.length;
+      emit("elegir", { idx: st.sel });
+      sincronizar();
+    }
+    function completar() {
+      const nv = st.nv;
+      const e = estrellas(nv);
+      const antes = progreso[nv.idx];
+      const record = !antes || !antes.t || nv.t < antes.t;
+      progreso[nv.idx] = { e: Math.max(e, antes ? antes.e : 0), t: record ? +nv.t.toFixed(1) : antes.t };
+      try { guardar(progreso); } catch (err) { /* sin almacenamiento: no pasa nada */ }
+      st.resultado = { e, t: nv.t, record: record && !!antes, gemas: nv.gemas.filter(g => g.tomada).length, totalGemas: nv.gemas.length,
+        caidas: IDS.reduce((a, id) => a + nv.pj[id].caidas, 0), aTiempo: nv.t <= nv.objetivo };
+      if (nv.idx + 1 < defs.length) st.sel = nv.idx + 1;
+      emit("completo", Object.assign({ idx: nv.idx }, st.resultado));
+      for (const s of humanos()) alCelular(s, { buzz: [90, 50, 90, 50, 220] });
+      cambiar("listo");
+    }
+
+    // Lo que pasa en el nivel → celulares y pantalla
+    function atender(e) {
+      const slot = e.el ? st.control[e.el] : 0;
+      switch (e.tipo) {
+        case "ups": {
+          const q = el(e.el);
+          if (slot) alCelular(slot, { buzz: [80, 40, 80], toast: `¡Uy! ${q.art === "la" ? "La" : "El"} ${q.nombre} no aguanta ${CHARCO_TXT[e.charco] || "eso"}` });
+          break;
+        }
+        case "gema": if (slot) alCelular(slot, { buzz: 25 }); break;
+        case "puerta": if (slot) alCelular(slot, { buzz: 40, toast: "🚪 ¡Llegaste a tu puerta! Espera a los demás" }); break;
+        case "completo": completar(); return;
+      }
+      emit(e.tipo, e);
+    }
+
+    // ---------- Celulares y teclado ----------
+    function entrar(slot, saludar) {
+      const nuevo = !st.conectados.has(slot);
+      st.conectados.add(slot);
+      asignar();
+      if (saludar && nuevo) emit("hola", { slot, el: personajeDe(slot) });
+      enviarUI(slot, true);
+      sincronizar();
+    }
+    function hello(slots) {
+      const lista = (Array.isArray(slots) ? slots : []).map(Number).filter(valido);
+      for (const s of [...st.conectados]) if (!lista.includes(s)) leave(s);
+      for (const s of lista) { entrar(s, false); programar(s); }
+    }
+    function join(slot) {
+      slot = Number(slot);
+      if (!valido(slot)) return;
+      entrar(slot, true);
+      programar(slot);
+    }
+    function leave(slot) {
+      slot = Number(slot);
+      if (!st.conectados.has(slot)) return;
+      st.conectados.delete(slot);
+      delete st.envio[slot];
+      delete st.reenvios[slot];
+      st.espera[slot] = 0;
+      st.salto[slot] = false;
+      st.entrada[slot] = { lx: 0, ly: 0 };
+      const id = personajeDe(slot);
+      if (id) st.control[id] = 0;
+      asignar();
+      emit("chao", { slot, el: id });
+      sincronizar();
+    }
+    function desconectado() { for (const s of [...st.conectados]) leave(s); }
+    function stick(slot, lx, ly) {
+      slot = Number(slot);
+      if (!valido(slot)) return;
+      if (!st.conectados.has(slot)) join(slot);
+      const reg = st.envio[slot];
+      st.entrada[slot] = reg && reg.ui !== "pad" ? { lx: 0, ly: 0 } : { lx: limitar(numero(lx), -1, 1), ly: limitar(numero(ly), -1, 1) };
+    }
+    function act(slot, a, down) {
+      slot = Number(slot) || 0;  // 0 = teclado o ratón del Mac
+      if (valido(slot) && a === "jump") {
+        const reg = st.envio[slot];
+        st.salto[slot] = !!down && (!reg || reg.ui === "pad");
+      }
+      if (!down) return;
+      if (valido(slot) && !st.conectados.has(slot)) join(slot);
+      const listo = st.tFase >= AJUSTES.bloqueo;
+      switch (st.fase) {
+        case "menu":
+          if (a === "start" && listo) empezar(st.sel);
+          break;
+        case "cuenta": case "jugando":
+          if (a === "select") { if (listo) pausar(slot); }
+          else if (a === "weapon" && valido(slot)) cambiarPersonaje(slot);
+          break;
+        case "pausa":
+          if ((a === "start" || a === "select") && listo) seguir();
+          break;
+        case "listo":
+          if (a === "start" && st.tFase >= 1.5) empezar(st.sel);
+          break;
+      }
+    }
+    function custom(slot, data) {
+      slot = Number(slot);
+      if (!valido(slot) || !data || typeof data !== "object" || data.kind !== "button") return;
+      if (!st.conectados.has(slot)) join(slot);
+      const id = String(data.id == null ? "" : data.id);
+      const listo = st.tFase >= AJUSTES.bloqueo;
+      switch (st.fase) {
+        case "menu":
+          if (id === "ant") elegir(-1);
+          else if (id === "sig") elegir(1);
+          else if (id === "jugar" && listo) empezar(st.sel);
+          break;
+        case "cuenta": case "jugando":
+          if (id.startsWith("tomar:")) tomar(slot, id.slice(6));
+          break;
+        case "pausa":
+          if (!listo) break;
+          if (id === "seguir") seguir();
+          else if (id === "reiniciar") empezar(st.nv ? st.nv.idx : st.sel);
+          else if (id === "niveles") irMenu();
+          break;
+        case "listo":
+          if (st.tFase < 1) break;
+          if (id === "siguiente") empezar(Math.min(defs.length - 1, st.nv.idx + 1));
+          else if (id === "repetir") empezar(st.nv.idx);
+          else if (id === "niveles") irMenu();
+          break;
+      }
+    }
+    // Teclado del Mac: maneja a los personajes directamente (para probar sin celulares)
+    function teclado() { st.teclado = true; }
+
+    // ---------- Reloj ----------
+    // teclas: {agua|fuego|planta: {lx, salto}} del teclado del Mac
+    function entradas(teclas) {
+      const ent = {};
+      for (const id of IDS) {
+        const k = teclas && teclas[id];
+        if (k && (k.lx || k.salto)) { ent[id] = { lx: k.lx || 0, salto: !!k.salto }; continue; }
+        const s = st.control[id];
+        if (!s) { ent[id] = { lx: 0, salto: false }; continue; }
+        const e = st.entrada[s];
+        ent[id] = { lx: e.lx, salto: !!st.salto[s] || e.ly < -0.6 };
+      }
+      return ent;
+    }
+    function actualizar(dt, teclas) {
+      dt = limitar(Number(dt) || 0, 0, 0.1);
+      st.reloj += dt;
+      st.tFase += dt;
+      switch (st.fase) {
+        case "menu":
+          if (st.demo && st.tFase >= AJUSTES.menuDemo) empezar(st.sel);
+          break;
+        case "cuenta":
+          if (st.tFase >= AJUSTES.cuenta) cambiar("jugando");
+          break;
+        case "jugando": {
+          const ent = st.guion ? guionEntradas(st.guion, st.nv, dt) : entradas(teclas);
+          for (const e of pasoNivel(st.nv, dt, ent)) { atender(e); if (st.fase !== "jugando") break; }
+          if (st.fase === "jugando" && !st.demo) {
+            if (!humanos().length && !st.teclado) {
+              st.sinHumanos += dt;
+              if (st.sinHumanos >= AJUSTES.sinHumanos) pausar(0);
+            } else st.sinHumanos = 0;
+          }
+          break;
+        }
+        case "listo":
+          if (st.demo && st.tFase >= AJUSTES.listoDemo) empezar((st.nv.idx + 1) % defs.length);
+          break;
+      }
+      sincronizar();
+    }
+    // Reenvíos de la interfaz (~1 s y ~3 s después de entrar) y repaso cada 10 s
+    function tick() {
+      const t = now();
+      for (const s of st.conectados) {
+        const q = st.reenvios[s];
+        if (q && q.length && t >= q[0]) { q.shift(); enviarUI(s, true); }
+        else if (!st.envio[s] || t - st.envio[s].en >= AJUSTES.sincronia) enviarUI(s, true);
+      }
+    }
+
+    return {
+      st, defs, humanos, uiPara, personajeDe, libres, hello, join, leave, desconectado, teclado, stick, act, custom,
+      actualizar, tick, empezar, pausar, seguir, irMenu, elegir, cambiarPersonaje, tomar, asignar,
+    };
+  }
+
+  return {
+    W, H, T, COLS, FILAS, OX, OY, SLOTS, JUGADORES, ELEMENTOS, IDS, LIQUIDOS, SLOT_DE, FIS, PJ, CAJA, SUPERFICIE, TABLON,
+    AJUSTES, CHARCO_TXT, NIVELES, leerNivel, celda, crearNivel, solidos, pasoNivel, estrellas, espejar,
+    crearGuion, guionEntradas, probarNivel, crearJuego, nombres, estrellasTxt,
+  };
+})();
+// </logica>
+
+// ====================================================================================
+// A partir de aquí: dibujo, sonido, conexión con los celulares y pantallas.
+// ====================================================================================
+const L = Trio;
+const { W, H, T, OX, OY, COLS, FILAS } = L;
+const $ = id => document.getElementById(id);
+const PARAMS = new URLSearchParams(location.search);
+const DEMO = PARAMS.has("demo") && PARAMS.get("demo") !== "0";
+const NIVEL0 = PARAMS.has("nivel") ? Math.max(0, Math.min(L.NIVELES.length - 1, (parseInt(PARAMS.get("nivel"), 10) || 1) - 1)) : null;
+
+// 🫏 es de Unicode 15: si el sistema no lo dibuja a color, se usa 🐴 (igual que el mando)
+(function burro() {
+  try {
+    const c = document.createElement("canvas");
+    c.width = c.height = 32;
+    const g = c.getContext("2d", { willReadFrequently: true });
+    g.font = "26px sans-serif";
+    g.textBaseline = "top";
+    g.fillText("🫏", 2, 2);
+    const d = g.getImageData(0, 0, 32, 32).data;
+    let color = 0;
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] > 0 && (Math.abs(d[i] - d[i + 1]) > 20 || Math.abs(d[i + 1] - d[i + 2]) > 20)) color++;
+    }
+    if (color < 12) L.JUGADORES[4].emoji = "🐴";
+  } catch (e) { L.JUGADORES[4].emoji = "🐴"; }
+})();
+const JUG = L.JUGADORES;
+const EL = Object.fromEntries(L.ELEMENTOS.map(e => [e.id, e]));
+
+// ---------- Lienzo y escala ----------
+const stage = $("stage"), cv = $("cv");
+const ctx = cv.getContext("2d", { alpha: false });
+let escala = 1;
+function ajustar() {
+  const s = Math.min(innerWidth / W, innerHeight / H) || 1;
+  stage.style.transform = `translate(${(innerWidth - W * s) / 2}px, ${(innerHeight - H * s) / 2}px) scale(${s})`;
+  const k = Math.min(2, Math.max(1, s * (window.devicePixelRatio || 1)));
+  if (Math.abs(k - escala) > 0.01 || cv.width !== Math.round(W * k)) {
+    escala = k;
+    cv.width = Math.round(W * k);
+    cv.height = Math.round(H * k);
+  }
+}
+ajustar();
+addEventListener("resize", ajustar);
+const RES = escala > 1.01 ? 2 : 1;
+
+// ---------- Ayudas de dibujo ----------
+const EMOJI = '"Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji","Twemoji Mozilla",sans-serif';
+const LETRA = "Outfit, system-ui, sans-serif";
+function lienzo(w, h, fn) {
+  const c = document.createElement("canvas");
+  c.width = Math.ceil(w * RES);
+  c.height = Math.ceil(h * RES);
+  const g = c.getContext("2d");
+  g.scale(RES, RES);
+  fn(g, w, h);
+  return c;
+}
+function rgb(hex) { const n = parseInt(hex.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+function mezcla(a, b, k) { const x = rgb(a), y = rgb(b); return `rgb(${x.map((v, i) => Math.round(v + (y[i] - v) * k)).join(",")})`; }
+function rgba(hex, a) { const x = rgb(hex); return `rgba(${x[0]},${x[1]},${x[2]},${a})`; }
+function redondo(g, x, y, w, h, r) {
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r);
+  g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r);
+  g.arcTo(x, y, x + w, y, r);
+  g.closePath();
+}
+function circulo(g, x, y, r) { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); }
+function emoji(g, e, x, y, size) { g.font = `${size}px ${EMOJI}`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(e, x, y); }
+function brillo(g, x, y, r, color) {
+  const rg = g.createRadialGradient(x, y, 0, x, y, r);
+  rg.addColorStop(0, color);
+  rg.addColorStop(1, "rgba(0,0,0,0)");
+  g.fillStyle = rg;
+  g.fillRect(x - r, y - r, r * 2, r * 2);
+}
+// número «al azar» fijo para cada casilla (los adornos no cambian entre cuadros)
+function hash(a, b, c = 0) {
+  let h = (a * 374761393 + b * 668265263 + c * 2147483647) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+// Colores de cada elemento y de los charcos
+const LIQ = {
+  L: { arriba: "#fde047", medio: "#fb923c", abajo: "#b91c1c", borde: "#fef08a", luz: "rgba(251,146,60,", vel: 1.6 },
+  W: { arriba: "#7dd3fc", medio: "#38bdf8", abajo: "#1e40af", borde: "#e0f2fe", luz: "rgba(56,189,248,", vel: 1.2 },
+  T: { arriba: "#86efac", medio: "#22c55e", abajo: "#14532d", borde: "#bbf7d0", luz: "rgba(74,222,128,", vel: 0.9 },
+  X: { arriba: "#e9d5ff", medio: "#a855f7", abajo: "#4c1d95", borde: "#f3e8ff", luz: "rgba(168,85,247,", vel: 0.7 },
+};
+const COLOR_ENLACE = ["#facc15", "#c084fc", "#22d3ee", "#fb7185", "#f8fafc", "#fb923c"];
+
+// ---------- Sprites (se dibujan una vez) ----------
+const SPR = {};
+function construirSprites() {
+  for (const e of L.ELEMENTOS) {
+    SPR["a" + e.id] = lienzo(48, 48, g => emoji(g, e.animal, 24, 26, 34));
+    SPR["b" + e.id] = lienzo(48, 48, g => { g.translate(48, 0); g.scale(-1, 1); emoji(g, e.animal, 24, 26, 34); });
+    SPR["g" + e.id] = lienzo(60, 60, g => {
+      brillo(g, 30, 30, 28, rgba(e.color, 0.55));
+      g.translate(30, 30);
+      g.beginPath(); g.moveTo(0, -13); g.lineTo(12, -3); g.lineTo(0, 14); g.lineTo(-12, -3); g.closePath();
+      g.fillStyle = e.color; g.fill();
+      g.lineWidth = 2; g.strokeStyle = mezcla(e.color, "#000000", 0.45); g.stroke();
+      g.beginPath(); g.moveTo(0, -13); g.lineTo(12, -3); g.lineTo(0, -1); g.lineTo(-12, -3); g.closePath();
+      g.fillStyle = e.claro; g.fill();
+      g.beginPath(); g.moveTo(-5, -8); g.lineTo(-2, -9); g.lineTo(-7, -3); g.closePath();
+      g.fillStyle = "#ffffff"; g.fill();
+    });
+    SPR["l" + e.id] = lienzo(120, 120, g => brillo(g, 60, 60, 58, rgba(e.color, 0.6)));
+    SPR["s" + e.id] = lienzo(40, 40, g => emoji(g, e.emoji, 20, 21, 26));
+  }
+  SPR.caja = lienzo(36, 36, g => {
+    g.fillStyle = "#9c8a5a"; g.fillRect(0, 0, 36, 36);
+    g.fillStyle = "#c2ad74"; g.fillRect(0, 0, 36, 4); g.fillRect(0, 0, 4, 36);
+    g.fillStyle = "#5b4d2c"; g.fillRect(0, 32, 36, 4); g.fillRect(32, 0, 4, 36);
+    g.strokeStyle = "#6e5f37"; g.lineWidth = 2.5;
+    g.strokeRect(8, 8, 20, 20);
+    g.beginPath(); g.arc(18, 18, 5, 0, Math.PI * 1.5); g.stroke();
+  });
+}
+
+// ---------- Fondo de cada nivel (paredes, tablones, puertas: no cambian) ----------
+const fondos = new Map();
+function esPared(nv, c, f) { return L.celda(nv, c, f) === "#"; }
+function construirFondo(nv) {
+  return lienzo(W, H, g => {
+    // fondo del templo: ladrillos oscuros
+    g.fillStyle = "#1d180c"; g.fillRect(0, 0, W, H);
+    for (let f = 0; f < FILAS * 2 + 2; f++) {
+      const y = OY - 20 + f * 20;
+      const des = f % 2 ? 20 : 0;
+      for (let x = OX - 40 + des; x < OX + COLS * T; x += 40) {
+        const h = hash(Math.floor(x / 40), f, 7);
+        g.fillStyle = mezcla("#2c2614", "#3a321b", h);
+        g.fillRect(x + 1, y + 1, 38, 18);
+        if (h > 0.9) { g.fillStyle = "rgba(0,0,0,0.25)"; g.fillRect(x + 1, y + 1, 38, 18); }
+      }
+    }
+    // luz cálida en el centro y sombra en los bordes
+    const vi = g.createRadialGradient(W / 2, H / 2, 200, W / 2, H / 2, 820);
+    vi.addColorStop(0, "rgba(255,214,140,0.10)"); vi.addColorStop(1, "rgba(0,0,0,0.45)");
+    g.fillStyle = vi; g.fillRect(0, 0, W, H);
+    // enredaderas que cuelgan de los techos
+    for (let c = 1; c < COLS - 1; c++) {
+      for (let f = 1; f < FILAS - 1; f++) {
+        if (!esPared(nv, c, f - 1) || L.celda(nv, c, f) !== ".") continue;
+        const h = hash(c, f, 3);
+        if (h > 0.28) continue;
+        const largo = 18 + h * 160;
+        const x = OX + c * T + 8 + hash(c, f, 4) * 24, y = OY + f * T;
+        g.strokeStyle = "#3f5f1a"; g.lineWidth = 3;
+        g.beginPath(); g.moveTo(x, y);
+        g.quadraticCurveTo(x + 8, y + largo / 2, x - 2, y + largo); g.stroke();
+        g.fillStyle = "#5b8a24";
+        for (let k = 10; k < largo; k += 11) { g.beginPath(); g.ellipse(x + (k % 22 ? 5 : -4), y + k, 5, 3, k % 22 ? 0.6 : -0.6, 0, Math.PI * 2); g.fill(); }
+      }
+    }
+    // paredes de piedra con bordes claros y musgo encima
+    for (let f = 0; f < FILAS; f++) {
+      for (let c = 0; c < COLS; c++) {
+        const ch = L.celda(nv, c, f);
+        const x = OX + c * T, y = OY + f * T;
+        if (ch === "#" || "LWTX".includes(ch)) {
+          for (let k = 0; k < 2; k++) {
+            const des = (f + k) % 2 ? 20 : 0;
+            for (let bx = -des; bx < T; bx += 40) {
+              const h = hash(c * 2 + Math.floor((bx + des) / 40), f * 2 + k, 11);
+              g.fillStyle = mezcla("#62562f", "#7a6b40", h);
+              const x0 = Math.max(0, bx), x1 = Math.min(T, bx + 40);
+              g.fillRect(x + x0, y + k * 20, x1 - x0, 20);
+              g.fillStyle = "rgba(255,240,190,0.10)"; g.fillRect(x + x0, y + k * 20, x1 - x0, 2);
+              g.fillStyle = "rgba(0,0,0,0.22)"; g.fillRect(x + x0, y + k * 20 + 18, x1 - x0, 2);
+              if (bx + 40 <= T) { g.fillStyle = "rgba(0,0,0,0.25)"; g.fillRect(x + bx + 38, y + k * 20, 2, 20); }
+            }
+          }
+          // bordes que dan al aire: dorado arriba, sombra abajo
+          const libre = (dc, df) => { const q = L.celda(nv, c + dc, f + df); return q !== "#" && !"LWTX".includes(q); };
+          g.fillStyle = "#b39b5e";
+          if (libre(0, -1) && ch === "#") g.fillRect(x, y, T, 4);
+          if (libre(-1, 0)) g.fillRect(x, y, 3, T);
+          if (libre(1, 0)) g.fillRect(x + T - 3, y, 3, T);
+          if (libre(0, 1)) { g.fillStyle = "#2b2412"; g.fillRect(x, y + T - 4, T, 4); }
+          // musgo
+          if (libre(0, -1) && ch === "#" && f > 0) {
+            g.fillStyle = "#4d7c0f";
+            g.fillRect(x, y - 2, T, 5);
+            g.fillStyle = "#65a30d";
+            for (let k = 0; k < 5; k++) {
+              const h = hash(c, f, 20 + k);
+              circulo(g, x + 4 + k * 8 + h * 4, y + 1 + h * 2, 3 + h * 2);
+            }
+            if (hash(c, f, 30) > 0.65) {
+              g.fillStyle = "#4d7c0f";
+              const hx = x + 6 + hash(c, f, 31) * 26;
+              g.beginPath(); g.ellipse(hx, y + 6, 3, 7, 0, 0, Math.PI * 2); g.fill();
+            }
+          }
+          // charco: hueco en el piso (el líquido se dibuja en cada cuadro)
+          if ("LWTX".includes(ch)) { g.fillStyle = "#17120a"; g.fillRect(x, y, T, 32); }
+        } else if (ch === "=") {
+          // tablón de madera
+          g.fillStyle = "#8a5a2b"; g.fillRect(x, y, T, 14);
+          g.fillStyle = "#c08a4f"; g.fillRect(x, y, T, 3);
+          g.fillStyle = "#4a2e12"; g.fillRect(x, y + 12, T, 2);
+          g.strokeStyle = "rgba(60,35,12,0.6)"; g.lineWidth = 1;
+          g.beginPath(); g.moveTo(x + 3, y + 7 + hash(c, f) * 3); g.lineTo(x + T - 3, y + 6 + hash(c, f, 2) * 3); g.stroke();
+          if (L.celda(nv, c - 1, f) !== "=") { g.fillStyle = "#2a1a08"; g.fillRect(x, y, 2, 14); }
+          if (L.celda(nv, c + 1, f) !== "=") { g.fillStyle = "#2a1a08"; g.fillRect(x + T - 2, y, 2, 14); }
+          g.fillStyle = "#d6d3d1"; circulo(g, x + 6, y + 7, 1.6); circulo(g, x + T - 6, y + 7, 1.6);
+          // soporte si está pegado a una pared
+          if (esPared(nv, c - 1, f)) { g.fillStyle = "#5c3a17"; g.beginPath(); g.moveTo(x, y + 14); g.lineTo(x + 14, y + 14); g.lineTo(x, y + 28); g.fill(); }
+          if (esPared(nv, c + 1, f)) { g.fillStyle = "#5c3a17"; g.beginPath(); g.moveTo(x + T, y + 14); g.lineTo(x + T - 14, y + 14); g.lineTo(x + T, y + 28); g.fill(); }
+        }
+      }
+    }
+    // resplandor sobre cada charco (uno por tira, no por casilla)
+    for (let f = 0; f < FILAS; f++) {
+      for (let c = 0; c < COLS; c++) {
+        const ch = L.celda(nv, c, f);
+        if (!"LWTX".includes(ch) || L.celda(nv, c - 1, f) === ch) continue;
+        let c1 = c;
+        while (L.celda(nv, c1 + 1, f) === ch) c1++;
+        const q = LIQ[ch], x0 = OX + c * T, x1 = OX + (c1 + 1) * T, y = OY + f * T;
+        const lg = g.createLinearGradient(0, y + 12, 0, y - 46);
+        lg.addColorStop(0, q.luz + "0.30)"); lg.addColorStop(1, q.luz + "0)");
+        g.fillStyle = lg;
+        g.beginPath(); g.moveTo(x0, y + 12); g.lineTo(x0 + 12, y - 46); g.lineTo(x1 - 12, y - 46); g.lineTo(x1, y + 12); g.fill();
+      }
+    }
+    // puertas: arco de piedra con el símbolo de cada uno
+    for (const id of L.IDS) {
+      const d = nv.puertas[id], e = EL[id];
+      const x = OX + d.c * T, y = OY + d.f * T;
+      const px = x - 6, py = y - T - 6, pw = T + 12, ph = 2 * T + 6;
+      g.fillStyle = "#4b4128";
+      redondo(g, px - 4, py - 4, pw + 8, ph + 4, 18); g.fill();
+      g.fillStyle = "#a08a52";
+      redondo(g, px, py, pw, ph, 16); g.fill();
+      const ig = g.createLinearGradient(0, py, 0, py + ph);
+      ig.addColorStop(0, mezcla(e.color, "#000000", 0.55)); ig.addColorStop(1, "#0b0904");
+      g.fillStyle = ig;
+      redondo(g, px + 7, py + 7, pw - 14, ph - 7, 12); g.fill();
+      g.strokeStyle = e.color; g.lineWidth = 3;
+      redondo(g, px + 7, py + 7, pw - 14, ph - 7, 12); g.stroke();
+      g.globalAlpha = 0.85;
+      g.drawImage(SPR["s" + id], x + T / 2 - 13, py + 10, 26, 26);
+      g.globalAlpha = 0.35;
+      g.drawImage(SPR["a" + id], x + T / 2 - 18, y + T - 40, 36, 36);
+      g.globalAlpha = 1;
+    }
+    // marco: la franja de arriba para el marcador
+    g.fillStyle = "rgba(10,8,3,0.65)"; g.fillRect(0, 0, W, OY - 2);
+  });
+}
+function fondoDe(nv) {
+  if (!fondos.has(nv.idx)) {
+    if (fondos.size >= 3) fondos.delete(fondos.keys().next().value);
+    fondos.set(nv.idx, construirFondo(nv));
+  }
+  return fondos.get(nv.idx);
+}
+
+// Datos de dibujo de un nivel: tiras de charco y colores de los enlaces
+function prepararNivel(nv) {
+  if (nv.dib) return nv.dib;
+  const tiras = [];
+  for (let f = 0; f < FILAS; f++) {
+    let c = 0;
+    while (c < COLS) {
+      const ch = nv.celdas[f][c];
+      if ("LWTX".includes(ch)) {
+        let c1 = c;
+        while (c1 + 1 < COLS && nv.celdas[f][c1 + 1] === ch) c1++;
+        const q = LIQ[ch], y = OY + f * T;
+        const gr = ctx.createLinearGradient(0, y + 8, 0, y + 32);
+        gr.addColorStop(0, q.arriba); gr.addColorStop(0.35, q.medio); gr.addColorStop(1, q.abajo);
+        tiras.push({ ch, c0: c, c1, f, gr, burbujas: [] });
+        c = c1 + 1;
+      } else c++;
+    }
+  }
+  const colores = {};
+  let i = 0;
+  for (const k of [...nv.botones, ...nv.palancas, ...nv.rejas, ...nv.plataformas]) {
+    if (k.enlace != null && !(k.enlace in colores)) colores[k.enlace] = COLOR_ENLACE[i++ % COLOR_ENLACE.length];
+  }
+  nv.dib = { tiras, colores };
+  return nv.dib;
+}
+
+// ---------- Partículas y textos que flotan ----------
+const PART = [];
+function particula(x, y, vx, vy, vida, color, r, grav = 600) {
+  if (PART.length > 320) PART.shift();
+  PART.push({ x, y, vx, vy, vida, max: vida, color, r, grav });
+}
+function chispas(x, y, n, colores, fuerza = 220) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, v = fuerza * (0.4 + Math.random() * 0.8);
+    particula(x, y, Math.cos(a) * v, Math.sin(a) * v - 120, 0.5 + Math.random() * 0.5, colores[i % colores.length], 2 + Math.random() * 3);
+  }
+}
+function polvo(x, y) {
+  for (let i = 0; i < 6; i++) particula(x + (Math.random() - 0.5) * 20, y, (Math.random() - 0.5) * 120, -40 - Math.random() * 60, 0.4, "rgba(214,200,160,0.8)", 2 + Math.random() * 2, 200);
+}
+function moverParticulas(dt) {
+  for (let i = PART.length - 1; i >= 0; i--) {
+    const p = PART[i];
+    p.vida -= dt;
+    if (p.vida <= 0) { PART.splice(i, 1); continue; }
+    p.vy += p.grav * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+  }
+}
+const TEXTOS = [];
+function texto(x, y, t, color) { TEXTOS.push({ x, y, t, color, vida: 1.3 }); if (TEXTOS.length > 20) TEXTOS.shift(); }
+function moverTextos(dt) { for (let i = TEXTOS.length - 1; i >= 0; i--) { TEXTOS[i].vida -= dt; TEXTOS[i].y -= 40 * dt; if (TEXTOS[i].vida <= 0) TEXTOS.splice(i, 1); } }
+
+// estado visual de cada personaje (estirar al saltar, aplastar al caer, pasos)
+const VIS = {};
+for (const id of L.IDS) VIS[id] = { sx: 1, sy: 1, paso: 0, flash: 0 };
+
+// ---------- Dibujar un cuadro ----------
+let reloj = 0;
+function dibujarCharcos(nv) {
+  const g = ctx, dib = prepararNivel(nv);
+  for (const r of dib.tiras) {
+    const q = LIQ[r.ch];
+    const x0 = OX + r.c0 * T, x1 = OX + (r.c1 + 1) * T, y = OY + r.f * T, base = y + 12;
+    const ola = x => base + Math.sin(x * 0.09 + reloj * q.vel * 2.2) * 2 + Math.sin(x * 0.21 - reloj * q.vel * 3.1) * 1.2;
+    g.beginPath();
+    g.moveTo(x0, y + 32);
+    for (let x = x0; x <= x1; x += 5) g.lineTo(x, ola(x));
+    g.lineTo(x1, ola(x1)); g.lineTo(x1, y + 32); g.closePath();
+    g.fillStyle = r.gr; g.fill();
+    g.beginPath();
+    for (let x = x0; x <= x1; x += 5) { if (x === x0) g.moveTo(x, ola(x)); else g.lineTo(x, ola(x)); }
+    g.strokeStyle = q.borde; g.lineWidth = 2.5; g.stroke();
+    if (r.ch === "T") {
+      // zarzas: ramitas con espinas que se mecen
+      g.strokeStyle = "#166534"; g.lineWidth = 3; g.fillStyle = "#dcfce7";
+      for (let x = x0 + 6; x < x1 - 2; x += 13) {
+        const m = Math.sin(reloj * 1.8 + x * 0.3) * 3, alto = 9 + ((x * 7) % 5);
+        g.beginPath(); g.moveTo(x, ola(x) + 2); g.quadraticCurveTo(x + m, ola(x) - alto / 2, x + m * 1.4, ola(x) - alto); g.stroke();
+        g.beginPath(); g.moveTo(x + m - 1, ola(x) - alto / 2); g.lineTo(x + m + 5, ola(x) - alto / 2 - 2); g.lineTo(x + m, ola(x) - alto / 2 + 2); g.fill();
+      }
+      g.fillStyle = "#f472b6";
+      for (let x = x0 + 12; x < x1; x += 26) circulo(g, x + Math.sin(reloj + x) * 1.5, ola(x) - 4, 2.6);
+    } else if (r.ch === "X" || r.ch === "L") {
+      // burbujas que suben y revientan
+      if (Math.random() < (r.ch === "L" ? 0.05 : 0.035) * (r.c1 - r.c0 + 1)) r.burbujas.push({ x: x0 + 6 + Math.random() * (x1 - x0 - 12), t: 0 });
+      g.fillStyle = q.borde;
+      for (let i = r.burbujas.length - 1; i >= 0; i--) {
+        const b = r.burbujas[i];
+        b.t += 1 / 60;
+        if (b.t > 0.7) {
+          r.burbujas.splice(i, 1);
+          if (r.ch === "L") particula(b.x, base - 2, (Math.random() - 0.5) * 60, -140 - Math.random() * 80, 0.6, Math.random() < 0.5 ? "#fde047" : "#fb923c", 2, 500);
+          continue;
+        }
+        g.globalAlpha = 0.8;
+        circulo(g, b.x, base + 10 - b.t * 12, 1.5 + b.t * 4);
+        g.globalAlpha = 1;
+      }
+    } else if (r.ch === "W") {
+      g.fillStyle = "rgba(255,255,255,0.55)";
+      for (let x = x0 + 10; x < x1; x += 31) { const k = (Math.sin(reloj * 2 + x) + 1) / 2; g.fillRect(x + k * 8, base + 6, 7, 2); }
+    }
+  }
+}
+function dibujarCosas(nv) {
+  const g = ctx, col = prepararNivel(nv).colores;
+  // gemas
+  for (const gm of nv.gemas) {
+    if (gm.tomada) continue;
+    const b = Math.sin(reloj * 3 + gm.id) * 3;
+    g.drawImage(SPR["g" + gm.el], OX + gm.x - 30, OY + gm.y - 30 + b, 60, 60);
+  }
+  // botones
+  for (const b of nv.botones) {
+    const c = col[b.enlace], x = OX + b.c * T, y = OY + (b.f + 1) * T;
+    const alto = b.activo ? 3 : 8;
+    g.fillStyle = "#3a3220"; redondo(g, x + 2, y - 5, T - 4, 5, 2); g.fill();
+    g.fillStyle = c; redondo(g, x + 6, y - 5 - alto, T - 12, alto + 1, 3); g.fill();
+    g.fillStyle = "rgba(255,255,255,0.45)"; g.fillRect(x + 9, y - 5 - alto, T - 18, 2);
+    if (b.activo) { g.globalAlpha = 0.5; brillo(g, x + T / 2, y - 6, 26, c); g.globalAlpha = 1; }
+  }
+  // palancas
+  for (const k of nv.palancas) {
+    const c = col[k.enlace], x = OX + k.c * T + T / 2, y = OY + (k.f + 1) * T;
+    const on = k.estado ? 1 : -1, dir = k.izq ? -1 : 1;
+    const ang = 0.6 * on * dir;
+    g.save();
+    g.translate(x, y - 8);
+    g.strokeStyle = "#57534e"; g.lineWidth = 5; g.lineCap = "round";
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.sin(ang) * 26, -Math.cos(ang) * 26); g.stroke();
+    g.fillStyle = c; circulo(g, Math.sin(ang) * 26, -Math.cos(ang) * 26, 6);
+    g.fillStyle = "rgba(255,255,255,0.6)"; circulo(g, Math.sin(ang) * 26 - 2, -Math.cos(ang) * 26 - 2, 2);
+    g.restore();
+    g.fillStyle = "#6b5f3d"; redondo(g, x - 13, y - 12, 26, 12, 5); g.fill();
+    g.fillStyle = k.estado ? c : "#3a3220"; circulo(g, x, y - 7, 3.5);
+    // flechita: hacia dónde se empuja
+    if (!k.estado) {
+      g.fillStyle = rgba(c, 0.55 + 0.35 * Math.sin(reloj * 4));
+      const fx = x + dir * 24;
+      g.beginPath(); g.moveTo(fx + dir * 7, y - 30); g.lineTo(fx - dir * 3, y - 36); g.lineTo(fx - dir * 3, y - 24); g.fill();
+    }
+  }
+  // rejas (suben al techo cuando se abren)
+  for (const r of nv.rejas) {
+    const c = col[r.enlace], alto = r.h * (1 - r.abre);
+    const x = OX + r.x, y = OY + r.y;
+    g.fillStyle = "#2b2614"; g.fillRect(x - 3, y, r.w + 6, 8);
+    if (alto < 2) continue;
+    g.fillStyle = rgba(c, 0.16); g.fillRect(x + 2, y, r.w - 4, alto);
+    g.fillStyle = mezcla(c, "#000000", 0.25);
+    for (let k = 0; k < 3; k++) g.fillRect(x + 6 + k * 12, y, 5, alto);
+    g.fillStyle = c;
+    for (let k = 0; k < 3; k++) g.fillRect(x + 6 + k * 12, y, 2, alto);
+    for (let yy = y + 20; yy < y + alto - 6; yy += 40) { g.fillStyle = mezcla(c, "#000000", 0.35); g.fillRect(x + 3, yy, r.w - 6, 5); }
+    g.fillStyle = mezcla(c, "#000000", 0.2);
+    for (let k = 0; k < 3; k++) { const bx = x + 8.5 + k * 12; g.beginPath(); g.moveTo(bx - 4, y + alto - 4); g.lineTo(bx + 4, y + alto - 4); g.lineTo(bx, y + alto + 3); g.fill(); }
+  }
+  // ascensores
+  for (const p of nv.plataformas) {
+    const c = col[p.enlace], x = OX + p.x, y = OY + p.y;
+    g.strokeStyle = "rgba(120,110,80,0.55)"; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(x + 6, y); g.lineTo(x + 6, OY + Math.min(p.y1, p.y2) - 40); g.moveTo(x + p.w - 6, y); g.lineTo(x + p.w - 6, OY + Math.min(p.y1, p.y2) - 40); g.stroke();
+    g.fillStyle = "#8a7a50"; redondo(g, x, y, p.w, p.h, 4); g.fill();
+    g.fillStyle = "#c2ad74"; g.fillRect(x + 2, y, p.w - 4, 3);
+    g.fillStyle = c; g.fillRect(x + 4, y + 7, p.w - 8, 4);
+    if (p.moviendo) { g.globalAlpha = 0.5; brillo(g, x + p.w / 2, y + 9, 24, c); g.globalAlpha = 1; }
+  }
+  // cajas
+  for (const b of nv.cajas) g.drawImage(SPR.caja, OX + b.x, OY + b.y, b.w, b.h);
+}
+// el cuerpo de cada personaje: gota de agua, llama o hoja, con el animalito encima
+function aura(g, id, w, h) {
+  const e = EL[id];
+  g.beginPath();
+  if (id === "agua") {
+    g.moveTo(0, -h);
+    g.bezierCurveTo(w * 0.35, -h * 0.62, w * 0.62, -h * 0.4, w * 0.62, -h * 0.25);
+    g.arc(0, -h * 0.25, w * 0.62, 0, Math.PI);
+    g.bezierCurveTo(-w * 0.62, -h * 0.4, -w * 0.35, -h * 0.62, 0, -h);
+  } else if (id === "fuego") {
+    const a = Math.sin(reloj * 11) * 3, b = Math.sin(reloj * 13 + 1) * 3;
+    g.moveTo(0, -h - 4 + a);
+    g.quadraticCurveTo(w * 0.2, -h * 0.75, w * 0.36, -h * 0.85 + b);
+    g.quadraticCurveTo(w * 0.7, -h * 0.4, w * 0.6, -h * 0.2);
+    g.arc(0, -h * 0.25, w * 0.6, 0, Math.PI);
+    g.quadraticCurveTo(-w * 0.7, -h * 0.45, -w * 0.4, -h * 0.82 - b);
+    g.quadraticCurveTo(-w * 0.2, -h * 0.7, 0, -h - 4 + a);
+  } else {
+    g.moveTo(0, -h);
+    g.quadraticCurveTo(w * 0.85, -h * 0.65, w * 0.55, -h * 0.15);
+    g.arc(0, -h * 0.25, w * 0.6, 0.1, Math.PI - 0.1);
+    g.quadraticCurveTo(-w * 0.85, -h * 0.65, 0, -h);
+  }
+  g.closePath();
+  const gr = g.createLinearGradient(0, -h, 0, 0);
+  gr.addColorStop(0, id === "fuego" ? "#fde047" : e.claro);
+  gr.addColorStop(0.55, e.color);
+  gr.addColorStop(1, mezcla(e.color, "#000000", 0.35));
+  g.fillStyle = gr; g.fill();
+  g.lineWidth = 2.5; g.strokeStyle = mezcla(e.color, "#000000", 0.5); g.stroke();
+  if (id === "planta") {
+    g.strokeStyle = "rgba(220,252,231,0.7)"; g.lineWidth = 1.5;
+    g.beginPath(); g.moveTo(0, -h + 4); g.lineTo(0, -h * 0.55); g.stroke();
+  }
+}
+function dibujarPersonajes(nv, quietos) {
+  const g = ctx, st = juego.st;
+  for (const id of L.IDS) {
+    const p = nv.pj[id], v = VIS[id];
+    if (p.muerto > 0) continue;
+    const cx = OX + p.x + p.w / 2, pie = OY + p.y + p.h;
+    if (!quietos) {
+      const anda = p.suelo && Math.abs(p.vx) > 20;
+      v.paso = anda ? v.paso + Math.abs(p.vx) / 1200 : 0;
+    }
+    const bote = Math.abs(Math.sin(v.paso * Math.PI)) * 3;
+    // sombra
+    if (p.suelo) { g.fillStyle = "rgba(0,0,0,0.35)"; g.beginPath(); g.ellipse(cx, pie, 16, 4, 0, 0, Math.PI * 2); g.fill(); }
+    g.save();
+    g.translate(cx, pie - bote);
+    g.scale(v.sx, v.sy);
+    if (p.enPuerta) { g.globalAlpha = 0.9; g.drawImage(SPR["l" + id], -60, -80, 120, 120); g.globalAlpha = 1; }
+    aura(g, id, 40, 50);
+    g.drawImage(SPR[(p.dir < 0 ? "b" : "a") + id], -21, -44, 42, 42);
+    g.restore();
+    if (v.flash > 0) { g.globalAlpha = v.flash; g.drawImage(SPR["l" + id], cx - 50, pie - 75, 100, 100); g.globalAlpha = 1; }
+    // quién lo maneja (si no es el de siempre) o «libre»
+    if (st.fase === "jugando" || st.fase === "cuenta") {
+      const s = st.control[id];
+      const hayCel = st.conectados.size > 0;
+      let badge = null;
+      if (s && s !== EL[id].slot) badge = JUG[s].emoji;
+      else if (!s && hayCel) badge = "💤";
+      if (badge) {
+        const by = pie - 66 - bote;
+        g.fillStyle = "rgba(20,16,8,0.85)"; circulo(g, cx, by, 15);
+        g.strokeStyle = s ? JUG[s].color : "#a8a29e"; g.lineWidth = 3; g.beginPath(); g.arc(cx, by, 15, 0, Math.PI * 2); g.stroke();
+        emoji(g, badge, cx, by + 1, 19);
+      }
+    }
+  }
+}
+function dibujarParticulas() {
+  const g = ctx;
+  for (const p of PART) {
+    g.globalAlpha = Math.min(1, p.vida / p.max * 1.5);
+    g.fillStyle = p.color;
+    g.fillRect(p.x - p.r / 2, p.y - p.r / 2, p.r, p.r);
+  }
+  g.globalAlpha = 1;
+  g.textAlign = "center"; g.textBaseline = "middle";
+  for (const t of TEXTOS) {
+    g.globalAlpha = Math.min(1, t.vida * 2);
+    g.font = `900 30px ${LETRA}, ${EMOJI}`;
+    g.lineWidth = 6; g.strokeStyle = "rgba(0,0,0,0.75)"; g.strokeText(t.t, t.x, t.y);
+    g.fillStyle = t.color; g.fillText(t.t, t.x, t.y);
+  }
+  g.globalAlpha = 1;
+}
+let nvMenu = null;
+function dibujar() {
+  ctx.setTransform(escala, 0, 0, escala, 0, 0);
+  const st = juego.st;
+  let nv = st.nv;
+  if (st.fase === "menu" || !nv) {
+    if (!nvMenu || nvMenu.idx !== st.sel) nvMenu = L.crearNivel(L.NIVELES, st.sel);
+    nv = nvMenu;
+  }
+  ctx.drawImage(fondoDe(nv), 0, 0, W, H);
+  dibujarCharcos(nv);
+  // puertas iluminadas
+  for (const id of L.IDS) {
+    const p = nv.pj[id];
+    if (!p.enPuerta) continue;
+    const d = nv.puertas[id];
+    ctx.globalAlpha = 0.55 + 0.25 * Math.sin(reloj * 6);
+    ctx.drawImage(SPR["l" + id], OX + d.c * T + T / 2 - 60, OY + d.f * T - 50, 120, 120);
+    ctx.globalAlpha = 1;
+  }
+  dibujarCosas(nv);
+  dibujarPersonajes(nv, st.fase !== "jugando");
+  dibujarParticulas();
+}
+
+// ---------- Sonidos (WebAudio, sin archivos) ----------
+const Sonido = (() => {
+  let ac = null, sal = null, musica = null, musicaOn = true, notaT = 0, paso = 0, ruidoBuf = null;
+  try { musicaOn = localStorage.getItem("trio_musica") !== "0"; } catch (e) {}
+  function iniciar() {
+    if (ac) { if (ac.state === "suspended") ac.resume().catch(() => {}); return true; }
+    try {
+      ac = new (window.AudioContext || window.webkitAudioContext)();
+      sal = ac.createGain(); sal.gain.value = 0.55; sal.connect(ac.destination);
+      musica = ac.createGain(); musica.gain.value = 0.0; musica.connect(sal);
+      ruidoBuf = ac.createBuffer(1, ac.sampleRate * 0.5, ac.sampleRate);
+      const d = ruidoBuf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      setInterval(programarMusica, 120);
+    } catch (e) { ac = null; return false; }
+    return true;
+  }
+  function tono(f, dur, tipo = "sine", vol = 0.2, retraso = 0, f2 = 0, destino) {
+    if (!ac) return;
+    const t = ac.currentTime + retraso;
+    const o = ac.createOscillator(), gn = ac.createGain();
+    o.type = tipo; o.frequency.setValueAtTime(f, t);
+    if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    gn.gain.setValueAtTime(0.0001, t);
+    gn.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+    gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(gn); gn.connect(destino || sal);
+    o.start(t); o.stop(t + dur + 0.05);
+  }
+  function ruido(dur, vol, tipo, frec, retraso = 0, frec2 = 0) {
+    if (!ac) return;
+    const t = ac.currentTime + retraso;
+    const s = ac.createBufferSource(); s.buffer = ruidoBuf;
+    const fl = ac.createBiquadFilter(); fl.type = tipo; fl.frequency.setValueAtTime(frec, t);
+    if (frec2) fl.frequency.exponentialRampToValueAtTime(frec2, t + dur);
+    const gn = ac.createGain();
+    gn.gain.setValueAtTime(vol, t); gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(fl); fl.connect(gn); gn.connect(sal);
+    s.start(t); s.stop(t + dur + 0.05);
+  }
+  // música del templo: arpegio pentatónico suave (como una marimba) sobre un bajo lento
+  const ESCALA = [220, 261.63, 293.66, 329.63, 392, 440, 523.25, 587.33];
+  const BAJOS = [110, 110, 87.31, 98];
+  let nota = 3;
+  function programarMusica() {
+    if (!ac) return;
+    const quiere = musicaOn ? (faseMusica === "jugando" ? 0.5 : faseMusica === "menu" || faseMusica === "cuenta" ? 0.42 : 0.18) : 0;
+    musica.gain.setTargetAtTime(quiere, ac.currentTime, 0.4);
+    if (!musicaOn) return;
+    if (notaT < ac.currentTime) notaT = ac.currentTime + 0.05;
+    while (notaT < ac.currentTime + 0.4) {
+      const t = notaT - ac.currentTime;
+      if (paso % 8 === 0) tono(BAJOS[(paso / 8) % 4 | 0], 1.6, "triangle", 0.09, t, 0, musica);
+      if (paso % 2 === 0 || Math.random() < 0.35) {
+        nota = Math.max(0, Math.min(ESCALA.length - 1, nota + [-2, -1, 1, 2, 0][Math.floor(Math.random() * 5)]));
+        tono(ESCALA[nota], 0.5, "sine", 0.07, t, 0, musica);
+        tono(ESCALA[nota] * 2, 0.18, "sine", 0.015, t, 0, musica);
+      }
+      paso++;
+      notaT += 0.2;
+    }
+  }
+  let faseMusica = "menu";
+  return {
+    iniciar,
+    fase(f) { faseMusica = f; },
+    alternarMusica() { musicaOn = !musicaOn; try { localStorage.setItem("trio_musica", musicaOn ? "1" : "0"); } catch (e) {} return musicaOn; },
+    salto(id) { const b = id === "agua" ? 330 : id === "fuego" ? 392 : 440; tono(b, 0.16, "square", 0.05, 0, b * 1.9); },
+    aterriza() { ruido(0.08, 0.12, "lowpass", 500); },
+    gema() { [988, 1319, 1568].forEach((f, i) => tono(f, 0.18, "sine", 0.12, i * 0.06)); },
+    ups(ch) {
+      if (ch === "W") { ruido(0.4, 0.3, "bandpass", 1600, 0, 400); tono(500, 0.25, "sine", 0.1, 0, 200); }
+      else if (ch === "L") { ruido(0.5, 0.3, "highpass", 3000, 0, 900); tono(300, 0.3, "sawtooth", 0.05, 0, 90); }
+      else if (ch === "T") { ruido(0.25, 0.25, "bandpass", 2500); tono(700, 0.2, "triangle", 0.08, 0, 300); }
+      else { ruido(0.45, 0.25, "lowpass", 600, 0, 150); tono(220, 0.35, "sine", 0.1, 0, 80); }
+      tono(520, 0.12, "triangle", 0.08, 0.12, 380); tono(390, 0.22, "triangle", 0.08, 0.24, 260);
+    },
+    vuelve() { [523, 659, 784].forEach((f, i) => tono(f, 0.12, "triangle", 0.07, i * 0.05)); },
+    palanca() { ruido(0.06, 0.25, "highpass", 2000); tono(180, 0.12, "square", 0.05, 0.03, 120); },
+    boton(on) { tono(on ? 520 : 300, 0.1, "square", 0.05); ruido(0.05, 0.15, "lowpass", 900); },
+    mecanismo() { ruido(0.5, 0.06, "lowpass", 200, 0, 120); },
+    puerta() { [659, 880].forEach((f, i) => tono(f, 0.3, "sine", 0.1, i * 0.08)); },
+    completo() { [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tono(f, i > 4 ? 0.5 : 0.22, "triangle", 0.13, i * 0.12)); },
+    tic() { tono(880, 0.08, "sine", 0.1); },
+    ya() { tono(1175, 0.35, "triangle", 0.14); tono(1568, 0.35, "sine", 0.06, 0.05); },
+    cambio() { tono(600, 0.08, "sine", 0.1); tono(900, 0.1, "sine", 0.1, 0.06); },
+    elegir() { tono(700, 0.06, "sine", 0.08); },
+    pausa() { tono(440, 0.15, "sine", 0.1); tono(330, 0.2, "sine", 0.1, 0.12); },
+    hola() { tono(660, 0.1, "sine", 0.1); tono(990, 0.14, "sine", 0.1, 0.08); },
+  };
+})();
+function despertarSonido() { Sonido.iniciar(); }
+
+// Voz natural del Mac (Piper) si está; si no, nada
+function decir(txt) {
+  if (DEMO) return;
+  try { if (window.CMVoz) window.CMVoz.decir(txt, { rapidez: 1.05 }); } catch (e) {}
+}
+
+// ====================================================================================
+// Conexión con los celulares (WebSocket del servidor del Mac, docs/protocolo-juegos.md)
+// ====================================================================================
+const HAY_SERVIDOR = !!location.host;
+let ws = null, wsCaidoDesde = 0, conVisible = false;
+function enviar(obj) {
+  if (ws && ws.readyState === 1) { try { ws.send(JSON.stringify(obj)); } catch (e) {} }
+}
+let progreso = {};
+try { progreso = JSON.parse(localStorage.getItem("trio_progreso") || "{}") || {}; } catch (e) { progreso = {}; }
+const juego = L.crearJuego({
+  send: (slot, data) => enviar({ t: "to_pad", slot, data }),
+  emit: (tipo, d) => { try { alEvento(tipo, d); } catch (e) { console.error("[Trío] evento", tipo, e); } },
+  now: () => performance.now(),
+  demo: DEMO,
+  nivel: NIVEL0,
+  progreso: DEMO ? {} : progreso,
+  guardar: p => { if (!DEMO) { try { localStorage.setItem("trio_progreso", JSON.stringify(p)); } catch (e) {} } },
+});
+
+function manejar(m) {
+  if (!m || typeof m !== "object") return;
+  despertarSonido();
+  switch (m.t) {
+    case "hello": juego.hello(m.slots); break;
+    case "join": juego.join(m.slot); break;
+    case "leave": juego.leave(m.slot); break;
+    case "stick": juego.stick(m.slot, m.lx, m.ly); break;
+    case "act": juego.act(m.slot, m.act, m.down); break;
+    case "custom": juego.custom(m.slot, m.data); break;
+  }
+  pintarMenu();
+}
+function enviarFoco() { enviar({ t: "focus", focused: document.visibilityState === "visible" && document.hasFocus() }); }
+function conectar() {
+  if (!HAY_SERVIDOR) return;  // abierto como archivo: solo teclado
+  const proto = location.protocol === "https:" ? "wss:" : "ws:";
+  try { ws = new WebSocket(`${proto}//${location.host}/ws?role=game&app=trio`); }
+  catch (e) { ws = null; setTimeout(conectar, 1000); return; }
+  ws.onopen = enviarFoco;
+  ws.onmessage = ev => {
+    let m;
+    try { m = JSON.parse(ev.data); } catch (e) { return; }
+    try { manejar(m); } catch (e) { console.error("[Trío] mensaje", m, e); }
+  };
+  ws.onclose = () => {
+    ws = null;
+    juego.desconectado();
+    pintarMenu();
+    setTimeout(conectar, 1000);  // reconectar cada 1 s
+  };
+}
+setInterval(() => enviar({ t: "ping" }), 15000);
+setInterval(() => juego.tick(), 250);
+addEventListener("focus", enviarFoco);
+addEventListener("blur", () => { enviarFoco(); teclas.clear(); });
+document.addEventListener("visibilitychange", () => {
+  enviarFoco();
+  if (document.visibilityState !== "visible" && juego.st.fase === "jugando" && !DEMO) juego.pausar(0);
+});
+
+// ====================================================================================
+// Lo que pasa en el juego → pantalla y sonido
+// ====================================================================================
+const px = x => OX + x, py = y => OY + y;
+let consejoHasta = 0;
+function alEvento(tipo, d) {
+  const st = juego.st, nv = st.nv;
+  const pj = d && d.el && nv ? nv.pj[d.el] : null;
+  switch (tipo) {
+    case "fase": mostrarFase(d.fase); break;
+    case "nivel":
+      PART.length = 0; TEXTOS.length = 0;
+      for (const id of L.IDS) Object.assign(VIS[id], { sx: 1, sy: 1, paso: 0, flash: 0 });
+      $("cuenta-nivel").textContent = `Nivel ${d.idx + 1} de ${L.NIVELES.length}`;
+      $("cuenta-num").textContent = d.nombre;
+      $("consejo").textContent = "💡 " + d.consejo;
+      $("cuenta-consejo").textContent = "💡 " + d.consejo;
+      consejoHasta = reloj + 14;
+      decir(`Nivel ${d.idx + 1}. ${d.nombre}. ${d.consejo.replace(/[^\p{L}\p{N}\s.,:;¡!¿?()-]/gu, "")}`);
+      break;
+    case "salta": if (pj) { VIS[d.el].sx = 0.82; VIS[d.el].sy = 1.18; Sonido.salto(d.el); } break;
+    case "aterriza": if (pj) { VIS[d.el].sx = 1.22; VIS[d.el].sy = 0.8; polvo(px(pj.x + pj.w / 2), py(pj.y + pj.h)); Sonido.aterriza(); } break;
+    case "ups": {
+      const q = LIQ[d.charco];
+      const colores = q ? [q.arriba, q.medio, q.borde] : ["#d6d3d1", "#a8a29e"];
+      chispas(px(d.x), py(d.y) - 10, 26, colores, 260);
+      if (d.charco === "L") for (let i = 0; i < 10; i++) particula(px(d.x) + (Math.random() - 0.5) * 30, py(d.y) - 10, (Math.random() - 0.5) * 40, -60 - Math.random() * 60, 1.2, "rgba(120,113,108,0.6)", 6 + Math.random() * 5, -20);
+      texto(px(d.x), py(d.y) - 50, "¡Uy!", "#fecaca");
+      Sonido.ups(d.charco);
+      break;
+    }
+    case "vuelve": if (pj) { VIS[d.el].flash = 1; chispas(px(pj.x + pj.w / 2), py(pj.y + pj.h / 2), 14, [EL[d.el].color, "#ffffff"], 140); Sonido.vuelve(); } break;
+    case "gema": chispas(px(d.x), py(d.y), 16, [EL[d.el].color, EL[d.el].claro, "#ffffff"], 180); texto(px(d.x), py(d.y) - 30, "+💎", EL[d.el].claro); Sonido.gema(); break;
+    case "palanca": Sonido.palanca(); break;
+    case "boton": Sonido.boton(d.activo); break;
+    case "mecanismo": Sonido.mecanismo(); break;
+    case "puerta": if (pj) { chispas(px(pj.x + pj.w / 2), py(pj.y), 12, [EL[d.el].color, "#fde68a"], 120); Sonido.puerta(); } break;
+    case "completo": {
+      Sonido.completo();
+      pintarListo(d);
+      for (const id of L.IDS) { const d2 = nv.puertas[id]; chispas(px(d2.c * T + T / 2), py(d2.f * T), 30, [EL[id].color, "#fde68a", "#ffffff"], 300); }
+      decir(d.e === 3 ? "¡Nivel superado con tres estrellas! ¡Excelente equipo!" : "¡Nivel superado! ¡Muy bien, equipo!");
+      break;
+    }
+    case "cambio": {
+      Sonido.cambio();
+      const e = EL[d.el], j = JUG[d.slot];
+      if (nv) { const p = nv.pj[d.el]; VIS[d.el].flash = 0.8; texto(px(p.x + p.w / 2), py(p.y) - 40, `${j.emoji}➜${e.animal}`, j.color); }
+      break;
+    }
+    case "elegir": Sonido.elegir(); pintarMenu(); break;
+    case "pausa": Sonido.pausa(); break;
+    case "hola": {
+      const j = JUG[d.slot];
+      const e = d.el ? EL[d.el] : null;
+      avisar(e ? (e.slot === d.slot ? `¡Hola, ${j.nombre}! ${e.animal} ${e.emoji}` : `${j.emoji} ${j.nombre} maneja ${e.art === "la" ? "a la" : "al"} ${e.nombre} ${e.animal}`)
+        : `¡Hola, ${j.nombre}! ${j.emoji} Mira y ayuda`, 2600);
+      Sonido.hola();
+      break;
+    }
+  }
+}
+
+// ---------- Pantallas en HTML ----------
+function mostrarFase(f) {
+  const enJuego = f === "cuenta" || f === "jugando" || f === "pausa" || f === "listo";
+  $("menu").classList.toggle("ver", f === "menu");
+  $("hud").classList.toggle("ver", enJuego);
+  $("pausa").classList.toggle("ver", f === "pausa");
+  $("listo").classList.toggle("ver", f === "listo");
+  if (f !== "cuenta" && f !== "jugando") $("consejo").classList.remove("ver");
+  if (f === "cuenta") mostrarCuenta();
+  if (f === "jugando" && juego.st.tFase < 0.1) { /* ¡YA! solo al empezar, no al volver de la pausa */ }
+  if (f === "pausa") {
+    const j = JUG[juego.st.pausaQuien];
+    $("pausa-quien").textContent = j ? `La pidió ${j.nombre} ${j.emoji}` : "";
+  }
+  if (f === "menu") pintarMenu(true);
+  Sonido.fase(f);
+  actualizarHUD(true);
+}
+let cuentaAnim = null, yaDicho = true;
+function mostrarCuenta() {
+  const el = $("cuenta");
+  yaDicho = false;
+  Sonido.tic();
+  if (!el.animate) { el.style.opacity = 1; return; }
+  if (cuentaAnim) cuentaAnim.cancel();
+  cuentaAnim = el.animate([
+    { opacity: 0, transform: "scale(1.3)" },
+    { opacity: 1, transform: "scale(1)", offset: 0.15 },
+    { opacity: 1, transform: "scale(1)", offset: 0.8 },
+    { opacity: 0, transform: "scale(0.95)" },
+  ], { duration: L.AJUSTES.cuenta * 1000, easing: "ease-out" });
+}
+let avisoAnim = null;
+function avisar(txt, ms = 2600) {
+  const el = $("aviso");
+  el.textContent = txt;
+  el.style.top = juego.st.fase === "menu" ? "690px" : "76px";
+  if (!el.animate) return;
+  if (avisoAnim) avisoAnim.cancel();
+  avisoAnim = el.animate([
+    { opacity: 0, transform: "translate(-50%, -14px) scale(0.92)" },
+    { opacity: 1, transform: "translate(-50%, 0) scale(1)", offset: 0.12 },
+    { opacity: 1, transform: "translate(-50%, 0) scale(1)", offset: 0.85 },
+    { opacity: 0, transform: "translate(-50%, -8px) scale(0.98)" },
+  ], { duration: ms, easing: "ease-out" });
+}
+const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+let firmaMenu = "";
+function pintarMenu(forzar) {
+  const st = juego.st;
+  if (st.fase !== "menu") return;
+  const firma = JSON.stringify([st.sel, [...st.conectados], st.control, st.progreso]);
+  if (!forzar && firma === firmaMenu) return;
+  firmaMenu = firma;
+  $("rejilla").innerHTML = L.NIVELES.map((n, i) => {
+    const p = st.progreso[i];
+    const e = p ? p.e : 0;
+    return `<div class="nivel ${i === st.sel ? "sel" : ""}"><b>${i + 1}</b><span>${n.nombre}</span><i>${e ? "⭐".repeat(e) + "☆".repeat(3 - e) : "☆☆☆"}</i></div>`;
+  }).join("");
+  const p = st.progreso[st.sel];
+  $("elegido").textContent = `▶ ${L.NIVELES[st.sel].nombre}${p && p.t ? ` · mejor tiempo ${mmss(p.t)}` : ""}`;
+  $("menu-pjs").innerHTML = L.ELEMENTOS.map(e => {
+    const s = st.control[e.id];
+    const quien = s ? `${JUG[s].emoji} ${s === e.slot ? "📱 listo" : JUG[s].nombre}` : "libre";
+    return `<div class="pj" style="--c:${e.color}"><span class="av">${e.animal}<i>${e.emoji}</i></span>
+      <div>${e.nombre} de ${e.id === "agua" ? "agua" : e.id === "fuego" ? "fuego" : "hoja"}<small>pisa ${L.CHARCO_TXT[e.liquido]}</small></div>
+      <span class="quien ${s ? "on" : ""}">${quien}</span></div>`;
+  }).join("");
+  const n = juego.humanos().length;
+  $("indica").textContent = n >= 3 ? "👉 ¡Están los tres! Toquen «¡A jugar!» en el celular"
+    : n === 2 ? "👉 Entre dos: el tercero queda libre y lo maneja quien lo necesite (🔁 CAMBIAR)"
+    : n === 1 ? "👉 Con un celular: 🔁 CAMBIAR salta entre los tres. ¡Toquen «¡A jugar!»!"
+    : "📱 Escaneen el QR del hub para jugar (o usen el teclado y Enter)";
+  const s = $("rejilla").querySelector(".sel");
+  if (s && s.scrollIntoView) s.scrollIntoView({ block: "nearest" });
+}
+let firmaHUD = "", segHUD = -1;
+function actualizarHUD(forzar) {
+  const st = juego.st, nv = st.nv;
+  if (!nv) return;
+  if (forzar) { firmaHUD = ""; segHUD = -1; }
+  const firma = JSON.stringify([nv.idx, st.control, nv.gemas.map(g => g.tomada), L.IDS.map(id => nv.pj[id].enPuerta), st.conectados.size]);
+  if (firma !== firmaHUD) {
+    firmaHUD = firma;
+    $("hud-nivel").innerHTML = `<b>${nv.idx + 1}.</b> ${nv.nombre}`;
+    $("hud-pjs").innerHTML = L.ELEMENTOS.map(e => {
+      const p = nv.pj[e.id], s = st.control[e.id];
+      const tot = nv.gemas.filter(g => g.el === e.id).length, tom = nv.gemas.filter(g => g.el === e.id && g.tomada).length;
+      const quien = s ? (s === e.slot ? "" : `<span class="mando">${JUG[s].emoji}</span>`) : (st.conectados.size ? `<span class="libre">libre</span>` : "");
+      return `<div class="chip" style="--c:${e.color}"><span class="av">${e.animal}<i>${e.emoji}</i></span>
+        <span class="gem">💎 ${tom}/${tot}</span>${p.enPuerta ? `<span class="ok">🚪✓</span>` : ""}${quien}</div>`;
+    }).join("");
+  }
+  const seg = Math.floor(nv.t);
+  if (seg !== segHUD) {
+    segHUD = seg;
+    const aTiempo = nv.t <= nv.objetivo;
+    $("hud-reloj").innerHTML = `⏱ ${mmss(nv.t)}<small class="${aTiempo ? "" : "tarde"}">⭐ ${mmss(nv.objetivo)}</small>`;
+  }
+}
+function pintarListo(d) {
+  const ultimo = d.idx >= L.NIVELES.length - 1;
+  $("listo-titulo").textContent = ultimo ? "🏆 ¡Terminaron todos los niveles!" : d.e === 3 ? "🌟 ¡Nivel perfecto!" : "🎉 ¡Nivel superado!";
+  $("listo-nombre").textContent = `Nivel ${d.idx + 1}: ${L.NIVELES[d.idx].nombre}`;
+  const nv = juego.st.nv;
+  const est = [
+    [true, "Llegaron los tres"],
+    [d.gemas === d.totalGemas, `Todas las gemas (${d.gemas}/${d.totalGemas})`],
+    [d.aTiempo, `A tiempo (${mmss(d.t)} de ${mmss(nv.objetivo)})`],
+  ];
+  $("listo-estrellas").innerHTML = est.map(([on, t]) => `<div><span class="st ${on ? "on" : ""}">⭐</span><span>${t}</span></div>`).join("");
+  $("listo-datos").textContent = `⏱ ${mmss(d.t)} · 💎 ${d.gemas}/${d.totalGemas} · 💦 caídas ${d.caidas}${d.record ? " · 🏅 ¡nuevo récord!" : ""}`;
+  $("listo-sigue").textContent = ultimo ? "En el celular: Otra vez · Otros niveles" : `Sigue: «${L.NIVELES[d.idx + 1].nombre}» · Enter o el celular`;
+}
+
+// ---------- Teclado y ratón del Mac (para probar sin celulares) ----------
+const teclas = new Set();
+const TECLAS = { agua: ["arrowleft", "arrowright", "arrowup"], fuego: ["a", "d", "w"], planta: ["j", "l", "i"] };
+const TODAS = new Set(Object.values(TECLAS).flat());
+function entradaTeclado() {
+  const ent = {};
+  for (const [id, k] of Object.entries(TECLAS)) ent[id] = { lx: (teclas.has(k[1]) ? 1 : 0) - (teclas.has(k[0]) ? 1 : 0), salto: teclas.has(k[2]) };
+  return ent;
+}
+addEventListener("keydown", e => {
+  despertarSonido();
+  const k = e.key.toLowerCase();
+  const st = juego.st;
+  if (TODAS.has(k) || k === " ") e.preventDefault();
+  if (e.repeat) return;
+  if (st.fase === "menu") {
+    if (k === "arrowleft" || k === "a") { juego.elegir(-1); return; }
+    if (k === "arrowright" || k === "d") { juego.elegir(1); return; }
+    if (/^[0-9]$/.test(k)) { const i = k === "0" ? 9 : +k - 1; if (i < L.NIVELES.length) { st.sel = i; Sonido.elegir(); pintarMenu(true); } return; }
+  }
+  teclas.add(k);
+  if (TODAS.has(k)) juego.teclado();
+  if (k === "enter" || k === " ") {
+    juego.teclado();
+    juego.act(0, "start", true);
+  } else if (k === "escape" || k === "p") juego.act(0, "select", true);
+  else if (k === "r" && st.fase === "pausa") juego.empezar(st.nv ? st.nv.idx : st.sel);
+  else if (k === "m") avisar(Sonido.alternarMusica() ? "🎵 Música encendida" : "🔇 Música apagada", 1600);
+});
+addEventListener("keyup", e => teclas.delete(e.key.toLowerCase()));
+let cursorT = 0;
+addEventListener("mousemove", () => {
+  document.body.classList.remove("sin-cursor");
+  clearTimeout(cursorT);
+  cursorT = setTimeout(() => document.body.classList.add("sin-cursor"), 2500);
+});
+
+// ====================================================================================
+// Bucle principal
+// ====================================================================================
+// En la demo la lógica avanza en pasos fijos de 1/60 s: así repite la solución igual que en las pruebas
+const PASO_DEMO = 1 / 60;
+let acumDemo = 0;
+function actualizar(dt) {
+  reloj += dt;
+  const st = juego.st;
+  if (DEMO) {
+    acumDemo = Math.min(acumDemo + dt, 0.25);
+    while (acumDemo >= PASO_DEMO - 1e-6) { juego.actualizar(PASO_DEMO, null); acumDemo -= PASO_DEMO; }
+  } else juego.actualizar(dt, entradaTeclado());
+  if (st.fase === "jugando" && !yaDicho) { yaDicho = true; Sonido.ya(); }
+  $("consejo").classList.toggle("ver", (st.fase === "cuenta" || st.fase === "jugando") && reloj < consejoHasta);
+  for (const id of L.IDS) {
+    const v = VIS[id];
+    const k = Math.exp(-12 * dt);
+    v.sx = 1 + (v.sx - 1) * k; v.sy = 1 + (v.sy - 1) * k;
+    v.flash = Math.max(0, v.flash - dt * 1.6);
+  }
+  // estela de cada elemento al moverse
+  if (st.fase === "jugando" && st.nv) {
+    for (const id of L.IDS) {
+      const p = st.nv.pj[id];
+      if (p.muerto > 0 || Math.abs(p.vx) < 60 || Math.random() > 0.3) continue;
+      const cx = px(p.x + p.w / 2), cy = py(p.y + p.h - 6);
+      if (id === "agua") particula(cx, cy, -p.vx * 0.1, -30, 0.35, "rgba(147,197,253,0.9)", 3, 300);
+      else if (id === "fuego") particula(cx, cy - 10, -p.vx * 0.1, -80, 0.4, Math.random() < 0.5 ? "#fde047" : "#fb923c", 3, -60);
+      else particula(cx, cy, -p.vx * 0.15, -20, 0.6, "#4ade80", 3, 120);
+    }
+  }
+  moverParticulas(dt);
+  moverTextos(dt);
+  if (st.fase !== "menu") actualizarHUD(false);
+  // aviso si se cae la conexión con el servidor del Mac
+  const caido = HAY_SERVIDOR && !DEMO && (!ws || ws.readyState !== 1);
+  if (!caido) wsCaidoDesde = 0;
+  else if (!wsCaidoDesde) wsCaidoDesde = reloj;
+  const verCon = caido && reloj - wsCaidoDesde > 3;
+  if (verCon !== conVisible) { conVisible = verCon; $("conexion").classList.toggle("ver", verCon); }
+}
+
+let anterior = performance.now();
+function bucle(ahora) {
+  const dt = Math.min(0.05, Math.max(0, (ahora - anterior) / 1000));
+  anterior = ahora;
+  try { actualizar(dt); dibujar(); } catch (e) { console.error("[Trío]", e); }
+  requestAnimationFrame(bucle);
+}
+
+// Ayuda para depurar desde la consola del navegador
+window.trio = { juego, L, get st() { return juego.st; } };
+
+// ---------- Arranque ----------
+construirSprites();
+mostrarFase("menu");
+despertarSonido();
+conectar();
+requestAnimationFrame(bucle);
+</script>
+</body>
+</html>

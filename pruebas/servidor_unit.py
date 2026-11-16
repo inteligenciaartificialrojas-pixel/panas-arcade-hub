@@ -282,6 +282,10 @@ check("sopa de letras: juego propio publicado, perfil custom y ventana reconocid
 check("tertulia en familia: juego propio publicado, perfil custom y ventana reconocida",
       "tertulia" in srv.CUSTOM_GAMES and srv.profile_for_app("tertulia") == "custom"
       and srv.classify_window("127.0.0.1__tertulia.html Brave-browser", "Tertulia en familia") == "tertulia")
+check("Trío Elemental: juego propio publicado, perfil custom, ventana reconocida y solo J1-J4",
+      "trio" in srv.CUSTOM_GAMES and srv.profile_for_app("trio") == "custom" and "/trio.html" in srv.PUBLIC_FILES
+      and srv.classify_window("127.0.0.1__trio.html Brave-browser", "Trío Elemental") == "trio"
+      and "trio" not in srv.FAMILY_GAMES)
 
 # --- Voz (Piper): sin texto o sin Piper instalado no hay archivo (el juego usa la voz del navegador)
 check("tts: texto vacío -> None", srv.tts_file("   ") is None)

@@ -1,10 +1,10 @@
 # Protocolo de los juegos propios del hub
 
-Cómo se conecta un juego hecho para el Centro Multimedia (Bingo, Preguntas, Esquiva, Lanza, Karaoke, Bombas, Carreras, Fiesta, Sopa de letras, Tertulia) con los celulares.
+Cómo se conecta un juego hecho para el Centro Multimedia (Bingo, Preguntas, Esquiva, Lanza, Karaoke, Bombas, Carreras, Fiesta, Sopa de letras, Tertulia, Trío Elemental) con los celulares.
 
 ## Dónde vive y cómo se abre
 - Un archivo por juego en la raíz del proyecto: `<id>.html` (junto a `index.html`), autocontenido (HTML + CSS + JS en el mismo archivo, sin recursos de internet).
-- Ids permitidos por el servidor: `bingo`, `preguntas`, `esquiva`, `lanza`, `bombas`, `carreras`, `fiesta`, `karaoke`, `sopa`, `tertulia` (`CUSTOM_GAMES` en `server.py`).
+- Ids permitidos por el servidor: `bingo`, `preguntas`, `esquiva`, `lanza`, `bombas`, `carreras`, `fiesta`, `karaoke`, `sopa`, `tertulia`, `trio` (`CUSTOM_GAMES` en `server.py`).
 - El hub lo abre con `/api/launch {"id":"<id>"}` como ventana de Brave `--app=http://127.0.0.1:19870/<id>.html`, a **pantalla completa 1366×768** (Intel HD 6000, 4 GB RAM). Para juegos locales el hub muestra antes su «sala de jugadores».
 - Recursos compartidos que sí se pueden usar: `/assets/fonts/outfit-latin-wght.woff2` (fuente Outfit, `font-weight: 100 900`). Todo lo demás (imágenes, sonidos) se dibuja o sintetiza en el propio archivo (Canvas, SVG, emoji, WebAudio).
 - Desplegar: `.\deploy.ps1 -Files <id>.html` (no hace falta reiniciar el servicio).
