@@ -872,10 +872,10 @@ function botonesInicio(e, slot, opc) {
     buttons.push(VOLVER);
     return { ui: "buttons", title: "¿Cómo jugamos?", sub: "Batalla: cada palabra es de quien la encuentre primero. Todos juntos: en equipo, contra el reloj.", buttons };
   }
-  if (pag === "musica1" || pag === "musica2") {
-    const lista = pag === "musica1" ? generos.slice(0, 5) : generos.slice(5);
+  if (pag.startsWith("musica") && Number(pag.slice(6)) > 0) {   // musica1, musica2…: 5 géneros por página
+    const pm = Number(pag.slice(6)), lista = generos.slice((pm - 1) * 5, pm * 5);
     const buttons = lista.map(g => ({ id: "musica:" + (g.id || "no"), label: (g.id === e.musica ? "✔ " : "") + g.nombre, emoji: g.emoji, color: g.id ? COLOR_MUSICA : "#475569" }));
-    buttons.push(pag === "musica1" && generos.length > 5 ? { id: "musica-mas", label: "Más música", emoji: "➡️", color: "#475569" } : VOLVER);
+    buttons.push(pm * 5 < generos.length ? { id: "musica-mas", label: "Más música", emoji: "➡️", color: "#475569" } : VOLVER);
     return { ui: "buttons", title: "🎵 Música de fondo", sub: "Canciones de YouTube que el Mac guarda: la primera vez tarda unos segundos en sonar.", buttons };
   }
   if (pag === "opciones") {
@@ -977,7 +977,7 @@ function manejarBoton(e, slot, id, ahora, ctx) {
     case "modo": return pagina("modo");
     case "opciones": return pagina("opciones");
     case "musica": return pagina("musica1");
-    case "musica-mas": return pagina("musica2");
+    case "musica-mas": return pagina("musica" + ((Number((e.paginas[slot] || "").slice(6)) || 1) + 1));
     case "volver": {
       const p = e.paginas[slot] || "";
       return pagina(p.startsWith("musica") ? "opciones" : "main");

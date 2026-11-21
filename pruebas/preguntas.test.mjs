@@ -545,6 +545,23 @@ test("menú del celular: empezar, tema, nivel, cantidad, voz y música (máximo 
   assert.match(msg.sub, /Nivel: Difícil/);
 });
 
+test("música de fondo con los 15 géneros del catálogo: páginas de 5, todas con 6 botones o menos", () => {
+  const muchos = [{ id: "", nombre: "Sin música", emoji: "🔇" }, ...Array.from({ length: 14 }, (_, i) => ({ id: "g" + i, nombre: "G" + i, emoji: "🎵" }))];
+  const e = L.crearEstado();
+  L.unirJugador(e, 1);
+  const ctx = { azar: L.crearAzar(2), recientes: [], generos: muchos };
+  L.manejarBoton(e, 1, "musica", 0, ctx);
+  const vistos = [];
+  for (let i = 0; i < 6; i++) {
+    const pg = L.uiParaSlot(e, 1, 0, { vozDisponible: true, generos: muchos });
+    assert.ok(pg.buttons.length <= 6, `página ${i + 1}: ${pg.buttons.length} botones`);
+    vistos.push(...pg.buttons.filter(b => b.id.startsWith("musica:")).map(b => b.id));
+    if (!pg.buttons.some(b => b.id === "musica-mas")) break;
+    assert.equal(L.manejarBoton(e, 1, "musica-mas", 0, ctx), "pagina");
+  }
+  igual(vistos, muchos.map(g => "musica:" + (g.id || "no")), "se llega a todos los géneros");
+});
+
 test("música de fondo: páginas de géneros, elegir, quitar y «otra canción» en la pausa", () => {
   const e = L.crearEstado();
   L.unirJugador(e, 1);

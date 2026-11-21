@@ -447,7 +447,7 @@
   <div class="overlay" id="ov-slot">
     <div class="card">
       <h2>¿Quién eres?</h2>
-      <p>Elige tu jugador. Si ya lo tiene otro celular, te quedas con el tuyo. Del 🐱 en adelante solo juegan en los juegos de familia (Bingo, Preguntas, Karaoke, Tertulia, Lanza y Sopa).</p>
+      <p>Elige tu jugador. Si ya lo tiene otro celular, te quedas con el tuyo. Del 🐱 en adelante solo juegan en los juegos de familia (Bingo, Preguntas, Karaoke, Tertulia, Lanza, Sopa e Impostor).</p>
       <div class="slots" id="slot-list"></div>
       <button class="btn ghost" id="slot-close">Cerrar</button>
     </div>
@@ -508,7 +508,7 @@ const PLAYERS = {
   2: { name: "Ardilla", emo: "🐿️", c: "#ef4444", c2: "#fecaca" },
   3: { name: "Ratón", emo: "🐭", c: "#22c55e", c2: "#bbf7d0" },
   4: { name: "Burro", emo: "🫏", c: "#eab308", c2: "#fef08a" },
-  // J5-J12: solo juegan en los juegos de familia (Bingo, Preguntas, Karaoke, Tertulia, Lanza, Sopa)
+  // J5-J12: solo juegan en los juegos de familia (Bingo, Preguntas, Karaoke, Tertulia, Lanza, Sopa, Impostor)
   5: { name: "Gato", emo: "🐱", c: "#a855f7", c2: "#e9d5ff" },
   6: { name: "Perro", emo: "🐶", c: "#f97316", c2: "#fed7aa" },
   7: { name: "Conejo", emo: "🐰", c: "#ec4899", c2: "#fbcfe8" },
@@ -542,7 +542,7 @@ const NAMES = {
   minibattles: "MiniBattles", tanktrouble: "Tank Trouble", fireboy: "Fuego y Agua", basketrandom: "Basket Random",
   bombsquad: "BombSquad", supertuxkart: "SuperTuxKart", krunker: "Krunker.io",
   bingo: "Bingo familiar", preguntas: "Concurso de preguntas", esquiva: "¡Esquiva!", lanza: "Lanza y gana",
-  bombas: "Arena de Bombas", carreras: "Carreras 4J", fiesta: "Fiesta 4J", karaoke: "Karaoke", sopa: "Sopa de letras", tertulia: "Tertulia en familia", deadshot: "Deadshot.io", shellshockers: "Shell Shockers",
+  bombas: "Arena de Bombas", carreras: "Carreras 4J", fiesta: "Fiesta 4J", karaoke: "Karaoke", sopa: "Sopa de letras", tertulia: "Tertulia en familia", impostor: "¿Quién es el impostor?", deadshot: "Deadshot.io", shellshockers: "Shell Shockers",
   smashkarts: "Smash Karts", haxball: "HaxBall", tetrio: "TETR.IO", lichess: "Ajedrez (Lichess)",
   armagetron: "Motos de luz", frozenbubble: "Frozen Bubble", hedgewars: "Hedgewars",
 };
@@ -942,7 +942,7 @@ function inactiveText() {
   if (st.profile === "tanktrouble") return ["Tank Trouble es para 3 jugadores", "Esta ronda la juegan Oso, Ardilla y Ratón."];
   if (st.profile === "basketrandom") return ["Basket Random es para 2 jugadores", "Esta ronda la juegan Oso y Ardilla."];
   if (st.profile === "frozenbubble") return ["Frozen Bubble es para 2 jugadores", "Esta ronda la juegan Oso y Ardilla."];
-  if (mySlot > 4) return ["Este juego es para 4 jugadores", `${PLAYERS[mySlot].emo} ${PLAYERS[mySlot].name} juega en los juegos de familia: Bingo, Preguntas, Karaoke, Tertulia, Lanza y gana y Sopa de letras. Toca 🏠 para volver al menú.`];
+  if (mySlot > 4) return ["Este juego es para 4 jugadores", `${PLAYERS[mySlot].emo} ${PLAYERS[mySlot].name} juega en los juegos de familia: Bingo, Preguntas, Karaoke, Tertulia, Lanza y gana, Sopa de letras e Impostor. Toca 🏠 para volver al menú.`];
   return ["Tu jugador no participa en este juego", "Toca 🏠 para volver al menú."];
 }
 

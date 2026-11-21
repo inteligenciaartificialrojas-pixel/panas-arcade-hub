@@ -1,0 +1,1482 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>¿Quién es el impostor?</title>
+<style>
+  @font-face {
+    font-family: "Outfit";
+    src: url("/assets/fonts/outfit-latin-wght.woff2") format("woff2");
+    font-weight: 100 900;
+    font-display: swap;
+  }
+  :root { --bg: #07050d; --text: #f7f4ff; --muted: #b3a9c9; --dim: #776d8c; --card: rgba(255,255,255,0.06); --line: rgba(255,255,255,0.14); --tc: #7c3aed; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: "Outfit", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; user-select: none; }
+  body.sin-cursor, body.sin-cursor * { cursor: none !important; }
+  button { font-family: inherit; }
+  #fondo { position: fixed; inset: 0; transition: background 0.8s;
+    background: radial-gradient(ellipse at 12% -12%, color-mix(in srgb, var(--tc) 42%, transparent), transparent 55%),
+      radial-gradient(ellipse at 92% 115%, rgba(190,18,60,0.26), transparent 55%), linear-gradient(180deg, #120a1c, #07050d); }
+  body.malo #fondo { background: radial-gradient(ellipse at 50% 40%, rgba(190,18,60,0.45), transparent 60%), linear-gradient(180deg, #1c0a10, #07050d); }
+  #stage { position: absolute; left: 0; top: 0; width: 1366px; height: 768px; transform-origin: 0 0; display: flex; flex-direction: column; overflow: hidden; }
+
+  /* ---------- BARRA ---------- */
+  #barra { height: 64px; flex-shrink: 0; display: flex; align-items: center; gap: 16px; padding: 0 28px; border-bottom: 1px solid var(--line); background: rgba(7,5,13,0.55); }
+  .marca { font-weight: 800; font-size: 28px; display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+  .marca .punto { width: 14px; height: 14px; border-radius: 50%; background: linear-gradient(135deg, #a855f7, #e11d48); box-shadow: 0 0 12px #a855f7; }
+  #progreso { flex: 1; min-width: 0; text-align: center; font-size: 27px; font-weight: 800; color: #ece6ff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chip-reloj { font-size: 28px; font-weight: 900; padding: 3px 18px; border-radius: 999px; background: rgba(255,255,255,0.08); border: 1px solid var(--line); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .chip-reloj.urge { color: #fdba74; background: rgba(249,115,22,0.18); border-color: rgba(249,115,22,0.6); }
+  .chip-reloj[hidden], #sonando[hidden], .btn-barra[hidden] { display: none; }
+  #sonando { max-width: 330px; font-size: 21px; font-weight: 700; color: #f9a8d4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 4px 14px; border-radius: 999px; background: rgba(190,24,93,0.16); border: 1px solid rgba(244,114,182,0.4); }
+  .btn-barra { font-size: 24px; font-weight: 700; color: var(--text); background: rgba(255,255,255,0.08); border: 1px solid var(--line); border-radius: 999px; padding: 6px 18px; cursor: pointer; white-space: nowrap; }
+  .btn-barra.on { background: #0e7490; border-color: #22d3ee; }
+  .conexion { width: 16px; height: 16px; border-radius: 50%; background: #f87171; box-shadow: 0 0 8px #f87171; flex-shrink: 0; }
+  .conexion.ok { background: #4ade80; box-shadow: 0 0 8px #4ade80; }
+
+  main { position: relative; flex: 1; }
+  .vista { position: absolute; inset: 0; padding: 16px 30px 18px; display: none; }
+  .vista.on { display: flex; animation: aparecer 0.35s ease both; }
+  @keyframes aparecer { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  @keyframes pop { from { transform: scale(1.35); opacity: 0.3; } to { transform: none; opacity: 1; } }
+  @keyframes salto { from { transform: translateY(0); } to { transform: translateY(-10px); } }
+  @keyframes latir { from { transform: scale(1); } to { transform: scale(1.06); } }
+  @keyframes girar { from { transform: rotateY(90deg); } to { transform: rotateY(0); } }
+  .k { display: inline-block; padding: 1px 10px; border-radius: 8px; background: rgba(255,255,255,0.16); color: #fff; font-weight: 700; font-size: 0.85em; }
+  .btn-grande { font-size: 36px; font-weight: 900; color: #fff; padding: 12px 32px; border-radius: 22px; border: none; cursor: pointer; white-space: nowrap;
+    background: linear-gradient(180deg, #22c55e, #16a34a); box-shadow: 0 7px 0 #14532d, 0 14px 30px rgba(22,163,74,0.35); }
+  .btn-grande.azul { background: linear-gradient(180deg, #3b82f6, #2563eb); box-shadow: 0 7px 0 #1e3a8a, 0 14px 30px rgba(37,99,235,0.35); }
+  .btn-grande.rojo { background: linear-gradient(180deg, #f43f5e, #e11d48); box-shadow: 0 7px 0 #881337, 0 14px 30px rgba(225,29,72,0.35); }
+  .btn-grande:active { transform: translateY(5px); box-shadow: 0 2px 0 rgba(0,0,0,0.5); }
+
+  /* ---------- Personas (avatares) ---------- */
+  .gente { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+  .pers { display: flex; align-items: center; gap: 8px; padding: 6px 16px 6px 8px; border-radius: 999px; background: color-mix(in srgb, var(--c) 16%, rgba(255,255,255,0.03));
+    border: 2px solid color-mix(in srgb, var(--c) 60%, transparent); font-size: 24px; font-weight: 800; white-space: nowrap; transition: background 0.3s, opacity 0.3s; }
+  .pers .av { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; font-size: 28px; background: color-mix(in srgb, var(--c) 35%, transparent); }
+  .pers .st { font-size: 20px; color: var(--muted); font-weight: 700; }
+  .pers.listo { background: color-mix(in srgb, var(--c) 42%, transparent); }
+  .pers.listo .st { color: #bbf7d0; }
+  .pers.off { opacity: 0.45; }
+  .pers.ahora { border-color: #fff; box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 60%, transparent); animation: latir 0.8s ease-in-out infinite alternate; }
+  .gente.chica .pers { font-size: 20px; padding: 4px 12px 4px 6px; }
+  .gente.chica .pers .av { width: 34px; height: 34px; font-size: 23px; }
+
+  /* ---------- INICIO ---------- */
+  #v-inicio { flex-direction: column; gap: 14px; }
+  .ini-cabeza { display: flex; align-items: center; gap: 22px; }
+  .ini-cabeza .em { font-size: 86px; line-height: 1; }
+  .ini-cabeza h1 { font-size: 54px; font-weight: 900; line-height: 1.02; }
+  .ini-cabeza p { font-size: 24px; color: var(--muted); margin-top: 4px; }
+  .pasos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .paso { padding: 14px 16px; border-radius: 20px; background: var(--card); border: 2px solid rgba(255,255,255,0.08); }
+  .paso .n { font-size: 42px; line-height: 1; }
+  .paso .t { font-size: 25px; font-weight: 900; margin-top: 6px; }
+  .paso .d { font-size: 19px; color: var(--muted); line-height: 1.25; margin-top: 4px; }
+  .ini-gente { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; justify-content: center; align-items: center; padding: 10px; border-radius: 22px; border: 2px dashed rgba(255,255,255,0.12); }
+  .ini-gente .tt { font-size: 24px; font-weight: 800; color: #ddd6fe; }
+  .ini-pie { display: flex; align-items: center; gap: 20px; }
+  .opciones-j { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .pildora { font-size: 22px; font-weight: 800; color: var(--text); padding: 7px 16px; border-radius: 999px; background: var(--card); border: 3px solid var(--line); cursor: pointer; white-space: nowrap; }
+  .pildora.sel { background: color-mix(in srgb, var(--pc, #7c3aed) 72%, #120a1c); border-color: #fff; }
+  .ayuda { font-size: 20px; color: var(--muted); }
+  .aviso-min { font-size: 22px; font-weight: 800; color: #fcd34d; }
+  .pie-der { display: flex; flex-direction: column; align-items: center; gap: 10px; flex-shrink: 0; }
+
+  /* ---------- EN JUEGO ---------- */
+  #v-juego { flex-direction: column; gap: 12px; padding-top: 12px; }
+  .cab { display: flex; align-items: center; gap: 14px; height: 50px; flex-shrink: 0; }
+  .chip { font-size: 26px; font-weight: 900; padding: 4px 20px; border-radius: 999px; background: color-mix(in srgb, var(--tc) 35%, transparent); border: 2px solid var(--tc); white-space: nowrap; }
+  .cab .ayuda { margin-left: auto; font-size: 22px; }
+  #centro { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; text-align: center; }
+  .grande { font-size: 58px; font-weight: 900; line-height: 1.1; max-width: 1240px; text-wrap: balance; }
+  .grande.m { font-size: 48px; }
+  .medio { font-size: 32px; font-weight: 800; color: #ece6ff; max-width: 1200px; line-height: 1.2; text-wrap: balance; }
+  .suave { font-size: 26px; color: var(--muted); font-weight: 600; }
+  .emoji-xl { font-size: 120px; line-height: 1; }
+  .orador { display: flex; align-items: center; gap: 22px; padding: 14px 40px 14px 20px; border-radius: 999px; background: color-mix(in srgb, var(--c) 30%, transparent); border: 4px solid var(--c); animation: pop 0.45s ease; }
+  .orador .av { font-size: 86px; line-height: 1; }
+  .orador .nm { font-size: 58px; font-weight: 900; }
+  .tabla { display: grid; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); gap: 10px 14px; width: 1300px; }
+  .fila-p { display: flex; align-items: center; gap: 10px; padding: 6px 14px; min-height: 54px; border-radius: 16px; background: color-mix(in srgb, var(--c) 12%, rgba(255,255,255,0.03)); border: 2px solid color-mix(in srgb, var(--c) 50%, transparent); min-width: 0; text-align: left; }
+  .fila-p .av { font-size: 32px; flex-shrink: 0; }
+  .fila-p .nm { font-size: 22px; font-weight: 800; flex-shrink: 0; max-width: 150px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fila-p .ps { flex: 1; min-width: 0; font-size: 24px; font-weight: 800; color: #fde68a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fila-p .ps i { font-style: normal; color: var(--dim); font-weight: 600; }
+  .fila-p .vt { font-size: 22px; flex-shrink: 0; }
+  .fila-p.ahora { border-color: #fff; background: color-mix(in srgb, var(--c) 35%, transparent); }
+  .fila-p.voto .vt::after { content: "✅"; }
+  .tabla.chica .fila-p { min-height: 44px; padding: 4px 10px; }
+  .tabla.chica .fila-p .av { font-size: 26px; } .tabla.chica .fila-p .nm { font-size: 19px; max-width: 110px; } .tabla.chica .fila-p .ps { font-size: 20px; }
+  /* votos y revelación */
+  .revela { display: flex; align-items: center; justify-content: center; gap: 40px; width: 100%; }
+  .revela .barras { width: 700px; flex-shrink: 0; }
+  .revela .cartas { flex-direction: column; gap: 14px; width: 420px; }
+  .revela .cartas.dos .carta { padding: 12px 18px; } .revela .cartas.dos .carta .av { font-size: 60px; } .revela .cartas.dos .carta .nm { font-size: 30px; } .revela .cartas.dos .carta .ve { font-size: 26px; }
+  .barras { display: flex; flex-direction: column; gap: 8px; width: 1000px; }
+  .barra { display: flex; align-items: center; gap: 12px; height: 50px; padding: 0 18px; border-radius: 16px; background: color-mix(in srgb, var(--c) 12%, rgba(255,255,255,0.03)); border: 2px solid color-mix(in srgb, var(--c) 50%, transparent); }
+  .barra .av { font-size: 32px; } .barra .nm { width: 230px; font-size: 26px; font-weight: 800; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .barra .b { flex: 1; height: 20px; border-radius: 999px; background: rgba(255,255,255,0.08); overflow: hidden; }
+  .barra .b i { display: block; height: 100%; width: 0; background: var(--c); border-radius: 999px; transition: width 1s ease; }
+  .barra .n { width: 50px; font-size: 32px; font-weight: 900; text-align: right; }
+  .barra.fuera { border-color: #fff; background: color-mix(in srgb, var(--c) 34%, transparent); }
+  .barras.chica .barra { height: 40px; } .barras.chica .barra .av { font-size: 26px; } .barras.chica .barra .nm { font-size: 22px; }
+  .cartas { display: flex; gap: 26px; justify-content: center; }
+  .carta { width: 360px; padding: 22px; border-radius: 26px; display: flex; flex-direction: column; align-items: center; gap: 8px; background: #1e1530; border: 4px solid rgba(255,255,255,0.2); animation: girar 0.6s ease both; }
+  .carta .av { font-size: 96px; line-height: 1; }
+  .carta .nm { font-size: 40px; font-weight: 900; }
+  .carta .ve { font-size: 34px; font-weight: 900; }
+  .carta.malo { background: linear-gradient(180deg, #7f1d1d, #3b0a12); border-color: #fca5a5; }
+  .carta.bueno { background: linear-gradient(180deg, #14532d, #0a2a17); border-color: #86efac; }
+  .carta.misterio .ve { color: #e9d5ff; animation: latir 0.5s ease-in-out infinite alternate; }
+  .palabra { font-size: 96px; font-weight: 900; letter-spacing: 0.02em; color: #fef08a; text-shadow: 0 0 40px rgba(250,204,21,0.35); line-height: 1; }
+  .palabra.otra { font-size: 56px; color: #fda4af; text-shadow: none; }
+  .puntos { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; max-width: 1300px; }
+  .pt { display: flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; font-size: 24px; font-weight: 800; background: color-mix(in srgb, var(--c) 20%, transparent); border: 2px solid var(--c); }
+  .pt b { color: #4ade80; } .pt.cero b { color: var(--dim); }
+  .pt .rol { font-size: 22px; }
+
+  /* ---------- FIN ---------- */
+  #v-fin { flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+  .f-tit { font-size: 60px; font-weight: 900; line-height: 1.05; }
+  .f-sub { font-size: 30px; color: #ece6ff; font-weight: 700; }
+  .f-lista { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; max-width: 1300px; margin-top: 6px; }
+  .f-j { width: 200px; padding: 14px 10px; border-radius: 22px; background: color-mix(in srgb, var(--c) 18%, transparent); border: 3px solid var(--c); display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .f-j .md { font-size: 34px; line-height: 1; }
+  .f-j .av { font-size: 60px; line-height: 1.1; } .f-j .nm { font-size: 26px; font-weight: 900; max-width: 180px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .f-j .v { font-size: 22px; font-weight: 700; color: #fde68a; }
+  .f-j.top .av { animation: salto 0.9s ease-in-out infinite alternate; }
+  .f-lista.chica .f-j { width: 150px; padding: 8px; } .f-lista.chica .f-j .av { font-size: 42px; } .f-lista.chica .f-j .nm { font-size: 21px; max-width: 135px; }
+  .f-botones { display: flex; gap: 22px; margin-top: auto; }
+  #confeti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 15; }
+  .confeti { position: absolute; top: -50px; font-size: 36px; animation: caer linear forwards; }
+  @keyframes caer { to { transform: translateY(880px) rotate(540deg); } }
+
+  .capa { position: absolute; inset: 0; z-index: 20; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 26px; background: rgba(7,5,13,0.94); text-align: center; padding: 40px; }
+  .capa.on { display: flex; animation: aparecer 0.3s ease both; }
+  .capa h2 { font-size: 88px; font-weight: 900; }
+  .capa p { font-size: 32px; color: #e4ddf5; max-width: 1080px; line-height: 1.3; }
+  .aviso { position: absolute; left: 50%; top: 80px; z-index: 30; transform: translate(-50%, -20px); opacity: 0; padding: 12px 28px; border-radius: 18px; background: rgba(20,12,30,0.96); border: 1px solid var(--line); font-size: 28px; font-weight: 800; white-space: nowrap; transition: opacity 0.3s, transform 0.3s; pointer-events: none; box-shadow: 0 16px 40px rgba(0,0,0,0.6); }
+  .aviso.on { opacity: 1; transform: translate(-50%, 0); }
+</style>
+</head>
+<body>
+<div id="fondo"></div>
+<div id="stage">
+  <header id="barra">
+    <div class="marca"><span class="punto"></span>🕵️ ¿Quién es el impostor?</div>
+    <div id="progreso"></div>
+    <div class="chip-reloj" id="reloj" hidden></div>
+    <div id="sonando" hidden></div>
+    <button class="btn-barra" id="b-voz" data-accion="voz" title="Voz (tecla V)" hidden>🔈</button>
+    <button class="btn-barra" id="b-pausa" data-accion="pausa" hidden>⏸ Pausa</button>
+    <span class="conexion" id="conexion" title="Conexión con los celulares"></span>
+  </header>
+  <main>
+    <section class="vista" id="v-inicio">
+      <div class="ini-cabeza"><span class="em">🕵️</span><div><h1>¿Quién es el impostor?</h1>
+        <p>Todos tienen la misma palabra secreta… menos uno. ¡Descúbranlo!</p></div></div>
+      <div class="pasos">
+        <div class="paso"><div class="n">📱</div><div class="t">1. Mira tu palabra</div><div class="d">Sale en tu celular. Que nadie más la vea.</div></div>
+        <div class="paso"><div class="n">🗣️</div><div class="t">2. Di una pista</div><div class="d">Por turnos, una palabra que tenga que ver… sin decirla.</div></div>
+        <div class="paso"><div class="n">🗳️</div><div class="t">3. Voten</div><div class="d">En secreto: ¿quién no sabe de qué hablamos?</div></div>
+        <div class="paso"><div class="n">😈</div><div class="t">4. ¿Lo atraparon?</div><div class="d">Si sí, aún puede salvarse adivinando la palabra.</div></div>
+      </div>
+      <div class="ini-gente"><div class="tt" id="ini-tt"></div><div class="gente" id="ini-gente"></div></div>
+      <div class="ini-pie">
+        <div class="opciones-j" id="opciones-j"></div>
+        <div class="pie-der">
+          <button class="btn-grande" data-accion="empezar">▶ ¡Empezar!</button>
+          <span class="ayuda">Elijan en el celular · <span class="k">START</span> o <span class="k">Enter</span></span>
+        </div>
+      </div>
+    </section>
+    <section class="vista" id="v-juego">
+      <div class="cab"><span class="chip" id="j-chip"></span><span class="ayuda" id="j-ayuda"></span></div>
+      <div id="centro"></div>
+    </section>
+    <section class="vista" id="v-fin">
+      <div class="f-tit" id="f-tit"></div>
+      <div class="f-sub" id="f-sub"></div>
+      <div class="f-lista" id="f-lista"></div>
+      <div class="f-botones">
+        <button class="btn-grande" data-accion="otra">🔁 Otra partida</button>
+        <button class="btn-grande azul" data-accion="menu">⚙️ Cambiar opciones</button>
+      </div>
+    </section>
+  </main>
+  <div class="capa" id="capa-pausa">
+    <h2>⏸️ Pausa</h2>
+    <p>Para seguir, toquen «Seguir» en el celular o presionen <span class="k">PAUSA</span> otra vez.</p>
+    <div class="f-botones" style="margin-top:0">
+      <button class="btn-grande" data-accion="seguir">▶ Seguir</button>
+      <button class="btn-grande rojo" data-accion="terminar">🏁 Terminar</button>
+    </div>
+  </div>
+  <div id="confeti"></div>
+  <div class="aviso" id="aviso"></div>
+</div>
+
+<!-- Compartidos: catálogo de canciones (GENEROS, CANCIONES, CATALOGO), voz natural (CMVoz) y música de fondo (CMMusica) -->
+<script src="/assets/canciones.js"></script>
+<script src="/assets/voz.js"></script>
+<script src="/assets/musica-fondo.js"></script>
+<script>
+// <logica>
+// Lógica pura de «¿Quién es el impostor?» (sin DOM): palabras por tema, papeles, turnos de pistas, votos,
+// revelación, la última oportunidad del impostor, puntos y lo que ve cada celular.
+// Las pruebas (pruebas/impostor.test.mjs) extraen este bloque y lo ejecutan en un vm de Node.
+
+// Los 12 puestos (los mismos de /assets/jugadores.js)
+const JUGADORES = {
+  1: { nombre: "Oso", emo: "🐻", color: "#3b82f6", art: "el" },
+  2: { nombre: "Ardilla", emo: "🐿️", color: "#ef4444", art: "la" },
+  3: { nombre: "Ratón", emo: "🐭", color: "#22c55e", art: "el" },
+  4: { nombre: "Burro", emo: "🫏", color: "#eab308", art: "el" },
+  5: { nombre: "Gato", emo: "🐱", color: "#a855f7", art: "el" },
+  6: { nombre: "Perro", emo: "🐶", color: "#f97316", art: "el" },
+  7: { nombre: "Conejo", emo: "🐰", color: "#ec4899", art: "el" },
+  8: { nombre: "Rana", emo: "🐸", color: "#84cc16", art: "la" },
+  9: { nombre: "Pingüino", emo: "🐧", color: "#06b6d4", art: "el" },
+  10: { nombre: "Vaca", emo: "🐮", color: "#94a3b8", art: "la" },
+  11: { nombre: "León", emo: "🦁", color: "#b45309", art: "el" },
+  12: { nombre: "Pulpo", emo: "🐙", color: "#6366f1", art: "el" },
+};
+const MAX_JUGADORES = 12;
+const SLOTS = Object.keys(JUGADORES).map(Number);
+// Personas sin celular (las mismas de la Tertulia): juegan con su nombre y un celular les ayuda
+// (les muestra su palabra, anota su pista, su voto y su adivinanza). Números desde el 101.
+const MAX_INVITADOS = 8, INV_BASE = 100;
+const INVITADO_EMO = ["👵", "👴", "👩", "👨", "🧓", "👩‍🦳", "👨‍🦳", "🧑"];
+const INVITADO_COLOR = ["#be185d", "#0f766e", "#9333ea", "#c2410c", "#4d7c0f", "#1d4ed8", "#a16207", "#475569"];
+const esInvitado = s => Number(s) > INV_BASE;
+const MIN_PARTICIPANTES = 3;
+const LARGO_NOMBRE = 16, LARGO_PISTA = 40;
+const RAPIDEZ_VOZ = 1.1;
+const TIEMPOS = { votar: 120000, adivinar: 25000 };
+const DURACION = { visto: 1500, cierreVotos: 2500, suspenso: 3000, porCarta: 3000 };
+const PUNTOS = { salvado: 3, adivino: 2, atrapado: 1, votoBien: 1 };
+
+const MODOS = [
+  { id: "clasico", nombre: "Clásico", emoji: "🤫", color: "#7c3aed", desc: "El impostor no tiene palabra, pero sabe de qué tema es." },
+  { id: "dificil", nombre: "Clásico difícil", emoji: "🙈", color: "#be123c", desc: "El impostor no tiene palabra ni sabe el tema: ¡a improvisar!" },
+  { id: "parecida", nombre: "Palabra parecida", emoji: "🎭", color: "#0e7490", desc: "El impostor tiene otra palabra parecida… ¡y no sabe que es el impostor!" },
+];
+// Opciones (el primer valor de cada lista es el de fábrica)
+const OPCIONES = { impostores: [1, 2], vueltas: ["auto", 1, 2, 3], rondas: [5, 3, 8] };
+
+// ---------- Palabras: pares parecidos por tema ----------
+// En «Clásico» todos menos el impostor tienen una de las dos; en «Palabra parecida» el impostor tiene la otra.
+const TEMAS_CRUDOS = [
+  { id: "comida", nombre: "Comida", emoji: "🍲", color: "#ea580c",
+    pares: "Arepa|Empanada; Ajiaco|Sancocho; Tamal|Lechona; Buñuelo|Pandebono; Natilla|Arroz con leche; Chocolate|Café; Aguapanela|Limonada; Patacón|Tajada; Pizza|Hamburguesa; Helado|Paleta; Chicharrón|Morcilla; Almojábana|Pandeyuca; Salchipapa|Perro caliente; Torta|Ponqué; Queso|Cuajada; Mondongo|Changua; Fresa|Mora; Mango|Guayaba; Lulo|Maracuyá; Banano|Plátano" },
+  { id: "animales", nombre: "Animales", emoji: "🦜", color: "#16a34a",
+    pares: "Perro|Gato; Vaca|Caballo; Gallina|Pato; León|Tigre; Delfín|Ballena; Loro|Guacamaya; Mariposa|Abeja; Culebra|Lagarto; Ratón|Ardilla; Burro|Mula; Tortuga|Caracol; Mono|Perezoso; Conejo|Hámster; Búho|Murciélago; Águila|Cóndor; Pingüino|Foca; Jirafa|Cebra; Elefante|Hipopótamo; Rana|Sapo; Oveja|Cabra" },
+  { id: "casa", nombre: "Cosas de la casa", emoji: "🏠", color: "#0f766e",
+    pares: "Nevera|Estufa; Cama|Sofá; Escoba|Trapero; Olla|Sartén; Cuchara|Tenedor; Televisor|Radio; Almohada|Cobija; Mesa|Silla; Espejo|Ventana; Ducha|Lavamanos; Plancha|Lavadora; Reloj|Calendario; Vela|Linterna; Taza|Vaso; Toalla|Tapete; Llave|Candado; Cortina|Persiana; Licuadora|Batidora; Hamaca|Mecedora; Teléfono fijo|Celular" },
+  { id: "lugares", nombre: "Lugares", emoji: "📍", color: "#0284c7",
+    pares: "Playa|Piscina; Iglesia|Capilla; Hospital|Farmacia; Escuela|Universidad; Plaza de mercado|Supermercado; Parque|Plaza; Cine|Teatro; Estadio|Coliseo; Aeropuerto|Terminal de buses; Finca|Hacienda; Museo|Galería; Cárcel|Estación de policía; Panadería|Tienda; Banco|Cajero; Peluquería|Barbería; Restaurante|Cafetería; Zoológico|Acuario; Biblioteca|Librería; Gimnasio|Cancha; Discoteca|Caseta" },
+  { id: "oficios", nombre: "Oficios", emoji: "🧑‍🔧", color: "#4f46e5",
+    pares: "Médico|Enfermera; Profesor|Rector; Policía|Bombero; Panadero|Pastelero; Carpintero|Albañil; Peluquero|Barbero; Cocinero|Mesero; Piloto|Azafata; Taxista|Conductor de bus; Campesino|Ganadero; Pescador|Marinero; Cantante|Músico; Futbolista|Ciclista; Periodista|Locutor; Dentista|Oculista; Sastre|Modista; Electricista|Plomero; Abogado|Juez; Cartero|Mensajero; Pintor|Escultor" },
+  { id: "deportes", nombre: "Deportes y juegos", emoji: "⚽", color: "#15803d",
+    pares: "Fútbol|Microfútbol; Tejo|Rana de bronce; Ciclismo|Atletismo; Natación|Clavados; Baloncesto|Voleibol; Tenis|Ping-pong; Ajedrez|Damas; Parqués|Dominó; Boxeo|Lucha libre; Béisbol|Softbol; Billar|Bolos; Trompo|Yoyo; Escondidas|La lleva; Cometa|Globo; Patinaje|Monopatín; Bingo|Lotería; Golosa|Lazo; Dardos|Tiro al blanco; Cartas|Dados; Karaoke|Baile" },
+  { id: "fiestas", nombre: "Fiestas", emoji: "🎉", color: "#db2777",
+    pares: "Navidad|Año Nuevo; Cumpleaños|Aniversario; Novena|Misa; Matrimonio|Bautizo; Carnaval|Feria; Halloween|Amor y amistad; Pesebre|Árbol de Navidad; Velitas|Fuegos artificiales; Serenata|Parranda; Primera comunión|Confirmación; Grado|Quince años; Día de la madre|Día del padre; Paseo de olla|Asado; Regalo|Sorpresa; Torta de cumpleaños|Piñata; Brindis|Abrazo; Disfraz|Máscara; Globos|Serpentinas" },
+  { id: "musica", nombre: "Música", emoji: "🎵", color: "#c026d3",
+    pares: "Vallenato|Cumbia; Salsa|Merengue; Bolero|Ranchera; Guitarra|Tiple; Acordeón|Piano; Tambor|Maracas; Reguetón|Champeta; Concierto|Festival; Trompeta|Saxofón; Violín|Arpa; Micrófono|Parlante; Bambuco|Pasillo; Tango|Vals; Rock|Pop; Coro|Banda; Mariachi|Trío; Flauta|Clarinete; Emisora|Disco" },
+  { id: "transporte", nombre: "Transporte y viajes", emoji: "🚌", color: "#ca8a04",
+    pares: "Bus|Buseta; Carro|Moto; Avión|Helicóptero; Barco|Lancha; Bicicleta|Patineta; Tren|Metro; Taxi|Colectivo; Chiva|Jeep; Maleta|Morral; Pasaporte|Cédula; Hotel|Hostal; Mapa|Brújula; Gasolina|Peaje; Semáforo|Señal de pare; Metrocable|Teleférico; Camión|Volqueta; Ambulancia|Patrulla" },
+  { id: "naturaleza", nombre: "Naturaleza", emoji: "🌦️", color: "#059669",
+    pares: "Sol|Luna; Lluvia|Granizo; Río|Quebrada; Mar|Lago; Árbol|Palmera; Rosa|Girasol; Nevado|Páramo; Volcán|Montaña; Nube|Niebla; Rayo|Trueno; Arcoíris|Atardecer; Estrella|Planeta; Selva|Bosque; Desierto|Sabana; Cascada|Fuente; Piedra|Arena; Viento|Huracán" },
+  { id: "antes", nombre: "Cosas de antes", emoji: "📻", color: "#a16207",
+    pares: "Tocadiscos|Grabadora; Teléfono de disco|Teléfono público; Máquina de escribir|Computador; Casete|CD; Plancha de carbón|Fogón de leña; Telegrama|Carta; Radionovela|Telenovela; Álbum de fotos|Diario; Taburete|Banca; Cartilla|Pizarra; Lámpara de petróleo|Candil; Almanaque|Agenda; Walkman|Radio de pilas; Betamax|VHS; Cámara de rollo|Polaroid; Máquina de coser|Telar; Molino de maíz|Pilón; Totuma|Tinaja" },
+];
+const TEMAS = TEMAS_CRUDOS.map(t => Object.assign({}, t, {
+  pares: t.pares.split(";").map(x => x.split("|").map(p => p.trim())).filter(p => p.length === 2 && p[0] && p[1]),
+}));
+const DE_TODO = { id: "todo", nombre: "De todo un poco", emoji: "🎲", color: "#7c3aed" };
+function temaInfo(id) { return TEMAS.find(t => t.id === id) || (id === "todo" ? DE_TODO : null); }
+function modoInfo(id) { return MODOS.find(m => m.id === id) || MODOS[0]; }
+/** Problemas del banco de palabras (vacío = bien): pares completos, sin palabras repetidas en ningún tema. */
+function validarTemas() {
+  const prob = [], vistas = new Map();
+  const norm = s => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  for (const t of TEMAS) {
+    if (t.pares.length < 16) prob.push(`${t.id}: solo ${t.pares.length} pares`);
+    for (const [a, b] of t.pares) {
+      if (norm(a) === norm(b)) prob.push(`${t.id}: par con la misma palabra (${a})`);
+      for (const w of [a, b]) {
+        const k = norm(w);
+        if (vistas.has(k)) prob.push(`«${w}» está en ${vistas.get(k)} y en ${t.id}`);
+        vistas.set(k, t.id);
+        if (w.length > 22) prob.push(`«${w}» es muy larga para el celular`);
+      }
+    }
+  }
+  return prob;
+}
+
+// ---------- Utilidades ----------
+function crearAzar(semilla) {
+  let s = (semilla >>> 0) || 1;
+  return () => {
+    s = (s + 0x6D2B79F5) >>> 0;
+    let t = s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function barajar(lista, azar) {
+  const a = lista.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(azar() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+const elegir = (lista, azar) => lista[Math.floor(azar() * lista.length)];
+function siguienteDe(lista, actual) { const i = lista.indexOf(actual); return lista[(i + 1) % lista.length]; }
+function limpiarTexto(t, max) {
+  return String(t ?? "").replace(/[\u0000-\u001f\u007f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+}
+const slotValido = s => Number.isInteger(s) && s >= 1 && s <= MAX_JUGADORES;
+function unirNombres(lista) { return lista.length <= 1 ? lista.join("") : lista.slice(0, -1).join(", ") + " y " + lista[lista.length - 1]; }
+
+// ---------- Estado ----------
+// Fases: inicio → ver → pistas → votar → revelar → (adivinar) → resultado → ver … → fin
+function crearEstado() {
+  return {
+    fase: "inicio", tema: "todo", modo: "clasico", op: { impostores: 1, vueltas: "auto", rondas: 5 }, voz: true, musica: "",
+    nombres: {}, invitados: [], conectados: [], jugadores: {}, paginas: {}, ayudas: {},
+    ronda: null, numero: 0, usadas: [], ultimosImpostores: [], historial: [],
+    faseDesde: 0, pausado: false, pausaDesde: 0, pausaTotal: 0, partida: 0,
+  };
+}
+function reloj(e, ahora) { return ahora - e.pausaTotal - (e.pausado ? ahora - e.pausaDesde : 0); }
+function enFase(e, ahora) { return reloj(e, ahora) - e.faseDesde; }
+function cambiarFase(e, fase, ahora) { e.fase = fase; e.faseDesde = reloj(e, ahora); }
+function jugadorNuevo() { return { puntos: 0, veces: 0, salvadas: 0, atrapo: 0, ultimo: 0 }; }
+function unirJugador(e, slot) {
+  slot = Number(slot);
+  if (!slotValido(slot)) return false;
+  if (!e.conectados.includes(slot)) { e.conectados.push(slot); e.conectados.sort((a, b) => a - b); }
+  return true;
+}
+function salirJugador(e, slot) { e.conectados = e.conectados.filter(s => s !== Number(slot)); }
+function fijarConectados(e, slots) { e.conectados = []; (slots || []).forEach(s => unirJugador(e, s)); }
+function nombreDe(e, s) { return (e.nombres && e.nombres[s]) || (JUGADORES[s] ? JUGADORES[s].nombre : ""); }
+function etiqueta(e, s) { return JUGADORES[s] ? `${JUGADORES[s].emo} ${nombreDe(e, s)}` : ""; }
+function elNombre(e, s) {
+  const n = nombreDe(e, s), j = JUGADORES[s];
+  return j && !(e.nombres && e.nombres[s]) && j.art ? `${j.art} ${n}` : n;
+}
+function ponerNombre(e, slot, texto) {
+  const n = limpiarTexto(texto, LARGO_NOMBRE);
+  if (!slotValido(Number(slot))) return false;
+  if (n) e.nombres[slot] = n; else delete e.nombres[slot];
+  return true;
+}
+
+// ---------- Personas sin celular ----------
+function sincronizarInvitados(e) {
+  for (const k of Object.keys(JUGADORES).map(Number)) if (esInvitado(k)) delete JUGADORES[k];
+  for (const inv of e.invitados) {
+    const i = (inv.id - INV_BASE - 1) % INVITADO_EMO.length;
+    JUGADORES[inv.id] = { nombre: inv.nombre, emo: INVITADO_EMO[i], color: INVITADO_COLOR[i], art: "", invitado: true };
+  }
+}
+function agregarInvitado(e, texto) {
+  const nombre = limpiarTexto(texto, LARGO_NOMBRE);
+  if (!nombre || e.fase !== "inicio" || e.invitados.length >= MAX_INVITADOS) return 0;
+  if (e.invitados.some(i => i.nombre.toLowerCase() === nombre.toLowerCase())) return 0;
+  let id = INV_BASE + 1;
+  while (e.invitados.some(i => i.id === id)) id++;
+  e.invitados.push({ id, nombre });
+  e.invitados.sort((a, b) => a.id - b.id);
+  sincronizarInvitados(e);
+  return id;
+}
+function quitarInvitado(e, id) {
+  if (e.fase !== "inicio") return false;
+  const antes = e.invitados.length;
+  e.invitados = e.invitados.filter(i => i.id !== Number(id));
+  sincronizarInvitados(e);
+  return e.invitados.length < antes;
+}
+const idsInvitados = e => e.invitados.map(i => i.id);
+/** Todos los que juegan: los celulares conectados y las personas sin celular. */
+function participantes(e) { return e.conectados.concat(idsInvitados(e)); }
+function elegirAyudante(e, azar, excluir) {
+  const cands = e.conectados.filter(s => s !== excluir);
+  if (!cands.length) return 0;
+  const n = s => e.ayudas[s] || 0;
+  const min = Math.min(...cands.map(n));
+  const s = elegir(cands.filter(x => n(x) === min), azar || Math.random);
+  e.ayudas[s] = n(s) + 1;
+  return s;
+}
+/** El celular que le ayuda a una persona sin celular en esta ronda (si se desconectó, otro). */
+function ayudanteDe(e, inv) {
+  const r = e.ronda;
+  if (!r || !esInvitado(inv)) return 0;
+  if (!e.conectados.includes(r.ayudante[inv])) r.ayudante[inv] = elegirAyudante(e, Math.random);
+  return r.ayudante[inv];
+}
+/** Las personas sin celular que ayuda este celular en la ronda. */
+function ayudados(e, slot) {
+  const r = e.ronda;
+  return r ? r.jugadores.filter(id => esInvitado(id) && ayudanteDe(e, id) === slot) : [];
+}
+/** ¿Este celular puede actuar por ese jugador? (él mismo, su ayudante, o el Mac = 0) */
+function actuaPor(e, slot, id) { return slot === 0 || slot === id || (esInvitado(id) && ayudanteDe(e, id) === slot); }
+
+function impostoresPara(e, n) { return n >= 6 ? Math.min(2, e.op.impostores) : 1; }
+function vueltasPara(e, n) { return e.op.vueltas === "auto" ? (n <= 6 ? 2 : 1) : e.op.vueltas; }
+function puedeEmpezar(e) {
+  const n = participantes(e).length;
+  if (!e.conectados.length) return { ok: false, motivo: "Se necesita al menos un celular (escaneen el QR del menú)" };
+  if (n < MIN_PARTICIPANTES) return { ok: false, motivo: `Se juega con ${MIN_PARTICIPANTES} personas o más (con o sin celular): agréguenlas en «Quiénes juegan»` };
+  return { ok: true };
+}
+
+// ---------- Partida y rondas ----------
+function empezarPartida(e, ahora, ctx) {
+  ctx = ctx || {};
+  if (!puedeEmpezar(e).ok) return null;
+  e.pausado = false; e.pausaTotal = 0; e.pausaDesde = 0;
+  e.jugadores = {};
+  participantes(e).forEach(id => { e.jugadores[id] = jugadorNuevo(); });
+  e.numero = 0; e.historial = []; e.usadas = []; e.ultimosImpostores = []; e.paginas = {}; e.ayudas = {};
+  e.partida++;
+  return nuevaRonda(e, ahora, ctx);
+}
+function elegirPar(e, azar) {
+  const temas = e.tema === "todo" ? TEMAS : TEMAS.filter(t => t.id === e.tema);
+  const pool = (temas.length ? temas : TEMAS).flatMap(t => t.pares.map(p => ({ tema: t.id, par: p })));
+  let libres = pool.filter(x => !e.usadas.includes(x.par[0]));
+  if (!libres.length) { e.usadas = []; libres = pool; }
+  const x = elegir(libres, azar);
+  e.usadas.push(x.par[0]);
+  const vuelta = azar() < 0.5;
+  return { tema: x.tema, civil: vuelta ? x.par[1] : x.par[0], otra: vuelta ? x.par[0] : x.par[1] };
+}
+function nuevaRonda(e, ahora, ctx) {
+  ctx = ctx || {};
+  const azar = ctx.azar || Math.random;
+  if (e.op.rondas && e.numero >= e.op.rondas) { cambiarFase(e, "fin", ahora); return "fin"; }
+  const jugadores = participantes(e);
+  if (jugadores.length < MIN_PARTICIPANTES || !e.conectados.length) { cambiarFase(e, "fin", ahora); return "fin"; }
+  jugadores.forEach(id => { if (!e.jugadores[id]) e.jugadores[id] = jugadorNuevo(); });
+  // Impostores al azar, sin repetir a los de la ronda anterior si se puede
+  const k = impostoresPara(e, jugadores.length);
+  let cands = jugadores.filter(id => !e.ultimosImpostores.includes(id));
+  if (cands.length < k) cands = jugadores;
+  const impostores = barajar(cands, azar).slice(0, k).sort((a, b) => a - b);
+  e.ultimosImpostores = impostores;
+  const p = elegirPar(e, azar);
+  const ayudante = {};
+  jugadores.filter(esInvitado).forEach(id => { ayudante[id] = elegirAyudante(e, azar); });
+  const pistas = {};
+  jugadores.forEach(id => { pistas[id] = []; });
+  e.numero++;
+  e.paginas = {};
+  e.ronda = {
+    jugadores, impostores, tema: p.tema, civil: p.civil, otra: p.otra, modo: e.modo, ayudante,
+    visto: {}, ultimoVisto: 0, orden: barajar(jugadores, azar), turno: 0, vuelta: 1, vueltas: vueltasPara(e, jugadores.length),
+    pistas, votos: {}, ultimoVoto: 0, conteo: {}, expulsados: [], empate: false, opciones: {}, adivinanzas: {}, puntos: {}, cerrada: false,
+  };
+  impostores.forEach(id => { e.jugadores[id].veces++; });
+  cambiarFase(e, "ver", ahora);
+  return "ver";
+}
+const esImpostor = (e, id) => !!e.ronda && e.ronda.impostores.includes(Number(id));
+/** La palabra que le toca ver a cada uno (null = el impostor del modo clásico, que no tiene). */
+function palabraDe(e, id) {
+  const r = e.ronda;
+  if (!r) return null;
+  if (!esImpostor(e, id)) return r.civil;
+  return r.modo === "parecida" ? r.otra : null;
+}
+function todosVieron(e) { return e.ronda.jugadores.every(id => e.ronda.visto[id]); }
+/** Abre la tarjeta con la palabra de `id` en el celular `slot` (la suya o la de alguien a quien ayuda). */
+function abrirPalabra(e, slot, id) {
+  const r = e.ronda;
+  if (!r || !["ver", "pistas", "votar"].includes(e.fase) || e.pausado || !r.jugadores.includes(id) || !actuaPor(e, slot, id) || slot === 0) return false;
+  e.paginas[slot] = "ver:" + id;
+  return true;
+}
+/** «Ya la vi»: cierra la tarjeta y lo marca como visto. */
+function cerrarPalabra(e, slot, ahora) {
+  const pag = e.paginas[slot] || "";
+  if (!pag.startsWith("ver:")) return false;
+  const id = Number(pag.slice(4));
+  e.paginas[slot] = "";
+  if (e.fase === "ver" && e.ronda && !e.ronda.visto[id]) { e.ronda.visto[id] = true; e.ronda.ultimoVisto = reloj(e, ahora); }
+  return true;
+}
+function hablaAhora(e) { const r = e.ronda; return r && e.fase === "pistas" ? r.orden[r.turno] : 0; }
+/** Pasa al siguiente turno (se salta a quien se desconectó) y, al acabar las vueltas, a votar. */
+function siguienteTurno(e, ahora) {
+  const r = e.ronda;
+  for (;;) {
+    r.turno++;
+    if (r.turno >= r.orden.length) {
+      if (r.vuelta >= r.vueltas) { cambiarFase(e, "votar", ahora); return "votar"; }
+      r.vuelta++; r.turno = 0;
+    }
+    const id = r.orden[r.turno];
+    if (esInvitado(id) || e.conectados.includes(id)) break;
+  }
+  e.faseDesde = reloj(e, ahora);   // el reloj del turno vuelve a cero
+  return "pistas";
+}
+/** El que habla (o quien le ayuda, o el Mac) dice su pista; `texto` opcional la deja escrita en la pantalla. */
+function darPista(e, slot, texto, ahora) {
+  const r = e.ronda, id = hablaAhora(e);
+  if (e.fase !== "pistas" || e.pausado || !id || !actuaPor(e, slot, id)) return null;
+  r.pistas[id].push(limpiarTexto(texto, LARGO_PISTA));
+  return siguienteTurno(e, ahora);
+}
+/** Los que tienen que votar: los que juegan, menos los celulares que se fueron. */
+function votantes(e) { const r = e.ronda; return r.jugadores.filter(id => esInvitado(id) || e.conectados.includes(id)); }
+function votar(e, slot, votante, candidato, ahora) {
+  const r = e.ronda;
+  votante = Number(votante); candidato = Number(candidato);
+  if (e.fase !== "votar" || e.pausado || !r.jugadores.includes(votante) || !r.jugadores.includes(candidato) || votante === candidato) return false;
+  if (!actuaPor(e, slot, votante) || slot === 0) return false;
+  r.votos[votante] = candidato;
+  r.ultimoVoto = reloj(e, ahora);
+  return true;
+}
+function todosVotaron(e) { const v = votantes(e); return v.length > 0 && v.every(id => e.ronda.votos[id] != null); }
+/**
+ * Quiénes salen: los `k` más votados (k = número de impostores). Si en el último puesto hay empate, salen solo los
+ * de arriba del empate (con 1 impostor: empate = nadie sale y el impostor se salva).
+ */
+function calcularExpulsados(conteo, k) {
+  const lista = Object.keys(conteo).map(Number).filter(id => conteo[id] > 0).sort((a, b) => conteo[b] - conteo[a] || a - b);
+  if (!lista.length) return { expulsados: [], empate: false };
+  if (lista.length <= k) return { expulsados: lista, empate: false };
+  const corte = conteo[lista[k - 1]];
+  if (conteo[lista[k]] === corte) return { expulsados: lista.filter(id => conteo[id] > corte), empate: true };
+  return { expulsados: lista.slice(0, k), empate: false };
+}
+function cerrarVotos(e, ahora) {
+  const r = e.ronda, conteo = {};
+  r.jugadores.forEach(id => { conteo[id] = 0; });
+  Object.values(r.votos).forEach(c => { conteo[c] = (conteo[c] || 0) + 1; });
+  const x = calcularExpulsados(conteo, r.impostores.length);
+  r.conteo = conteo; r.expulsados = x.expulsados; r.empate = x.empate;
+  cambiarFase(e, "revelar", ahora);
+}
+function atrapados(e) { const r = e.ronda; return r.impostores.filter(id => r.expulsados.includes(id)); }
+function duracionRevelar(e) { return DURACION.suspenso + DURACION.porCarta * Math.max(1, e.ronda.expulsados.length); }
+/** Seis palabras del mismo tema para que el impostor atrapado adivine (la de verdad entre ellas). */
+function opcionesAdivinar(e, azar) {
+  const r = e.ronda, t = temaInfo(r.tema);
+  const otras = barajar(t.pares.flat().filter(w => w !== r.civil && w !== r.otra), azar).slice(0, 5);
+  return barajar([r.civil, ...otras], azar);
+}
+function abrirAdivinar(e, ahora, azar) {
+  const r = e.ronda;
+  atrapados(e).forEach(id => { r.opciones[id] = opcionesAdivinar(e, azar || Math.random); });
+  cambiarFase(e, "adivinar", ahora);
+}
+function adivinar(e, slot, imp, idx, ahora) {
+  const r = e.ronda;
+  imp = Number(imp); idx = Number(idx);
+  if (e.fase !== "adivinar" || e.pausado || !r.opciones[imp] || r.adivinanzas[imp] || !actuaPor(e, slot, imp) || slot === 0) return null;
+  if (!Number.isInteger(idx) || idx < 0 || idx >= r.opciones[imp].length) return null;
+  r.adivinanzas[imp] = { palabra: r.opciones[imp][idx], ok: r.opciones[imp][idx] === r.civil };
+  if (atrapados(e).every(id => r.adivinanzas[id])) { cerrarRonda(e, ahora); return "resultado"; }
+  return "adivino";
+}
+/**
+ * Puntos de la ronda:
+ *   impostor que se salvó (nadie lo sacó) +3 · atrapado pero adivinó la palabra +2
+ *   cada civil: +1 por cada impostor atrapado que no adivinó, y +1 si votó por un impostor
+ */
+function calcularPuntos(r) {
+  const pts = {};
+  r.jugadores.forEach(id => { pts[id] = 0; });
+  const atrap = r.impostores.filter(id => r.expulsados.includes(id));
+  let perdidos = 0;
+  for (const imp of r.impostores) {
+    if (!atrap.includes(imp)) pts[imp] += PUNTOS.salvado;
+    else if (r.adivinanzas[imp] && r.adivinanzas[imp].ok) pts[imp] += PUNTOS.adivino;
+    else perdidos++;
+  }
+  for (const id of r.jugadores) {
+    if (r.impostores.includes(id)) continue;
+    pts[id] += perdidos * PUNTOS.atrapado;
+    if (r.impostores.includes(r.votos[id])) pts[id] += PUNTOS.votoBien;
+  }
+  return pts;
+}
+/** Cómo terminó la ronda: "atrapado" (todos atrapados y nadie adivinó), "salvado" (ninguno atrapado) o "mixto". */
+function desenlace(r) {
+  const atrap = r.impostores.filter(id => r.expulsados.includes(id));
+  const perdidos = atrap.filter(id => !(r.adivinanzas[id] && r.adivinanzas[id].ok));
+  if (perdidos.length === r.impostores.length) return "atrapado";
+  if (!atrap.length) return "salvado";
+  return "mixto";
+}
+function cerrarRonda(e, ahora) {
+  const r = e.ronda;
+  if (r.cerrada) return;
+  r.cerrada = true;
+  r.puntos = calcularPuntos(r);
+  for (const id of r.jugadores) {
+    const j = e.jugadores[id] || (e.jugadores[id] = jugadorNuevo());
+    j.puntos += r.puntos[id]; j.ultimo = r.puntos[id];
+    if (r.impostores.includes(id) && !r.expulsados.includes(id)) j.salvadas++;
+    if (!r.impostores.includes(id) && r.impostores.includes(r.votos[id])) j.atrapo++;
+  }
+  e.historial.push({ civil: r.civil, otra: r.otra, tema: r.tema, impostores: r.impostores.slice(), desenlace: desenlace(r) });
+  cambiarFase(e, "resultado", ahora);
+}
+
+function pausar(e, ahora) {
+  if (e.pausado || ["inicio", "fin"].includes(e.fase)) return false;
+  e.pausado = true; e.pausaDesde = ahora;
+  return true;
+}
+function reanudar(e, ahora) {
+  if (!e.pausado) return false;
+  e.pausaTotal += ahora - e.pausaDesde;
+  e.pausado = false;
+  return true;
+}
+function terminarPartida(e, ahora) { reanudar(e, ahora); cambiarFase(e, "fin", ahora); }
+function volverAlMenu(e, ahora) { reanudar(e, ahora); e.ronda = null; e.paginas = {}; cambiarFase(e, "inicio", ahora); }
+
+/** Avanza solo cuando toca (todos vieron su palabra, se acabó el tiempo de votar…). Devuelve la nueva fase o null. */
+function avanzar(e, ahora, ctx) {
+  if (e.pausado || !e.ronda) return null;
+  const r = e.ronda, t = enFase(e, ahora);
+  switch (e.fase) {
+    case "ver":
+      if (todosVieron(e) && reloj(e, ahora) - r.ultimoVisto >= DURACION.visto) { e.paginas = {}; cambiarFase(e, "pistas", ahora); return "pistas"; }
+      break;
+    case "votar":
+      if (t >= TIEMPOS.votar || (todosVotaron(e) && reloj(e, ahora) - r.ultimoVoto >= DURACION.cierreVotos)) { e.paginas = {}; cerrarVotos(e, ahora); return "revelar"; }
+      break;
+    case "revelar":
+      if (t >= duracionRevelar(e)) {
+        if (atrapados(e).length) { abrirAdivinar(e, ahora, (ctx && ctx.azar) || Math.random); return "adivinar"; }
+        cerrarRonda(e, ahora);
+        return "resultado";
+      }
+      break;
+    case "adivinar":
+      if (t >= TIEMPOS.adivinar) { cerrarRonda(e, ahora); return "resultado"; }
+      break;
+  }
+  return null;
+}
+/** START o «Siguiente»: adelanta lo que espera a la gente. */
+function siguiente(e, ahora, ctx) {
+  if (e.pausado || !e.ronda) return null;
+  const r = e.ronda;
+  switch (e.fase) {
+    case "ver": r.jugadores.forEach(id => { r.visto[id] = true; }); e.paginas = {}; cambiarFase(e, "pistas", ahora); return "pistas";
+    case "pistas": return darPista(e, 0, "", ahora);
+    case "votar": e.paginas = {}; cerrarVotos(e, ahora); return "revelar";
+    case "resultado": return nuevaRonda(e, ahora, ctx);
+  }
+  return null;
+}
+
+// ---------- Resumen final ----------
+function clasificacion(e) {
+  const lista = Object.keys(e.jugadores).map(Number).map(id => Object.assign({ id }, e.jugadores[id]));
+  lista.sort((a, b) => b.puntos - a.puntos || b.atrapo - a.atrapo || a.id - b.id);
+  lista.forEach((x, i) => { x.puesto = i > 0 && x.puntos === lista[i - 1].puntos ? lista[i - 1].puesto : i + 1; });
+  return lista;
+}
+function tituloFinal(e) {
+  const cl = clasificacion(e).filter(x => x.puntos > 0);
+  if (!cl.length) return "🕵️ ¡Gracias por jugar!";
+  const top = cl.filter(x => x.puesto === 1);
+  if (top.length > 1) return `🏆 ¡Empate entre ${unirNombres(top.map(x => nombreDe(e, x.id)))}!`;
+  return `🏆 ¡Ganó ${nombreDe(e, top[0].id)}!`;
+}
+
+// ---------- Lo que lee la voz ----------
+function vozSinEmojis(t) { return String(t).replace(/[\p{Extended_Pictographic}\u{1F3FB}-\u{1F3FF}‍️]/gu, "").replace(/[«»"]/g, "").replace(/\s+([!?.,])/g, "$1").replace(/\s+/g, " ").trim(); }
+function textoDesenlace(e) {
+  const r = e.ronda, imp = r.impostores.map(id => nombreDe(e, id)), uno = r.impostores.length === 1;
+  const d = desenlace(r);
+  if (d === "atrapado") return uno ? `¡Atraparon al impostor: ${imp[0]}!` : `¡Atraparon a los dos impostores: ${unirNombres(imp)}!`;
+  if (d === "salvado") return uno ? `¡El impostor se salvó! Era ${imp[0]}.` : `¡Los impostores se salvaron! Eran ${unirNombres(imp)}.`;
+  const ok = r.impostores.filter(id => r.adivinanzas[id] && r.adivinanzas[id].ok);
+  if (ok.length && atrapados(e).length === r.impostores.length) return `¡Atraparon ${uno ? "al impostor" : "a los impostores"}, pero adivinó la palabra y se salvó!`;
+  return `Atraparon a ${unirNombres(atrapados(e).map(id => nombreDe(e, id)))}, pero ${unirNombres(r.impostores.filter(id => !r.expulsados.includes(id)).map(id => nombreDe(e, id)))} se salvó.`;
+}
+function vozFase(e) {
+  const r = e.ronda;
+  switch (e.fase) {
+    case "ver": return e.numero === 1 ? "Cada uno mire su palabra en el celular, sin que nadie más la vea. Uno de ustedes es el impostor." : `Ronda ${e.numero}. Miren su palabra.`;
+    case "pistas": { const id = hablaAhora(e); return id ? `Turno de ${nombreDe(e, id)}.` : ""; }
+    case "votar": return "¿Quién es el impostor? ¡A votar en secreto!";
+    case "revelar": return r.expulsados.length ? `Y el más votado es… ${unirNombres(r.expulsados.map(id => nombreDe(e, id)))}.` : r.empate ? "¡Empate! Nadie sale esta vez." : "Nadie votó.";
+    case "adivinar": return "¡Lo atraparon! Pero todavía puede salvarse si adivina la palabra.";
+    case "resultado": return `${textoDesenlace(e)} La palabra era ${r.civil}.`;
+    case "fin": return vozSinEmojis(tituloFinal(e));
+  }
+  return "";
+}
+
+// ---------- Lo que muestra cada celular ----------
+const SIN_MUSICA = [{ id: "", nombre: "Sin música", emoji: "🔇" }];
+function listaGeneros(g) { return Array.isArray(g) && g.length ? g : SIN_MUSICA; }
+function generoInfo(generos, id) { const l = listaGeneros(generos); return l.find(x => x.id === (id || "")) || l[0]; }
+const COLOR_MUSICA = "#be185d";
+const VOLVER = { id: "volver", label: "Volver", emoji: "⬅️", color: "#475569" };
+const POR_PAGINA = 5;
+const ROJO = "#e11d48", VERDE = "#16a34a", GRIS = "#475569";
+function textoVueltas(v) { return v === "auto" ? "Pistas: automático" : `${v} ${v === 1 ? "vuelta" : "vueltas"} de pistas`; }
+/** Votar: con más de 6 personas el celular usa la rejilla compacta «tvotos». */
+function conRejilla(d, elegido) { return Object.assign({ ui: d.buttons.length > 6 ? "tvotos" : "buttons", chosen: elegido || "" }, d); }
+
+function menuSlot(e, slot, opc) {
+  opc = opc || {};
+  const pag = e.paginas[slot] || "main";
+  const generos = listaGeneros(opc.generos);
+  if (pag === "nombre") {
+    return { ui: "text", title: "¿Cómo te llamas?", button: "Escribir mi nombre", placeholder: "Ej.: Abuela Rosa", sub: `Así te verán en la pantalla en vez de «${JUGADORES[slot] ? JUGADORES[slot].nombre : ""}».`,
+      buttons: [{ id: "nombre-borrar", label: "Usar el animal", emoji: JUGADORES[slot] ? JUGADORES[slot].emo : "🐾", color: GRIS }, VOLVER] };
+  }
+  if (pag.startsWith("temas")) {
+    const lista = [DE_TODO, ...TEMAS], p = Math.max(1, Number(pag.slice(5)) || 1), paginas = Math.ceil(lista.length / POR_PAGINA);
+    const buttons = lista.slice((p - 1) * POR_PAGINA, p * POR_PAGINA).map(t => ({ id: "tema:" + t.id, label: (t.id === e.tema ? "✔ " : "") + t.nombre, emoji: t.emoji, color: t.color }));
+    buttons.push(p < paginas ? { id: "mas", label: "Más temas", emoji: "➡️", color: GRIS } : VOLVER);
+    return { ui: "buttons", title: "¿De qué tema son las palabras?", sub: `Página ${p} de ${paginas}`, buttons };
+  }
+  if (pag === "modo") {
+    const buttons = MODOS.map(m => ({ id: "modo:" + m.id, label: (m.id === e.modo ? "✔ " : "") + m.nombre, emoji: m.emoji, color: m.color }));
+    buttons.push(VOLVER);
+    return { ui: "buttons", title: "¿Cómo jugamos?", sub: MODOS.map(m => `${m.emoji} ${m.nombre}: ${m.desc}`).join(" "), buttons };
+  }
+  if (pag.startsWith("musica") && Number(pag.slice(6)) > 0) {
+    const pm = Number(pag.slice(6)), lista = generos.slice((pm - 1) * 5, pm * 5);
+    const buttons = lista.map(g => ({ id: "musica:" + (g.id || "no"), label: (g.id === e.musica ? "✔ " : "") + g.nombre, emoji: g.emoji, color: g.id ? COLOR_MUSICA : GRIS }));
+    buttons.push(pm * 5 < generos.length ? { id: "musica-mas", label: "Más música", emoji: "➡️", color: GRIS } : VOLVER);
+    return { ui: "buttons", title: "🎵 Música de fondo (bajita)", sub: "La primera vez cada canción tarda unos segundos.", buttons };
+  }
+  if (pag === "opciones") {
+    const n = participantes(e).length;
+    const buttons = [
+      { id: "impostores", label: e.op.impostores === 2 ? (n >= 6 ? "2 impostores" : "2 impostores (desde 6 personas)") : "1 impostor", emoji: "😈", color: ROJO },
+      { id: "vueltas", label: textoVueltas(e.op.vueltas), emoji: "🗣️", color: "#0f766e" },
+      { id: "rondas", label: `${e.op.rondas} rondas`, emoji: "🔢", color: "#4f46e5" },
+    ];
+    if (opc.vozDisponible !== false) buttons.push({ id: "voz", label: e.voz ? "Voz: sí" : "Voz: no", emoji: e.voz ? "🔊" : "🔈", color: "#0e7490" });
+    if (generos.length > 1) buttons.push({ id: "musica", label: "Música: " + generoInfo(generos, e.musica).nombre, emoji: "🎵", color: COLOR_MUSICA });
+    buttons.push(VOLVER);
+    return { ui: "buttons", title: "⚙️ Más opciones", sub: "«Pistas: automático» = 2 vueltas hasta 6 personas y 1 vuelta si son más.", buttons };
+  }
+  if (pag === "gente") {
+    const con = e.conectados.map(s => nombreDe(e, s)), sin = e.invitados.map(i => i.nombre);
+    const buttons = [{ id: "nombre", label: "Mi nombre: " + nombreDe(e, slot), emoji: "✏️", color: GRIS }];
+    if (e.invitados.length < MAX_INVITADOS) buttons.push({ id: "inv-agregar", label: "Agregar persona sin celular", emoji: "👵", color: "#be185d" });
+    if (e.invitados.length) buttons.push({ id: "inv-quitar", label: "Quitar a alguien", emoji: "➖", color: "#9f1239" });
+    buttons.push(VOLVER);
+    return { ui: "buttons", title: "👥 Quiénes juegan",
+      sub: `📱 Con celular: ${con.length ? unirNombres(con) : "nadie"}. 👵 Sin celular: ${sin.length ? unirNombres(sin) : "nadie todavía"}. Un celular les muestra su palabra en secreto y anota su pista y su voto.`, buttons };
+  }
+  if (pag === "inv-nuevo") {
+    return { ui: "text", title: "¿Cómo se llama la persona sin celular?", button: "Escribir su nombre", placeholder: "Ej.: Abuelo Juan",
+      sub: "Un celular le mostrará su palabra en secreto cuando le toque.", buttons: [VOLVER] };
+  }
+  if (pag === "inv-quitar") {
+    const buttons = e.invitados.slice(0, 5).map(i => ({ id: "inv-q:" + i.id, label: "Quitar a " + i.nombre, emoji: JUGADORES[i.id] ? JUGADORES[i.id].emo : "👵", color: "#9f1239" }));
+    buttons.push(VOLVER);
+    return { ui: "buttons", title: "➖ ¿A quién quitamos?", sub: "Toca a la persona que ya no está jugando.", buttons };
+  }
+  const t = temaInfo(e.tema), m = modoInfo(e.modo), p = puedeEmpezar(e), nInv = e.invitados.length;
+  return { ui: "buttons", title: "🕵️ ¿Quién es el impostor?", sub: p.ok ? m.desc : "⚠️ " + p.motivo,
+    buttons: [
+      { id: "empezar", label: "¡Empezar!", emoji: "▶️", color: VERDE },
+      { id: "temas", label: "Tema: " + t.nombre, emoji: t.emoji, color: t.color },
+      { id: "modo", label: m.nombre, emoji: m.emoji, color: m.color },
+      { id: "opciones", label: "Más opciones", emoji: "⚙️", color: GRIS },
+      { id: "gente", label: nInv ? `Quiénes juegan (+${nInv} sin celular)` : "Quiénes juegan", emoji: "👥", color: GRIS },
+    ] };
+}
+
+/** La tarjeta con la palabra secreta (o «eres el impostor»). */
+function tarjetaPalabra(e, slot, id) {
+  const r = e.ronda, t = temaInfo(r.tema), propia = id === slot, quien = propia ? "Tu palabra" : `La palabra de ${nombreDe(e, id)}`;
+  const boton = e.fase === "ver" ? { id: "visto", label: propia ? "Ya la vi" : "Ya la vio", emoji: "✅", color: VERDE } : { id: "ocultar", label: "Ocultar", emoji: "🙈", color: GRIS };
+  const w = palabraDe(e, id);
+  if (w == null) {
+    return { ui: "tarjeta", emoji: "😈", color: ROJO, title: propia ? "🤫 ¡Eres el impostor!" : `🤫 ¡${nombreDe(e, id)} es el impostor!`, text: "No tienes palabra",
+      lines: r.modo === "dificil" ? ["🙈 Ni siquiera sabes el tema"] : [`Tema: ${t.emoji} ${t.nombre}`],
+      sub: "Escucha las pistas de los demás, di algo que suene creíble… ¡y que no te descubran!", buttons: [boton], buzz: [60, 60, 60] };
+  }
+  return { ui: "tarjeta", emoji: t.emoji, color: t.color, title: `${quien} (¡no la digas!)`, text: w.toUpperCase(),
+    lines: r.modo === "dificil" ? [] : [`Tema: ${t.nombre}`],
+    sub: r.modo === "parecida" ? "Ojo: puede que alguien tenga una palabra parecida… o que seas tú." : "Di pistas que tengan que ver, sin regalarla: el impostor está escuchando.", buttons: [boton], buzz: 40 };
+}
+function verMia(slot) { return { id: "ver-mia", label: "Ver mi palabra", emoji: "👀", color: "#7c3aed" }; }
+
+function uiRonda(e, slot) {
+  const r = e.ronda;
+  const juega = r.jugadores.includes(slot);
+  const pag = e.paginas[slot] || "";
+  if (pag.startsWith("ver:") && ["ver", "pistas", "votar"].includes(e.fase)) return tarjetaPalabra(e, slot, Number(pag.slice(4)));
+  const pendientes = ayudados(e, slot);
+  switch (e.fase) {
+    case "ver": {
+      if (juega && !r.visto[slot]) return { ui: "buttons", title: "👀 Tu palabra secreta", sub: "Tapa el celular con la mano y que nadie más mire.", buttons: [{ id: "ver-mia", label: "Ver mi palabra", emoji: "👀", color: "#7c3aed" }] };
+      const falta = pendientes.find(id => !r.visto[id]);
+      if (falta) return { ui: "buttons", title: `📱 Pásale el celular a ${etiqueta(e, falta)}`, sub: "Que vea su palabra sin que nadie más mire, y que toque «Ya la vio».",
+        buttons: [{ id: "ver-inv:" + falta, label: `Ver la palabra de ${nombreDe(e, falta)}`, emoji: "👀", color: JUGADORES[falta].color }] };
+      return { ui: "buttons", title: juega ? "✅ ¡Listo! Esperen a los demás" : "👀 Esta ronda la miras", sub: juega ? "Cuando todos la hayan visto empiezan las pistas." : "Entras en la próxima ronda.",
+        buttons: juega ? [verMia(slot)] : [] };
+    }
+    case "pistas": {
+      const id = hablaAhora(e);
+      if (id && (id === slot || (esInvitado(id) && ayudanteDe(e, id) === slot))) {
+        const propio = id === slot;
+        return { ui: "text", title: propio ? "🎤 ¡Te toca! Di UNA palabra que tenga que ver con la tuya" : `🎤 Le toca a ${etiqueta(e, id)}: que diga una palabra`,
+          button: propio ? "Escribir mi pista" : "Escribir su pista", placeholder: "Una sola palabra",
+          sub: "Dila en voz alta (o escríbela para que salga en la pantalla). Ni muy obvia ni muy rara.",
+          buttons: [{ id: "dije", label: propio ? "Ya la dije" : "Ya la dijo", emoji: "✅", color: VERDE }].concat(juega ? [verMia(slot)] : []), buzz: propio ? [70, 40, 70] : undefined };
+      }
+      return { ui: "buttons", title: `🎧 Turno de ${etiqueta(e, id)}`, sub: "Escucha su pista: ¿le suena a tu palabra o se está inventando algo?", buttons: juega ? [verMia(slot)] : [] };
+    }
+    case "votar": {
+      // Primero vota por sí mismo; después, por las personas sin celular que ayuda (se le pasa el celular)
+      const falta = juega && r.votos[slot] == null ? null : pendientes.find(id => r.votos[id] == null);
+      const quien = falta || (juega ? slot : null);
+      if (!quien) return { ui: "message", emoji: "🗳️", text: "Están votando", sub: "Entras en la próxima ronda." };
+      const cands = r.jugadores.filter(id => id !== quien);
+      const buttons = cands.map(id => ({ id: `voto:${quien}:${id}`, label: (r.votos[quien] === id ? "✔ " : "") + nombreDe(e, id), emoji: JUGADORES[id].emo, color: JUGADORES[id].color }));
+      if (falta) return conRejilla({ title: `🗳️ Pásale el celular a ${etiqueta(e, falta)}: ¿quién es el impostor?`, sub: "Que vote en secreto.", buttons }, r.votos[falta] != null ? `voto:${falta}:${r.votos[falta]}` : "");
+      return conRejilla({ title: "🗳️ ¿Quién es el impostor?", sub: r.votos[slot] != null ? "✅ Ya votaste (puedes cambiar tu voto mientras tanto)." : "Vota en secreto. No puedes votar por ti.", buttons },
+        r.votos[slot] != null ? `voto:${slot}:${r.votos[slot]}` : "");
+    }
+    case "revelar": return { ui: "message", emoji: "🥁", text: "¡Miren la pantalla!", sub: "¿Atraparon al impostor?" };
+    case "adivinar": {
+      const quien = atrapados(e).find(id => !r.adivinanzas[id] && (id === slot || (esInvitado(id) && ayudanteDe(e, id) === slot)));
+      if (quien) {
+        const buttons = r.opciones[quien].map((w, i) => ({ id: `adiv:${quien}:${i}`, label: w, emoji: "❓", color: ["#7c3aed", "#0e7490", "#be185d", "#ca8a04", "#15803d", "#c2410c"][i % 6] }));
+        return { ui: "buttons", title: quien === slot ? "😈 ¡Te atraparon! Adivina la palabra y te salvas" : `😈 Pásale el celular a ${etiqueta(e, quien)}: que adivine la palabra`,
+          sub: "Una sola oportunidad. ¿Cuál era la palabra de los demás?", buttons, buzz: [120, 60, 120] };
+      }
+      if (r.adivinanzas[slot]) return { ui: "message", emoji: "🤞", text: "Tu respuesta: " + r.adivinanzas[slot].palabra, sub: "Ya vas a ver si acertaste." };
+      return { ui: "message", emoji: "😈", text: "El impostor intenta adivinar la palabra…", sub: "Si acierta, se salva." };
+    }
+    case "resultado": {
+      const p = r.puntos[slot] || 0, imp = r.impostores.includes(slot);
+      const title = !juega ? "👀 Esta ronda la miraste" : imp ? (p ? `😈 ¡Eras el impostor y ganaste ${p} ${p === 1 ? "punto" : "puntos"}!` : "😈 Eras el impostor… ¡y te atraparon!")
+        : p ? `🎉 ¡Ganaste ${p} ${p === 1 ? "punto" : "puntos"}!` : "😅 Esta ronda no sumaste";
+      return { ui: "buttons", title, sub: `La palabra era «${r.civil}»${r.modo === "parecida" ? ` y la del impostor «${r.otra}»` : ""}.`,
+        buttons: [{ id: "siguiente", label: e.op.rondas && e.numero >= e.op.rondas ? "Ver quién ganó" : "Siguiente ronda", emoji: "⏭️", color: VERDE }], buzz: p ? [60, 40, 60] : undefined };
+    }
+  }
+  return { ui: "message", emoji: "🕵️", text: "", sub: "" };
+}
+function uiParaSlot(e, slot, ahora, opc) {
+  if (e.pausado) {
+    const buttons = [{ id: "seguir", label: "Seguir", emoji: "▶️", color: VERDE }, { id: "terminar", label: "Terminar", emoji: "🏁", color: ROJO }];
+    if (e.musica) buttons.push({ id: "musica-otra", label: "Otra canción", emoji: "⏭️", color: COLOR_MUSICA }, { id: "musica:no", label: "Quitar la música", emoji: "🔇", color: GRIS });
+    return { ui: "buttons", title: "⏸️ Pausa", sub: "Las palabras siguen siendo secretas 🤫", buttons };
+  }
+  if (e.fase === "inicio") return menuSlot(e, slot, opc);
+  if (e.fase === "fin") {
+    const cl = clasificacion(e), yo = cl.find(x => x.id === slot);
+    return { ui: "buttons", title: tituloFinal(e), sub: yo ? `Quedaste de ${yo.puesto}.º con ${yo.puntos} ${yo.puntos === 1 ? "punto" : "puntos"}.` : "¡Gracias por jugar!",
+      buttons: [{ id: "otra", label: "Otra partida", emoji: "🔁", color: VERDE }, { id: "menu", label: "Cambiar opciones", emoji: "⚙️", color: "#2563eb" }] };
+  }
+  return uiRonda(e, slot);
+}
+function sinAvisos(d) { const c = Object.assign({}, d); delete c.buzz; delete c.toast; return c; }
+
+// ---------- Botones del celular, texto, START y PAUSA ----------
+// Devuelven: "empezar" | "fase" | "pausa" | "seguir" | "ajustes" | "pagina" | "musica" | "otra-cancion" | "invitados" |
+// "nombre" | "ronda" | "no-alcanza" | null
+function manejarBoton(e, slot, id, ahora, ctx) {
+  id = String(id || "");
+  ctx = ctx || {};
+  const pagina = p => { if (e.fase !== "inicio") return null; e.paginas[slot] = p; return "pagina"; };
+  const ajuste = fn => { if (e.fase !== "inicio") return null; fn(); return "ajustes"; };
+  switch (id) {
+    case "empezar":
+      if (e.fase !== "inicio") return null;
+      if (!puedeEmpezar(e).ok) return "no-alcanza";
+      return empezarPartida(e, ahora, ctx) ? "empezar" : null;
+    case "temas": return pagina("temas1");
+    case "mas": { const p = e.paginas[slot] || ""; return p.startsWith("temas") ? pagina("temas" + ((Number(p.slice(5)) || 1) + 1)) : null; }
+    case "modo": return pagina("modo");
+    case "opciones": return pagina("opciones");
+    case "gente": return pagina("gente");
+    case "nombre": return pagina("nombre");
+    case "nombre-borrar": ponerNombre(e, slot, ""); e.paginas[slot] = "gente"; return "nombre";
+    case "inv-agregar": return e.invitados.length < MAX_INVITADOS ? pagina("inv-nuevo") : null;
+    case "inv-quitar": return e.invitados.length ? pagina("inv-quitar") : null;
+    case "musica": return pagina("musica1");
+    case "musica-mas": return pagina("musica" + ((Number((e.paginas[slot] || "").slice(6)) || 1) + 1));
+    case "volver": {
+      const p = e.paginas[slot] || "main";
+      return pagina(p.startsWith("musica") ? "opciones" : ["nombre", "inv-nuevo", "inv-quitar"].includes(p) ? "gente" : "main");
+    }
+    case "musica-otra": return e.musica ? "otra-cancion" : null;
+    case "impostores": return ajuste(() => { e.op.impostores = siguienteDe(OPCIONES.impostores, e.op.impostores); });
+    case "vueltas": return ajuste(() => { e.op.vueltas = siguienteDe(OPCIONES.vueltas, e.op.vueltas); });
+    case "rondas": return ajuste(() => { e.op.rondas = siguienteDe(OPCIONES.rondas, e.op.rondas); });
+    case "voz": e.voz = !e.voz; return "ajustes";
+    case "pausa": return pausar(e, ahora) ? "pausa" : null;
+    case "seguir": return reanudar(e, ahora) ? "seguir" : null;
+    case "terminar": if (!e.pausado) return null; terminarPartida(e, ahora); return "fase";
+    case "otra": if (e.fase !== "fin") return null; return empezarPartida(e, ahora, ctx) ? "empezar" : "no-alcanza";
+    case "menu": if (e.fase !== "fin") return null; volverAlMenu(e, ahora); return "fase";
+    case "siguiente": return e.fase === "resultado" && siguiente(e, ahora, ctx) ? "fase" : null;
+    // Ronda
+    case "ver-mia": return abrirPalabra(e, slot, slot) ? "ronda" : null;
+    case "visto": return cerrarPalabra(e, slot, ahora) ? "visto" : null;
+    case "ocultar": return cerrarPalabra(e, slot, ahora) ? "ronda" : null;
+    case "dije": return darPista(e, slot, "", ahora) ? "fase" : null;
+  }
+  const partes = id.split(":"), clave = partes[0];
+  if (clave === "tema" && (partes[1] === "todo" || TEMAS.some(t => t.id === partes[1]))) return ajuste(() => { e.tema = partes[1]; e.paginas[slot] = "main"; });
+  if (clave === "modo" && MODOS.some(m => m.id === partes[1])) return ajuste(() => { e.modo = partes[1]; e.paginas[slot] = "main"; });
+  if (clave === "inv-q") { if (e.fase !== "inicio") return null; quitarInvitado(e, Number(partes[1])); e.paginas[slot] = "gente"; return "invitados"; }
+  if (clave === "ver-inv") return abrirPalabra(e, slot, Number(partes[1])) ? "ronda" : null;
+  if (clave === "voto") return votar(e, slot, Number(partes[1]), Number(partes[2]), ahora) ? "voto" : null;
+  if (clave === "adiv") return adivinar(e, slot, Number(partes[1]), Number(partes[2]), ahora) ? "fase" : null;
+  if (clave === "musica") {
+    const g = partes[1] === "no" ? "" : partes.slice(1).join(":");
+    if (!listaGeneros(ctx.generos).some(x => x.id === g)) return null;
+    if (e.paginas[slot] && e.paginas[slot].startsWith("musica")) e.paginas[slot] = "opciones";
+    if (g === e.musica) return "pagina";
+    e.musica = g;
+    return "musica";
+  }
+  return null;
+}
+/** Texto del celular: su nombre, el de una persona sin celular (en el menú) o la pista escrita. */
+function manejarTexto(e, slot, texto, ahora) {
+  const pag = e.paginas[slot] || "";
+  if (e.fase === "inicio" && pag === "nombre") { if (!ponerNombre(e, slot, texto)) return null; e.paginas[slot] = "gente"; return "nombre"; }
+  if (e.fase === "inicio" && pag === "inv-nuevo") { if (!agregarInvitado(e, texto)) return null; e.paginas[slot] = "gente"; return "invitados"; }
+  if (e.fase === "pistas" && limpiarTexto(texto, LARGO_PISTA)) return darPista(e, slot, texto, ahora) ? "fase" : null;
+  return null;
+}
+function accionStart(e, ahora, ctx) {
+  if (e.pausado) return reanudar(e, ahora) ? "seguir" : null;
+  if (e.fase === "inicio") return manejarBoton(e, 0, "empezar", ahora, ctx);
+  if (e.fase === "fin") return manejarBoton(e, 0, "otra", ahora, ctx);
+  return siguiente(e, ahora, ctx) ? "fase" : null;
+}
+function accionPausa(e, ahora) {
+  if (e.pausado) return reanudar(e, ahora) ? "seguir" : null;
+  return pausar(e, ahora) ? "pausa" : null;
+}
+
+const LOGICA = {
+  JUGADORES, MAX_JUGADORES, SLOTS, MAX_INVITADOS, INV_BASE, esInvitado, MIN_PARTICIPANTES, TIEMPOS, DURACION, PUNTOS, MODOS, OPCIONES,
+  TEMAS, DE_TODO, temaInfo, modoInfo, validarTemas, crearAzar, barajar, limpiarTexto, LARGO_PISTA,
+  crearEstado, reloj, enFase, unirJugador, salirJugador, fijarConectados, nombreDe, etiqueta, ponerNombre,
+  sincronizarInvitados, agregarInvitado, quitarInvitado, participantes, ayudanteDe, ayudados, actuaPor,
+  impostoresPara, vueltasPara, puedeEmpezar, empezarPartida, elegirPar, nuevaRonda, esImpostor, palabraDe, todosVieron,
+  abrirPalabra, cerrarPalabra, hablaAhora, siguienteTurno, darPista, votantes, votar, todosVotaron, calcularExpulsados, cerrarVotos,
+  atrapados, duracionRevelar, opcionesAdivinar, abrirAdivinar, adivinar, calcularPuntos, desenlace, cerrarRonda,
+  pausar, reanudar, terminarPartida, volverAlMenu, avanzar, siguiente, clasificacion, tituloFinal, textoDesenlace, vozFase, vozSinEmojis,
+  listaGeneros, menuSlot, tarjetaPalabra, uiParaSlot, sinAvisos, manejarBoton, manejarTexto, accionStart, accionPausa,
+};
+// </logica>
+
+// ====================================================================================
+// Interfaz del Mac (DOM, sonido, voz y WebSocket)
+// ====================================================================================
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const ahora = () => performance.now();
+const almacen = {
+  leer(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  guardar(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+};
+const VOZ = window.CMVoz || null;
+const MUSICA = window.CMMusica || null;
+const GENEROS_MUSICA = listaGeneros(MUSICA && MUSICA.GENEROS);
+const qs = new URLSearchParams(location.search);
+// Solo para probar sin celulares: ?demo=5&empezar=1 simula jugadores que miran, dan pistas, votan y adivinan solos
+const DEMO = Math.max(0, Math.min(12, parseInt(qs.get("demo") || "0", 10) || 0));
+
+const E = crearEstado();
+(function cargarAjustes() {
+  const a = almacen.leer("impostor_ajustes", {}) || {};
+  if (a.tema === "todo" || TEMAS.some(t => t.id === a.tema)) E.tema = a.tema;
+  if (MODOS.some(m => m.id === a.modo)) E.modo = a.modo;
+  if (a.op && typeof a.op === "object") for (const k of Object.keys(OPCIONES)) if (OPCIONES[k].includes(a.op[k])) E.op[k] = a.op[k];
+  E.voz = VOZ ? a.voz !== false : false;
+  if (typeof a.musica === "string" && GENEROS_MUSICA.some(g => g.id === a.musica)) E.musica = a.musica;
+  // Los nombres y las personas sin celular son los mismos de la Tertulia (la misma familia)
+  const n = almacen.leer("tertulia_nombres", {}) || {};
+  for (const s of SLOTS) if (typeof n[s] === "string" && n[s]) E.nombres[s] = limpiarTexto(n[s], LARGO_NOMBRE);
+  const inv = almacen.leer("tertulia_invitados", []);
+  if (Array.isArray(inv) && !DEMO) for (const nombre of inv) if (typeof nombre === "string") agregarInvitado(E, nombre);
+})();
+function guardarAjustes() {
+  almacen.guardar("impostor_ajustes", { tema: E.tema, modo: E.modo, op: E.op, voz: VOZ ? E.voz : true, musica: E.musica });
+  if (DEMO) return;
+  almacen.guardar("tertulia_nombres", E.nombres);
+  almacen.guardar("tertulia_invitados", E.invitados.map(i => i.nombre));
+}
+const azar = crearAzar((Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0);
+const ctx = () => ({ azar, generos: GENEROS_MUSICA });
+const opcUI = () => ({ vozDisponible: !!VOZ, generos: GENEROS_MUSICA });
+
+(function burroVisible() {
+  try {
+    const cv = document.createElement("canvas");
+    cv.width = cv.height = 32;
+    const g = cv.getContext("2d", { willReadFrequently: true });
+    g.font = "26px sans-serif"; g.textBaseline = "top"; g.fillText("🫏", 2, 2);
+    const px = g.getImageData(0, 0, 32, 32).data;
+    let color = 0;
+    for (let i = 0; i < px.length; i += 4) if (px[i + 3] > 0 && (Math.abs(px[i] - px[i + 1]) > 20 || Math.abs(px[i + 1] - px[i + 2]) > 20)) color++;
+    if (color < 12) JUGADORES[4].emo = "🐴";
+  } catch (e) { JUGADORES[4].emo = "🐴"; }
+})();
+function ajustarEscenario() {
+  const s = Math.min(innerWidth / 1366, innerHeight / 768);
+  $("stage").style.transform = `translate(${(innerWidth - 1366 * s) / 2}px, ${(innerHeight - 768 * s) / 2}px) scale(${s})`;
+}
+addEventListener("resize", ajustarEscenario);
+ajustarEscenario();
+
+// ---------- Sonidos ----------
+let AC = null;
+function audio() {
+  if (!AC) { try { AC = VOZ && VOZ.ctx ? VOZ.ctx() : new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } }
+  if (AC.state === "suspended") AC.resume().catch(() => {});
+  return AC;
+}
+function tono(f, ini, dur, tipo = "sine", vol = 0.12) {
+  const a = audio();
+  if (!a) return;
+  const o = a.createOscillator(), g = a.createGain(), t = a.currentTime + ini;
+  o.type = tipo; o.frequency.value = f;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(a.destination);
+  o.start(t); o.stop(t + dur + 0.05);
+}
+function redoble(seg = 2.4) {
+  const a = audio();
+  if (!a) return;
+  for (let i = 0; i < seg * 14; i++) tono(90 + Math.random() * 30, i / 14, 0.08, "triangle", 0.05 + (i / (seg * 14)) * 0.08);
+}
+const SONIDOS = {
+  unir: () => { tono(660, 0, 0.12); tono(880, 0.1, 0.18); },
+  nueva: () => { tono(392, 0, 0.18, "triangle"); tono(311, 0.16, 0.18, "triangle"); tono(392, 0.32, 0.3, "triangle"); },
+  turno: () => { tono(523, 0, 0.12, "triangle", 0.1); tono(784, 0.1, 0.2, "triangle", 0.1); },
+  visto: () => tono(700, 0, 0.08, "sine", 0.06),
+  voto: () => tono(600, 0, 0.08, "triangle", 0.07),
+  redoble: () => redoble(),
+  malo: () => [392, 370, 349, 330].forEach((f, i) => tono(f, i * 0.16, 0.3, "sawtooth", 0.06)),
+  bueno: () => [523, 659, 784, 1047].forEach((f, i) => tono(f, i * 0.1, 0.3, "triangle", 0.12)),
+  inocente: () => { tono(440, 0, 0.25, "sine", 0.1); tono(349, 0.22, 0.45, "sine", 0.1); },
+  fin: () => [[523, 0], [659, 0.15], [784, 0.3], [1047, 0.5]].forEach(([f, t]) => tono(f, t, 0.5, "triangle", 0.14)),
+  pausa: () => { tono(523, 0, 0.15); tono(392, 0.13, 0.25); },
+  seguir: () => { tono(392, 0, 0.15); tono(523, 0.13, 0.25); },
+};
+function sonar(n) { try { SONIDOS[n] && SONIDOS[n](); } catch (e) {} }
+
+// ---------- Voz y música ----------
+let turnoVoz = 0;
+function callar() { turnoVoz++; try { if (VOZ) VOZ.callar(); } catch (e) {} }
+function decir(texto) {
+  if (!E.voz || !VOZ || !texto) return Promise.resolve();
+  try { return Promise.resolve(VOZ.decir(vozSinEmojis(texto), { rapidez: RAPIDEZ_VOZ })).catch(() => {}); } catch (e) { return Promise.resolve(); }
+}
+function decirLuego(ms, texto) { const t = turnoVoz; setTimeout(() => { if (t === turnoVoz && !E.pausado) decir(texto); }, ms); }
+let musicaDesde = 0;
+function ponerMusica() { musicaDesde = Date.now(); try { if (MUSICA) MUSICA.poner(E.musica); } catch (e) {} }
+function pintarMusica() {
+  const el = $("sonando"), est = MUSICA ? MUSICA.estado() : null;
+  if (!est || !est.genero) { el.hidden = true; return; }
+  el.hidden = false;
+  el.textContent = est.sonando ? "🎵 " + est.sonando : Date.now() - musicaDesde > 45000 ? "🎵 La música no llega" : "🎵 Preparando música…";
+}
+if (MUSICA) { MUSICA.alCambiar = () => pintarMusica(); setInterval(pintarMusica, 5000); }
+
+let avisoTimer = null;
+function aviso(texto) {
+  const a = $("aviso");
+  a.textContent = texto;
+  a.classList.add("on");
+  clearTimeout(avisoTimer);
+  avisoTimer = setTimeout(() => a.classList.remove("on"), 2800);
+}
+
+// ====================================================================================
+// Dibujo
+// ====================================================================================
+let claveVista = "";
+function mostrarVista(id) { document.querySelectorAll(".vista").forEach(v => v.classList.toggle("on", v.id === id)); }
+const conColor = id => `--c:${JUGADORES[id] ? JUGADORES[id].color : "#64748b"}`;
+function pers(id, st, cls) {
+  const j = JUGADORES[id] || { emo: "❔" };
+  return `<div class="pers ${cls || ""}" style="${conColor(id)}"><span class="av">${j.emo}</span>${esc(nombreDe(E, id))}${st ? ` <span class="st">${esc(st)}</span>` : ""}</div>`;
+}
+function render() {
+  $("capa-pausa").classList.toggle("on", E.pausado);
+  const enJuego = !["inicio", "fin"].includes(E.fase);
+  $("b-pausa").hidden = !enJuego;
+  $("b-pausa").textContent = E.pausado ? "▶ Seguir" : "⏸ Pausa";
+  $("b-voz").hidden = !VOZ || !enJuego;
+  $("b-voz").textContent = E.voz ? "🔊" : "🔈";
+  $("b-voz").classList.toggle("on", E.voz);
+  $("progreso").textContent = enJuego && E.numero ? `Ronda ${E.numero}${E.op.rondas ? " de " + E.op.rondas : ""}` : "";
+  document.body.classList.toggle("malo", ["revelar", "adivinar"].includes(E.fase) && E.ronda && atrapados(E).length > 0);
+  pintarMusica();
+  const r = E.ronda;
+  const clave = [E.fase, E.numero, E.partida, r ? r.turno + "-" + r.vuelta : ""].join(":");
+  const nueva = clave !== claveVista;
+  claveVista = clave;
+  if (E.fase === "inicio") { mostrarVista("v-inicio"); renderInicio(); }
+  else if (E.fase === "fin") { mostrarVista("v-fin"); if (nueva) renderFin(); }
+  else { mostrarVista("v-juego"); renderRonda(nueva); }
+  dinamico(ahora());
+}
+
+function renderInicio() {
+  const ids = participantes(E), p = puedeEmpezar(E);
+  $("ini-tt").textContent = ids.length ? `👥 Juegan ${ids.length}${E.invitados.length ? ` (${E.invitados.length} sin celular)` : ""}` : "📱 Escaneen el QR del menú para jugar desde el celular";
+  $("ini-gente").className = "gente" + (ids.length > 8 ? " chica" : "");
+  $("ini-gente").innerHTML = ids.map(id => pers(id, esInvitado(id) ? "sin celular" : "")).join("");
+  const t = temaInfo(E.tema), m = modoInfo(E.modo);
+  const ops = [
+    `<button class="pildora sel" data-accion="tema-sig" style="--pc:${t.color}">${t.emoji} Tema: ${esc(t.nombre)}</button>`,
+    `<button class="pildora sel" data-accion="modo-sig" style="--pc:${m.color}">${m.emoji} ${esc(m.nombre)}</button>`,
+    `<button class="pildora" data-accion="impostores">😈 ${E.op.impostores} ${E.op.impostores === 1 ? "impostor" : "impostores"}</button>`,
+    `<button class="pildora" data-accion="vueltas">🗣️ ${esc(textoVueltas(E.op.vueltas))}</button>`,
+    `<button class="pildora" data-accion="rondas">🔢 ${E.op.rondas} rondas</button>`,
+  ];
+  if (VOZ) ops.push(`<button class="pildora${E.voz ? " sel" : ""}" data-accion="voz" style="--pc:#0e7490">${E.voz ? "🔊 Voz" : "🔈 Sin voz"}</button>`);
+  if (GENEROS_MUSICA.length > 1) {
+    const g = generoInfo(GENEROS_MUSICA, E.musica);
+    ops.push(`<button class="pildora${E.musica ? " sel" : ""}" data-accion="musica-sig" style="--pc:${COLOR_MUSICA}">🎵 ${g.id ? esc(g.nombre) : "Sin música"}</button>`);
+  }
+  if (!p.ok) ops.push(`<span class="aviso-min">⚠️ ${esc(p.motivo)}</span>`);
+  $("opciones-j").innerHTML = ops.join("");
+}
+
+function chip(texto, color) { const c = $("j-chip"); c.textContent = texto; document.documentElement.style.setProperty("--tc", color); }
+function filaPistas(id, ahoraId) {
+  const r = E.ronda, ps = r.pistas[id] || [];
+  const txt = ps.map(p => p ? esc(p) : "<i>🗣️</i>").join(" · ") || "<i>…</i>";
+  return `<div class="fila-p${id === ahoraId ? " ahora" : ""}${E.fase === "votar" && r.votos[id] != null ? " voto" : ""}" style="${conColor(id)}">
+    <span class="av">${JUGADORES[id].emo}</span><span class="nm">${esc(nombreDe(E, id))}</span><span class="ps">${txt}</span><span class="vt"></span></div>`;
+}
+function tablaPistas(ahoraId) {
+  const r = E.ronda, n = r.orden.length, cols = n <= 4 ? 2 : n <= 9 ? 3 : 4;
+  return `<div class="tabla${n > 9 ? " chica" : ""}" style="--cols:${cols}">${r.orden.map(id => filaPistas(id, ahoraId)).join("")}</div>`;
+}
+function renderRonda(nueva) {
+  const r = E.ronda, t = temaInfo(r.tema), m = modoInfo(r.modo);
+  chip(r.modo === "dificil" ? `${m.emoji} Tema secreto` : `${t.emoji} ${t.nombre}`, r.modo === "dificil" ? m.color : t.color);
+  const c = $("centro");
+  switch (E.fase) {
+    case "ver": {
+      $("j-ayuda").innerHTML = `Si ya todos la vieron: <span class="k">START</span>`;
+      const vistos = r.jugadores.filter(id => r.visto[id]).length;
+      if (nueva) c.innerHTML = `<div class="emoji-xl">🤫</div><div class="grande">Miren su palabra en el celular</div>
+        <div class="medio">${r.impostores.length > 1 ? "Dos de ustedes son impostores" : "Uno de ustedes es el impostor"}… ¡que nadie más vea su celular!</div>
+        <div class="gente" id="ver-gente"></div><div class="suave" id="ver-n"></div>`;
+      $("ver-gente").className = "gente" + (r.jugadores.length > 8 ? " chica" : "");
+      $("ver-gente").innerHTML = r.jugadores.map(id => pers(id, r.visto[id] ? "✅" : "👀", r.visto[id] ? "listo" : "")).join("");
+      $("ver-n").textContent = `${vistos} de ${r.jugadores.length} ya la vieron`;
+      break;
+    }
+    case "pistas": {
+      const id = hablaAhora(E);
+      $("j-ayuda").innerHTML = `Vuelta ${r.vuelta} de ${r.vueltas} · Siguiente: <span class="k">START</span>`;
+      c.innerHTML = `<div class="orador" style="${conColor(id)}"><span class="av">${JUGADORES[id].emo}</span><span class="nm">${esc(nombreDe(E, id))}</span></div>
+        <div class="medio">dice UNA palabra que tenga que ver con su palabra secreta</div>${tablaPistas(id)}`;
+      break;
+    }
+    case "votar": {
+      $("j-ayuda").innerHTML = `Cerrar la votación: <span class="k">START</span>`;
+      const v = votantes(E), ya = v.filter(id => r.votos[id] != null).length;
+      c.innerHTML = `<div class="grande m">🗳️ ¿Quién es el impostor?</div><div class="suave">Conversen y voten en secreto en el celular · ${ya} de ${v.length} votaron</div>${tablaPistas(0)}`;
+      break;
+    }
+    case "revelar": {
+      $("j-ayuda").textContent = "";
+      if (!nueva) break;
+      const orden = r.jugadores.slice().sort((a, b) => r.conteo[b] - r.conteo[a] || a - b).filter(id => r.conteo[id] > 0 || r.jugadores.length <= 8);
+      const max = Math.max(1, ...Object.values(r.conteo));
+      c.innerHTML = `<div class="revela"><div class="barras${orden.length > 8 ? " chica" : ""}">${orden.map(id => `<div class="barra${r.expulsados.includes(id) ? " fuera" : ""}" style="${conColor(id)}">
+          <span class="av">${JUGADORES[id].emo}</span><span class="nm">${esc(nombreDe(E, id))}</span><span class="b"><i data-w="${(r.conteo[id] / max * 100).toFixed(0)}"></i></span><span class="n">${r.conteo[id]}</span></div>`).join("")}</div>
+        <div class="cartas${r.expulsados.length > 1 ? " dos" : ""}" id="cartas">${r.expulsados.length ? "" : `<div class="grande m">${r.empate ? "🤝 ¡Empate! Nadie sale…" : "🤷 Nadie votó"}</div>`}</div></div>`;
+      setTimeout(() => document.querySelectorAll(".barra .b i").forEach(i => { i.style.width = i.dataset.w + "%"; }), 80);
+      revelarCartas();
+      break;
+    }
+    case "adivinar": {
+      $("j-ayuda").textContent = "";
+      if (!nueva) break;
+      const at = atrapados(E);
+      c.innerHTML = `<div class="emoji-xl">😈</div><div class="grande">¡${at.length > 1 ? "Los atraparon" : "Lo atraparon"}! Pero…</div>
+        <div class="medio">${esc(unirNombres(at.map(id => nombreDe(E, id))))} ${at.length > 1 ? "pueden salvarse" : "puede salvarse"} si ${at.length > 1 ? "adivinan" : "adivina"} la palabra secreta</div>
+        <div class="gente">${at.map(id => pers(id, "🤔 pensando…")).join("")}</div>`;
+      break;
+    }
+    case "resultado": {
+      $("j-ayuda").innerHTML = `Siguiente ronda: <span class="k">START</span>`;
+      if (!nueva) break;
+      const d = desenlace(r);
+      c.innerHTML = `<div class="grande m">${d === "atrapado" ? "🎉" : d === "salvado" ? "😈" : "😮"} ${esc(textoDesenlace(E))}</div>
+        <div class="suave">La palabra era</div><div class="palabra">${esc(r.civil.toUpperCase())}</div>
+        ${r.modo === "parecida" ? `<div class="palabra otra">y la del impostor: ${esc(r.otra.toUpperCase())}</div>` : ""}
+        <div class="puntos">${r.jugadores.map(id => `<span class="pt${r.puntos[id] ? "" : " cero"}" style="${conColor(id)}">${JUGADORES[id].emo} ${esc(nombreDe(E, id))}${r.impostores.includes(id) ? ' <span class="rol">😈</span>' : ""} <b>+${r.puntos[id] || 0}</b></span>`).join("")}</div>`;
+      break;
+    }
+  }
+}
+let cartasTimer = [];
+function revelarCartas() {
+  cartasTimer.forEach(clearTimeout);
+  cartasTimer = [];
+  const r = E.ronda, cont = $("cartas");
+  if (!r.expulsados.length || !cont) return;
+  sonar("redoble");
+  cont.innerHTML = r.expulsados.map(id => `<div class="carta misterio" id="carta-${id}" style="${conColor(id)}"><span class="av">${JUGADORES[id].emo}</span>
+    <span class="nm">${esc(nombreDe(E, id))}</span><span class="ve">¿Era el impostor…?</span></div>`).join("");
+  r.expulsados.forEach((id, i) => {
+    cartasTimer.push(setTimeout(() => {
+      const el = $("carta-" + id);
+      if (!el || E.fase !== "revelar") return;
+      const malo = r.impostores.includes(id);
+      el.className = "carta " + (malo ? "malo" : "bueno");
+      el.querySelector(".ve").textContent = malo ? "😈 ¡ERA EL IMPOSTOR!" : "😇 Era inocente";
+      sonar(malo ? "malo" : "inocente");
+      decir(malo ? "¡Era el impostor!" : "¡Era inocente!");
+    }, DURACION.suspenso - 400 + i * DURACION.porCarta));
+  });
+}
+
+function renderFin() {
+  $("f-tit").textContent = tituloFinal(E);
+  const h = E.historial, atrap = h.filter(x => x.desenlace === "atrapado").length;
+  $("f-sub").textContent = h.length ? `${h.length} ${h.length === 1 ? "ronda" : "rondas"} · el impostor cayó ${atrap} ${atrap === 1 ? "vez" : "veces"}` : "";
+  const cl = clasificacion(E), med = ["", "🥇", "🥈", "🥉"];
+  $("f-lista").className = "f-lista" + (cl.length > 7 ? " chica" : "");
+  $("f-lista").innerHTML = cl.map(x => `<div class="f-j${x.puesto === 1 && x.puntos > 0 ? " top" : ""}" style="${conColor(x.id)}"><span class="md">${med[x.puesto] || x.puesto + "."}</span>
+    <span class="av">${JUGADORES[x.id] ? JUGADORES[x.id].emo : "❔"}</span><span class="nm">${esc(nombreDe(E, x.id))}</span>
+    <span class="v">${x.puntos} ${x.puntos === 1 ? "punto" : "puntos"}${x.salvadas ? ` · 😈×${x.salvadas}` : ""}</span></div>`).join("");
+  lanzarConfeti();
+}
+function lanzarConfeti() {
+  const caja = $("confeti"), emojis = ["🎉", "🕵️", "⭐", "✨", "😈"];
+  let html = "";
+  for (let i = 0; i < 30; i++) html += `<span class="confeti" style="left:${(Math.random() * 100).toFixed(1)}%;animation-duration:${(2.6 + Math.random() * 2.2).toFixed(2)}s;animation-delay:${(Math.random() * 1.2).toFixed(2)}s">${emojis[i % emojis.length]}</span>`;
+  caja.innerHTML = html;
+  setTimeout(() => { caja.innerHTML = ""; }, 6000);
+}
+let ultimoSeg = null;
+function dinamico(t) {
+  const ch = $("reloj"), lim = { votar: TIEMPOS.votar, adivinar: TIEMPOS.adivinar }[E.fase];
+  if (!lim || E.pausado) { ch.hidden = true; return; }
+  const seg = Math.ceil(Math.max(0, lim - enFase(E, t)) / 1000);
+  ch.hidden = false;
+  ch.textContent = seg >= 60 ? `⏱️ ${Math.floor(seg / 60)}:${String(seg % 60).padStart(2, "0")}` : `⏱️ ${seg} s`;
+  ch.classList.toggle("urge", seg <= 10);
+  if (seg !== ultimoSeg) { ultimoSeg = seg; if (seg <= 5 && seg > 0) tono(1100, 0, 0.05, "square", 0.03); }
+}
+
+// ====================================================================================
+// Cambios de fase y acciones
+// ====================================================================================
+function alCambiarFase() {
+  callar();
+  ultimoSeg = null;
+  switch (E.fase) {
+    case "ver": sonar("nueva"); decirLuego(400, vozFase(E)); break;
+    case "pistas": sonar("turno"); decirLuego(250, vozFase(E)); break;
+    case "votar": sonar("nueva"); decirLuego(300, vozFase(E)); break;
+    case "revelar": decirLuego(200, vozFase(E)); break;
+    case "adivinar": sonar("malo"); decirLuego(300, vozFase(E)); break;
+    case "resultado": sonar(desenlace(E.ronda) === "atrapado" ? "bueno" : "malo"); decirLuego(500, vozFase(E)); break;
+    case "fin": sonar("fin"); decirLuego(1200, vozFase(E)); break;
+  }
+  render();
+  sincronizar();
+  if (DEMO) demoFase();
+}
+function aplicar(res) {
+  if (!res) return;
+  switch (res) {
+    case "empezar": guardarAjustes(); alCambiarFase(); break;
+    case "fase": alCambiarFase(); break;
+    case "ronda": render(); sincronizar(); break;
+    case "visto": sonar("visto"); render(); sincronizar(); break;
+    case "voto": sonar("voto"); render(); sincronizar(); break;
+    case "pausa": callar(); sonar("pausa"); render(); sincronizar(); break;
+    case "seguir": sonar("seguir"); render(); sincronizar(); break;
+    case "ajustes": case "nombre": case "invitados": guardarAjustes(); if (!E.voz) callar(); render(); sincronizar(); break;
+    case "musica": guardarAjustes(); ponerMusica(); render(); sincronizar(); break;
+    case "otra-cancion": try { if (MUSICA) MUSICA.siguiente(); } catch (e) {} break;
+    case "pagina": sincronizar(); break;
+    case "no-alcanza": aviso("⚠️ " + puedeEmpezar(E).motivo); sincronizar(); break;
+  }
+}
+function pulsar(slot, id) {
+  const antes = E.voz;
+  aplicar(manejarBoton(E, slot, id, ahora(), ctx()));
+  if (E.voz && !antes) decir("Voz activada.");
+}
+function accionMac(a) {
+  if (a === "pausa") { aplicar(accionPausa(E, ahora())); return; }
+  if (a === "musica-sig") { pulsar(0, "musica:" + (siguienteDe(GENEROS_MUSICA.map(g => g.id), E.musica) || "no")); return; }
+  if (a === "tema-sig") { pulsar(0, "tema:" + siguienteDe(["todo", ...TEMAS.map(t => t.id)], E.tema)); return; }
+  if (a === "modo-sig") { pulsar(0, "modo:" + siguienteDe(MODOS.map(m => m.id), E.modo)); return; }
+  pulsar(0, a);
+}
+
+// ---------- Demostración (?demo=5&empezar=1) ----------
+const DEMO_PISTAS = ["rico", "grande", "casa", "colores", "suave", "rápido", "Colombia", "abuela", "domingo", "fiesta", "ruido", "verde"];
+function demoFase() {
+  const partida = E.partida, numero = E.numero, fase = E.fase, r = E.ronda;
+  const luego = (ms, fn) => setTimeout(() => { if (E.partida === partida && E.numero === numero && E.fase === fase && !E.pausado) fn(); }, ms);
+  if (!r) return;
+  if (fase === "ver") r.jugadores.forEach(id => luego(800 + Math.random() * 4000, () => { r.visto[id] = true; r.ultimoVisto = reloj(E, ahora()); render(); }));
+  else if (fase === "pistas") {
+    const turno = r.turno, vuelta = r.vuelta;
+    setTimeout(() => { if (E.fase === "pistas" && E.ronda === r && r.turno === turno && r.vuelta === vuelta) { r.pistas[r.orden[r.turno]].push(DEMO_PISTAS[Math.floor(Math.random() * DEMO_PISTAS.length)]); aplicar(siguienteTurno(E, ahora()) ? "fase" : null); } }, 1600 + Math.random() * 1600);
+  } else if (fase === "votar") {
+    r.jugadores.forEach(id => luego(1500 + Math.random() * 6000, () => {
+      const cands = r.jugadores.filter(x => x !== id);
+      const voto = Math.random() < 0.55 && !r.impostores.includes(id) ? r.impostores[0] : cands[Math.floor(Math.random() * cands.length)];
+      r.votos[id] = voto; r.ultimoVoto = reloj(E, ahora()); render();
+    }));
+  } else if (fase === "adivinar") {
+    atrapados(E).forEach(id => luego(4000, () => aplicar(adivinar(E, id, id, Math.floor(Math.random() * 6), ahora()) === "resultado" ? "fase" : "ronda")));
+  } else if (fase === "resultado") luego(9000, () => aplicar(siguiente(E, ahora(), ctx()) ? "fase" : null));
+}
+
+// ====================================================================================
+// Conexión con los celulares
+// ====================================================================================
+let ws = null, enviado = {};
+function conectar() {
+  if (!location.host) return;
+  const proto = location.protocol === "https:" ? "wss:" : "ws:";
+  try { ws = new WebSocket(`${proto}//${location.host}/ws?role=game&app=impostor`); } catch (e) { setTimeout(conectar, 1000); return; }
+  ws.onopen = () => { $("conexion").classList.add("ok"); enviado = {}; };
+  ws.onmessage = ev => {
+    let m;
+    try { m = JSON.parse(ev.data); } catch (e) { return; }
+    try { recibir(m); } catch (err) { console.error("[Impostor] Error con el mensaje", m, err); }
+  };
+  ws.onclose = () => { $("conexion").classList.remove("ok"); fijarConectados(E, []); enviado = {}; render(); setTimeout(conectar, 1000); };
+}
+setInterval(() => { if (ws && ws.readyState === 1) ws.send('{"t":"ping"}'); }, 15000);
+function enviarUI(slot, forzar) {
+  if (!ws || ws.readyState !== 1) return;
+  const d = uiParaSlot(E, slot, ahora(), opcUI());
+  const clave = JSON.stringify(d);
+  if (!forzar && enviado[slot] === clave) return;
+  enviado[slot] = clave;
+  ws.send(JSON.stringify({ t: "to_pad", slot, data: forzar ? sinAvisos(d) : d }));
+}
+function sincronizar() { E.conectados.forEach(s => enviarUI(s, false)); }
+function recibir(m) {
+  if (!m || typeof m !== "object") return;
+  const s = Number(m.slot);
+  switch (m.t) {
+    case "hello":
+      fijarConectados(E, (Array.isArray(m.slots) ? m.slots : []).map(Number).filter(slotValido));
+      enviado = {};
+      E.conectados.forEach(x => enviarUI(x, true));
+      [1000, 3000].forEach(ms => setTimeout(() => E.conectados.forEach(x => enviarUI(x, true)), ms));
+      render();
+      break;
+    case "join":
+      if (!slotValido(s)) return;
+      if (!E.conectados.includes(s)) { sonar("unir"); aviso(`${etiqueta(E, s)} entró al juego`); }
+      unirJugador(E, s);
+      enviarUI(s, true);
+      setTimeout(() => enviarUI(s, true), 1000);
+      render();
+      break;
+    case "leave":
+      if (!slotValido(s)) return;
+      if (E.conectados.includes(s)) aviso(`📵 ${nombreDe(E, s)} se desconectó`);
+      salirJugador(E, s);
+      delete enviado[s];
+      render();
+      sincronizar();
+      break;
+    case "act":
+      if (!m.down) return;
+      if (m.act === "start") aplicar(accionStart(E, ahora(), ctx()));
+      else if (m.act === "select") aplicar(accionPausa(E, ahora()));
+      break;
+    case "custom": {
+      if (!slotValido(s)) return;
+      const d = m.data || {};
+      if (!E.conectados.includes(s)) { unirJugador(E, s); render(); }
+      if (d.kind === "button") pulsar(s, String(d.id || ""));
+      else if (d.kind === "text") aplicar(manejarTexto(E, s, String(d.text || ""), ahora()));
+      break;
+    }
+  }
+}
+
+// ====================================================================================
+// Teclado y ratón del Mac
+// ====================================================================================
+document.addEventListener("click", ev => {
+  audio();
+  const b = ev.target.closest("[data-accion]");
+  if (b) accionMac(b.dataset.accion);
+});
+document.addEventListener("keydown", ev => {
+  audio();
+  const k = ev.key;
+  if (k === "Enter" || k === " ") { ev.preventDefault(); aplicar(accionStart(E, ahora(), ctx())); }
+  else if (k === "p" || k === "P" || k === "Escape") aplicar(accionPausa(E, ahora()));
+  else if (k === "v" || k === "V") { if (VOZ) accionMac("voz"); }
+  else if (k === "m" || k === "M") accionMac("musica-sig");
+  else if (E.fase === "inicio" && (k === "ArrowRight" || k === "ArrowLeft")) accionMac("tema-sig");
+  else if (E.fase === "inicio" && (k === "t" || k === "T")) accionMac("modo-sig");
+  else if (E.fase === "inicio" && (k === "i" || k === "I")) {
+    const nombre = window.prompt("Nombre de la persona sin celular (déjelo vacío para cancelar):");
+    if (nombre) aplicar(agregarInvitado(E, nombre) ? "invitados" : null);
+  }
+});
+let cursorTimer = null;
+document.addEventListener("mousemove", () => {
+  document.body.classList.remove("sin-cursor");
+  clearTimeout(cursorTimer);
+  cursorTimer = setTimeout(() => document.body.classList.add("sin-cursor"), 3000);
+});
+
+// ====================================================================================
+// Arranque
+// ====================================================================================
+setInterval(() => {
+  const t = ahora();
+  const f = avanzar(E, t, ctx());
+  if (f) alCambiarFase();
+  dinamico(t);
+}, 200);
+if (DEMO) {
+  for (let s = 1; s <= DEMO; s++) unirJugador(E, s);
+  if (MODOS.some(m => m.id === qs.get("modo"))) E.modo = qs.get("modo");
+  if (qs.get("empezar")) setTimeout(() => aplicar(accionStart(E, ahora(), ctx())), 300);
+}
+render();
+if (!DEMO) conectar();
+ponerMusica();
+window.Impostor = { E, recibir, LOGICA };
+</script>
+</body>
+</html>

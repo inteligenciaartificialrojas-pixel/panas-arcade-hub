@@ -599,12 +599,13 @@ APP_PROFILE = {
     "sopa": "custom",                # batalla de sopa de letras: la sopa sale en cada celular
     "tertulia": "custom",            # tertulia en familia: juegos para conversar (preguntas, votos, tarjetas)
     "trio": "custom",                # Trío Elemental: plataformas para 3 (Oso agua, Ardilla fuego, Ratón hoja)
+    "impostor": "custom",            # ¿Quién es el impostor?: palabra secreta, pistas y votos en el celular
 }
 # Juegos de familia sin pantalla dividida: admiten hasta 12 celulares (J5-J12 solo juegan aquí)
-FAMILY_GAMES = {"bingo", "preguntas", "lanza", "karaoke", "sopa", "tertulia"}
+FAMILY_GAMES = {"bingo", "preguntas", "lanza", "karaoke", "sopa", "tertulia", "impostor"}
 SCREEN_SLOTS = (1, 2, 3, 4)          # puestos de los juegos de pantalla y de los mandos de teclado/Xbox
 ALL_SLOTS = tuple(range(1, 13))      # hasta 12 celulares en los juegos de familia
-CUSTOM_GAMES = ["bingo", "preguntas", "esquiva", "lanza", "bombas", "carreras", "fiesta", "karaoke", "sopa", "tertulia", "trio"]
+CUSTOM_GAMES = ["bingo", "preguntas", "esquiva", "lanza", "bombas", "carreras", "fiesta", "karaoke", "sopa", "tertulia", "trio", "impostor"]
 TOOLS = {"localsend", "vscode", "geany", "terminal", "files"}  # no se cierran al abrir otro juego
 
 # Reconocimiento de la ventana activa: texto buscado en "instancia clase título" (en minúsculas)
@@ -629,7 +630,7 @@ WINDOW_RULES = [
     ("bingo.html", "bingo"), ("preguntas.html", "preguntas"), ("esquiva.html", "esquiva"),
     ("lanza.html", "lanza"), ("bombas.html", "bombas"), ("carreras.html", "carreras"),
     ("fiesta.html", "fiesta"), ("karaoke.html", "karaoke"), ("sopa.html", "sopa"),
-    ("tertulia.html", "tertulia"), ("trio.html", "trio"),
+    ("tertulia.html", "tertulia"), ("trio.html", "trio"), ("impostor.html", "impostor"),
     ("youtube", "media"), ("stremio", "media"), ("pluto", "media"), ("vix", "media"),
     ("spotify", "media"), ("iptvnator", "media"), ("mpv", "media"),
     ("127.0.0.1", "hub"),

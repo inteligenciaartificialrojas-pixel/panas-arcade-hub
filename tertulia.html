@@ -1181,10 +1181,10 @@ function menuSlot(e, slot, opc) {
     buttons.push(p < paginas ? { id: "mas", label: "Más", emoji: "➡️", color: "#475569" } : VOLVER);
     return { ui: "buttons", title: e.juego === "baul" ? "¿De qué quieren hablar?" : "¿Qué música?", sub: `Página ${p} de ${paginas}`, buttons };
   }
-  if (pag === "musica1" || pag === "musica2") {
-    const lista = pag === "musica1" ? generos.slice(0, 5) : generos.slice(5);
+  if (pag.startsWith("musica") && Number(pag.slice(6)) > 0) {   // musica1, musica2…: 5 géneros por página
+    const pm = Number(pag.slice(6)), lista = generos.slice((pm - 1) * 5, pm * 5);
     const buttons = lista.map(g => ({ id: "musica:" + (g.id || "no"), label: (g.id === e.musica ? "✔ " : "") + g.nombre, emoji: g.emoji, color: g.id ? COLOR_MUSICA : "#475569" }));
-    buttons.push(pag === "musica1" && generos.length > 5 ? { id: "musica-mas", label: "Más música", emoji: "➡️", color: "#475569" } : VOLVER);
+    buttons.push(pm * 5 < generos.length ? { id: "musica-mas", label: "Más música", emoji: "➡️", color: "#475569" } : VOLVER);
     return { ui: "buttons", title: "🎵 Música de fondo (bajita)", sub: "La primera vez cada canción tarda unos segundos.", buttons };
   }
   if (pag === "opciones") {
@@ -1413,7 +1413,7 @@ function manejarBoton(e, slot, id, ahora, ctx) {
     case "elegir": return pagina("lista1");
     case "mas": { const p = e.paginas[slot] || ""; return p.startsWith("lista") ? pagina("lista" + ((Number(p.slice(5)) || 1) + 1)) : null; }
     case "musica": return pagina("musica1");
-    case "musica-mas": return pagina("musica2");
+    case "musica-mas": return pagina("musica" + ((Number((e.paginas[slot] || "").slice(6)) || 1) + 1));
     case "volver": {
       const p = e.paginas[slot] || "main";
       return pagina(p === "gente" ? "main" : p === "nombre" || p.startsWith("inv-") ? "gente" : "opciones");

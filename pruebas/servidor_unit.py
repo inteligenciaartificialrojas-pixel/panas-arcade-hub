@@ -279,6 +279,9 @@ check("karaoke: perfil custom (micrófono y letra en el celular)", srv.profile_f
 check("sopa de letras: juego propio publicado, perfil custom y ventana reconocida",
       "sopa" in srv.CUSTOM_GAMES and srv.profile_for_app("sopa") == "custom"
       and srv.classify_window("127.0.0.1__sopa.html Brave-browser", "Sopa de letras") == "sopa")
+check("impostor: juego de familia (12 celulares), perfil custom y ventana reconocida",
+      "impostor" in srv.CUSTOM_GAMES and "impostor" in srv.FAMILY_GAMES and srv.profile_for_app("impostor") == "custom"
+      and srv.classify_window("127.0.0.1__impostor.html Brave-browser", "¿Quién es el impostor?") == "impostor")
 check("tertulia en familia: juego propio publicado, perfil custom y ventana reconocida",
       "tertulia" in srv.CUSTOM_GAMES and srv.profile_for_app("tertulia") == "custom"
       and srv.classify_window("127.0.0.1__tertulia.html Brave-browser", "Tertulia en familia") == "tertulia")
@@ -298,9 +301,12 @@ check("tts: precargar recorta la lista (máx. 200) y descarta vacías",
 
 # --- Karaoke: canciones obligatorias (géneros con «obligatorio: true» en assets/canciones.js)
 _obl = srv.karaoke_obligatorias()
-check("karaoke_obligatorias: lee los cuatro géneros obligatorios (≥ 85 canciones)", len(_obl) >= 85)
+check("karaoke_obligatorias: lee los seis géneros obligatorios (≥ 130 canciones)", len(_obl) >= 130)
 check("karaoke_obligatorias: incluye a Jorge Celedón y AlcolirykoZ",
       ("Jorge Celedón", "Ay hombe") in _obl and ("AlcolirykoZ", "Aguanilé") in _obl)
+check("karaoke_obligatorias: incluye a Ricardo Montaner y el rap de Medellín",
+      ("Ricardo Montaner", "Déjame llorar") in _obl and ("Crew Peligrosos", "Medayork") in _obl
+      and ("Mc Kno", "El último samurái") in _obl)
 check("karaoke_obligatorias: (artista, título) con tildes intactas",
       ("Vicky", "Y nunca comprendí") in _obl and ("Andrés Cepeda", "Día tras día") in _obl
       and ("El Trío América", "El camino de la vida") in _obl)

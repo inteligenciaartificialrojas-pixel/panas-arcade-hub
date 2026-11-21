@@ -683,7 +683,7 @@ const PLAYERS = [
   { slot: 12, name: "Pulpo", emo: "🐙", c: "#6366f1" },
 ];
 
-const COVERS = new Set(["trio","armagetron","frozenbubble","hedgewars","bombas","fiesta","carreras","bingo","esquiva","preguntas","lanza","karaoke","sopa","tertulia","gunmayhem1","supertuxkart","basketrandom","bombsquad","colonist","cyberarena4p","deadshot","fireboy",
+const COVERS = new Set(["impostor","trio","armagetron","frozenbubble","hedgewars","bombas","fiesta","carreras","bingo","esquiva","preguntas","lanza","karaoke","sopa","tertulia","gunmayhem1","supertuxkart","basketrandom","bombsquad","colonist","cyberarena4p","deadshot","fireboy",
   "gamingcouch","garticphone","gunmayhem2","krunker","minibattles","openarena4p","padconsole","plutotv","poki",
   "shellshockers","skribbl","smashkarts","stremio","tanktrouble","tetrio","vix","ytcinema","ytmusic"]);
 
@@ -765,6 +765,8 @@ const ITEMS = [
   { id: "basketrandom", cat: "family", group: G.local2, icon: "🏀", title: "Basket Random", chips: ["2 jugadores", "1 botón", "Internet"], desc: "Básquet loco de un solo botón: Oso 🐻 contra Ardilla 🐿️.", grad: "linear-gradient(135deg,#f97316,#7c3aed)", lobby: 2,
     how: { pad: "one", btns: [B.tap], tip: "Un solo botón: salta y lanza. ¡Gana el punto quien enceste primero!" } },
 
+  { id: "impostor", cat: "family", group: G.phones, icon: "🕵️", title: "¿Quién es el impostor?", isNew: "2026-11-21", chips: ["3-12 personas", "Sin internet", "Con o sin celular"], desc: "Todos tienen la misma palabra secreta en el celular… menos el impostor. Por turnos cada uno dice una pista, se vota en secreto y, si lo atrapan, todavía puede salvarse adivinando la palabra. 11 temas colombianos, modo «palabra parecida» y hasta 2 impostores.", grad: "linear-gradient(135deg,#7c3aed,#e11d48)",
+    how: { pad: "touch", tip: "<b>Mira tu palabra en el celular sin que nadie más la vea.</b> Cuando sea tu turno di UNA palabra que tenga que ver (o escríbela). Después vota en secreto quién crees que es el impostor." } },
   { id: "gamingcouch", cat: "family", group: G.phones, icon: "🛋️", title: "Gaming Couch", chips: ["Hasta 8", "Gratis (beta)"], desc: "Juegos de fiesta: cada quien escanea el QR que muestra el juego.", grad: "linear-gradient(135deg,#8b5cf6,#ec4899)" },
   { id: "padconsole", cat: "family", group: G.phones, icon: "📱", title: "PadConsole", chips: ["4 gratis", "12 con Premium"], desc: "Impostor, trivias y cooperativos. Gratis: 4 jugadores y 5 juegos por semana.", grad: "linear-gradient(135deg,#2563eb,#06b6d4)" },
   { id: "garticphone", cat: "family", group: G.phones, icon: "🎨", title: "Gartic Phone", chips: ["4+ jugadores", "Cada celular"], desc: "Teléfono roto con dibujos: cada uno dibuja y escribe en su celular.", grad: "linear-gradient(135deg,#ec4899,#8b5cf6)" },

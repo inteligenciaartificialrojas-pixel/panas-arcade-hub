@@ -1,5 +1,5 @@
 // Los 12 puestos del Centro Multimedia. J1-J4 juegan en todo; J5-J12 solo en los juegos de familia
-// que no dividen la pantalla (Bingo, Preguntas, Karaoke, Tertulia, Lanza y gana, Sopa de letras).
+// que no dividen la pantalla (Bingo, Preguntas, Karaoke, Tertulia, Lanza y gana, Sopa de letras, Impostor).
 //
 //   CMJugadores.MAX            -> 12
 //   CMJugadores.MAX_FAMILIA    -> 12   (CMJugadores.MAX_PANTALLA -> 4, juegos de pantalla dividida)
