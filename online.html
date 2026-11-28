@@ -1,0 +1,1139 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Panas Online — Sala Multijugador</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  body {
+    background: #060913;
+    color: #f8fafc;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    width: 100vw;
+    height: 100dvh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .topbar {
+    height: 48px;
+    background: rgba(8, 12, 24, 0.95);
+    border-bottom: 1px solid rgba(255,255,255,0.11);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 12px;
+    gap: 8px;
+    z-index: 40;
+    flex-shrink: 0;
+    overflow-x: auto;
+  }
+  .game-tabs { display: flex; gap: 5px; flex-shrink: 0; }
+  .gtab {
+    padding: 6px 11px;
+    border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.16);
+    background: rgba(255,255,255,0.06);
+    color: #cbd5e1;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .gtab.active {
+    background: linear-gradient(135deg, #2563eb, #7c3aed);
+    border-color: #93c5fd;
+    color: #fff;
+    box-shadow: 0 0 14px rgba(59,130,246,0.5);
+  }
+  .room-tools {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .inp-mini {
+    background: rgba(15, 23, 42, 0.9);
+    border: 1px solid rgba(255,255,255,0.22);
+    color: #fff;
+    padding: 5px 9px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    width: 95px;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  .tbtn {
+    padding: 6px 11px;
+    border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.2);
+    background: rgba(255,255,255,0.09);
+    color: #fff;
+    font-size: 11.5px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .tbtn.share {
+    background: linear-gradient(135deg, #16a34a, #059669);
+    border-color: #86efac;
+  }
+  .stage {
+    flex: 1;
+    position: relative;
+    width: 100%;
+    height: calc(100dvh - 48px);
+    overflow: hidden;
+  }
+  canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  /* Live Roster & Score Overlay */
+  .roster-box {
+    position: absolute;
+    top: 10px;
+    left: 12px;
+    background: rgba(6, 10, 22, 0.82);
+    border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 12px;
+    padding: 8px 12px;
+    z-index: 20;
+    pointer-events: none;
+    min-width: 170px;
+  }
+  .roster-title { font-size: 10.5px; color: #94a3b8; font-weight: 800; text-transform: uppercase; margin-bottom: 4px; }
+  .roster-item { font-size: 12px; font-weight: 800; display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; }
+
+  .killfeed {
+    position: absolute;
+    top: 10px;
+    right: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+    z-index: 20;
+    pointer-events: none;
+  }
+  .kf {
+    background: rgba(6, 10, 22, 0.85);
+    border: 1px solid rgba(255,255,255,0.16);
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+  }
+
+  /* Impostor Party UI */
+  #impostor-ui {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 25%, #1e1b4b, #060913 75%);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 24px 18px;
+    overflow-y: auto;
+    z-index: 15;
+  }
+  .imp-card {
+    max-width: 540px;
+    width: 100%;
+    background: rgba(15, 23, 42, 0.88);
+    border: 1px solid rgba(255,255,255,0.16);
+    border-radius: 22px;
+    padding: 22px;
+    text-align: center;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+    margin-bottom: 16px;
+  }
+  .secret-box {
+    margin: 16px 0;
+    padding: 22px 16px;
+    border-radius: 16px;
+    background: rgba(30, 41, 59, 0.95);
+    border: 2px dashed rgba(96, 165, 250, 0.5);
+    cursor: pointer;
+  }
+  .secret-word { font-size: 26px; font-weight: 900; color: #38bdf8; margin-top: 6px; }
+  .secret-word.impostor { color: #f43f5e; }
+  .vote-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .vote-btn {
+    padding: 10px;
+    border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.18);
+    background: rgba(255,255,255,0.06);
+    color: #fff;
+    font-weight: 800;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .vote-btn.voted { border-color: #f43f5e; background: rgba(244, 63, 94, 0.25); }
+
+  /* Mobile / Touch Overlay Controls */
+  .touch-hud {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 25;
+    display: none;
+  }
+  .touch-hud.visible { display: block; }
+  .t-dpad {
+    position: absolute;
+    left: 16px;
+    bottom: 18px;
+    width: 174px;
+    height: 174px;
+    border-radius: 50%;
+    background: rgba(15, 23, 42, 0.45);
+    border: 2px solid rgba(255,255,255,0.18);
+    pointer-events: auto;
+    touch-action: none;
+  }
+  .t-dir {
+    position: absolute;
+    width: 56px;
+    height: 56px;
+    border-radius: 14px;
+    background: rgba(30, 41, 59, 0.82);
+    border: 1px solid rgba(255,255,255,0.28);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    font-weight: 900;
+  }
+  .t-dir.on { background: #3b82f6; }
+  .td-u { top: 4px; left: 59px; }
+  .td-d { bottom: 4px; left: 59px; }
+  .td-l { left: 4px; top: 59px; }
+  .td-r { right: 4px; top: 59px; }
+
+  .t-actions {
+    position: absolute;
+    right: 18px;
+    bottom: 18px;
+    display: flex;
+    gap: 12px;
+    align-items: flex-end;
+    pointer-events: auto;
+    touch-action: none;
+  }
+  .t-act {
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.35);
+    color: #fff;
+    font-weight: 900;
+    font-size: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: rgba(37, 99, 235, 0.78);
+  }
+  .t-act.fire {
+    width: 88px;
+    height: 88px;
+    background: rgba(225, 29, 72, 0.85);
+    font-size: 25px;
+  }
+  .t-act span { font-size: 8.5px; }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="game-tabs">
+      <button class="gtab active" data-game="fps">🎯 Shooter 3D Online</button>
+      <button class="gtab" data-game="tanks">🛡️ Tanques Online</button>
+      <button class="gtab" data-game="bomber">💣 Bomba-Panas 2D</button>
+      <button class="gtab" data-game="impostor">🕵️ El Impostor</button>
+    </div>
+
+    <div class="room-tools">
+      <input class="inp-mini" id="nick-inp" placeholder="Tu Apodo" maxlength="16">
+      <input class="inp-mini" id="room-inp" placeholder="Sala" value="PANAS" maxlength="12" style="width:74px;text-transform:uppercase">
+      <button class="tbtn" id="bot-btn">🤖 Bot: SÍ</button>
+      <button class="tbtn" id="touch-btn">📱 Táctil</button>
+      <button class="tbtn" onclick="location.href='shooter4p.html?local=2&room='+currentRoom" title="Si hay 2 o más en esta misma pantalla con celulares como mando">📺 Modo 2-4J en esta Pantalla</button>
+      <button class="tbtn share" id="invite-btn">📋 Copiar Link Sala</button>
+      <button class="tbtn" onclick="location.href='./'">🏠 Lobby</button>
+    </div>
+  </div>
+
+  <div class="stage" id="stage">
+    <canvas id="canvas"></canvas>
+
+    <div class="roster-box">
+      <div class="roster-title" id="room-lbl">SALA: PANAS</div>
+      <div id="roster-list"></div>
+    </div>
+
+    <div class="killfeed" id="killfeed"></div>
+
+    <!-- Impostor Mode Overlay -->
+    <div id="impostor-ui">
+      <div class="imp-card">
+        <h2 style="font-size:22px;margin-bottom:6px">🕵️ El Impostor entre Panas</h2>
+        <p style="font-size:13px;color:#cbd5e1">Todos reciben la misma palabra secreta menos el Impostor. ¡Digan una pista por turno sin regalar la palabra y descubran al infiltrado!</p>
+
+        <div class="secret-box" id="secret-box">
+          <div style="font-size:12px;color:#94a3b8" id="imp-cat">Categoría: Esperando ronda...</div>
+          <div class="secret-word" id="imp-word">🎲 Toca "Repartir Nueva Ronda" abajo</div>
+          <div style="font-size:11px;color:#64748b;margin-top:6px">(Toca esta tarjeta para ocultar/mostrar tu rol)</div>
+        </div>
+
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+          <button class="tbtn share" style="padding:10px 18px;font-size:13.5px" onclick="startImpostorRound(1)">🎲 Repartir Nueva Ronda (1 Impostor)</button>
+          <button class="tbtn" style="padding:10px 16px;font-size:13px" onclick="startImpostorRound(2)">🎲 2 Impostores</button>
+        </div>
+      </div>
+
+      <div class="imp-card">
+        <h3 style="font-size:16px;margin-bottom:4px">🗳️ Votación en Vivo — ¿Quién es el Impostor?</h3>
+        <p style="font-size:12px;color:#94a3b8">Toca el nombre del pana del que sospechas:</p>
+        <div class="vote-grid" id="vote-grid"></div>
+      </div>
+    </div>
+
+    <!-- Touch HUD for Phones/Tablets -->
+    <div class="touch-hud" id="touch-hud">
+      <div class="t-dpad" id="t-dpad">
+        <div class="t-dir td-u" data-tdir="up">▲</div>
+        <div class="t-dir td-l" data-tdir="left">◀</div>
+        <div class="t-dir td-r" data-tdir="right">▶</div>
+        <div class="t-dir td-d" data-tdir="down">▼</div>
+      </div>
+      <div class="t-actions">
+        <div class="t-act" id="t-weap">🔀<span>ARMA</span></div>
+        <div class="t-act" id="t-jump">🦘<span>SALTAR</span></div>
+        <div class="t-act fire" id="t-fire">🔥<span>ACCIÓN</span></div>
+      </div>
+    </div>
+  </div>
+
+<script src="panas_net.js"></script>
+<script>
+// ==================== URL PARAMS & IDENTITY ====================
+const params = new URLSearchParams(location.search);
+let currentGame = params.get("game") || "fps";
+let currentRoom = (params.get("room") || "PANAS").toUpperCase();
+const MY_ID = localStorage.getItem("pana_cid") || ("p_" + Math.random().toString(36).slice(2, 9));
+localStorage.setItem("pana_cid", MY_ID);
+let myName = localStorage.getItem("pana_nick") || ("Pana_" + MY_ID.slice(-3));
+
+document.getElementById("nick-inp").value = myName;
+document.getElementById("room-inp").value = currentRoom;
+
+// Auto-show touch controls on mobile/touch screens
+const isTouchDevice = ("ontouchstart" in window) || navigator.maxTouchPoints > 0;
+const touchHud = document.getElementById("touch-hud");
+if (isTouchDevice) touchHud.classList.add("visible");
+
+document.getElementById("touch-btn").addEventListener("click", () => {
+  touchHud.classList.toggle("visible");
+});
+
+// ==================== AUDIO SFX ====================
+let audioCtx = null;
+function playSfx(kind) {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!audioCtx && AC) audioCtx = new AC();
+    if (!audioCtx) return;
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    const now = audioCtx.currentTime;
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.connect(g); g.connect(audioCtx.destination);
+    if (kind === "shoot") {
+      o.type = "sawtooth"; o.frequency.setValueAtTime(260, now); o.frequency.exponentialRampToValueAtTime(60, now + 0.09);
+      g.gain.setValueAtTime(0.09, now); g.gain.linearRampToValueAtTime(0.001, now + 0.09);
+      o.start(now); o.stop(now + 0.095);
+    } else if (kind === "boom") {
+      o.type = "sawtooth"; o.frequency.setValueAtTime(110, now); o.frequency.exponentialRampToValueAtTime(22, now + 0.28);
+      g.gain.setValueAtTime(0.16, now); g.gain.linearRampToValueAtTime(0.001, now + 0.28);
+      o.start(now); o.stop(now + 0.29);
+    } else if (kind === "hit") {
+      o.type = "sine"; o.frequency.setValueAtTime(1200, now);
+      g.gain.setValueAtTime(0.09, now); g.gain.linearRampToValueAtTime(0.001, now + 0.06);
+      o.start(now); o.stop(now + 0.065);
+    }
+  } catch (e) {}
+}
+
+// ==================== WEBSOCKET MULTIPLAYER NETCODE ====================
+let ws = null;
+let cloudChan = null;
+let mySlot = 1;
+let myColor = "#3b82f6";
+let roomSeed = 12345;
+let roster = [];
+const remotes = new Map(); // id -> state object
+
+const CLOUD_WORDS = {
+  "Comida y Bebida": ["Bandeja Paisa", "Empanada", "Ajiaco", "Arepa con Queso", "Salchipapa", "Chocoramo", "Hamburguesa", "Pizza con Piña", "Tacos", "Sushi", "Lechona", "Cerveza Fría"],
+  "Lugares": ["Playa", "Aeropuerto", "Gimnasio", "Discoteca", "Hospital", "Estadio de Fútbol", "Cine", "Supermercado", "Motel", "Peluquería", "Universidad"],
+  "Videojuegos y Cine": ["GTA V", "FIFA / EA FC", "Minecraft", "Fortnite", "Call of Duty", "Mario Kart", "Spider-Man", "Batman", "Shrek", "Avengers", "Dragon Ball Z"],
+  "Fútbol y Deportes": ["Lionel Messi", "Cristiano Ronaldo", "Selección Colombia", "James Rodríguez", "Real Madrid", "Champions League", "Mundial de Fútbol"]
+};
+
+function handleIncomingNetMessage(m) {
+  if (m.t === "welcome_online") {
+    mySlot = m.slot || 1;
+    myColor = m.color || "#3b82f6";
+    roomSeed = m.seed || 12345;
+    roster = m.roster || [];
+    initCurrentGameMode();
+    renderRoster();
+  } else if (m.t === "roster") {
+    roster = m.roster || [];
+    renderRoster();
+  } else if (m.t === "leave_online") {
+    remotes.delete(m.id);
+    roster = m.roster || [];
+    renderRoster();
+  } else if (m.t === "state") {
+    if (m.id !== MY_ID) {
+      remotes.set(m.id, { ...m, lastSeen: performance.now() });
+      if (!roster.some(r => r.id === m.id)) {
+        roster.push({ id: m.id, name: m.name || "Pana", color: m.color || "#ef4444", kills: m.kills || 0 });
+        renderRoster();
+      }
+    }
+  } else if (m.t === "hit") {
+    if (m.target === MY_ID && me.deadTimer <= 0) {
+      me.hp -= (m.dmg || 20);
+      me.hurtFlash = 1.0;
+      if (me.hp <= 0) {
+        me.hp = 0;
+        me.deadTimer = 2.5;
+        sendWS({ t: "kill", killer: m.id, killerName: m.name, victimName: myName, icon: m.icon || "🔫" });
+      }
+    }
+  } else if (m.t === "kill") {
+    addKillFeed(m.killerName || "Pana", m.victimName || "Pana", m.icon || "💥");
+    if (m.killer === MY_ID) me.kills++;
+  } else if (m.t === "shoot") {
+    if (m.id !== MY_ID && currentGame === "tanks") {
+      tankBullets.push({ x: m.x, y: m.y, vx: m.vx, vy: m.vy, owner: m.id, ownerName: m.name, color: m.color, bounces: 4 });
+      playSfx("shoot");
+    }
+  } else if (m.t === "bomb") {
+    if (currentGame === "bomber") {
+      placeBombAt(m.gx, m.gy, m.owner, m.ownerName, false);
+    }
+  } else if (m.t === "round_reset") {
+    roomSeed = m.seed || 12345;
+    initCurrentGameMode();
+  } else if (m.t === "impostor_deal") {
+    handleImpostorDeal(m);
+  } else if (m.t === "impostor_cloud_deal") {
+    const isImp = (m.impostorIds || []).includes(MY_ID);
+    handleImpostorDeal({
+      round: m.round || 1,
+      category: m.category,
+      word: isImp ? "🕵️ ¡ERES EL IMPOSTOR!" : m.word,
+      is_impostor: isImp,
+      roster
+    });
+  } else if (m.t === "impostor_vote") {
+    const p = roster.find(r => r.id === m.id);
+    if (p) { p.vote = m.target; renderVoteGrid(); }
+  }
+}
+
+function connectOnlineWS() {
+  if (ws) { try { ws.close(); } catch (e) {} ws = null; }
+  if (cloudChan) { cloudChan.close(); cloudChan = null; }
+  remotes.clear();
+  const palette = ["#3b82f6", "#ef4444", "#22c55e", "#eab308", "#a855f7", "#ec4899"];
+  myColor = palette[Math.abs(MY_ID.charCodeAt(2) || 0) % palette.length];
+  roster = [{ id: MY_ID, name: myName, color: myColor, kills: me.kills || 0 }];
+  initCurrentGameMode();
+  renderRoster();
+
+  // 1) Connect 24/7 Cloud Relay (works on GitHub Pages AND synchronizes across local+cloud!)
+  if (window.PanasChannel) {
+    cloudChan = new PanasChannel("ONLINE_" + currentGame + "_" + currentRoom, (m) => {
+      handleIncomingNetMessage(m);
+    });
+  }
+
+  // 2) Connect local Python WebSocket if not on github.io
+  if (!location.hostname.endsWith("github.io")) {
+    const proto = location.protocol === "https:" ? "wss:" : "ws:";
+    const url = `${proto}//${location.host}/ws?role=online&game=${encodeURIComponent(currentGame)}&room=${encodeURIComponent(currentRoom)}&cid=${encodeURIComponent(MY_ID)}&name=${encodeURIComponent(myName)}`;
+    ws = new WebSocket(url);
+    ws.onmessage = (ev) => handleIncomingNetMessage(JSON.parse(ev.data));
+  }
+}
+
+function sendWS(obj) {
+  const full = { ...obj, id: MY_ID, name: myName, color: myColor, slot: mySlot };
+  if (cloudChan && cloudChan.mqttReady) {
+    if (obj.t === "impostor_start") {
+      // Cloud-serverless Impostor dealer
+      const cats = Object.keys(CLOUD_WORDS);
+      const cat = cats[Math.floor(Math.random() * cats.length)];
+      const words = CLOUD_WORDS[cat];
+      const word = words[Math.floor(Math.random() * words.length)];
+      const allIds = Array.from(new Set([MY_ID, ...roster.map(r => r.id), ...Array.from(remotes.keys())]));
+      const shuffled = allIds.sort(() => Math.random() - 0.5);
+      const impIds = shuffled.slice(0, Math.max(1, Math.min(obj.impostors || 1, allIds.length)));
+      const dealMsg = { t: "impostor_cloud_deal", round: Math.floor(Math.random() * 99) + 1, category: cat, word, impostorIds: impIds };
+      cloudChan.send(dealMsg);
+      handleIncomingNetMessage(dealMsg);
+      return;
+    }
+    cloudChan.send(full);
+    if (obj.t === "impostor_vote") handleIncomingNetMessage(full);
+  }
+  if (ws && ws.readyState === 1) ws.send(JSON.stringify(full));
+}
+
+function renderRoster() {
+  document.getElementById("room-lbl").textContent = `SALA: ${currentRoom} (${roster.length} Panas)`;
+  const box = document.getElementById("roster-list");
+  box.innerHTML = roster.map(p =>
+    `<div class="roster-item"><span style="color:${p.color}">● ${p.name}${p.id === MY_ID ? " (Tú)" : ""}</span><span>🏆 ${p.kills || 0}</span></div>`
+  ).join("");
+  if (currentGame === "impostor") renderVoteGrid();
+}
+
+function addKillFeed(killer, victim, icon) {
+  const kf = document.getElementById("killfeed");
+  const d = document.createElement("div");
+  d.className = "kf";
+  d.textContent = `${killer} ${icon} ${victim}`;
+  kf.appendChild(d);
+  setTimeout(() => d.remove(), 3500);
+}
+
+// ==================== GAME MODE SWITCHING ====================
+function setGameTab(g) {
+  currentGame = g;
+  document.querySelectorAll(".gtab").forEach(b => b.classList.toggle("active", b.dataset.game === g));
+  document.getElementById("impostor-ui").style.display = g === "impostor" ? "flex" : "none";
+  history.replaceState(null, "", `?game=${g}&room=${currentRoom}`);
+  connectOnlineWS();
+}
+
+document.querySelectorAll(".gtab").forEach(btn => {
+  btn.addEventListener("click", () => setGameTab(btn.dataset.game));
+});
+
+document.getElementById("nick-inp").addEventListener("change", (e) => {
+  myName = e.target.value.trim() || myName;
+  localStorage.setItem("pana_nick", myName);
+  sendWS({ t: "nick", name: myName });
+});
+
+document.getElementById("room-inp").addEventListener("change", (e) => {
+  currentRoom = (e.target.value.trim() || "PANAS").toUpperCase();
+  e.target.value = currentRoom;
+  history.replaceState(null, "", `?game=${currentGame}&room=${currentRoom}`);
+  connectOnlineWS();
+});
+
+let practiceBot = true;
+document.getElementById("bot-btn").addEventListener("click", (e) => {
+  practiceBot = !practiceBot;
+  e.target.textContent = practiceBot ? "🤖 Bot: SÍ" : "🤖 Bot: NO";
+});
+
+document.getElementById("invite-btn").addEventListener("click", async () => {
+  let shareUrl = location.href;
+  try {
+    const r = await fetch("/api/status");
+    const d = await r.json();
+    if (d.public_url) {
+      shareUrl = `${d.public_url}/online.html?game=${currentGame}&room=${currentRoom}`;
+    }
+  } catch (e) {}
+  try {
+    await navigator.clipboard.writeText(shareUrl);
+    const btn = document.getElementById("invite-btn");
+    btn.textContent = "✅ ¡Link Copiado!";
+    setTimeout(() => { btn.textContent = "📋 Copiar Link Sala"; }, 2200);
+  } catch (e) {
+    prompt("Copia este link y pásalo a tus panas:", shareUrl);
+  }
+});
+
+// ==================== UNIFIED INPUT (KEYBOARD + MOUSE + TOUCH) ====================
+const keys = {};
+const tDirs = { up: false, down: false, left: false, right: false };
+let touchFire = false;
+
+window.addEventListener("keydown", e => {
+  if (document.activeElement.tagName === "INPUT") return;
+  keys[e.code] = true;
+  if (e.code === "Space") {
+    if (currentGame === "fps" && me.z <= 0.01) me.vz = 4.2;
+    else if (currentGame === "tanks") fireTankBullet();
+    else if (currentGame === "bomber") triggerMyBomb();
+  }
+  if (e.code === "KeyQ" && currentGame === "fps") {
+    me.weap = (me.weap + 1) % FPS_WEAPONS.length;
+  }
+});
+window.addEventListener("keyup", e => { keys[e.code] = false; });
+
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d", { alpha: false });
+
+canvas.addEventListener("mousedown", (e) => {
+  if (currentGame === "fps") {
+    if (document.pointerLockElement !== canvas) canvas.requestPointerLock?.();
+    if (e.button === 0) touchFire = true;
+    if (e.button === 2) me.zoom = !me.zoom;
+  } else if (currentGame === "tanks") {
+    fireTankBullet();
+  } else if (currentGame === "bomber") {
+    triggerMyBomb();
+  }
+});
+window.addEventListener("mouseup", () => { touchFire = false; });
+canvas.addEventListener("contextmenu", e => e.preventDefault());
+
+window.addEventListener("mousemove", (e) => {
+  if (currentGame === "fps" && document.pointerLockElement === canvas) {
+    me.ang += e.movementX * (me.zoom ? 0.0018 : 0.0032);
+    me.pitch = Math.max(-0.38, Math.min(0.38, me.pitch - e.movementY * 0.0022));
+  }
+});
+
+// Touch D-Pad
+const tDpad = document.getElementById("t-dpad");
+function syncTDpad(e) {
+  e.preventDefault();
+  tDirs.up = tDirs.down = tDirs.left = tDirs.right = false;
+  for (let i = 0; i < e.touches.length; i++) {
+    const t = e.touches[i];
+    const el = document.elementFromPoint(t.clientX, t.clientY)?.closest("[data-tdir]");
+    if (el) tDirs[el.dataset.tdir] = true;
+  }
+  document.querySelectorAll("[data-tdir]").forEach(el => el.classList.toggle("on", tDirs[el.dataset.tdir]));
+}
+tDpad.addEventListener("touchstart", syncTDpad, { passive: false });
+tDpad.addEventListener("touchmove", syncTDpad, { passive: false });
+tDpad.addEventListener("touchend", syncTDpad, { passive: false });
+
+// Touch Action Buttons + Swipe Aim on Canvas
+document.getElementById("t-fire").addEventListener("touchstart", e => {
+  e.preventDefault();
+  touchFire = true;
+  if (currentGame === "tanks") fireTankBullet();
+  if (currentGame === "bomber") triggerMyBomb();
+}, { passive: false });
+document.getElementById("t-fire").addEventListener("touchend", () => { touchFire = false; });
+
+document.getElementById("t-jump").addEventListener("touchstart", e => {
+  e.preventDefault();
+  if (currentGame === "fps" && me.z <= 0.01) me.vz = 4.2;
+}, { passive: false });
+
+document.getElementById("t-weap").addEventListener("touchstart", e => {
+  e.preventDefault();
+  if (currentGame === "fps") me.weap = (me.weap + 1) % FPS_WEAPONS.length;
+}, { passive: false });
+
+let lastTouchX = null, lastTouchY = null;
+canvas.addEventListener("touchstart", e => {
+  const t = e.changedTouches[0];
+  lastTouchX = t.clientX; lastTouchY = t.clientY;
+}, { passive: true });
+canvas.addEventListener("touchmove", e => {
+  if (currentGame !== "fps" || lastTouchX === null) return;
+  const t = e.changedTouches[0];
+  me.ang += (t.clientX - lastTouchX) * 0.007;
+  me.pitch = Math.max(-0.38, Math.min(0.38, me.pitch - (t.clientY - lastTouchY) * 0.004));
+  lastTouchX = t.clientX; lastTouchY = t.clientY;
+}, { passive: true });
+
+// ==================== GAME 1: CYBER ARENA 3D ONLINE (FPS) ====================
+const FPS_MAP = [
+  1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
+  1,0,0,0,0,0,0,1,1,0,0,0,0,0,0,1,
+  1,0,2,0,0,0,0,0,0,0,0,0,0,3,0,1,
+  1,0,0,0,0,3,0,0,0,0,2,0,0,0,0,1,
+  1,0,0,0,0,3,0,0,0,0,2,0,0,0,0,1,
+  1,0,0,2,0,0,0,0,0,0,0,0,3,0,0,1,
+  1,0,0,0,0,0,0,4,4,0,0,0,0,0,0,1,
+  1,1,0,0,0,0,4,4,4,4,0,0,0,0,1,1,
+  1,1,0,0,0,0,4,4,4,4,0,0,0,0,1,1,
+  1,0,0,0,0,0,0,4,4,0,0,0,0,0,0,1,
+  1,0,0,3,0,0,0,0,0,0,0,0,2,0,0,1,
+  1,0,0,0,0,2,0,0,0,0,3,0,0,0,0,1,
+  1,0,0,0,0,2,0,0,0,0,3,0,0,0,0,1,
+  1,0,3,0,0,0,0,0,0,0,0,0,0,2,0,1,
+  1,0,0,0,0,0,0,1,1,0,0,0,0,0,0,1,
+  1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
+];
+const FPS_WEAPONS = [
+  { name: "Rifle Plasma", icon: "🔫", cd: 0.14, dmg: 20, color: "#38bdf8" },
+  { name: "Escopeta", icon: "💥", cd: 0.55, dmg: 45, color: "#fb923c" },
+  { name: "Railgun Francotirador", icon: "⚡", cd: 0.85, dmg: 80, color: "#c084fc" },
+];
+const FPS_SPAWNS = [
+  { x: 2.2, y: 2.2, ang: 0.78 }, { x: 13.8, y: 2.2, ang: 2.35 },
+  { x: 2.2, y: 13.8, ang: -0.78 }, { x: 13.8, y: 13.8, ang: -2.35 },
+  { x: 2.2, y: 8.0, ang: 0 }, { x: 13.8, y: 8.0, ang: 3.14 }
+];
+
+let me = { x: 2.5, y: 2.5, z: 0, vz: 0, ang: 0.7, pitch: 0, hp: 100, weap: 0, fireCd: 0, recoil: 0, hurtFlash: 0, hitMarker: 0, deadTimer: 0, kills: 0, zoom: false };
+let aiBot = { id: "bot_1", name: "🤖 CyberBot", color: "#f43f5e", x: 13.5, y: 13.5, z: 0, ang: -2.3, hp: 100, deadTimer: 0, fireCd: 0 };
+
+function isFpsWall(x, y) {
+  const gx = Math.floor(x), gy = Math.floor(y);
+  if (gx < 0 || gy < 0 || gx >= 16 || gy >= 16) return 1;
+  return FPS_MAP[gy * 16 + gx];
+}
+
+// ==================== GAME 2: TANK TROUBLE ONLINE ====================
+const TANK_W = 13, TANK_H = 9;
+const TANK_WALLS_H = [
+  [0,2,2],[0,6,2],[1,4,4],[2,1,2],[2,8,2],[3,3,3],[4,5,3],[5,2,2],[5,8,2],[6,4,3]
+];
+let tankBullets = [];
+
+function fireTankBullet() {
+  if (me.deadTimer > 0 || me.fireCd > 0) return;
+  me.fireCd = 0.38;
+  const bx = me.x + Math.cos(me.ang) * 0.48;
+  const by = me.y + Math.sin(me.ang) * 0.48;
+  const vx = Math.cos(me.ang) * 6.8;
+  const vy = Math.sin(me.ang) * 6.8;
+  tankBullets.push({ x: bx, y: by, vx, vy, owner: MY_ID, ownerName: myName, color: myColor, bounces: 4 });
+  playSfx("shoot");
+  sendWS({ t: "shoot", x: bx, y: by, vx, vy });
+}
+
+// ==================== GAME 3: BOMBA-PANAS 2D (BOMBERMAN) ====================
+const B_COLS = 13, B_ROWS = 11;
+let bGrid = []; // 0=empty, 1=pillar, 2=crate
+let bombs = [];
+let flames = [];
+
+function initBomberGrid(seed) {
+  bGrid = new Array(B_COLS * B_ROWS).fill(0);
+  let s = seed || 12345;
+  const rand = () => { s = (s * 1664525 + 1013904223) % 4294967296; return s / 4294967296; };
+  for (let r = 0; r < B_ROWS; r++) {
+    for (let c = 0; c < B_COLS; c++) {
+      if (r === 0 || r === B_ROWS - 1 || c === 0 || c === B_COLS - 1 || (r % 2 === 0 && c % 2 === 0)) {
+        bGrid[r * B_COLS + c] = 1;
+      } else {
+        const corner = (r <= 2 && c <= 2) || (r <= 2 && c >= B_COLS - 3) || (r >= B_ROWS - 3 && c <= 2) || (r >= B_ROWS - 3 && c >= B_COLS - 3);
+        if (!corner && rand() < 0.62) bGrid[r * B_COLS + c] = 2;
+      }
+    }
+  }
+  bombs = [];
+  flames = [];
+}
+
+function placeBombAt(gx, gy, ownerId, ownerName, broadcast = true) {
+  if (bombs.some(b => b.gx === gx && b.gy === gy)) return;
+  bombs.push({ gx, gy, timer: 2.4, range: 2, owner: ownerId, ownerName });
+  if (broadcast) sendWS({ t: "bomb", gx, gy, owner: ownerId, ownerName });
+}
+
+function triggerMyBomb() {
+  if (me.deadTimer > 0) return;
+  placeBombAt(Math.round(me.x), Math.round(me.y), MY_ID, myName, true);
+}
+
+// ==================== GAME 4: EL IMPOSTOR ENTRE PANAS ====================
+let secretHidden = false;
+function startImpostorRound(numImp) {
+  sendWS({ t: "impostor_start", impostors: numImp });
+}
+function handleImpostorDeal(m) {
+  secretHidden = false;
+  document.getElementById("imp-cat").textContent = `Ronda #${m.round} · Categoría: ${m.category}`;
+  const wEl = document.getElementById("imp-word");
+  wEl.textContent = m.word;
+  wEl.dataset.real = m.word;
+  wEl.classList.toggle("impostor", !!m.is_impostor);
+  roster = m.roster || roster;
+  renderVoteGrid();
+}
+document.getElementById("secret-box").addEventListener("click", () => {
+  const wEl = document.getElementById("imp-word");
+  if (!wEl.dataset.real) return;
+  secretHidden = !secretHidden;
+  wEl.textContent = secretHidden ? "🙈 ROL OCULTO (Toca para ver)" : wEl.dataset.real;
+});
+function renderVoteGrid() {
+  const vg = document.getElementById("vote-grid");
+  const counts = {};
+  roster.forEach(p => { if (p.vote) counts[p.vote] = (counts[p.vote] || 0) + 1; });
+  vg.innerHTML = roster.map(p => {
+    const vCount = counts[p.id] || 0;
+    return `<button class="vote-btn" onclick="sendWS({t:'impostor_vote',target:'${p.id}'})">
+      <div style="color:${p.color}">${p.name}</div>
+      <div style="font-size:11px;color:#94a3b8;margin-top:3px">🗳️ Votos: ${vCount}</div>
+    </button>`;
+  }).join("");
+}
+
+// ==================== INITIALIZATION & LOOP ====================
+function initCurrentGameMode() {
+  me.hp = 100; me.deadTimer = 0;
+  if (currentGame === "fps") {
+    const sp = FPS_SPAWNS[(mySlot - 1) % FPS_SPAWNS.length];
+    me.x = sp.x; me.y = sp.y; me.ang = sp.ang; me.z = 0; me.vz = 0;
+  } else if (currentGame === "tanks") {
+    const spots = [[1.5,1.5],[11.5,1.5],[1.5,7.5],[11.5,7.5],[6.5,1.5],[6.5,7.5]];
+    const sp = spots[(mySlot - 1) % spots.length];
+    me.x = sp[0]; me.y = sp[1]; me.ang = 0;
+    tankBullets = [];
+  } else if (currentGame === "bomber") {
+    initBomberGrid(roomSeed);
+    const spots = [[1,1],[B_COLS-2,B_ROWS-2],[B_COLS-2,1],[1,B_ROWS-2]];
+    const sp = spots[(mySlot - 1) % spots.length];
+    me.x = sp[0]; me.y = sp[1];
+  }
+}
+
+let lastNetSend = 0;
+function updateAll(dt, now) {
+  if (currentGame === "impostor") return;
+
+  if (me.deadTimer > 0) {
+    me.deadTimer -= dt;
+    if (me.deadTimer <= 0) initCurrentGameMode();
+  }
+  if (me.fireCd > 0) me.fireCd -= dt;
+  if (me.recoil > 0) me.recoil = Math.max(0, me.recoil - dt * 6);
+  if (me.hurtFlash > 0) me.hurtFlash = Math.max(0, me.hurtFlash - dt * 3);
+  if (me.hitMarker > 0) me.hitMarker = Math.max(0, me.hitMarker - dt * 4);
+
+  const up = keys["KeyW"] || keys["ArrowUp"] || tDirs.up;
+  const dn = keys["KeyS"] || keys["ArrowDown"] || tDirs.down;
+  const lf = keys["KeyA"] || keys["ArrowLeft"] || tDirs.left;
+  const rt = keys["KeyD"] || keys["ArrowRight"] || tDirs.right;
+
+  if (currentGame === "fps" && me.deadTimer <= 0) {
+    if (keys["ArrowLeft"] || (isTouchDevice && tDirs.left)) me.ang -= 2.1 * dt;
+    if (keys["ArrowRight"] || (isTouchDevice && tDirs.right)) me.ang += 2.1 * dt;
+    const fwd = (up ? 1 : 0) - (dn ? 1 : 0);
+    const str = (!isTouchDevice ? ((rt ? 1 : 0) - (lf ? 1 : 0)) : 0);
+    const spd = 4.1;
+    const nx = me.x + (Math.cos(me.ang) * fwd - Math.sin(me.ang) * str) * spd * dt;
+    const ny = me.y + (Math.sin(me.ang) * fwd + Math.cos(me.ang) * str) * spd * dt;
+    if (!isFpsWall(nx, me.y)) me.x = nx;
+    if (!isFpsWall(me.x, ny)) me.y = ny;
+
+    if (me.z > 0 || me.vz !== 0) {
+      me.z += me.vz * dt; me.vz -= 11.5 * dt;
+      if (me.z <= 0) { me.z = 0; me.vz = 0; }
+    }
+
+    if ((touchFire || keys["KeyE"]) && me.fireCd <= 0) {
+      const w = FPS_WEAPONS[me.weap];
+      me.fireCd = w.cd;
+      me.recoil = 1.0;
+      playSfx("shoot");
+      const targets = Array.from(remotes.values());
+      if (practiceBot && aiBot.deadTimer <= 0) targets.push(aiBot);
+      for (const t of targets) {
+        const angTo = Math.atan2(t.y - me.y, t.x - me.x);
+        const diff = Math.abs(Math.atan2(Math.sin(angTo - me.ang), Math.cos(angTo - me.ang)));
+        const dist = Math.hypot(t.x - me.x, t.y - me.y);
+        if (diff < 0.22 && dist < 16) {
+          me.hitMarker = 1.0;
+          playSfx("hit");
+          if (t.id === "bot_1") {
+            aiBot.hp -= w.dmg;
+            if (aiBot.hp <= 0) {
+              aiBot.hp = 100; aiBot.x = 2 + Math.random() * 11; aiBot.y = 2 + Math.random() * 11;
+              me.kills++;
+              addKillFeed(myName, "🤖 CyberBot", w.icon);
+            }
+          } else {
+            sendWS({ t: "hit", target: t.id, dmg: w.dmg, icon: w.icon });
+          }
+          break;
+        }
+      }
+    }
+
+    // Practice AI Bot in FPS
+    if (practiceBot) {
+      const bAng = Math.atan2(me.y - aiBot.y, me.x - aiBot.x);
+      aiBot.ang = bAng;
+      const bDist = Math.hypot(me.x - aiBot.x, me.y - aiBot.y);
+      if (bDist > 3.2) {
+        const bnx = aiBot.x + Math.cos(bAng) * 2.2 * dt;
+        const bny = aiBot.y + Math.sin(bAng) * 2.2 * dt;
+        if (!isFpsWall(bnx, aiBot.y)) aiBot.x = bnx;
+        if (!isFpsWall(aiBot.x, bny)) aiBot.y = bny;
+      }
+    }
+  } else if (currentGame === "tanks" && me.deadTimer <= 0) {
+    if (lf) me.ang -= 3.0 * dt;
+    if (rt) me.ang += 3.0 * dt;
+    const fwd = (up ? 1 : 0) - (dn ? 0.7 : 0);
+    me.x = Math.max(0.6, Math.min(TANK_W - 0.6, me.x + Math.cos(me.ang) * fwd * 3.4 * dt));
+    me.y = Math.max(0.6, Math.min(TANK_H - 0.6, me.y + Math.sin(me.ang) * fwd * 3.4 * dt));
+  } else if (currentGame === "bomber" && me.deadTimer <= 0) {
+    const spd = 3.8 * dt;
+    let nx = me.x + ((rt ? 1 : 0) - (lf ? 1 : 0)) * spd;
+    let ny = me.y + ((dn ? 1 : 0) - (up ? 1 : 0)) * spd;
+    const canWalk = (x, y) => {
+      const gx = Math.round(x), gy = Math.round(y);
+      return bGrid[gy * B_COLS + gx] === 0;
+    };
+    if (canWalk(nx, me.y)) me.x = nx;
+    if (canWalk(me.x, ny)) me.y = ny;
+  }
+
+  // Update Tank Bullets
+  if (currentGame === "tanks") {
+    for (let i = tankBullets.length - 1; i >= 0; i--) {
+      const b = tankBullets[i];
+      b.x += b.vx * dt; b.y += b.vy * dt;
+      if (b.x < 0.4 || b.x > TANK_W - 0.4) { b.vx *= -1; b.bounces--; }
+      if (b.y < 0.4 || b.y > TANK_H - 0.4) { b.vy *= -1; b.bounces--; }
+      if (b.bounces < 0) { tankBullets.splice(i, 1); continue; }
+      if (me.deadTimer <= 0 && Math.hypot(b.x - me.x, b.y - me.y) < 0.42 && (b.owner !== MY_ID || b.bounces < 4)) {
+        me.deadTimer = 2.2;
+        playSfx("boom");
+        sendWS({ t: "kill", killer: b.owner, killerName: b.ownerName, victimName: myName, icon: "🛡️" });
+        tankBullets.splice(i, 1);
+      }
+    }
+  }
+
+  // Update Bomberman Bombs & Flames
+  if (currentGame === "bomber") {
+    for (let i = bombs.length - 1; i >= 0; i--) {
+      const b = bombs[i];
+      b.timer -= dt;
+      if (b.timer <= 0) {
+        playSfx("boom");
+        const dirs = [[0,0],[1,0],[-1,0],[0,1],[0,-1]];
+        for (const [dx, dy] of dirs) {
+          for (let step = 0; step <= (dx === 0 && dy === 0 ? 0 : b.range); step++) {
+            const gx = b.gx + dx * step, gy = b.gy + dy * step;
+            const cell = bGrid[gy * B_COLS + gx];
+            if (cell === 1) break;
+            flames.push({ gx, gy, life: 0.45, owner: b.owner, ownerName: b.ownerName });
+            if (cell === 2) { bGrid[gy * B_COLS + gx] = 0; break; }
+          }
+        }
+        bombs.splice(i, 1);
+      }
+    }
+    for (let i = flames.length - 1; i >= 0; i--) {
+      const f = flames[i];
+      f.life -= dt;
+      if (me.deadTimer <= 0 && Math.round(me.x) === f.gx && Math.round(me.y) === f.gy) {
+        me.deadTimer = 2.4;
+        sendWS({ t: "kill", killer: f.owner, killerName: f.ownerName, victimName: myName, icon: "💣" });
+      }
+      if (f.life <= 0) flames.splice(i, 1);
+    }
+  }
+
+  if (now - lastNetSend > 45) {
+    lastNetSend = now;
+    sendWS({ t: "state", x: +me.x.toFixed(2), y: +me.y.toFixed(2), z: +me.z.toFixed(2), ang: +me.ang.toFixed(2), hp: me.hp, dead: me.deadTimer > 0 });
+  }
+}
+
+// ==================== RENDERERS ====================
+function renderFps(W, H) {
+  const fov = me.zoom ? 0.55 : 1.05;
+  const horizon = H * 0.5 + me.pitch * H * 0.6 + me.z * 22;
+
+  ctx.fillStyle = "#080d1e"; ctx.fillRect(0, 0, W, Math.max(0, horizon));
+  ctx.fillStyle = "#111827"; ctx.fillRect(0, horizon, W, H - horizon);
+
+  const colW = 4;
+  const numRays = Math.ceil(W / colW);
+  const zBuf = new Float32Array(numRays);
+  const PAL = { 1: ["#1e3a8a","#172554","#38bdf8"], 2: ["#881337","#4c0519","#fb7185"], 3: ["#065f46","#022c22","#34d399"], 4: ["#78350f","#451a03","#fbbf24"] };
+
+  for (let i = 0; i < numRays; i++) {
+    const camX = (2 * i / numRays) - 1;
+    const rayAng = me.ang + Math.atan(camX * Math.tan(fov * 0.5));
+    const rCos = Math.cos(rayAng), rSin = Math.sin(rayAng);
+    let mapX = Math.floor(me.x), mapY = Math.floor(me.y);
+    const dX = Math.abs(1 / (rCos || 1e-6)), dY = Math.abs(1 / (rSin || 1e-6));
+    let stepX = rCos < 0 ? -1 : 1, sX = (rCos < 0 ? (me.x - mapX) : (mapX + 1 - me.x)) * dX;
+    let stepY = rSin < 0 ? -1 : 1, sY = (rSin < 0 ? (me.y - mapY) : (mapY + 1 - me.y)) * dY;
+    let hit = 0, side = 0, st = 0;
+    while (!hit && st++ < 28) {
+      if (sX < sY) { sX += dX; mapX += stepX; side = 0; }
+      else { sY += dY; mapY += stepY; side = 1; }
+      hit = isFpsWall(mapX, mapY);
+    }
+    const perp = Math.max(0.15, (side === 0 ? sX - dX : sY - dY) * Math.cos(rayAng - me.ang));
+    zBuf[i] = perp;
+    const lh = (H * 0.85) / perp;
+    const ty = horizon - lh * 0.5;
+    const pal = PAL[hit] || PAL[1];
+    ctx.fillStyle = side ? pal[1] : pal[0];
+    ctx.fillRect(i * colW, ty, colW, lh);
+    ctx.fillStyle = pal[2];
+    ctx.fillRect(i * colW, ty, colW, 2);
+    ctx.fillRect(i * colW, ty + lh - 2, colW, 2);
+  }
+
+  // Render Remote Friends + Practice Bot
+  const list = Array.from(remotes.values()).filter(r => !r.dead);
+  if (practiceBot) list.push(aiBot);
+  list.sort((a, b) => Math.hypot(b.x - me.x, b.y - me.y) - Math.hypot(a.x - me.x, a.y - me.y));
+
+  const tanH = Math.tan(fov * 0.5);
+  for (const p of list) {
+    const dist = Math.hypot(p.x - me.x, p.y - me.y);
+    const rel = Math.atan2(p.y - me.y, p.x - me.x) - me.ang;
+    const norm = Math.atan2(Math.sin(rel), Math.cos(rel));
+    if (Math.abs(norm) > fov * 0.7) continue;
+    const perp = dist * Math.cos(norm);
+    if (perp <= 0.2) continue;
+    const sx = (0.5 + 0.5 * (Math.tan(norm) / tanH)) * W;
+    const rIdx = Math.floor(sx / colW);
+    if (rIdx >= 0 && rIdx < numRays && zBuf[rIdx] < perp) continue;
+
+    const sh = (H * 0.78) / perp;
+    const sw = sh * 0.45;
+    const by = horizon + sh * 0.5;
+    ctx.fillStyle = p.color || "#ef4444";
+    ctx.fillRect(sx - sw * 0.5, by - sh * 0.8, sw, sh * 0.55);
+    ctx.beginPath(); ctx.arc(sx, by - sh * 0.9, sw * 0.32, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.font = "bold 13px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText(p.name || "Pana", sx, by - sh * 1.12);
+  }
+
+  // Crosshair & Weapon
+  const cx = W * 0.5, cy = H * 0.5;
+  ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(cx - 12, cy); ctx.lineTo(cx - 4, cy); ctx.moveTo(cx + 4, cy); ctx.lineTo(cx + 12, cy);
+  ctx.moveTo(cx, cy - 12); ctx.lineTo(cx, cy - 4); ctx.moveTo(cx, cy + 4); ctx.lineTo(cx, cy + 12);
+  ctx.stroke();
+
+  const w = FPS_WEAPONS[me.weap];
+  ctx.fillStyle = "#1e293b"; ctx.fillRect(W * 0.62, H - 80 + me.recoil * 18, 95, 85);
+  ctx.fillStyle = w.color; ctx.fillRect(W * 0.62 + 12, H - 96 + me.recoil * 18, 28, 24);
+
+  ctx.fillStyle = "rgba(6,10,22,0.82)";
+  ctx.fillRect(W * 0.5 - 150, H - 46, 300, 36);
+  ctx.fillStyle = "#4ade80"; ctx.font = "bold 15px sans-serif"; ctx.textAlign = "center";
+  ctx.fillText(`❤️ ${me.hp} HP  ·  ${w.icon} ${w.name}  ·  🏆 ${me.kills} Bajas`, W * 0.5, H - 23);
+}
+
+function renderTanks(W, H) {
+  ctx.fillStyle = "#090e1a"; ctx.fillRect(0, 0, W, H);
+  const scale = Math.min((W - 40) / TANK_W, (H - 40) / TANK_H);
+  const ox = (W - TANK_W * scale) * 0.5, oy = (H - TANK_H * scale) * 0.5;
+
+  ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 4;
+  ctx.strokeRect(ox, oy, TANK_W * scale, TANK_H * scale);
+
+  const drawTank = (x, y, ang, col, name, dead) => {
+    if (dead) return;
+    const px = ox + x * scale, py = oy + y * scale;
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(ang);
+    ctx.fillStyle = col;
+    ctx.fillRect(-16, -13, 32, 26);
+    ctx.fillStyle = "#e2e8f0";
+    ctx.fillRect(0, -4, 24, 8);
+    ctx.restore();
+    ctx.fillStyle = "#fff"; ctx.font = "bold 12px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText(name, px, py - 22);
+  };
+
+  drawTank(me.x, me.y, me.ang, myColor, myName, me.deadTimer > 0);
+  remotes.forEach(r => drawTank(r.x, r.y, r.ang, r.color || "#ef4444", r.name || "Pana", r.dead));
+
+  for (const b of tankBullets) {
+    ctx.fillStyle = "#facc15";
+    ctx.beginPath();
+    ctx.arc(ox + b.x * scale, oy + b.y * scale, 5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function renderBomber(W, H) {
+  ctx.fillStyle = "#070b14"; ctx.fillRect(0, 0, W, H);
+  const ts = Math.floor(Math.min((W - 30) / B_COLS, (H - 30) / B_ROWS));
+  const ox = Math.floor((W - B_COLS * ts) * 0.5), oy = Math.floor((H - B_ROWS * ts) * 0.5);
+
+  for (let r = 0; r < B_ROWS; r++) {
+    for (let c = 0; c < B_COLS; c++) {
+      const cell = bGrid[r * B_COLS + c];
+      const x = ox + c * ts, y = oy + r * ts;
+      ctx.fillStyle = cell === 1 ? "#1e293b" : (cell === 2 ? "#b45309" : "#0f172a");
+      ctx.fillRect(x + 1, y + 1, ts - 2, ts - 2);
+    }
+  }
+  for (const b of bombs) {
+    ctx.fillStyle = "#f43f5e";
+    ctx.beginPath();
+    ctx.arc(ox + (b.gx + 0.5) * ts, oy + (b.gy + 0.5) * ts, ts * 0.36, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  for (const f of flames) {
+    ctx.fillStyle = "#facc15";
+    ctx.fillRect(ox + f.gx * ts + 3, oy + f.gy * ts + 3, ts - 6, ts - 6);
+  }
+  const drawBomber = (x, y, col, name, dead) => {
+    if (dead) return;
+    const px = ox + (x + 0.5) * ts, py = oy + (y + 0.5) * ts;
+    ctx.fillStyle = col;
+    ctx.beginPath(); ctx.arc(px, py, ts * 0.35, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText(name, px, py - ts * 0.45);
+  };
+  drawBomber(me.x, me.y, myColor, myName, me.deadTimer > 0);
+  remotes.forEach(r => drawBomber(r.x, r.y, r.color || "#ef4444", r.name || "Pana", r.dead));
+}
+
+function resize() {
+  const st = document.getElementById("stage");
+  canvas.width = st.clientWidth;
+  canvas.height = st.clientHeight;
+}
+window.addEventListener("resize", resize);
+resize();
+
+let lastT = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastT) / 1000);
+  lastT = now;
+  updateAll(dt, now);
+  if (currentGame === "fps") renderFps(canvas.width, canvas.height);
+  else if (currentGame === "tanks") renderTanks(canvas.width, canvas.height);
+  else if (currentGame === "bomber") renderBomber(canvas.width, canvas.height);
+  requestAnimationFrame(loop);
+}
+
+setGameTab(currentGame);
+requestAnimationFrame(loop);
+setInterval(() => sendWS({ t: "ping" }), 15000);
+</script>
+</body>
+</html>

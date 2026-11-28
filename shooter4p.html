@@ -4,577 +4,288 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Cyber Arena 4J — Shooter Pantalla Dividida</title>
-<link rel="icon" href="data:,">
-
 <style>
-  @font-face {
-    font-family: "Outfit";
-    src: url("assets/fonts/outfit-latin-wght.woff2") format("woff2");
-    font-weight: 100 900;
-    font-display: swap;
-  }
-  :root {
-    --ink: #f8fafc;
-    --dim: #94a3b8;
-    --panel: rgba(9, 12, 30, 0.93);
-    --line: rgba(148, 163, 255, 0.22);
-    --sel-a: #2563eb;
-    --sel-b: #7c3aed;
-  }
-  html { font-size: clamp(12px, 1.25vw, 26px); }
   * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
-  html, body {
+  body {
+    background: #05070d;
+    color: #f8fafc;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    overflow: hidden;
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  .hud-top {
+    height: 44px;
+    background: rgba(8, 12, 24, 0.94);
+    border-bottom: 1px solid rgba(255,255,255,0.12);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 14px;
+    gap: 10px;
+    z-index: 20;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 900;
+    font-size: 14px;
+    letter-spacing: 0.5px;
+  }
+  .mode-pills { display: flex; gap: 6px; }
+  .mpill {
+    padding: 5px 11px;
+    border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.16);
+    background: rgba(255,255,255,0.06);
+    color: #cbd5e1;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .mpill.active {
+    background: linear-gradient(135deg, #2563eb, #7c3aed);
+    border-color: #93c5fd;
+    color: #fff;
+  }
+  .right-controls { display: flex; align-items: center; gap: 8px; }
+  .pad-badges { display: flex; gap: 5px; font-size: 11px; font-weight: 800; }
+  .pbadge {
+    padding: 3px 8px;
+    border-radius: 999px;
+    opacity: 0.35;
+    border: 1px solid rgba(255,255,255,0.2);
+  }
+  .pbadge.online { opacity: 1; box-shadow: 0 0 10px currentColor; }
+  .act-btn {
+    padding: 5px 11px;
+    border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.22);
+    background: rgba(255,255,255,0.09);
+    color: #fff;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .act-btn.qr { background: #2563eb; border-color: #60a5fa; }
+  #arena-wrap {
+    flex: 1;
+    position: relative;
+    width: 100%;
+    height: calc(100vh - 44px);
+  }
+  canvas {
     width: 100%;
     height: 100%;
-    overflow: hidden;
-    background: #05060f;
-    color: var(--ink);
-    font-family: "Outfit", "Inter", system-ui, sans-serif;
-    cursor: none;
+    display: block;
   }
-  #arena-wrap { position: fixed; inset: 0; }
-  canvas#screen { width: 100%; height: 100%; display: block; }
-
   .killfeed {
     position: absolute;
-    top: 2.1rem;
+    top: 8px;
     left: 50%;
     transform: translateX(-50%);
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 0.25rem;
+    gap: 4px;
     pointer-events: none;
     z-index: 10;
   }
   .kf-item {
-    background: rgba(5, 8, 18, 0.88);
-    border: 1px solid rgba(255,255,255,0.16);
-    padding: 0.18rem 0.7rem;
+    background: rgba(5, 8, 18, 0.85);
+    border: 1px solid rgba(255,255,255,0.18);
+    padding: 3px 10px;
     border-radius: 999px;
-    font-size: 0.78rem;
+    font-size: 11.5px;
     font-weight: 700;
-    white-space: nowrap;
   }
-
-  /* ---------- Escenas (título, cuenta atrás, pausa, final) ---------- */
-  .scene { position: absolute; inset: 0; display: none; z-index: 30; }
-  .scene.show { display: flex; }
-  .k {
-    display: inline-block;
-    padding: 0.05rem 0.45rem;
-    border-radius: 0.4rem;
-    background: rgba(255,255,255,0.1);
-    border: 1px solid rgba(255,255,255,0.22);
-    color: #fff;
-    font-weight: 800;
-  }
-  .hint { color: var(--dim); font-size: 0.95rem; text-align: center; }
-
-  #title-screen {
+  .win-banner {
+    position: absolute;
+    inset: 0;
+    background: rgba(4, 7, 16, 0.84);
+    backdrop-filter: blur(8px);
+    display: none;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 1.1vh;
-    background: radial-gradient(ellipse at 50% 45%, rgba(5,6,15,0.30), rgba(5,6,15,0.86) 75%);
+    z-index: 25;
+    gap: 12px;
   }
-  .logo {
-    font-weight: 900;
-    font-size: 3.4rem;
-    letter-spacing: 0.06em;
-    line-height: 1;
-    background: linear-gradient(90deg, #38bdf8, #a78bfa 50%, #f472b6);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    filter: drop-shadow(0 0 1.1rem rgba(129,140,248,0.55));
-  }
-  .tagline { color: #cbd5e1; font-size: 1rem; letter-spacing: 0.22em; text-transform: uppercase; font-weight: 600; }
-  .seats { display: flex; gap: 0.9rem; margin: 0.6vh 0; }
-  .seat {
-    width: 8.4rem;
-    padding: 0.45rem 0.5rem;
-    border-radius: 1rem;
-    background: var(--panel);
-    border: 2px solid rgba(255,255,255,0.08);
-    text-align: center;
-    opacity: 0.5;
-  }
-  .seat.on, .seat.bot { opacity: 1; border-color: var(--c); }
-  .seat.on { box-shadow: 0 0 1.2rem -0.3rem var(--c); }
-  .seat .av { font-size: 1.9rem; line-height: 1.15; }
-  .seat .nm { font-weight: 800; color: var(--c); font-size: 1.05rem; }
-  .seat .st { font-size: 0.8rem; color: var(--dim); }
-  .seat.on .st { color: #e2e8f0; }
-  .team { margin-top: 0.3rem; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; padding: 0.1rem 0.5rem; border-radius: 999px; display: inline-block; }
-  .team.a { background: rgba(59,130,246,0.25); color: #93c5fd; }
-  .team.b { background: rgba(239,68,68,0.25); color: #fca5a5; }
-  .team.f { background: rgba(34,197,94,0.22); color: #86efac; }
+  .win-banner.show { display: flex; }
+  .win-banner h1 { font-size: 36px; font-weight: 900; }
+  .win-banner p { font-size: 15px; color: #cbd5e1; }
 
-  .opt-row {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.45rem;
-    padding: 0.4rem 1.1rem;
-    border-radius: 1.1rem;
-    border: 2px solid transparent;
-  }
-  .opt-row.focus { border-color: rgba(129,140,248,0.6); background: rgba(99,102,241,0.08); }
-  .opt-label { font-size: 0.78rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--dim); font-weight: 700; }
-  .opt-line { display: flex; align-items: center; gap: 0.8rem; }
-  .arrow { font-size: 1.3rem; color: #a5b4fc; visibility: hidden; }
-  .opt-row.focus .arrow { visibility: visible; }
-  .modes { display: flex; gap: 0.7rem; }
-  .mode {
-    width: 10.6rem;
-    padding: 0.45rem 0.6rem;
-    border-radius: 0.9rem;
-    background: var(--panel);
-    border: 2px solid rgba(255,255,255,0.1);
-    text-align: center;
-    color: #cbd5e1;
-  }
-  .mode .ic { font-size: 1.35rem; line-height: 1.2; }
-  .mode .mn { font-weight: 800; font-size: 1.05rem; }
-  .mode.sel {
-    border-color: #a5b4fc;
-    color: #fff;
-    background: linear-gradient(160deg, rgba(37,99,235,0.6), rgba(124,58,237,0.6));
-  }
-  .opt-row.focus .mode.sel { box-shadow: 0 0 1.4rem -0.4rem #818cf8; }
-  .mode-desc { color: #cbd5e1; font-size: 0.92rem; min-height: 1.3em; max-width: 46rem; text-align: center; }
-  .maps { display: flex; gap: 0.45rem; }
-  .mapc {
-    width: 8.2rem;
-    padding: 0.4rem 0.35rem;
-    border-radius: 0.8rem;
-    background: var(--panel);
-    border: 2px solid rgba(255,255,255,0.1);
-    text-align: center;
-    color: #cbd5e1;
-  }
-  .mapc .ic { font-size: 1.25rem; line-height: 1.2; }
-  .mapc .mn { font-weight: 800; font-size: 0.82rem; white-space: nowrap; }
-  .mapc.sel { border-color: #a5b4fc; color: #fff; background: linear-gradient(160deg, rgba(37,99,235,0.6), rgba(124,58,237,0.6)); }
-  .opt-row.focus .mapc.sel { box-shadow: 0 0 1.4rem -0.4rem #818cf8; }
-  .opt-row.inline { flex-direction: row; gap: 1rem; padding: 0.3rem 1rem; }
-  .toggle { display: flex; gap: 0.5rem; }
-  .toggle span {
-    padding: 0.3rem 1.3rem;
-    border-radius: 999px;
-    border: 2px solid rgba(255,255,255,0.12);
-    font-weight: 800;
-    color: var(--dim);
-    background: var(--panel);
-  }
-  .toggle span.sel { color: #fff; border-color: #a5b4fc; background: linear-gradient(135deg, var(--sel-a), var(--sel-b)); }
-
-  .qr-mini {
-    position: absolute;
-    right: 1.2rem;
-    bottom: 1.2rem;
+  .qr-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(3, 6, 14, 0.86);
+    backdrop-filter: blur(10px);
     display: none;
     align-items: center;
-    gap: 0.7rem;
-    background: var(--panel);
-    padding: 0.6rem 0.8rem;
-    border-radius: 1rem;
-    border: 1px solid var(--line);
-    font-size: 0.85rem;
-    color: #cbd5e1;
-    line-height: 1.4;
+    justify-content: center;
+    z-index: 50;
   }
-  .qr-mini.ready { display: flex; }
-  .qr-mini .qr { width: 6.2rem; height: 6.2rem; background: #fff; border-radius: 0.5rem; padding: 0.3rem; }
-  .qr-mini svg { width: 100%; height: 100%; display: block; }
-  .qr-mini b { color: #fff; }
-
-  #countdown { flex-direction: column; align-items: center; justify-content: center; pointer-events: none; gap: 1rem; }
-  #cd-num {
-    font-size: 10rem;
-    font-weight: 900;
-    line-height: 1;
-    color: #fff;
-    text-shadow: 0 0 2.4rem rgba(56,189,248,0.9), 0 0.3rem 0.6rem rgba(0,0,0,0.6);
-  }
-  #cd-num.pop { animation: cdpop 0.95s ease-out both; }
-  @keyframes cdpop {
-    0% { transform: scale(1.9); opacity: 0; }
-    22% { transform: scale(1); opacity: 1; }
-    75% { opacity: 1; }
-    100% { transform: scale(0.82); opacity: 0; }
-  }
-  #cd-mode { font-weight: 800; font-size: 1.3rem; background: var(--panel); padding: 0.4rem 1.3rem; border-radius: 999px; border: 1px solid var(--line); }
-  #countdown.go #cd-mode { display: none; }
-
-  #pause-screen, #end-screen { align-items: center; justify-content: center; }
-  #pause-screen { background: rgba(4,6,16,0.66); }
-  #end-screen { background: rgba(4,6,16,0.84); }
-  .menu-card, .end-card {
-    background: var(--panel);
-    border: 1px solid var(--line);
-    border-radius: 1.4rem;
-    padding: 1.5rem 2.2rem;
-    text-align: center;
-    box-shadow: 0 1.2rem 3.5rem rgba(0,0,0,0.6);
-  }
-  .menu-card { min-width: 25rem; }
-  .menu-card h2 { font-size: 2.3rem; font-weight: 900; margin-bottom: 0.2rem; }
-  .menu-sub { color: var(--dim); margin-bottom: 0.9rem; font-size: 0.95rem; }
-  .menu-item {
-    padding: 0.75rem 1.2rem;
-    border-radius: 0.9rem;
-    font-weight: 800;
-    font-size: 1.3rem;
-    color: #cbd5e1;
-    border: 2px solid transparent;
-    margin: 0.4rem 0;
+  .qr-overlay.open { display: flex; }
+  .qr-card {
+    background: #0f172a;
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 22px;
+    padding: 24px 28px;
     display: flex;
+    gap: 22px;
     align-items: center;
-    gap: 0.8rem;
-    text-align: left;
+    max-width: 580px;
   }
-  .menu-item.sel { color: #fff; border-color: #a5b4fc; background: linear-gradient(135deg, rgba(37,99,235,0.65), rgba(124,58,237,0.65)); }
-  .menu-card .hint { margin-top: 0.9rem; }
-
-  .end-card { min-width: 50rem; max-width: 92vw; }
-  .end-kicker { color: var(--dim); letter-spacing: 0.22em; text-transform: uppercase; font-size: 0.8rem; font-weight: 700; }
-  .end-title { font-size: 2.5rem; font-weight: 900; margin: 0.2rem 0; }
-  .end-sub { color: #cbd5e1; font-size: 0.95rem; }
-  table.score { width: 100%; border-collapse: separate; border-spacing: 0 0.35rem; margin: 0.9rem 0 1rem; }
-  table.score th { font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); font-weight: 700; padding: 0 0.6rem; text-align: center; }
-  table.score th:first-child { text-align: left; }
-  table.score td { background: rgba(255,255,255,0.045); padding: 0.45rem 0.7rem; font-weight: 700; font-size: 1.05rem; text-align: center; }
-  table.score td:first-child { border-radius: 0.8rem 0 0 0.8rem; text-align: left; }
-  table.score td:last-child { border-radius: 0 0.8rem 0.8rem 0; }
-  table.score tr.mvp td { background: rgba(250,204,21,0.13); }
-  table.score tr.bots td { background: rgba(244,63,94,0.10); }
-  .who { display: flex; align-items: center; gap: 0.6rem; }
-  .who .av { font-size: 1.6rem; }
-  .who .nm { font-weight: 800; }
-  .who .tag { font-size: 0.72rem; color: var(--dim); font-weight: 700; }
-  .medal { display: inline-block; font-size: 0.78rem; padding: 0.12rem 0.5rem; border-radius: 999px; background: rgba(255,255,255,0.09); margin: 0.1rem; white-space: nowrap; }
-  .medal.gold { background: rgba(250,204,21,0.25); color: #fde68a; }
-  .end-actions { display: flex; gap: 1rem; justify-content: center; }
-  .chip-btn { padding: 0.6rem 1.3rem; border-radius: 999px; font-weight: 700; font-size: 1.05rem; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.18); color: #e2e8f0; }
-  .chip-btn b { color: #fff; }
-  .chip-btn.go { background: linear-gradient(135deg, var(--sel-a), var(--sel-b)); border-color: #a5b4fc; }
-
-  #fps {
-    position: absolute;
-    top: 0.25rem;
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 60;
-    font: 700 13px ui-monospace, monospace;
-    background: rgba(0,0,0,0.75);
-    color: #4ade80;
-    padding: 2px 9px;
-    border-radius: 6px;
-    display: none;
-    white-space: nowrap;
-  }
+  .qr-svg-box { width: 185px; height: 185px; background: #fff; padding: 10px; border-radius: 14px; flex-shrink: 0; }
+  .qr-svg-box svg { width: 100%; height: 100%; }
 </style>
 </head>
 <body>
+  <div class="hud-top">
+    <div class="brand">
+      <span>🎯 CYBER ARENA 4J</span>
+      <div class="mode-pills">
+        <button class="mpill active" data-gmode="ffa">🏆 Todos vs Todos</button>
+        <button class="mpill" data-gmode="tdm">🤝 Equipos 2 vs 2</button>
+        <button class="mpill" data-gmode="coop">🤖 Familia vs Bots</button>
+      </div>
+    </div>
+    <div class="right-controls">
+      <div class="mode-pills" id="split-pills" title="Cuántos juegan en esta pantalla">
+        <button class="mpill" data-split="1">📺 1J</button>
+        <button class="mpill" data-split="2">📺 2J Locales</button>
+        <button class="mpill" data-split="3">📺 3J</button>
+        <button class="mpill active" data-split="4">📺 4J Locales</button>
+      </div>
+      <div class="pad-badges">
+        <span class="pbadge" id="pb-1" style="color:#60a5fa">🔵 J1</span>
+        <span class="pbadge" id="pb-2" style="color:#f87171">🔴 J2</span>
+        <span class="pbadge" id="pb-3" style="color:#4ade80">🟢 J3</span>
+        <span class="pbadge" id="pb-4" style="color:#facc15">🟡 J4</span>
+        <span class="pbadge online" id="pb-rem" style="color:#c084fc">🌐 <span id="rem-cnt">0</span> Lejanos</span>
+      </div>
+      <button class="act-btn" id="bots-btn">🤖 Bots: NO</button>
+      <button class="act-btn qr" id="qr-btn">📱 QR Mandos</button>
+      <button class="act-btn" id="reset-btn">🔄 Reiniciar</button>
+      <button class="act-btn" onclick="location.href='/'">🏠 Lobby</button>
+    </div>
+  </div>
+
   <div id="arena-wrap">
     <canvas id="screen"></canvas>
     <div class="killfeed" id="killfeed"></div>
-
-    <div class="scene show" id="title-screen">
-      <div class="logo">CYBER ARENA 4J</div>
-      <div class="tagline">Arena láser · pantalla dividida</div>
-      <div class="seats" id="t-seats"></div>
-      <div class="opt-row focus" id="t-row-0">
-        <div class="opt-label">Modo de juego</div>
-        <div class="opt-line"><span class="arrow">◀</span><div class="modes" id="t-modes"></div><span class="arrow">▶</span></div>
-      </div>
-      <div class="opt-row" id="t-row-1">
-        <div class="opt-label">Mapa</div>
-        <div class="opt-line"><span class="arrow">◀</span><div class="maps" id="t-maps"></div><span class="arrow">▶</span></div>
-      </div>
-      <div class="opt-row inline" id="t-row-2">
-        <div class="opt-label">🎯 Apuntado automático</div>
-        <div class="opt-line"><span class="arrow">◀</span><div class="toggle" id="t-aim"></div><span class="arrow">▶</span></div>
-      </div>
-      <div class="opt-row inline" id="t-row-3">
-        <div class="opt-label" id="t-bots-label">🤖 Bots en los puestos libres</div>
-        <div class="opt-line"><span class="arrow">◀</span><div class="toggle" id="t-bots"></div><span class="arrow">▶</span></div>
-      </div>
-      <div class="mode-desc" id="t-desc"></div>
-      <div class="hint" id="t-hint"></div>
-      <div class="qr-mini" id="qr-mini">
-        <div class="qr" id="qr-box"></div>
-        <div><b>¿Falta alguien?</b><br>Escanea con el celular<br><span id="qr-pin"></span></div>
-      </div>
+    <div class="win-banner" id="win-banner">
+      <h1 id="win-title">🏆 ¡VICTORIA!</h1>
+      <p>Presiona <b>START</b> en cualquier celular o haz clic abajo para otra ronda</p>
+      <button class="act-btn qr" style="padding:10px 22px;font-size:14px" id="play-again">🔥 Nueva Partida</button>
     </div>
-
-    <div class="scene" id="countdown">
-      <div id="cd-num"></div>
-      <div id="cd-mode"></div>
-    </div>
-
-    <div class="scene" id="pause-screen">
-      <div class="menu-card">
-        <h2>⏸ Pausa</h2>
-        <div class="menu-sub" id="p-sub"></div>
-        <div id="p-list"></div>
-        <div class="hint"><span class="k">▲ ▼</span> elegir · <span class="k">🔥</span> o <span class="k">START</span> aceptar · <span class="k">PAUSA</span> seguir jugando</div>
-      </div>
-    </div>
-
-    <div class="scene" id="end-screen">
-      <div class="end-card">
-        <div class="end-kicker">Fin de la partida</div>
-        <div class="end-title" id="end-title"></div>
-        <div class="end-sub" id="end-sub"></div>
-        <table class="score" id="end-table"></table>
-        <div class="end-actions">
-          <div class="chip-btn go"><b>START</b> = revancha</div>
-          <div class="chip-btn"><b>PAUSA</b> = cambiar de modo</div>
-        </div>
-      </div>
-    </div>
-
-    <div id="fps"></div>
   </div>
 
+  <div class="qr-overlay" id="qr-overlay">
+    <div class="qr-card">
+      <div class="qr-svg-box" id="qr-box">...</div>
+      <div>
+        <h2 style="margin-bottom:8px">📱 Conecta hasta 4 Celulares</h2>
+        <p style="font-size:13px;color:#cbd5e1;line-height:1.45;margin-bottom:10px">
+          Escanea con cada celular: funciona tanto en modo <b>🕹️ Cruceta (Fácil)</b> como en <b>🎯 Joystick 360°</b>.<br>
+          • <b>🔵 J1</b> arriba-izq · <b>🔴 J2</b> arriba-der<br>
+          • <b>🟢 J3</b> abajo-izq · <b>🟡 J4</b> abajo-der
+        </p>
+        <div id="qr-url" style="font-family:monospace;color:#93c5fd;font-weight:700;margin-bottom:12px"></div>
+        <button class="act-btn" id="close-qr">Cerrar y Jugar</button>
+      </div>
+    </div>
+  </div>
+
+<script src="panas_net.js"></script>
 <script>
-"use strict";
-const $ = (id) => document.getElementById(id);
+const urlParams = new URLSearchParams(location.search);
+const ROOM_CODE = (urlParams.get("room") || "PANAS").toUpperCase();
+let localSplitCount = Math.max(1, Math.min(4, parseInt(urlParams.get("local") || "2", 10) || 2));
+const HOST_ID = "host_" + Math.random().toString(36).slice(2, 7);
+const remoteOnlinePlayers = new Map(); // id -> remote friend entity playing from their own phone/PC!
 
-// ==================== SONIDO: efectos, música y compresor (WebAudio) ====================
-// Todo pasa por un compresor maestro para que muchos disparos a la vez no saturen los altavoces.
-let audioCtx = null, master = null, sfxBus = null, musicBus = null, noiseBuf = null;
-let voices = 0;
-const MUSIC_VOL = 0.15;
-const MAX_VOICES = 30;
-
+// ==================== SYNTHESIZED WEBAUDIO SFX ====================
+let audioCtx = null;
 function ensureAudio() {
-  try {
-    if (!audioCtx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      audioCtx = new AC();
-      const comp = audioCtx.createDynamicsCompressor();
-      comp.threshold.value = -18;
-      comp.knee.value = 12;
-      comp.ratio.value = 4;
-      comp.attack.value = 0.004;
-      comp.release.value = 0.25;
-      master = audioCtx.createGain();
-      master.gain.value = 0.85;
-      master.connect(comp);
-      comp.connect(audioCtx.destination);
-      sfxBus = audioCtx.createGain();
-      sfxBus.gain.value = 0.9;
-      sfxBus.connect(master);
-      const musicFilter = audioCtx.createBiquadFilter();
-      musicFilter.type = "lowpass";
-      musicFilter.frequency.value = 1500;
-      musicFilter.connect(master);
-      musicBus = audioCtx.createGain();
-      musicBus.gain.value = SETTINGS.music ? MUSIC_VOL : 0;
-      musicBus.connect(musicFilter);
-      noiseBuf = audioCtx.createBuffer(1, audioCtx.sampleRate, audioCtx.sampleRate);
-      const d = noiseBuf.getChannelData(0);
-      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    }
-    if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
-  } catch (e) {}
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) audioCtx = new AC();
+  }
+  if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
 }
-// Respaldo: si el navegador lo dejó suspendido, el primer clic o tecla en el Mac lo reanuda.
 window.addEventListener("pointerdown", ensureAudio, { once: true });
-window.addEventListener("keydown", ensureAudio, { once: true });
 
-function audioOk() {
-  return audioCtx && audioCtx.state === "running" && sfxBus;
-}
-
-// Tono con envolvente rápida. when = segundos desde ahora.
-function tone(type, f0, f1, vol, dur, when, bus) {
-  const t = audioCtx.currentTime + (when || 0);
-  const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-  o.type = type;
-  o.frequency.setValueAtTime(f0, t);
-  if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
-  g.gain.setValueAtTime(0.0001, t);
-  g.gain.linearRampToValueAtTime(vol, t + 0.006);
-  g.gain.exponentialRampToValueAtTime(0.0005, t + dur);
-  o.connect(g);
-  g.connect(bus || sfxBus);
-  o.start(t);
-  o.stop(t + dur + 0.03);
-  voices++;
-  o.onended = () => { voices--; };
-}
-
-// Ruido filtrado (golpes, explosiones, escopeta).
-function noise(vol, dur, ftype, f0, f1, when, q) {
-  const t = audioCtx.currentTime + (when || 0);
-  const src = audioCtx.createBufferSource(), f = audioCtx.createBiquadFilter(), g = audioCtx.createGain();
-  src.buffer = noiseBuf;
-  f.type = ftype;
-  f.frequency.setValueAtTime(f0, t);
-  if (f1 && f1 !== f0) f.frequency.exponentialRampToValueAtTime(f1, t + dur);
-  f.Q.value = q || 0.8;
-  g.gain.setValueAtTime(vol, t);
-  g.gain.exponentialRampToValueAtTime(0.0005, t + dur);
-  src.connect(f);
-  f.connect(g);
-  g.connect(sfxBus);
-  src.start(t, Math.random() * 0.5);
-  src.stop(t + dur + 0.03);
-  voices++;
-  src.onended = () => { voices--; };
-}
-
-// k = volumen relativo (los disparos de los bots suenan más bajo que los de los celulares).
-function playSfx(type, k) {
+function playSfx(type) {
   try {
-    if (!audioOk()) return;
-    k = k === undefined ? 1 : k;
-    const important = type === "win" || type === "go" || type === "ok" || type === "death";
-    if (voices > MAX_VOICES && !important) return;
-    switch (type) {
-      case "rifle": tone("sawtooth", 900, 180, 0.05 * k, 0.07); noise(0.025 * k, 0.05, "highpass", 2600); break;
-      case "shotgun": noise(0.16 * k, 0.22, "lowpass", 2400, 300); tone("square", 140, 45, 0.08 * k, 0.18); break;
-      case "rail": tone("sawtooth", 220, 1800, 0.05 * k, 0.11); tone("sine", 1800, 300, 0.07 * k, 0.35, 0.1); noise(0.035 * k, 0.3, "bandpass", 4000, 800, 0, 4); break;
-      case "rocket": noise(0.08 * k, 0.35, "bandpass", 600, 1800, 0, 1.5); tone("triangle", 160, 320, 0.05 * k, 0.3); break;
-      case "boom": noise(0.24 * k, 0.6, "lowpass", 1800, 120); tone("sine", 90, 35, 0.2 * k, 0.5); break;
-      case "hit": tone("square", 1500, 1500, 0.04, 0.04); tone("sine", 2200, 2200, 0.03, 0.05, 0.03); break;
-      case "kill": tone("triangle", 660, 660, 0.08, 0.09); tone("triangle", 990, 990, 0.08, 0.16, 0.08); break;
-      case "hurt": tone("sawtooth", 220, 110, 0.05, 0.12); break;
-      case "death": tone("sawtooth", 420, 60, 0.09, 0.6); noise(0.05, 0.4, "lowpass", 900, 100); break;
-      case "health": [523, 659, 784].forEach((f, i) => tone("sine", f, f, 0.06, 0.12, i * 0.06)); break;
-      case "shield": tone("triangle", 880, 1760, 0.05, 0.25); tone("sine", 1320, 1320, 0.03, 0.3, 0.05); break;
-      case "pickup": noise(0.06, 0.05, "highpass", 3000); tone("square", 300, 300, 0.04, 0.05, 0.07); break;
-      case "jump": tone("sine", 300, 520, 0.04, 0.12); break;
-      case "tick": tone("sine", 720, 720, 0.05, 0.045); break;
-      case "ok": tone("triangle", 520, 1040, 0.08, 0.14); break;
-      case "beep": tone("sine", 440, 440, 0.1, 0.13); break;
-      case "go": tone("square", 880, 880, 0.07, 0.3); break;
-      case "win":
-        [523, 659, 784, 1047].forEach((f, i) => tone("triangle", f, f, 0.08, 0.22, i * 0.12));
-        [523, 659, 784].forEach(f => tone("triangle", f * 2, f * 2, 0.05, 0.9, 0.5));
-        break;
-    }
-  } catch (e) {}
-}
-
-// ---------- Música ambiental (una progresión por mapa, volumen bajo) ----------
-// prog: [nota raíz MIDI, "m" menor / "M" mayor / "7" mayor séptima]
-const SONGS = {
-  arena: { bpm: 84, prog: [[57, "m"], [53, "M"], [48, "M"], [55, "M"]] },
-  templo: { bpm: 70, prog: [[50, "m"], [46, "M"], [53, "M"], [48, "M"]] },
-  fabrica: { bpm: 96, prog: [[52, "m"], [48, "M"], [50, "M"], [47, "m"]], hats: true },
-  cristal: { bpm: 80, prog: [[49, "m"], [45, "M"], [52, "M"], [47, "M"]], high: true },
-  jardin: { bpm: 76, prog: [[48, "7"], [57, "m"], [53, "7"], [55, "M"]] },
-};
-const ARP = [0, 1, 2, 1, 3, 2, 1, 2];
-let musicNextT = 0, musicStep = 0;
-
-function midi(n) {
-  return 440 * Math.pow(2, (n - 69) / 12);
-}
-
-function chordNotes(root, q) {
-  if (q === "m") return [root, root + 3, root + 7, root + 12];
-  if (q === "7") return [root, root + 4, root + 7, root + 11];
-  return [root, root + 4, root + 7, root + 12];
-}
-
-function scheduleMusicStep(song, step, t, eighth) {
-  const now = audioCtx.currentTime, when = Math.max(0, t - now);
-  const [root, q] = song.prog[Math.floor(step / 8) % song.prog.length];
-  const notes = chordNotes(root, q), pos = step % 8;
-  if (pos === 0) {
-    for (const n of notes.slice(0, 3)) {
-      tone("triangle", midi(n + 12), midi(n + 12), 0.045, eighth * 8.4, when, musicBus);
-      tone("sine", midi(n + 12) * 1.003, midi(n + 12) * 1.003, 0.03, eighth * 8.4, when, musicBus);
-    }
-  }
-  if (pos === 0 || pos === 4) tone("sine", midi(root - 12), midi(root - 12), 0.12, eighth * 3.5, when, musicBus);
-  const arpN = notes[ARP[pos]] + (song.high ? 36 : 24);
-  if (pos !== 7 || step % 16 === 15) tone("triangle", midi(arpN), midi(arpN), 0.035, eighth * 1.6, when, musicBus);
-  if (song.hats && pos % 2 === 1) {
-    const src = audioCtx.createBufferSource(), f = audioCtx.createBiquadFilter(), g = audioCtx.createGain();
-    src.buffer = noiseBuf;
-    f.type = "highpass";
-    f.frequency.value = 7000;
-    g.gain.setValueAtTime(0.03, t);
-    g.gain.exponentialRampToValueAtTime(0.0005, t + 0.05);
-    src.connect(f); f.connect(g); g.connect(musicBus);
-    src.start(t, Math.random() * 0.5);
-    src.stop(t + 0.06);
-  }
-}
-
-function musicTick() {
-  try {
-    if (!audioOk() || !SETTINGS.music || voices > MAX_VOICES) return;
-    const song = SONGS[currentTheme] || SONGS.arena;
-    const eighth = 60 / song.bpm / 2;
+    ensureAudio();
+    if (!audioCtx) return;
     const now = audioCtx.currentTime;
-    if (musicNextT < now) musicNextT = now + 0.05;
-    while (musicNextT < now + 0.35) {
-      scheduleMusicStep(song, musicStep, musicNextT, eighth);
-      musicNextT += eighth;
-      musicStep++;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    if (type === "rifle") {
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(240, now);
+      osc.frequency.exponentialRampToValueAtTime(55, now + 0.08);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.linearRampToValueAtTime(0.001, now + 0.08);
+      osc.start(now); osc.stop(now + 0.085);
+    } else if (type === "shotgun") {
+      osc.type = "square";
+      osc.frequency.setValueAtTime(150, now);
+      osc.frequency.exponentialRampToValueAtTime(32, now + 0.16);
+      gain.gain.setValueAtTime(0.13, now);
+      gain.gain.linearRampToValueAtTime(0.001, now + 0.16);
+      osc.start(now); osc.stop(now + 0.17);
+    } else if (type === "rail") {
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(880, now);
+      osc.frequency.exponentialRampToValueAtTime(140, now + 0.22);
+      gain.gain.setValueAtTime(0.12, now);
+      gain.gain.linearRampToValueAtTime(0.001, now + 0.22);
+      osc.start(now); osc.stop(now + 0.23);
+    } else if (type === "boom") {
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(110, now);
+      osc.frequency.exponentialRampToValueAtTime(24, now + 0.32);
+      gain.gain.setValueAtTime(0.16, now);
+      gain.gain.linearRampToValueAtTime(0.001, now + 0.32);
+      osc.start(now); osc.stop(now + 0.33);
+    } else if (type === "hit") {
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(1250, now);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.linearRampToValueAtTime(0.001, now + 0.05);
+      osc.start(now); osc.stop(now + 0.055);
     }
   } catch (e) {}
 }
-setInterval(musicTick, 120);
 
-function setMusic(on) {
-  SETTINGS.music = !!on;
-  try {
-    if (musicBus) musicBus.gain.setTargetAtTime(on ? MUSIC_VOL : 0, audioCtx.currentTime, 0.15);
-  } catch (e) {}
-}
-
-// ==================== MAPAS, ARMAS Y OBJETOS ====================
-// Cada mapa: cuadrícula 16x16 ('.' libre, '1'-'4' tipos de pared), 6 apariciones, 6 objetos y un tema visual.
+// ==================== ARENA MAP & WEAPONS ====================
 const MAP_W = 16, MAP_H = 16;
-const STD_SPAWNS = [[1.5, 1.5], [14.5, 1.5], [1.5, 14.5], [14.5, 14.5], [3.5, 8.0], [12.5, 8.0]];
-const STD_PICKUPS = [["health", 4.5, 4.5], ["health", 11.5, 11.5], ["weapon", 11.5, 4.5, 1], ["weapon", 4.5, 11.5, 2], ["weapon", 8.0, 2.5, 3], ["shield", 8.0, 13.5]];
-const MAPS = [
-  { id: "arena", name: "Arena Neón", icon: "🌃", desc: "Columnas de colores y un núcleo de energía en el centro.",
-    rows: ["1111111111111111", "1......11......1", "1.2..........3.1", "1....3....2....1", "1....3....2....1", "1..2........3..1",
-      "1......44......1", "11....4444....11", "11....4444....11", "1......44......1", "1..3........2..1", "1....2....3....1",
-      "1....2....3....1", "1.3..........2.1", "1......11......1", "1111111111111111"],
-    spawns: STD_SPAWNS, pickups: STD_PICKUPS, ctf: [[2.5, 8.0], [13.5, 8.0]] },
-  { id: "templo", name: "Templo de neón", icon: "🏛️", desc: "Una sala de pilares dorados alrededor de un altar.",
-    rows: ["1111111111111111", "1......11......1", "1.2..........2.1", "1....2....2....1", "1..............1", "1..2..3..3..2..1",
-      "1..............1", "11...3.44.3...11", "11...3.44.3...11", "1..............1", "1..2..3..3..2..1", "1..............1",
-      "1....2....2....1", "1.2..........2.1", "1......11......1", "1111111111111111"],
-    spawns: STD_SPAWNS, pickups: STD_PICKUPS, ctf: [[2.5, 8.0], [13.5, 8.0]] },
-  { id: "fabrica", name: "Fábrica", icon: "🏭", desc: "Tuberías, cajas y una gran máquina en el medio.",
-    rows: ["1111111111111111", "1..............1", "1.33..2..2..33.1", "1.3...2..2...3.1", "1..............1", "1.222......222.1",
-      "1......44......1", "1..3...44...3..1", "1..3...44...3..1", "1......44......1", "1.222......222.1", "1..............1",
-      "1.3...2..2...3.1", "1.33..2..2..33.1", "1..............1", "1111111111111111"],
-    spawns: [[1.5, 1.5], [14.5, 1.5], [1.5, 14.5], [14.5, 14.5], [5.0, 8.0], [11.0, 8.0]], pickups: STD_PICKUPS, ctf: [[1.5, 8.0], [14.5, 8.0]] },
-  { id: "cristal", name: "Laberinto de cristal", icon: "💎", desc: "Pasillos de cristal: ideal para esconderse y sorprender.",
-    rows: ["1111111111111111", "1.....2..2.....1", "1.33..2..2..33.1", "1.3..........3.1", "1....33..33....1", "122..3....3..221",
-      "1..............1", "1..3..4..4..3..1", "1..3..4..4..3..1", "1..............1", "122..3....3..221", "1....33..33....1",
-      "1.3..........3.1", "1.33..2..2..33.1", "1.....2..2.....1", "1111111111111111"],
-    spawns: [[1.5, 1.5], [14.5, 1.5], [1.5, 14.5], [14.5, 14.5], [1.5, 8.0], [14.5, 8.0]],
-    pickups: [["health", 4.5, 4.5], ["health", 11.5, 11.5], ["weapon", 11.5, 4.5, 1], ["weapon", 4.5, 11.5, 2], ["weapon", 8.0, 8.0, 3], ["shield", 8.0, 2.5]], ctf: [[1.5, 8.0], [14.5, 8.0]] },
-  { id: "jardin", name: "Jardín flotante", icon: "🌸", desc: "Setos, árboles con farolitos y una fuente en el centro.",
-    rows: ["1111111111111111", "1..............1", "1.3..........3.1", "1...222..222...1", "1...2......2...1", "1...2......2...1",
-      "1..............1", "1.3....44....3.1", "1.3....44....3.1", "1..............1", "1...2......2...1", "1...2......2...1",
-      "1...222..222...1", "1.3..........3.1", "1..............1", "1111111111111111"],
-    spawns: [[1.5, 1.5], [14.5, 1.5], [1.5, 14.5], [14.5, 14.5], [5.5, 8.0], [10.5, 8.0]],
-    pickups: [["health", 6.5, 4.5], ["health", 9.5, 11.5], ["weapon", 9.5, 4.5, 1], ["weapon", 6.5, 11.5, 2], ["weapon", 8.0, 1.5, 3], ["shield", 8.0, 14.5]], ctf: [[1.5, 8.0], [14.5, 8.0]] },
+const MAP = [
+  1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
+  1,0,0,0,0,0,0,1,1,0,0,0,0,0,0,1,
+  1,0,2,0,0,0,0,0,0,0,0,0,0,3,0,1,
+  1,0,0,0,0,3,0,0,0,0,2,0,0,0,0,1,
+  1,0,0,0,0,3,0,0,0,0,2,0,0,0,0,1,
+  1,0,0,2,0,0,0,0,0,0,0,0,3,0,0,1,
+  1,0,0,0,0,0,0,4,4,0,0,0,0,0,0,1,
+  1,1,0,0,0,0,4,4,4,4,0,0,0,0,1,1,
+  1,1,0,0,0,0,4,4,4,4,0,0,0,0,1,1,
+  1,0,0,0,0,0,0,4,4,0,0,0,0,0,0,1,
+  1,0,0,3,0,0,0,0,0,0,0,0,2,0,0,1,
+  1,0,0,0,0,2,0,0,0,0,3,0,0,0,0,1,
+  1,0,0,0,0,2,0,0,0,0,3,0,0,0,0,1,
+  1,0,3,0,0,0,0,0,0,0,0,0,0,2,0,1,
+  1,0,0,0,0,0,0,1,1,0,0,0,0,0,0,1,
+  1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,
 ];
-MAPS.forEach(m => { m.grid = m.rows.join("").split("").map(c => (c === "." ? 0 : +c)); });
-
-let curMap = 0;
-let MAP = MAPS[0].grid;
-let SPAWNS = [];
-let PICKUPS = [];
-let FLAG_BASES = [];   // Captura la bandera: base del Equipo Azul (izquierda) y del Rojo (derecha)
 
 function isWall(x, y) {
   const gx = Math.floor(x), gy = Math.floor(y);
@@ -582,205 +293,38 @@ function isWall(x, y) {
   return MAP[gy * MAP_W + gx];
 }
 
-// Radio de colisión de un jugador: la caja de ±0.30 es más pequeña que una celda,
-// así que basta con mirar el centro y las 4 esquinas.
-const PLAYER_RADIUS = 0.30;
-function touchesWall(x, y, r = PLAYER_RADIUS) {
-  return !!(isWall(x, y) || isWall(x - r, y - r) || isWall(x + r, y - r) || isWall(x - r, y + r) || isWall(x + r, y + r));
-}
-
-// Ángulo inicial de una aparición: hacia la dirección más despejada.
-function openAngle(x, y) {
-  let best = 0, bestD = -1;
-  for (let k = 0; k < 32; k++) {
-    const a = (k / 32) * Math.PI * 2;
-    let d = 0;
-    while (d < 12 && !isWall(x + Math.cos(a) * d, y + Math.sin(a) * d)) d += 0.1;
-    if (d > bestD + 0.05) { bestD = d; best = a; }
-  }
-  return best;
-}
-
-// Cambia el mapa activo: cuadrícula, apariciones, objetos y tema (texturas, cielo y música).
-function loadMap(idx) {
-  curMap = Math.max(0, Math.min(MAPS.length - 1, idx | 0));
-  const m = MAPS[curMap];
-  MAP = m.grid;
-  SPAWNS = m.spawns.map(([x, y]) => ({ x, y, ang: openAngle(x, y) }));
-  PICKUPS = m.pickups.map(([type, x, y, wid], i) => ({ x, y, type, wid, timer: 0, phase: i * 1.3 }));
-  FLAG_BASES = (m.ctf || [[SPAWNS[4].x, SPAWNS[4].y], [SPAWNS[5].x, SPAWNS[5].y]]).map(([x, y]) => ({ x, y }));
-  NAV_CACHE.clear();
-  if (!m.orbit) m.orbit = computeOrbit();
-  if (themeReady) applyTheme(m.id);
-}
-
-// Recorrido de la cámara del título: el círculo libre más grande alrededor del centro del mapa.
-function computeOrbit() {
-  for (let r = 6; r >= 1.5; r -= 0.1) {
-    let ok = true;
-    for (let a = 0; a < Math.PI * 2 && ok; a += 0.02) if (touchesWall(8 + r * Math.cos(a), 8 + r * Math.sin(a), 0.4)) ok = false;
-    if (ok) return { r: r - 0.15 };
-  }
-  return { r: 0, x: SPAWNS[4].x, y: SPAWNS[4].y };
-}
-
-// Validación al arrancar (todos los mapas): apariciones y objetos fuera de paredes y todo conectado.
-function validateMaps() {
-  const problems = [];
-  const keep = curMap;
-  MAPS.forEach((m, mi) => {
-    loadMap(mi);
-    SPAWNS.forEach((s, i) => { if (touchesWall(s.x, s.y)) problems.push(`${m.name}: la aparición #${i} (${s.x}, ${s.y}) toca una pared`); });
-    PICKUPS.forEach((pk, i) => { if (touchesWall(pk.x, pk.y)) problems.push(`${m.name}: el objeto #${i} (${pk.type}) toca una pared`); });
-    FLAG_BASES.forEach((b, i) => { if (touchesWall(b.x, b.y)) problems.push(`${m.name}: la base de bandera #${i} toca una pared`); });
-    if (FLAG_BASES[0].x >= MAP_W / 2 || FLAG_BASES[1].x < MAP_W / 2) problems.push(`${m.name}: las bases de bandera están del lado equivocado`);
-    const dist = navField(Math.floor(SPAWNS[0].x), Math.floor(SPAWNS[0].y));
-    for (let i = 0; i < MAP_W * MAP_H; i++) {
-      if (!MAP[i] && dist[i] === 255) { problems.push(`${m.name}: la celda ${i % MAP_W},${(i / MAP_W) | 0} no se puede alcanzar`); break; }
-    }
-  });
-  loadMap(keep);
-  problems.forEach(p => console.warn("[Cyber Arena] " + p));
-  return problems;
-}
-
-// Distancias en celdas hasta un destino (búsqueda en anchura). Sirve para que los bots
-// rodeen las paredes en vez de quedarse mirándolas. Se guarda por mapa y destino.
-const NAV_CACHE = new Map();
-function navField(tx, ty) {
-  const key = ty * MAP_W + tx;
-  let d = NAV_CACHE.get(key);
-  if (d) return d;
-  d = new Uint8Array(MAP_W * MAP_H).fill(255);
-  if (!MAP[key]) {
-    const q = [key];
-    d[key] = 0;
-    for (let qi = 0; qi < q.length; qi++) {
-      const c = q[qi], x = c % MAP_W, y = (c / MAP_W) | 0, nd = d[c] + 1;
-      if (x > 0 && !MAP[c - 1] && d[c - 1] === 255) { d[c - 1] = nd; q.push(c - 1); }
-      if (x < MAP_W - 1 && !MAP[c + 1] && d[c + 1] === 255) { d[c + 1] = nd; q.push(c + 1); }
-      if (y > 0 && !MAP[c - MAP_W] && d[c - MAP_W] === 255) { d[c - MAP_W] = nd; q.push(c - MAP_W); }
-      if (y < MAP_H - 1 && !MAP[c + MAP_W] && d[c + MAP_W] === 255) { d[c + MAP_W] = nd; q.push(c + MAP_W); }
-    }
-  }
-  NAV_CACHE.set(key, d);
-  return d;
-}
-
-function hexToRgb(hex) {
-  const n = parseInt(hex.slice(1), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
-
-// Armas equilibradas: cada una gana en su distancia y ninguna en todas.
-//  - Rifle: constante, pierde daño a lo lejos.        - Escopeta: muy fuerte de cerca, floja lejos.
-//  - Railgun: lenta y precisa, premia la distancia.   - Cohetes: daño en área, lentos de recargar.
-// falloff: [distancia desde la que baja, distancia a la que llega al mínimo, factor mínimo]
 const WEAPONS = [
-  { id: 0, name: "Rifle Plasma", short: "Rifle", icon: "🔫", cd: 0.12, dmg: 15, pellets: 1, spread: 0.022, mag: 30, reload: 0.9,
-    assist: 0.24, falloff: [6, 14, 0.6], color: "#38bdf8", sfx: "rifle" },
-  { id: 1, name: "Escopeta", short: "Escopeta", icon: "💥", cd: 0.7, dmg: 12, pellets: 8, spread: 0.16, mag: 6, reload: 1.1,
-    assist: 0.3, falloff: [3, 8, 0.25], color: "#fb923c", sfx: "shotgun" },
-  { id: 2, name: "Railgun Francotirador", short: "Railgun", icon: "⚡", cd: 1.1, dmg: 70, pellets: 1, spread: 0.002, mag: 5, reload: 1.3,
-    assist: 0.12, falloff: null, color: "#c084fc", sfx: "rail" },
-  { id: 3, name: "Lanzacohetes", short: "Cohetes", icon: "🚀", cd: 1.0, dmg: 90, pellets: 1, spread: 0.01, mag: 4, reload: 1.4,
-    assist: 0.2, falloff: null, color: "#f43f5e", sfx: "rocket", rocket: true }
+  { id: 0, name: "Rifle Plasma", icon: "🔫", cd: 0.13, dmg: 18, pellets: 1, spread: 0.02, mag: 30, color: "#38bdf8", sfx: "rifle" },
+  { id: 1, name: "Escopeta", icon: "💥", cd: 0.56, dmg: 14, pellets: 7, spread: 0.13, mag: 8, color: "#fb923c", sfx: "shotgun" },
+  { id: 2, name: "Railgun Francotirador", icon: "⚡", cd: 0.82, dmg: 80, pellets: 1, spread: 0.002, mag: 6, color: "#c084fc", sfx: "rail" },
+  { id: 3, name: "Lanzacohetes", icon: "🚀", cd: 0.88, dmg: 85, pellets: 1, spread: 0.01, mag: 5, color: "#f43f5e", sfx: "boom", rocket: true }
 ];
-WEAPONS.forEach(w => { w.rgb = hexToRgb(w.color); });
 
-function weaponDamage(w, dist) {
-  if (!w.falloff) return w.dmg;
-  const [d0, d1, minF] = w.falloff;
-  if (dist <= d0) return w.dmg;
-  const k = Math.min(1, (dist - d0) / (d1 - d0));
-  return w.dmg * (1 - k * (1 - minF));
-}
+const PICKUPS = [
+  { x: 4.5, y: 4.5, type: "health", timer: 0 },
+  { x: 11.5, y: 11.5, type: "health", timer: 0 },
+  { x: 11.5, y: 4.5, type: "weapon", wid: 1, timer: 0 },
+  { x: 4.5, y: 11.5, type: "weapon", wid: 2, timer: 0 },
+  { x: 8.0, y: 2.5, type: "weapon", wid: 3, timer: 0 },
+  { x: 8.0, y: 13.5, type: "shield", timer: 0 },
+];
 
-let themeReady = false;
-loadMap(0);
+const SPAWNS = [
+  { x: 2.2, y: 2.2, ang: 0.78 },
+  { x: 13.8, y: 2.2, ang: 2.35 },
+  { x: 2.2, y: 13.8, ang: -0.78 },
+  { x: 13.8, y: 13.8, ang: -2.35 },
+  { x: 2.2, y: 8.0, ang: 0.0 },
+  { x: 13.8, y: 8.0, ang: 3.14 },
+];
 
 const PLAYER_COLORS = ["#3b82f6", "#ef4444", "#22c55e", "#eab308", "#a855f7", "#ec4899"];
-// ¿El sistema dibuja este emoji en color? (🫏 es de 2022: si falta, se usa 🐴)
-function emojiOk(ch) {
-  try {
-    const c = document.createElement("canvas");
-    c.width = c.height = 24;
-    const g = c.getContext("2d");
-    g.font = "20px 'Noto Color Emoji', 'Apple Color Emoji', sans-serif";
-    g.textBaseline = "top";
-    g.fillText(ch, 0, 0);
-    const d = g.getImageData(0, 0, 24, 24).data;
-    for (let i = 0; i < d.length; i += 4) {
-      if (d[i + 3] > 0 && (Math.abs(d[i] - d[i + 1]) > 24 || Math.abs(d[i + 1] - d[i + 2]) > 24)) return true;
-    }
-    return false;
-  } catch (e) {
-    return true;
-  }
-}
-// Los 4 jugadores son animales: J1 Oso, J2 Ardilla, J3 Ratón, J4 Burro. Los CyberBots siguen siendo robots.
-const PLAYER_KINDS = ["oso", "ardilla", "raton", "burro"];
-const PLAYER_AVATARS = ["🐻", "🐿️", "🐭", emojiOk("🫏") ? "🫏" : "🐴", "🤖", "🤖"];
-const PLAYER_NAMES = ["Oso", "Ardilla", "Ratón", "Burro", "CyberBot Alfa", "CyberBot Beta"];
+const PLAYER_NAMES = ["J1 Azul", "J2 Rojo", "J3 Verde", "J4 Amarillo", "CyberBot Alfa", "CyberBot Beta"];
 
-const SPAWN_INVULN = 2.0;     // segundos de protección al aparecer
-const ROCKET_RADIUS = 2.4;    // radio de la explosión del cohete (daño y alcance usan el mismo)
-const FFA_GOAL = 15;          // bajas para ganar en todos contra todos
-const TDM_GOAL = 20;          // bajas de equipo para ganar en 2 contra 2
-const COOP_FAMILY_GOAL = 25;  // bajas que necesita la familia para ganar en cooperativo
-const COOP_BOTS_GOAL = 20;    // bajas que necesitan los CyberBots para ganar en cooperativo
-const CTF_GOAL = 3;           // capturas para ganar en Captura la bandera
-const CTF_TIME = 600;         // a los 10 minutos gana el equipo con más capturas (o empate)
-const FLAG_RETURN_T = 15;     // una bandera tirada vuelve sola a su base a los 15 s
-const FLAG_TOUCH = 0.7;       // distancia para tomar, devolver o capturar una bandera
-const TEAMS = [
-  { name: "Azul", col: "#60a5fa", rgb: [96, 165, 250], dot: "🔵" },
-  { name: "Rojo", col: "#f87171", rgb: [248, 113, 113], dot: "🔴" },
-];
-const COUNTDOWN_SECONDS = 3;
-const AIM_SENS = 0.0036;        // radianes por unidad de deslizamiento del dedo (antes 0.0058: muy sensible)
-const AIM_SENS_ZOOM = 0.0019;
-const PITCH_MAX = 0.45;         // cuánto se puede mirar arriba/abajo (fracción de la altura de la vista)
-const AIM_SMOOTH = 18;          // rapidez con que se aplica lo que mandó el dedo (1/s)
-const TURN_SPEED = 2.5;         // giro con ↺/↻ (rad/s)
-const AUTO_AIM_CONE = 1.3;      // el apuntado automático busca rivales hasta ~75° a cada lado
-const AUTO_AIM_SPEED = 3.2;     // y gira como mucho a esta velocidad (rad/s)
-
-const MODES = [
-  { id: "ffa", icon: "🏆", name: "Todos contra todos", desc: `Cada uno por su cuenta: gana quien llegue primero a ${FFA_GOAL} bajas.` },
-  { id: "tdm", icon: "🤝", name: "2 contra 2", desc: `Equipo Azul (${PLAYER_AVATARS[0]} Oso + ${PLAYER_AVATARS[2]} Ratón) contra Equipo Rojo (${PLAYER_AVATARS[1]} Ardilla + ${PLAYER_AVATARS[3]} Burro): gana el que sume ${TDM_GOAL} bajas.` },
-  { id: "coop", icon: "🤖", name: "Familia contra bots", desc: `Todos juntos contra 2 CyberBots: la familia necesita ${COOP_FAMILY_GOAL} bajas y los bots, ${COOP_BOTS_GOAL}.` },
-  { id: "ctf", icon: "🚩", name: "Captura la bandera", desc: `Azul (${PLAYER_AVATARS[0]} + ${PLAYER_AVATARS[2]}) contra Rojo (${PLAYER_AVATARS[1]} + ${PLAYER_AVATARS[3]}): roba la bandera del otro equipo y llévala a tu base. Gana quien capture ${CTF_GOAL}.` },
-];
-
-// Ajustes recordados entre partidas (solo en este Mac; si el navegador no deja guardar, se usan los de siempre).
-const SETTINGS_KEY = "cyberarena4p-ajustes";
-const SETTINGS = { mode: 0, map: 0, autoAim: true, bots: false, music: true };
-try {
-  const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}");
-  for (const k of Object.keys(SETTINGS)) if (typeof saved[k] === typeof SETTINGS[k]) SETTINGS[k] = saved[k];
-} catch (e) {}
-function saveSettings() {
-  SETTINGS.mode = modeIdx; SETTINGS.map = mapIdx; SETTINGS.autoAim = autoAim; SETTINGS.bots = botsEnabled;
-  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(SETTINGS)); } catch (e) {}
-}
-
-let modeIdx = Math.max(0, Math.min(MODES.length - 1, SETTINGS.mode | 0));
-let mapIdx = Math.max(0, Math.min(MAPS.length, SETTINGS.map | 0));   // MAPS.length = «Al azar»
-let autoAim = SETTINGS.autoAim;   // apuntado automático para quien no sabe mover la cámara
-let gameMode = "ffa";      // "ffa" | "tdm" | "coop" | "ctf" (se fija al empezar cada partida)
-let botsEnabled = SETTINGS.bots;  // bots en los puestos sin celular
-let scene = "title";       // "title" | "countdown" | "play" | "end"
+let gameMode = "ffa"; // "ffa" | "tdm" | "coop"
+let botsEnabled = false; // Default false so human viewports wait cleanly for their phone without spinning!
 let matchOver = false;
-let paused = false;        // menú de pausa abierto (solo durante "play")
-let titleRow = 0;          // 0 = modo, 1 = bots
-let pauseSel = 0;
-let countdownT = 0;
-let goFlashT = 0;
-let endShownAt = 0;
-let matchTime = 0;
 let projectiles = [];
-let beams = [];
 
 function clearInputObj() {
   return {
@@ -790,12 +334,51 @@ function clearInputObj() {
   };
 }
 
-function freshBotState() {
-  return { lx: 0, ly: 0, fire: false, timer: 0, strafe: 1 };
+function makeEntity(idx, isBot = false) {
+  const sp = SPAWNS[idx % SPAWNS.length];
+  return {
+    idx,
+    slot: idx + 1,
+    name: PLAYER_NAMES[idx] || `Bot ${idx}`,
+    color: PLAYER_COLORS[idx % PLAYER_COLORS.length],
+    human: false,
+    isExtraBot: isBot,
+    x: sp.x,
+    y: sp.y,
+    z: 0,
+    vz: 0,
+    ang: sp.ang,
+    pitch: 0,
+    hp: 100,
+    shield: 25,
+    deadTimer: 0,
+    kills: 0,
+    deaths: 0,
+    weap: 0,
+    ammo: 30,
+    reloadTimer: 0,
+    fireCd: 0,
+    recoil: 0,
+    hitMarker: 0,
+    hurtFlash: 0,
+    input: clearInputObj(),
+    botState: { lx: 0, ly: 0, fire: false, timer: 0, strafe: 1 },
+  };
 }
 
-// Coloca a la entidad viva en un punto: vida, escudo, arma inicial y temporizadores a cero.
-function placeEntity(p, sp) {
+let players = [makeEntity(0), makeEntity(1), makeEntity(2), makeEntity(3)];
+let extraBots = [];
+
+function sameTeam(a, b) {
+  if (a === b) return true;
+  if (gameMode === "ffa") return false;
+  if (gameMode === "tdm") return (a.idx % 2) === (b.idx % 2);
+  if (gameMode === "coop") return (!a.isExtraBot && !b.isExtraBot) || (a.isExtraBot && b.isExtraBot);
+  return false;
+}
+
+function respawnEntity(p) {
+  const sp = SPAWNS[Math.floor(Math.random() * SPAWNS.length)];
   p.x = sp.x;
   p.y = sp.y;
   p.z = 0;
@@ -804,748 +387,47 @@ function placeEntity(p, sp) {
   p.pitch = 0;
   p.hp = 100;
   p.shield = 25;
-  p.deadTimer = 0;
   p.weap = 0;
-  p.owned = WEAPONS.map((w, i) => i === 0);   // al aparecer solo se tiene el rifle
-  p.mags = WEAPONS.map(w => w.mag);           // munición en el cargador de cada arma
+  p.ammo = WEAPONS[0].mag;
   p.reloadTimer = 0;
-  p.fireCd = 0;
-  p.recoil = 0;
-  p.hitMarker = 0;
-  p.hurtFlash = 0;
-  p.invuln = SPAWN_INVULN;
-  p.moving = false;
-  p.aimQ = 0;          // giro pendiente del dedo (se aplica suave, cuadro a cuadro)
-  p.pitchQ = 0;
-  p.turnVel = 0;       // giro con ↺/↻ o la cruceta, con arranque suave
-  p.manualT = 0;       // tras mover la cámara a mano, el apuntado automático espera un momento
-  p.lock = null;       // rival al que apunta el apuntado automático
-  p.lockT = 0;
-  p.carrying = null;   // bandera que lleva (Captura la bandera)
-  p.botState = freshBotState();
-}
-
-function resetStats(p) {
-  p.kills = 0;
-  p.deaths = 0;
-  p.streak = 0;
-  p.bestStreak = 0;
-  p.shots = 0;
-  p.hits = 0;
-  p.dmgDealt = 0;
-  p.played = false;
-  p.lastKiller = null;
-  p.caps = 0;      // banderas capturadas
-  p.returns = 0;   // banderas propias devueltas
-}
-
-function makeEntity(idx, isBot = false) {
-  const p = {
-    idx,
-    slot: idx + 1,
-    name: PLAYER_NAMES[idx] || `Bot ${idx}`,
-    avatar: PLAYER_AVATARS[idx] || "🤖",
-    color: PLAYER_COLORS[idx % PLAYER_COLORS.length],
-    human: false,
-    isExtraBot: isBot,
-    wasActive: isBot,
-    input: clearInputObj(),
-    nav: { dir: null, t: 0, latched: false },
-    fireLock: false,
-    walkT: 0,
-  };
-  p.rgb = hexToRgb(p.color);
-  resetStats(p);
-  placeEntity(p, SPAWNS[idx % SPAWNS.length]);
-  return p;
-}
-
-function label(p) {
-  return `${p.avatar} ${p.name}`;
-}
-
-let players = [makeEntity(0), makeEntity(1), makeEntity(2), makeEntity(3)];
-let extraBots = [];
-
-// Un puesto J1-J4 solo existe en la arena si lo maneja un celular o un bot.
-// Sin dueño ni bot no es blanco, no dispara y no suma puntos.
-function isActive(p) {
-  return p.isExtraBot || p.human || botsEnabled;
-}
-
-function sameTeam(a, b) {
-  if (a === b) return true;
-  if (gameMode === "ffa") return false;
-  if (gameMode === "tdm" || gameMode === "ctf") return (a.idx % 2) === (b.idx % 2);
-  if (gameMode === "coop") return (!a.isExtraBot && !b.isExtraBot) || (a.isExtraBot && b.isExtraBot);
-  return false;
-}
-
-function teamOf(p) {
-  return p.idx % 2;   // 0 = Azul (Oso y Ratón), 1 = Rojo (Ardilla y Burro)
-}
-
-// Elige el punto de aparición más alejado de los enemigos vivos y evita los ocupados.
-// En Captura la bandera cada equipo aparece en su mitad del mapa.
-function pickSpawn(p) {
-  const others = allEntities().filter(e => e !== p && e.deadTimer <= 0);
-  const pool = gameMode === "ctf" ? SPAWNS.filter(sp => (sp.x < MAP_W / 2) === (teamOf(p) === 0)) : SPAWNS;
-  let best = pool[0] || SPAWNS[0], bestScore = -Infinity;
-  for (const sp of pool) {
-    let nearestFoe = 30, crowded = false;
-    for (const e of others) {
-      const d = Math.hypot(e.x - sp.x, e.y - sp.y);
-      if (d < 1.0) crowded = true;
-      if (!sameTeam(p, e)) nearestFoe = Math.min(nearestFoe, d);
-    }
-    const score = nearestFoe - (crowded ? 100 : 0) + Math.random() * 2;
-    if (score > bestScore) { bestScore = score; best = sp; }
-  }
-  return best;
-}
-
-function respawnEntity(p) {
-  placeEntity(p, pickSpawn(p));
-  spawnRing(p);
-}
-
-// Al entrar a la arena se usa la esquina propia (J1-J4) salvo que haya alguien cerca.
-function spawnOnJoin(p) {
-  const home = SPAWNS[p.idx % SPAWNS.length];
-  const busy = allEntities().some(e => e !== p && e.deadTimer <= 0 && Math.hypot(e.x - home.x, e.y - home.y) < 4);
-  placeEntity(p, busy ? pickSpawn(p) : home);
-}
-
-// Entradas y salidas de la arena (celular que se conecta o se va, bots que se activan).
-// Se revisa en cada fotograma: quien entra aparece en un punto libre con protección.
-function syncActivation() {
-  const inMatch = scene === "countdown" || scene === "play";
-  for (const p of players) {
-    const active = isActive(p);
-    if (active && !p.wasActive) {
-      spawnOnJoin(p);
-    } else if (!active && p.wasActive) {
-      p.input = clearInputObj();
-      p.deadTimer = 0;
-    }
-    if (active && inMatch) p.played = true;
-    p.wasActive = active;
-  }
+  p.deadTimer = 0;
 }
 
 function resetMatch() {
   matchOver = false;
-  paused = false;
-  matchTime = 0;
-  $("killfeed").innerHTML = "";
+  document.getElementById("win-banner").classList.remove("show");
   projectiles = [];
-  beams = [];
-  clearParticles();
-  PICKUPS.forEach(pk => { pk.timer = 0; });
-  extraBots = gameMode === "coop" ? [makeEntity(4, true), makeEntity(5, true)] : [];
-  setupFlags();
   players.forEach((p, i) => {
-    resetStats(p);
-    placeEntity(p, SPAWNS[i]);
-    // A los celulares conectados se les respeta lo que tienen apretado; al resto se le limpia.
-    if (!p.human) p.input = clearInputObj();
-    p.wasActive = isActive(p);
-    p.played = p.wasActive;
+    p.kills = 0;
+    p.deaths = 0;
+    const sp = SPAWNS[i];
+    p.x = sp.x; p.y = sp.y; p.ang = sp.ang; p.pitch = 0;
+    p.hp = 100; p.shield = 25; p.weap = 0; p.ammo = 30; p.deadTimer = 0;
+    p.input = clearInputObj();
   });
-}
-
-// ==================== CAPTURA LA BANDERA ====================
-// Cada equipo tiene una bandera en su base. Se toca la del rival para llevársela, se trae a la base propia
-// (con la propia en casa) y es un punto. Si eliminan a quien la lleva, queda tirada: su equipo la devuelve
-// tocándola y, si nadie la toca, vuelve sola a los 15 s.
-let flags = [];          // [{ team, hx, hy, x, y, state: "home" | "carried" | "dropped", carrier, dropT, phase }]
-let teamCaps = [0, 0];
-let ctfMsg = null;       // letrero grande y corto: { text, col, t }
-
-function setupFlags() {
-  flags = [];
-  teamCaps = [0, 0];
-  ctfMsg = null;
-  for (const p of players) p.carrying = null;
-  if (gameMode !== "ctf") return;
-  for (let t = 0; t < 2; t++) {
-    const b = FLAG_BASES[t];
-    flags.push({ team: t, hx: b.x, hy: b.y, x: b.x, y: b.y, state: "home", carrier: null, dropT: 0, phase: t * 1.7 });
-  }
-}
-
-function flagName(f) {
-  return `la bandera ${f.team === 0 ? "azul" : "roja"}`;
-}
-
-function ctfNote(html, text, col) {
-  if (text) { ctfMsg = { text, col: col || "#f8fafc", t: 2.6 }; return; }   // los grandes van en el letrero
-  const kf = $("killfeed");
-  const el = document.createElement("div");
-  el.className = "kf-item";
-  el.innerHTML = html;
-  kf.appendChild(el);
-  setTimeout(() => el.remove(), 4500);
-}
-
-function takeFlag(f, e) {
-  f.state = "carried";
-  f.carrier = e;
-  f.dropT = 0;
-  e.carrying = f;
-  e.invuln = 0;   // quien lleva la bandera no tiene protección
-  const tm = TEAMS[teamOf(e)];
-  ctfNote(`<span style="color:${e.color}">${label(e)}</span> 🚩 tomó ${flagName(f)}`, `🚩 ¡${e.name} tiene ${flagName(f)}!`, tm.col);
-  playSfx("pickup");
-  for (const p of players) {
-    if (!p.human) continue;
-    if (p === e) buzzPlayer(p, { buzz: [40, 30, 90], toast: "🚩 ¡Tienes la bandera! Llévala a tu base: sigue la flecha" });
-    else if (teamOf(p) === f.team) buzzPlayer(p, { buzz: 80, toast: `⚠️ ¡${label(e)} se lleva tu bandera!` });
-  }
-}
-
-function dropFlag(f) {
-  const c = f.carrier;
-  if (c && c.carrying === f) c.carrying = null;
-  f.carrier = null;
-  f.state = "dropped";
-  f.dropT = FLAG_RETURN_T;
-  ctfNote(`💨 ${flagName(f)} quedó tirada`, null);
-}
-
-function returnFlag(f, by) {
-  if (f.carrier && f.carrier.carrying === f) f.carrier.carrying = null;
-  f.carrier = null;
-  f.state = "home";
-  f.dropT = 0;
-  f.x = f.hx;
-  f.y = f.hy;
-  if (by) {
-    by.returns++;
-    ctfNote(`<span style="color:${by.color}">${label(by)}</span> ↩️ devolvió ${flagName(f)}`, `↩️ ¡${by.name} salvó ${flagName(f)}!`, TEAMS[f.team].col);
-    playSfx("shield");
-    buzzPlayer(by, { buzz: 50, toast: "↩️ ¡Devolviste tu bandera a la base!" });
-  }
-}
-
-function captureFlag(f, c) {
-  const t = teamOf(c);
-  teamCaps[t]++;
-  c.caps++;
-  returnFlag(f, null);
-  const tm = TEAMS[t];
-  ctfNote(`<span style="color:${c.color}">${label(c)}</span> 🏆 capturó ${flagName(f)}`,
-    `🏆 ¡${c.name} anotó! ${TEAMS[0].dot} ${teamCaps[0]} – ${teamCaps[1]} ${TEAMS[1].dot}`, tm.col);
-  playSfx("kill");
-  setTimeout(() => playSfx("health"), 160);
-  for (const p of players) {
-    if (!p.human) continue;
-    if (p === c) buzzPlayer(p, { buzz: [80, 40, 80, 40, 160], toast: "🏆 ¡Capturaste la bandera!" });
-    else buzzPlayer(p, { buzz: teamOf(p) === t ? [60, 40, 60] : 120, toast: `🚩 ${label(c)} anotó para el Equipo ${tm.name}` });
-  }
-  checkWinCondition();
-}
-
-function stepFlags(dt) {
-  if (ctfMsg) { ctfMsg.t -= dt; if (ctfMsg.t <= 0) ctfMsg = null; }
-  for (const f of flags) {
-    if (f.state === "carried") {
-      const c = f.carrier;
-      if (!c || c.deadTimer > 0 || !isActive(c) || c.carrying !== f) { dropFlag(f); continue; }
-      f.x = c.x;
-      f.y = c.y;
-      const own = flags[teamOf(c)];
-      if (own.state === "home" && Math.hypot(c.x - own.hx, c.y - own.hy) < FLAG_TOUCH) captureFlag(f, c);
-      continue;
-    }
-    if (f.state === "dropped") {
-      f.dropT -= dt;
-      if (f.dropT <= 0) {
-        returnFlag(f, null);
-        ctfNote(`↩️ ${flagName(f)} volvió sola a su base`, null);
-        continue;
-      }
-    }
-    for (const e of allEntities()) {
-      if (e.deadTimer > 0 || e.isExtraBot) continue;
-      if (Math.hypot(e.x - f.x, e.y - f.y) > FLAG_TOUCH) continue;
-      if (teamOf(e) !== f.team) {
-        if (!e.carrying) { takeFlag(f, e); break; }
-      } else if (f.state === "dropped") {
-        returnFlag(f, e);
-        break;
-      }
-    }
-  }
-  if (matchTime >= CTF_TIME) checkWinCondition();
-}
-
-// Hacia dónde tiene que ir cada jugador (flecha de su vista y meta de los bots).
-function ctfObjective(p) {
-  if (!flags.length) return null;
-  const my = flags[teamOf(p)], foe = flags[1 - teamOf(p)];
-  if (p.carrying) {
-    if (my.state === "home") return { x: my.hx, y: my.hy, text: "🏃 ¡Lleva la bandera a tu base!", col: "#facc15" };
-    return { x: my.hx, y: my.hy, text: "⏳ Tu bandera no está: ¡que la recuperen!", col: "#fb923c" };
-  }
-  if (my.state === "carried" && my.carrier) return { x: my.carrier.x, y: my.carrier.y, chase: my.carrier, text: `⚠️ ¡Atrapa a ${my.carrier.name}: tiene tu bandera!`, col: "#f87171" };
-  if (my.state === "dropped") return { x: my.x, y: my.y, text: "↩️ ¡Toca tu bandera para devolverla!", col: "#4ade80" };
-  if (foe.state === "carried" && foe.carrier) return { x: foe.carrier.x, y: foe.carrier.y, escort: foe.carrier, text: `🛡️ Protege a ${foe.carrier.name}`, col: "#93c5fd" };
-  return { x: foe.x, y: foe.y, text: `🚩 Ve por ${flagName(foe)}`, col: TEAMS[foe.team].col };
+  extraBots = gameMode === "coop" ? [makeEntity(4, true), makeEntity(5, true)] : [];
 }
 
 function addKillFeed(killer, victim, wIcon) {
-  const kf = $("killfeed");
+  const kf = document.getElementById("killfeed");
   const el = document.createElement("div");
   el.className = "kf-item";
-  el.innerHTML = `<span style="color:${killer.color}">${label(killer)}</span> ${wIcon} <span style="color:${victim.color}">${label(victim)}</span>`;
+  el.innerHTML = `<span style="color:${killer.color}">${killer.name}</span> ${wIcon} <span style="color:${victim.color}">${victim.name}</span>`;
   kf.appendChild(el);
   setTimeout(() => el.remove(), 3500);
 }
 
-// ==================== ESCENAS Y MENÚS (todo desde los celulares) ====================
-function menuActive() {
-  return scene === "title" || scene === "end" || (scene === "play" && paused);
-}
-
-function setScene(s) {
-  scene = s;
-  $("title-screen").classList.toggle("show", s === "title");
-  $("countdown").classList.toggle("show", s === "countdown" || goFlashT > 0);
-  $("pause-screen").classList.toggle("show", s === "play" && paused);
-  $("end-screen").classList.toggle("show", s === "end");
-  latchNav();
-}
-
-function renderTitle() {
-  const mode = MODES[modeIdx].id;
-  $("t-seats").innerHTML = players.map(p => {
-    const st = p.human ? "📱 Conectado" : (botsEnabled ? "🤖 Bot" : "Libre");
-    let team = "";
-    if (mode === "tdm" || mode === "ctf") team = p.idx % 2 === 0 ? '<div class="team a">Equipo Azul</div>' : '<div class="team b">Equipo Rojo</div>';
-    else if (mode === "coop") team = '<div class="team f">Familia</div>';
-    const cls = p.human ? " on" : (botsEnabled ? " bot" : "");
-    return `<div class="seat${cls}" style="--c:${p.color}"><div class="av">${p.avatar}</div><div class="nm">${p.name}</div><div class="st">${st}</div>${team}</div>`;
-  }).join("");
-  $("t-modes").innerHTML = MODES.map((m, i) =>
-    `<div class="mode${i === modeIdx ? " sel" : ""}"><div class="ic">${m.icon}</div><div class="mn">${m.name}</div></div>`).join("");
-  $("t-maps").innerHTML = MAPS.concat([{ icon: "🎲", name: "Al azar" }]).map((m, i) =>
-    `<div class="mapc${i === mapIdx ? " sel" : ""}"><div class="ic">${m.icon}</div><div class="mn">${m.name}</div></div>`).join("");
-  const toggle = (on) => `<span class="${on ? "" : "sel"}">NO</span><span class="${on ? "sel" : ""}">SÍ</span>`;
-  $("t-aim").innerHTML = toggle(autoAim);
-  $("t-bots").innerHTML = toggle(botsEnabled);
-  $("t-bots-label").textContent = mode === "coop" ? "🤖 Bots aliados en los puestos libres" : "🤖 Bots en los puestos libres";
-  const descs = [
-    MODES[modeIdx].desc,
-    mapIdx < MAPS.length ? `${MAPS[mapIdx].icon} ${MAPS[mapIdx].name}: ${MAPS[mapIdx].desc}` : "🎲 Cada partida en un mapa distinto.",
-    autoAim ? "🎯 La cámara gira sola hacia el rival más cercano: solo hay que caminar y disparar." : "🎯 Sin ayuda: tú mueves la cámara con ↺ ↻ o deslizando el dedo.",
-    botsEnabled ? "🤖 Los puestos sin celular los juega la computadora." : "🤖 Los puestos sin celular quedan vacíos.",
-  ];
-  $("t-desc").textContent = descs[titleRow];
-  for (let r = 0; r < 4; r++) $(`t-row-${r}`).classList.toggle("focus", titleRow === r);
-  const n = players.filter(p => p.human).length;
-  $("t-hint").innerHTML = n
-    ? '<span class="k">◀ ▶</span> cambiar · <span class="k">▲ ▼</span> moverse · <span class="k">🔥</span> o <span class="k">START</span> ¡a jugar!'
-    : "📱 Conecta un celular para empezar: escanea el QR de abajo a la derecha";
-}
-
-const PAUSE_ITEMS = [
-  { id: "continue", icon: "▶️", text: () => "Continuar" },
-  { id: "restart", icon: "🔄", text: () => "Reiniciar la partida" },
-  { id: "aim", icon: "🎯", text: () => `Apuntado automático: ${autoAim ? "SÍ" : "NO"}` },
-  { id: "music", icon: "🎵", text: () => `Música: ${SETTINGS.music ? "SÍ" : "NO"}` },
-  { id: "title", icon: "🎮", text: () => "Cambiar modo o mapa" },
-];
-function renderPause() {
-  $("p-sub").textContent = `${MODES.find(m => m.id === gameMode).name} · ${MAPS[curMap].icon} ${MAPS[curMap].name}${botsEnabled ? " · con bots" : ""}`;
-  $("p-list").innerHTML = PAUSE_ITEMS.map((it, i) =>
-    `<div class="menu-item${i === pauseSel ? " sel" : ""}"><span>${it.icon}</span><span>${it.text()}</span></div>`).join("");
-}
-
-function fmtTime(s) {
-  const m = Math.floor(s / 60), r = Math.floor(s % 60);
-  return `${m}:${String(r).padStart(2, "0")}`;
-}
-
-function accuracy(p) {
-  return p.shots ? p.hits / p.shots : 0;
-}
-
-// Marcador final: bajas, muertes, puntería, mejor racha y medallas (MVP y una para cada destacado).
-function renderEnd(title, col) {
-  $("end-title").textContent = title;
-  $("end-title").style.color = col;
-  const modeName = MODES.find(m => m.id === gameMode).name;
-  $("end-sub").textContent = `${modeName} · ${MAPS[curMap].icon} ${MAPS[curMap].name} · duración ${fmtTime(matchTime)}`;
-  const rows = players.filter(p => p.played || p.kills || p.deaths);
-  const medals = new Map(rows.map(p => [p, []]));
-  const ctf = gameMode === "ctf";
-  const ranked = rows.slice().sort((a, b) => (ctf ? (b.caps - a.caps) || (b.returns - a.returns) : 0) ||
-    (b.kills - a.kills) || (a.deaths - b.deaths) || (accuracy(b) - accuracy(a)));
-  const mvp = ranked.length && (ranked[0].kills > 0 || (ctf && ranked[0].caps > 0)) ? ranked[0] : null;
-  if (mvp) medals.get(mvp).push('<span class="medal gold">👑 MVP</span>');
-  const award = (pick, html) => { if (pick) medals.get(pick).push(`<span class="medal">${html}</span>`); };
-  const top = (f, ok) => {
-    let best = null, bestV = -Infinity, tie = false;
-    for (const p of rows) {
-      if (!ok(p)) continue;
-      const v = f(p);
-      if (v > bestV) { best = p; bestV = v; tie = false; } else if (v === bestV) tie = true;
-    }
-    return tie ? null : best;
-  };
-  if (rows.length > 1) {
-    award(top(p => p.bestStreak, p => p.bestStreak >= 2), "🔥 Mejor racha");
-    award(top(p => accuracy(p), p => p.shots >= 8), "🎯 Mejor puntería");
-    award(top(p => -p.deaths, p => p.played), "🛡️ Superviviente");
-    award(top(p => p.dmgDealt, p => p.dmgDealt > 0), "💪 Más daño");
-    if (ctf) award(top(p => p.returns, p => p.returns > 0), "↩️ Guardián de la bandera");
-  }
-  let html = `<tr><th>Jugador</th>${ctf ? "<th>🚩 Capturas</th>" : ""}<th>Bajas</th><th>Muertes</th><th>Puntería</th><th>Racha</th><th>Medallas</th></tr>`;
-  for (const p of ranked) {
-    const tag = p.human ? "📱 celular" : "🤖 bot";
-    const m = medals.get(p);
-    html += `<tr class="${p === mvp ? "mvp" : ""}"><td><div class="who"><span class="av">${p.avatar}</span><div><div class="nm" style="color:${p.color}">${p.name}</div><div class="tag">${tag}</div></div></div></td>` +
-      (ctf ? `<td>${p.caps}</td>` : "") +
-      `<td>${p.kills}</td><td>${p.deaths}</td><td>${p.shots ? Math.round(accuracy(p) * 100) + "%" : "–"}</td><td>${p.bestStreak}</td>` +
-      `<td>${m.length ? m.join("") : '<span class="medal">🎮 ¡Buen juego!</span>'}</td></tr>`;
-  }
-  if (gameMode === "coop" && extraBots.length) {
-    const k = extraBots.reduce((s, b) => s + b.kills, 0), d = extraBots.reduce((s, b) => s + b.deaths, 0);
-    html += `<tr class="bots"><td><div class="who"><span class="av">🤖</span><div><div class="nm" style="color:#f472b6">CyberBots</div><div class="tag">rivales</div></div></div></td><td>${k}</td><td>${d}</td><td>–</td><td>–</td><td></td></tr>`;
-  }
-  $("end-table").innerHTML = html;
-}
-
-function showCdNumber(txt) {
-  const el = $("cd-num");
-  el.textContent = txt;
-  el.classList.remove("pop");
-  void el.offsetWidth;   // reinicia la animación
-  el.classList.add("pop");
-}
-
-function startCountdown() {
-  scene = "countdown";
-  countdownT = COUNTDOWN_SECONDS;
-  goFlashT = 0;
-  $("countdown").classList.remove("go");
-  const md = MODES.find(m => m.id === gameMode);
-  $("cd-mode").textContent = `${md.icon} ${md.name} · ${MAPS[curMap].icon} ${MAPS[curMap].name}`;
-  setScene("countdown");
-  showCdNumber(String(COUNTDOWN_SECONDS));
-  playSfx("beep");
-}
-
-let lastRandomMap = -1;
-function startMatchFromTitle() {
-  gameMode = MODES[modeIdx].id;
-  let idx = mapIdx;
-  if (idx >= MAPS.length) {   // «Al azar»: cualquiera menos el último que tocó
-    do { idx = Math.floor(Math.random() * MAPS.length); } while (MAPS.length > 1 && idx === lastRandomMap);
-    lastRandomMap = idx;
-  }
-  if (idx !== curMap) loadMap(idx);
-  saveSettings();
-  resetMatch();
-  playSfx("ok");
-  startCountdown();
-}
-
-function rematch() {
-  resetMatch();
-  startCountdown();
-}
-
-function beginPlay() {
-  goFlashT = 0.9;
-  $("countdown").classList.add("go");
-  setScene("play");
-  showCdNumber("¡YA!");
-  playSfx("go");
-  toPad(0, { buzz: 60 });
-}
-
-function goTitle() {
-  matchOver = false;
-  paused = false;
-  flags = [];
-  ctfMsg = null;
-  projectiles = [];
-  beams = [];
-  clearParticles();
-  goFlashT = 0;
-  if (mapIdx < MAPS.length && curMap !== mapIdx) loadMap(mapIdx);   // la cámara del título enseña el mapa elegido
-  renderTitle();
-  setScene("title");
-  loadQr();
-}
-
-function openPause() {
-  paused = true;
-  pauseSel = 0;
-  renderPause();
-  setScene("play");
-  playSfx("tick");
-}
-
-function closePause() {
-  paused = false;
-  setScene("play");
-}
-
-// Compatibilidad: abrir/cerrar la pausa desde código.
-function setPaused(v) {
-  if (v && scene === "play" && !paused) openPause();
-  else if (!v && paused) closePause();
-}
-
-function finishMatch(title, col) {
-  matchOver = true;
-  paused = false;
-  goFlashT = 0;
-  renderEnd(title, col);
-  endShownAt = performance.now();
-  setScene("end");
-  playSfx("win");
-  announceWinners(title);
-}
-
-// Botones que reaccionan al apretar: "fire", "start" o "select" (PAUSA) de cualquier celular.
-function menuPress(kind, p) {
-  if (scene === "title") {
-    if (kind === "fire" || kind === "start") {
-      if (p && kind === "fire") p.fireLock = true;
-      startMatchFromTitle();
-    }
-    return;
-  }
-  if (scene === "countdown") {
-    if (kind === "select") goTitle();
-    return;
-  }
-  if (scene === "play") {
-    if (!paused) {
-      if (kind === "select" || kind === "start") openPause();
-      return;
-    }
-    if (kind === "select") { closePause(); return; }
-    if (p && kind === "fire") p.fireLock = true;
-    const item = PAUSE_ITEMS[pauseSel].id;
-    playSfx("ok");
-    if (item === "continue") closePause();
-    else if (item === "restart") rematch();
-    else if (item === "aim" || item === "music") pauseToggle(item);
-    else goTitle();
-    return;
-  }
-  if (scene === "end") {
-    if (kind === "select") goTitle();
-    else if (kind === "start" || (kind === "fire" && performance.now() - endShownAt > 2500)) {
-      if (p && kind === "fire") p.fireLock = true;
-      rematch();
-    }
-  }
-}
-
-function pauseToggle(item) {
-  if (item === "aim") autoAim = !autoAim;
-  else setMusic(!SETTINGS.music);
-  saveSettings();
-  renderPause();
-}
-
-function menuMove(dir) {
-  if (scene === "title") {
-    const step = dir === "left" ? -1 : 1;
-    if (dir === "up") titleRow = Math.max(0, titleRow - 1);
-    else if (dir === "down") titleRow = Math.min(3, titleRow + 1);
-    else if (titleRow === 0) modeIdx = (modeIdx + MODES.length + step) % MODES.length;
-    else if (titleRow === 1) {
-      mapIdx = (mapIdx + MAPS.length + 1 + step) % (MAPS.length + 1);
-      if (mapIdx < MAPS.length) loadMap(mapIdx);   // vista previa del mapa detrás del menú
-    } else if (titleRow === 2) autoAim = !autoAim;
-    else botsEnabled = !botsEnabled;
-    saveSettings();
-    playSfx("tick");
-    renderTitle();
-  } else if (scene === "play" && paused) {
-    if (dir === "up") pauseSel = (pauseSel + PAUSE_ITEMS.length - 1) % PAUSE_ITEMS.length;
-    else if (dir === "down") pauseSel = (pauseSel + 1) % PAUSE_ITEMS.length;
-    else if (PAUSE_ITEMS[pauseSel].id === "aim" || PAUSE_ITEMS[pauseSel].id === "music") { pauseToggle(PAUSE_ITEMS[pauseSel].id); playSfx("tick"); return; }
-    else return;
-    playSfx("tick");
-    renderPause();
-  }
-}
-
-// Dirección de la cruceta/joystick de un celular (los mandos mandan "stick" con -1/0/1 o analógico).
-function navDir(p) {
-  const i = p.input;
-  let x = i.lx, y = i.ly;
-  if (i.dpad.left) x = -1; else if (i.dpad.right) x = 1;
-  if (i.dpad.up) y = -1; else if (i.dpad.down) y = 1;
-  const ax = Math.abs(x), ay = Math.abs(y);
-  if (Math.max(ax, ay) < 0.5) return null;
-  return ay >= ax ? (y < 0 ? "up" : "down") : (x < 0 ? "left" : "right");
-}
-
-// Al abrir un menú, lo que ya estaba apretado no cuenta hasta que se suelte.
-function latchNav() {
-  for (const p of players) {
-    p.nav.dir = navDir(p);
-    p.nav.latched = !!p.nav.dir;
-    p.nav.t = 0.42;
-  }
-}
-
-function updateMenuNav(dt) {
-  for (const p of players) {
-    if (!p.human) { p.nav.dir = null; p.nav.latched = false; continue; }
-    const d = navDir(p);
-    if (d !== p.nav.dir) {
-      p.nav.dir = d;
-      p.nav.latched = false;
-      p.nav.t = 0.42;
-      if (d) menuMove(d);
-    } else if (d && !p.nav.latched) {
-      p.nav.t -= dt;
-      if (p.nav.t <= 0) { p.nav.t = 0.17; menuMove(d); }
-    }
-  }
-}
-
-let qrLoaded = false;
-async function loadQr() {
-  if (qrLoaded) return;
-  try {
-    const r = await fetch("/api/qr");
-    const d = await r.json();
-    if (d && d.svg) {
-      $("qr-box").innerHTML = d.svg;
-      $("qr-pin").textContent = d.pin ? `PIN ${d.pin}` : "";
-      $("qr-mini").classList.add("ready");
-      qrLoaded = true;
-    }
-  } catch (e) {}
-}
-
-// ==================== RECEPTOR WEBSOCKET DEL JUEGO ====================
+// ==================== WEBSOCKET GAME RECEIVER ====================
 let gameWS = null;
 
-function validSlot(s) {
-  return Number.isInteger(s) && s >= 1 && s <= 4;
-}
-
 function setSlotOnline(slot, online) {
-  if (!validSlot(slot)) return;
-  const p = players[slot - 1];
-  const changed = p.human !== online;
-  if (!online || !p.human) {
-    p.input = clearInputObj();
-    p.fireLock = false;
-  }
-  p.human = online;
-  if (changed && scene === "title") renderTitle();
-}
-
-function setAllOffline() {
-  for (let s = 1; s <= 4; s++) setSlotOnline(s, false);
-}
-
-function num(v, lim) {
-  const n = Number(v);
-  return Number.isFinite(n) ? Math.max(-lim, Math.min(lim, n)) : 0;
-}
-
-// ¿El mensaje es una pulsación real? (los "soltar" que manda el servidor al desconectar no cuentan)
-function isPressInput(m) {
-  if (m.t === "stick") return Math.abs(num(m.lx, 1)) + Math.abs(num(m.ly, 1)) + Math.abs(num(m.rx, 1)) + Math.abs(num(m.ry, 1)) > 0.05;
-  if (m.t === "aim") return num(m.dx, 500) !== 0 || num(m.dy, 500) !== 0;
-  return !!m.down;
-}
-
-function cycleWeapon(p) {
-  for (let k = 1; k < WEAPONS.length; k++) {
-    const w = (p.weap + k) % WEAPONS.length;
-    if (p.owned[w]) {
-      p.weap = w;
-      p.reloadTimer = 0;
-      return;
+  if (slot >= 1 && slot <= 4) {
+    const p = players[slot - 1];
+    if (!online || !p.human) {
+      p.input = clearInputObj();
     }
-  }
-}
-
-function startReload(p) {
-  if (p.reloadTimer <= 0 && p.mags[p.weap] < WEAPONS[p.weap].mag) p.reloadTimer = WEAPONS[p.weap].reload;
-}
-
-const GAME_INPUT_TYPES = new Set(["stick", "aim", "act", "btn", "join", "leave"]);
-
-function handleGameMessage(m) {
-  if (!m || typeof m !== "object") return;
-  if (m.t === "hello") {
-    // El servidor manda la lista completa de celulares conectados: se parte de cero.
-    setAllOffline();
-    if (Array.isArray(m.slots)) m.slots.forEach(s => setSlotOnline(s, true));
-    return;
-  }
-  // Cualquier otro tipo (pong, app, ...) o un slot que no sea 1-4 se ignora. Nunca se asume J1.
-  if (!GAME_INPUT_TYPES.has(m.t) || !validSlot(m.slot)) return;
-  if (m.t === "join") { setSlotOnline(m.slot, true); return; }
-  if (m.t === "leave") { setSlotOnline(m.slot, false); return; }
-
-  const p = players[m.slot - 1];
-  // Un mando sin "join" (respaldo HTTP) se da por conectado solo al apretar algo de verdad.
-  if (!p.human) {
-    if (!isPressInput(m)) return;
-    setSlotOnline(p.slot, true);
-  }
-
-  if (m.t === "stick") {
-    p.input.lx = num(m.lx, 1);
-    p.input.ly = num(m.ly, 1);
-    p.input.rx = num(m.rx, 1);
-    p.input.ry = num(m.ry, 1);
-    return;
-  }
-  if (m.t === "aim") {
-    if (scene !== "play" || paused || p.deadTimer > 0) return;
-    // Lo que manda el dedo se acumula y se aplica suave en cada cuadro: por Wi-Fi los mensajes
-    // llegan a ráfagas y aplicarlos de golpe hacía que la cámara diera saltos.
-    const sens = p.input.zoom ? AIM_SENS_ZOOM : AIM_SENS;
-    p.aimQ = Math.max(-1.2, Math.min(1.2, p.aimQ + num(m.dx, 500) * sens));
-    p.pitchQ = Math.max(-0.6, Math.min(0.6, p.pitchQ - num(m.dy, 500) * AIM_SENS * 0.7));
-    p.manualT = 0.7;
-    return;
-  }
-
-  // act / btn
-  const act = String(m.act || m.btn || "");
-  const d = !!m.down;
-  // Lo que se mantiene apretado se registra siempre (también en menús) para que nada quede pegado.
-  if (act === "fire" || act === "b") {
-    const was = p.input.fire;
-    p.input.fire = d;
-    if (!d) p.fireLock = false;
-    else if (!was && menuActive()) menuPress("fire", p);
-    return;
-  }
-  if (act === "zoom") { p.input.zoom = d; return; }
-  if (act === "up" || act === "down" || act === "left" || act === "right") { p.input.dpad[act] = d; return; }
-  if (!d) return;   // el resto solo reacciona al apretar
-
-  if (act === "select" || act === "start") {
-    menuPress(act, p);
-    return;
-  }
-  if (scene !== "play" || paused || p.deadTimer > 0) return;
-  if (act === "jump" || act === "a") {
-    if (p.z <= 0.01) { p.vz = 4.3; playSfx("jump", 0.8); }
-  } else if (act === "reload" || act === "x") {
-    startReload(p);
-  } else if (act === "weapon" || act === "y") {
-    cycleWeapon(p);
+    p.human = online;
+    document.getElementById(`pb-${slot}`)?.classList.toggle("online", online);
   }
 }
 
@@ -1559,159 +441,140 @@ window.addEventListener("focus", sendFocusState);
 window.addEventListener("blur", sendFocusState);
 document.addEventListener("visibilitychange", sendFocusState);
 
+function handlePadMessage(m) {
+  ensureAudio();
+  if (m.t === "hello" && Array.isArray(m.slots)) {
+    m.slots.forEach(s => setSlotOnline(s, true));
+    return;
+  }
+  if (m.t === "join") {
+    setSlotOnline(m.slot || 1, true);
+    return;
+  }
+  if (m.t === "leave") {
+    setSlotOnline(m.slot || 1, false);
+    return;
+  }
+  const p = players[(m.slot || 1) - 1];
+  if (!p) return;
+  setSlotOnline(p.slot, true);
+
+  if (m.t === "stick") {
+    p.input.lx = m.lx || 0;
+    p.input.ly = m.ly || 0;
+    p.input.rx = m.rx || 0;
+    p.input.ry = m.ry || 0;
+  } else if (m.t === "aim") {
+    const sensScale = p.input.zoom ? 0.0032 : 0.0058;
+    p.ang += (m.dx || 0) * sensScale;
+    p.pitch = Math.max(-0.38, Math.min(0.38, p.pitch - (m.dy || 0) * 0.0032));
+  } else if (m.t === "act" || m.t === "btn") {
+    const act = m.act || m.btn;
+    const d = !!m.down;
+    if (act === "fire" || act === "b") p.input.fire = d;
+    else if (act === "zoom") p.input.zoom = d;
+    else if (act === "up") p.input.dpad.up = d;
+    else if (act === "down") p.input.dpad.down = d;
+    else if (act === "left") p.input.dpad.left = d;
+    else if (act === "right") p.input.dpad.right = d;
+    else if ((act === "jump" || act === "a") && d && p.z <= 0.01 && p.deadTimer <= 0) {
+      p.vz = 4.3;
+    } else if ((act === "reload" || act === "x") && d && p.reloadTimer <= 0) {
+      p.reloadTimer = 0.9;
+    } else if ((act === "weapon" || act === "y") && d) {
+      p.weap = (p.weap + 1) % WEAPONS.length;
+      p.ammo = WEAPONS[p.weap].mag;
+      p.reloadTimer = 0;
+    } else if (act === "start" && d && matchOver) {
+      resetMatch();
+    }
+  }
+}
+
+// 1) Local Python WebSocket (when running on PC / Mac)
 function connectGameWS() {
+  if (location.hostname.endsWith("github.io")) return;
   const proto = location.protocol === "https:" ? "wss:" : "ws:";
-  gameWS = new WebSocket(`${proto}//${location.host}/ws?role=game&app=cyberarena4p`);
+  gameWS = new WebSocket(`${proto}//${location.host}/ws?role=game`);
   gameWS.onopen = () => sendFocusState();
-  gameWS.onmessage = (ev) => {
-    let m;
-    try {
-      m = JSON.parse(ev.data);
-    } catch (e) {
-      return;
-    }
-    try {
-      handleGameMessage(m);
-    } catch (e) {
-      console.error("[Cyber Arena] Error procesando mensaje", m, e);
-    }
-  };
-  gameWS.onclose = () => {
-    // Sin conexión no hay mandos: todos desconectados y sin teclas pegadas.
-    setAllOffline();
-    setTimeout(connectGameWS, 1000);
-  };
-}
-
-// Mensajes del juego al celular (vibración y avisos cortos). slot 0 = todos. No se manda "ui":
-// el mando sigue con su diseño «shooter».
-function toPad(slot, data) {
-  if (!gameWS || gameWS.readyState !== 1) return;
-  try { gameWS.send(JSON.stringify({ t: "to_pad", slot, data })); } catch (e) {}
-}
-const lastBuzzAt = [0, 0, 0, 0, 0];
-function buzzPlayer(p, data, minGap) {
-  if (!p || !p.human || p.isExtraBot) return;
-  const now = performance.now();
-  if (minGap && now - lastBuzzAt[p.slot] < minGap) return;
-  lastBuzzAt[p.slot] = now;
-  toPad(p.slot, data);
-}
-
-// Al terminar: quien ganó recibe una vibración de fiesta; el resto, un aviso con el resultado.
-function announceWinners(title) {
-  let winners = [];
-  if (gameMode === "ffa") {
-    const best = players.reduce((a, b) => (b.kills > a.kills ? b : a), players[0]);
-    winners = [best];
-  } else if (gameMode === "tdm") {
-    const tA = players[0].kills + players[2].kills, tB = players[1].kills + players[3].kills;
-    winners = tA >= tB ? [players[0], players[2]] : [players[1], players[3]];
-  } else if (gameMode === "ctf") {
-    if (teamCaps[0] > teamCaps[1]) winners = [players[0], players[2]];
-    else if (teamCaps[1] > teamCaps[0]) winners = [players[1], players[3]];
-  } else {
-    const fam = players.reduce((s, p) => s + p.kills, 0);
-    if (fam >= COOP_FAMILY_GOAL) winners = players.slice();
-  }
-  for (const p of players) {
-    if (!p.human) continue;
-    if (winners.includes(p)) buzzPlayer(p, { buzz: [80, 40, 80, 40, 240], toast: "🏆 ¡Ganaste la partida!" });
-    else buzzPlayer(p, { buzz: 160, toast: title });
-  }
+  gameWS.onmessage = (ev) => handlePadMessage(JSON.parse(ev.data));
+  gameWS.onclose = () => setTimeout(connectGameWS, 1500);
 }
 connectGameWS();
 setInterval(() => {
   if (gameWS && gameWS.readyState === 1) gameWS.send('{"t":"ping"}');
 }, 15000);
 
-// ==================== EFECTOS: partículas reutilizadas y rayos ====================
-const PMAX = 420;
-const PARTS = [];
-for (let i = 0; i < PMAX; i++) {
-  PARTS.push({ on: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 0, max: 1, size: 0.05, r: 0, g: 0, b: 0, grav: 0 });
-}
-let partCursor = 0;
-
-function spawnPart(x, y, z, vx, vy, vz, life, size, rgb, grav) {
-  let q = null;
-  for (let k = 0; k < PMAX; k++) {
-    const c = PARTS[(partCursor + k) % PMAX];
-    if (!c.on) { q = c; partCursor = (partCursor + k + 1) % PMAX; break; }
-  }
-  if (!q) { q = PARTS[partCursor]; partCursor = (partCursor + 1) % PMAX; }
-  q.on = true;
-  q.x = x; q.y = y; q.z = z;
-  q.vx = vx; q.vy = vy; q.vz = vz;
-  q.life = life; q.max = life;
-  q.size = size;
-  q.r = rgb[0]; q.g = rgb[1]; q.b = rgb[2];
-  q.grav = grav || 0;
+// 2) 24/7 Cloud QR Pad Channel (works anywhere including GitHub Pages!)
+let cloudPadChan = null;
+if (window.PanasChannel) {
+  cloudPadChan = new PanasChannel("PAD_" + ROOM_CODE, (m) => handlePadMessage(m));
 }
 
-function burst(x, y, z, n, speed, life, size, rgb, grav) {
-  for (let i = 0; i < n; i++) {
-    const a = Math.random() * Math.PI * 2;
-    const s = speed * (0.4 + Math.random() * 0.8);
-    spawnPart(x, y, z, Math.cos(a) * s, Math.sin(a) * s, (Math.random() * 1.4 - 0.2) * s,
-      life * (0.6 + Math.random() * 0.6), size * (0.7 + Math.random() * 0.6), rgb, grav);
-  }
-}
+// 3) Hybrid Online Sync Channel: connects these 1-4 Local Split-Screen players with Remote Friends on online.html!
+let hybridOnlineChan = null;
+let hybridLocalWS = null;
 
-function clearParticles() {
-  for (const q of PARTS) q.on = false;
-  beams = [];
-}
-
-function updateParticles(dt) {
-  for (const q of PARTS) {
-    if (!q.on) continue;
-    q.life -= dt;
-    if (q.life <= 0) { q.on = false; continue; }
-    const nx = q.x + q.vx * dt, ny = q.y + q.vy * dt;
-    if (isWall(nx, ny)) { q.vx *= -0.3; q.vy *= -0.3; } else { q.x = nx; q.y = ny; }
-    q.vz -= q.grav * dt;
-    q.z += q.vz * dt;
-    if (q.z < 0) { q.z = 0; q.vz *= -0.35; q.vx *= 0.7; q.vy *= 0.7; }
-  }
-  for (let i = beams.length - 1; i >= 0; i--) {
-    beams[i].life -= dt;
-    if (beams[i].life <= 0) beams.splice(i, 1);
+function handleRemoteOnlineMsg(m) {
+  if (!m || !m.id || String(m.id).startsWith(HOST_ID)) return;
+  if (m.t === "state") {
+    if (!m.dead) {
+      remoteOnlinePlayers.set(m.id, {
+        id: m.id,
+        isRemotePana: true,
+        idx: 10 + (m.slot || 1),
+        name: "🌐 " + (m.name || "Pana Lejano"),
+        color: m.color || "#c084fc",
+        x: m.x || 8,
+        y: m.y || 8,
+        z: m.z || 0,
+        ang: m.ang || 0,
+        hp: m.hp || 100,
+        deadTimer: m.dead ? 1 : 0,
+        lastSeen: performance.now(),
+      });
+    } else {
+      remoteOnlinePlayers.delete(m.id);
+    }
+    document.getElementById("rem-cnt").textContent = remoteOnlinePlayers.size;
+  } else if (m.t === "leave_online") {
+    remoteOnlinePlayers.delete(m.id);
+    document.getElementById("rem-cnt").textContent = remoteOnlinePlayers.size;
+  } else if (m.t === "hit" && String(m.target).startsWith(HOST_ID)) {
+    const slotNum = parseInt(String(m.target).split("_p")[1] || "1", 10);
+    const victim = players[slotNum - 1];
+    if (victim && victim.deadTimer <= 0) {
+      damageEntity({ name: m.name || "Pana Lejano", color: m.color || "#c084fc", kills: 0, human: false }, victim, m.dmg || 20, { icon: m.icon || "🔫" });
+    }
+  } else if (m.t === "kill") {
+    addKillFeed({ name: m.killerName || "Pana", color: "#38bdf8" }, { name: m.victimName || "Pana", color: "#f43f5e" }, m.icon || "💥");
   }
 }
 
-function eyeHeight(p) {
-  return EYE_H + p.z * JUMP_VIS;
+if (window.PanasChannel) {
+  hybridOnlineChan = new PanasChannel("ONLINE_fps_" + ROOM_CODE, handleRemoteOnlineMsg);
+}
+if (!location.hostname.endsWith("github.io")) {
+  const proto = location.protocol === "https:" ? "wss:" : "ws:";
+  hybridLocalWS = new WebSocket(`${proto}//${location.host}/ws?role=online&game=fps&room=${encodeURIComponent(ROOM_CODE)}&cid=${HOST_ID}&name=Casa_TV`);
+  hybridLocalWS.onmessage = (ev) => handleRemoteOnlineMsg(JSON.parse(ev.data));
 }
 
-function muzzlePos(p, ang) {
-  const c = Math.cos(ang), s = Math.sin(ang);
-  return { x: p.x + c * 0.34 - s * 0.12, y: p.y + s * 0.34 + c * 0.12, z: eyeHeight(p) - 0.13 };
+function sendHybridOnline(pkt) {
+  if (hybridOnlineChan) hybridOnlineChan.send(pkt);
+  if (hybridLocalWS && hybridLocalWS.readyState === 1) hybridLocalWS.send(JSON.stringify(pkt));
 }
 
-function addBeam(x1, y1, z1, x2, y2, z2, life, size, step, rgb) {
-  if (beams.length > 60) beams.shift();
-  beams.push({ x1, y1, z1, x2, y2, z2, life, max: life, size, step, r: rgb[0], g: rgb[1], b: rgb[2] });
-}
-
-function spawnRing(p) {
-  for (let i = 0; i < 14; i++) {
-    const a = (i / 14) * Math.PI * 2;
-    spawnPart(p.x + Math.cos(a) * 0.35, p.y + Math.sin(a) * 0.35, 0.05, 0, 0, 1.4 + Math.random() * 0.6, 0.6, 0.045, p.rgb, 0);
-  }
-}
-
-const RGB_WHITE = [255, 255, 255];
-const RGB_FIRE = [255, 150, 50];
-const RGB_EMBER = [255, 90, 40];
-const RGB_FLASH = [255, 225, 160];
-const RGB_SMOKE = [190, 110, 60];
-const RGB_HIT = [255, 70, 90];
-
-// ==================== COMBATE Y FÍSICA ====================
+// ==================== COMBAT & PHYSICS UPDATE ====================
 function allEntities() {
-  const active = players.filter(isActive);
-  return extraBots.length ? active.concat(extraBots) : active;
+  const now = performance.now();
+  remoteOnlinePlayers.forEach((rp, k) => {
+    if (now - rp.lastSeen > 6000) remoteOnlinePlayers.delete(k);
+  });
+  document.getElementById("rem-cnt").textContent = remoteOnlinePlayers.size;
+  const activeLocals = players.slice(0, localSplitCount);
+  const rems = Array.from(remoteOnlinePlayers.values());
+  return extraBots.length ? activeLocals.concat(extraBots, rems) : activeLocals.concat(rems);
 }
 
 function lineOfSight(x1, y1, x2, y2) {
@@ -1725,64 +588,65 @@ function lineOfSight(x1, y1, x2, y2) {
   return true;
 }
 
-// Devuelve true si el golpe hizo daño.
 function damageEntity(attacker, target, dmg, weapObj) {
-  if (target.deadTimer > 0 || target.invuln > 0 || sameTeam(attacker, target)) return false;
+  if (target.deadTimer > 0 || sameTeam(attacker, target)) return;
+  if (target.isRemotePana) {
+    attacker.hitMarker = 1.0;
+    if (attacker.human) playSfx("hit");
+    sendHybridOnline({
+      t: "hit",
+      target: target.id,
+      dmg,
+      icon: weapObj.icon,
+      id: HOST_ID + "_p" + (attacker.slot || 1),
+      name: attacker.name,
+      color: attacker.color
+    });
+    return;
+  }
   let rem = dmg;
   if (target.shield > 0) {
     const s = Math.min(target.shield, rem);
     target.shield -= s;
     rem -= s;
   }
-  const dealt = dmg - rem + Math.min(rem, target.hp);
   target.hp -= rem;
   target.hurtFlash = 1.0;
   attacker.hitMarker = 1.0;
-  attacker.dmgDealt = (attacker.dmgDealt || 0) + dealt;
   if (attacker.human) playSfx("hit");
-  if (target.human && target.hp > 0) { playSfx("hurt", 0.8); buzzPlayer(target, { buzz: 35 }, 220); }
 
   if (target.hp <= 0) {
     target.hp = 0;
     target.deadTimer = 2.4;
     target.deaths++;
-    target.streak = 0;
-    target.lastKiller = attacker;
     attacker.kills++;
-    attacker.streak = (attacker.streak || 0) + 1;
-    attacker.bestStreak = Math.max(attacker.bestStreak || 0, attacker.streak);
-    burst(target.x, target.y, 0.5, 20, 3, 0.75, 0.05, target.rgb, 6);
     addKillFeed(attacker, target, weapObj.icon);
-    if (target.carrying) dropFlag(target.carrying);
-    if (target.human) { playSfx("death"); buzzPlayer(target, { buzz: [120, 60, 220], toast: `💥 Te eliminó ${label(attacker)}` }); }
-    if (attacker.human) { playSfx("kill"); buzzPlayer(attacker, { buzz: [30, 40, 30], toast: `🎯 ¡Eliminaste a ${label(target)}!` }); }
     checkWinCondition();
   }
-  return true;
 }
 
 function checkWinCondition() {
   if (matchOver) return;
   if (gameMode === "ffa") {
-    const winner = players.find(p => p.kills >= FFA_GOAL);
-    if (winner) finishMatch(`🏆 ¡${label(winner)} gana la partida!`, winner.color);
+    const winner = players.find(p => p.kills >= 15);
+    if (winner) finishMatch(`🏆 ¡${winner.name} Gana la Partida! (${winner.kills} Bajas)`, winner.color);
   } else if (gameMode === "tdm") {
     const tA = players[0].kills + players[2].kills;
     const tB = players[1].kills + players[3].kills;
-    if (tA >= TDM_GOAL) finishMatch(`🏆 ¡Gana el Equipo Azul (${PLAYER_AVATARS[0]} + ${PLAYER_AVATARS[2]})!`, "#60a5fa");
-    else if (tB >= TDM_GOAL) finishMatch(`🏆 ¡Gana el Equipo Rojo (${PLAYER_AVATARS[1]} + ${PLAYER_AVATARS[3]})!`, "#f87171");
+    if (tA >= 20) finishMatch("🏆 ¡Equipo Azul + Verde Gana! (20 Bajas)", "#38bdf8");
+    else if (tB >= 20) finishMatch("🏆 ¡Equipo Rojo + Amarillo Gana! (20 Bajas)", "#f87171");
   } else if (gameMode === "coop") {
     const famKills = players.reduce((s, p) => s + p.kills, 0);
-    const botKills = extraBots.reduce((s, b) => s + b.kills, 0);
-    if (famKills >= COOP_FAMILY_GOAL) finishMatch("🏆 ¡La familia derrotó a los CyberBots!", "#4ade80");
-    else if (botKills >= COOP_BOTS_GOAL) finishMatch("💀 ¡Ganaron los CyberBots!", "#f43f5e");
-  } else if (gameMode === "ctf") {
-    const [a, b] = teamCaps;
-    if (a < CTF_GOAL && b < CTF_GOAL && matchTime < CTF_TIME) return;
-    if (a > b) finishMatch(`🏆 ¡Gana el Equipo Azul (${PLAYER_AVATARS[0]} + ${PLAYER_AVATARS[2]})! ${a} – ${b}`, "#60a5fa");
-    else if (b > a) finishMatch(`🏆 ¡Gana el Equipo Rojo (${PLAYER_AVATARS[1]} + ${PLAYER_AVATARS[3]})! ${b} – ${a}`, "#f87171");
-    else finishMatch(`🤝 ¡Empate ${a} – ${b}! Se acabó el tiempo`, "#facc15");
+    if (famKills >= 25) finishMatch("🏆 ¡La Familia Derrotó a los CyberBots! (25 Bajas)", "#4ade80");
   }
+}
+
+function finishMatch(title, col) {
+  matchOver = true;
+  const h1 = document.getElementById("win-title");
+  h1.textContent = title;
+  h1.style.color = col;
+  document.getElementById("win-banner").classList.add("show");
 }
 
 function findClosestVisibleEnemy(p, maxConeRad) {
@@ -1801,33 +665,27 @@ function findClosestVisibleEnemy(p, maxConeRad) {
 
 function fireWeapon(p) {
   const w = WEAPONS[p.weap];
-  if (p.mags[p.weap] <= 0) {
-    startReload(p);
+  if (p.ammo <= 0) {
+    p.reloadTimer = 0.9;
     return;
   }
-  p.mags[p.weap]--;
+  p.ammo--;
   p.fireCd = w.cd;
   p.recoil = 1.0;
-  p.shots = (p.shots || 0) + 1;
-  playSfx(w.sfx, p.human ? 1 : 0.35);
+  playSfx(w.sfx);
 
-  // Ayuda para apuntar desde el celular: cada arma tiene su cono (el railgun casi no ayuda).
-  // Con el apuntado automático la ayuda es mayor.
-  const easy = p.human && autoAim;
+  // Generous mobile aim-assist cone (~14 degrees)
   let aimAng = p.ang;
-  const lock = findClosestVisibleEnemy(p, easy ? w.assist * 1.6 : w.assist);
+  const lock = findClosestVisibleEnemy(p, 0.25);
   if (lock) {
-    aimAng = p.ang + lock.diff * (easy ? 0.9 : 0.72);
+    aimAng = p.ang + lock.diff * 0.72;
   }
-  const mz = muzzlePos(p, aimAng);
-  spawnPart(mz.x, mz.y, mz.z, 0, 0, 0, 0.07, w.rocket ? 0.2 : 0.16, w.rgb, 0);
 
   if (w.rocket) {
     projectiles.push({
       owner: p,
       x: p.x + Math.cos(aimAng) * 0.45,
       y: p.y + Math.sin(aimAng) * 0.45,
-      z: eyeHeight(p) - 0.12,
       vx: Math.cos(aimAng) * 9.5,
       vy: Math.sin(aimAng) * 9.5,
       weap: w,
@@ -1836,10 +694,6 @@ function fireWeapon(p) {
     return;
   }
 
-  // Los perdigones se suman por blanco y se aplican de una vez:
-  // la escopeta hace un solo daño (y un solo sonido de impacto) por disparo.
-  const ents = allEntities();
-  const dmgByTarget = new Map();
   for (let pel = 0; pel < w.pellets; pel++) {
     const rayAng = aimAng + (Math.random() - 0.5) * w.spread;
     const cos = Math.cos(rayAng), sin = Math.sin(rayAng);
@@ -1848,7 +702,7 @@ function fireWeapon(p) {
       if (isWall(p.x + cos * d, p.y + sin * d)) { hitDist = d; break; }
     }
     let hitTarget = null;
-    for (const e of ents) {
+    for (const e of allEntities()) {
       if (e === p || e.deadTimer > 0 || sameTeam(p, e)) continue;
       const vx = e.x - p.x, vy = e.y - p.y;
       const proj = vx * cos + vy * sin;
@@ -1860,109 +714,11 @@ function fireWeapon(p) {
         }
       }
     }
-    if (hitTarget) dmgByTarget.set(hitTarget, (dmgByTarget.get(hitTarget) || 0) + weaponDamage(w, hitDist));
-
-    // Efectos: trazador o rayo del railgun, y chispas donde pega.
-    const ex = p.x + cos * (hitDist - 0.05), ey = p.y + sin * (hitDist - 0.05);
-    const ez = mz.z + (Math.random() - 0.5) * 0.06;
-    if (w.id === 2) addBeam(mz.x, mz.y, mz.z, ex, ey, ez, 0.5, 0.05, 0.07, [200, 150, 255]);
-    else addBeam(mz.x, mz.y, mz.z, ex, ey, ez, 0.07, 0.022, 0.22, w.rgb);
-    burst(ex, ey, ez, hitTarget ? 6 : (w.pellets > 1 ? 2 : 4), 2.2, 0.32, 0.035, hitTarget ? RGB_HIT : w.rgb, 7);
+    if (hitTarget) damageEntity(p, hitTarget, w.dmg, w);
   }
-  let hitSomeone = false;
-  dmgByTarget.forEach((dmg, target) => { if (damageEntity(p, target, dmg, w)) hitSomeone = true; });
-  if (hitSomeone) p.hits = (p.hits || 0) + 1;
-}
-
-// La explosión solo daña a quien esté dentro del radio Y a la vista del punto de impacto.
-function explodeRocket(r, ents) {
-  playSfx("boom");
-  let hitSomeone = false;
-  for (const e of ents) {
-    if (e.deadTimer > 0 || sameTeam(r.owner, e)) continue;
-    const d = Math.hypot(e.x - r.x, e.y - r.y);
-    if (d >= ROCKET_RADIUS || !lineOfSight(r.x, r.y, e.x, e.y)) continue;
-    const splash = Math.round(r.weap.dmg * (1 - d / ROCKET_RADIUS));
-    if (splash > 5 && damageEntity(r.owner, e, splash, r.weap)) hitSomeone = true;
-  }
-  if (hitSomeone) r.owner.hits = (r.owner.hits || 0) + 1;
-  const z = r.z === undefined ? 0.45 : r.z;
-  spawnPart(r.x, r.y, z, 0, 0, 0, 0.2, 1.1, RGB_FLASH, 0);
-  burst(r.x, r.y, z, 26, 4.2, 0.55, 0.06, RGB_FIRE, 5);
-  burst(r.x, r.y, z, 10, 1.4, 0.5, 0.17, RGB_EMBER, -0.5);
-}
-
-// Camina hacia un punto por el pasillo más corto (rodea las paredes).
-function botWalkTo(p, dt, tx, ty) {
-  const field = navField(Math.floor(tx), Math.floor(ty));
-  const c = Math.floor(p.y) * MAP_W + Math.floor(p.x);
-  let next = -1, bestV = field[c];
-  for (const n of [c - 1, c + 1, c - MAP_W, c + MAP_W]) {
-    if (n >= 0 && n < MAP_W * MAP_H && !MAP[n] && field[n] < bestV) { bestV = field[n]; next = n; }
-  }
-  const gx = next >= 0 ? (next % MAP_W) + 0.5 : tx, gy = next >= 0 ? Math.floor(next / MAP_W) + 0.5 : ty;
-  const want = Math.atan2(gy - p.y, gx - p.x);
-  const d2 = angleDiff(want, p.ang);
-  p.ang += Math.max(-3.2 * dt, Math.min(3.2 * dt, d2));
-  p.botState.ly = Math.abs(d2) < 1.0 ? -0.85 : -0.15;
-  p.botState.lx = 0;
-}
-
-// Bots en Captura la bandera: el primero de cada equipo ataca y el segundo cuida la base
-// (salvo que se roben la bandera propia o falte el compañero). Pelean con quien vean cerca.
-function ctfBotStep(p, dt) {
-  const goal = ctfObjective(p);
-  if (!goal) return false;
-  let foe = goal.chase && goal.chase.deadTimer <= 0 && lineOfSight(p.x, p.y, goal.chase.x, goal.chase.y) ? goal.chase : null;
-  let foeD = foe ? Math.hypot(foe.x - p.x, foe.y - p.y) : 999;
-  if (!foe) {
-    for (const e of allEntities()) {
-      if (e === p || e.deadTimer > 0 || sameTeam(p, e)) continue;
-      const d = Math.hypot(e.x - p.x, e.y - p.y);
-      if (d < foeD && d < (p.carrying ? 4.5 : 6.5) && lineOfSight(p.x, p.y, e.x, e.y)) { foeD = d; foe = e; }
-    }
-  }
-  p.botState.timer -= dt;
-  if (p.botState.timer <= 0) {
-    p.botState.timer = 0.7 + Math.random() * 0.8;
-    p.botState.strafe = Math.random() < 0.5 ? -1 : 1;
-  }
-  if (foe && !p.carrying) {
-    const diff = angleDiff(Math.atan2(foe.y - p.y, foe.x - p.x), p.ang);
-    p.ang += Math.max(-2.4 * dt, Math.min(2.4 * dt, diff));
-    p.botState.ly = foeD > (foe === goal.chase ? 1.2 : 4.2) ? -0.75 : (foeD < 2.2 && foe !== goal.chase ? 0.5 : 0);
-    p.botState.lx = 0.55 * p.botState.strafe;
-    p.botState.fire = Math.abs(diff) < 0.25 && foeD < 13;
-    return true;
-  }
-  const mate = players[(p.idx + 2) % 4];
-  const defender = p.idx >= 2 && isActive(mate) && !goal.chase && !goal.escort && flags[teamOf(p)].state === "home" && !p.carrying;
-  let tx = goal.x, ty = goal.y;
-  if (defender) {
-    const base = flags[teamOf(p)];
-    tx = base.hx + (teamOf(p) === 0 ? 2 : -2);
-    ty = base.hy;
-    if (touchesWall(tx, ty)) { tx = base.hx; ty = base.hy; }
-  }
-  if (Math.hypot(tx - p.x, ty - p.y) < (defender || goal.escort ? 1.6 : 0.2)) {
-    // Cuidando la base o al compañero: mira alrededor
-    p.ang += 0.9 * dt;
-    p.botState.ly = 0;
-    p.botState.lx = 0;
-  } else {
-    botWalkTo(p, dt, tx, ty);
-  }
-  if (foe) {
-    const diff = angleDiff(Math.atan2(foe.y - p.y, foe.x - p.x), p.ang);
-    p.botState.fire = Math.abs(diff) < 0.3;
-  } else {
-    p.botState.fire = false;
-  }
-  return true;
 }
 
 function updateBotAI(p, dt) {
-  if (gameMode === "ctf" && ctfBotStep(p, dt)) return;
   let best = null, bestD = 999;
   for (const e of allEntities()) {
     if (e === p || e.deadTimer > 0 || sameTeam(p, e)) continue;
@@ -1978,77 +734,31 @@ function updateBotAI(p, dt) {
     p.botState.lx = 0; p.botState.ly = 0; p.botState.fire = false;
     return;
   }
-  const canSee = lineOfSight(p.x, p.y, best.x, best.y);
-  if (!canSee) {
-    // Sin verlo: camina por el pasillo más corto hacia su celda (rodea las paredes).
-    const field = navField(Math.floor(best.x), Math.floor(best.y));
-    const c = Math.floor(p.y) * MAP_W + Math.floor(p.x);
-    let next = -1, bestV = field[c];
-    for (const n of [c - 1, c + 1, c - MAP_W, c + MAP_W]) {
-      if (n >= 0 && n < MAP_W * MAP_H && !MAP[n] && field[n] < bestV) { bestV = field[n]; next = n; }
-    }
-    const tx = next >= 0 ? (next % MAP_W) + 0.5 : best.x, ty = next >= 0 ? Math.floor(next / MAP_W) + 0.5 : best.y;
-    const want = Math.atan2(ty - p.y, tx - p.x);
-    const d2 = Math.atan2(Math.sin(want - p.ang), Math.cos(want - p.ang));
-    p.ang += Math.max(-3.2 * dt, Math.min(3.2 * dt, d2));
-    p.botState.ly = Math.abs(d2) < 1.0 ? -0.85 : -0.15;
-    p.botState.lx = 0;
-    p.botState.fire = false;
-    return;
-  }
   const targetAng = Math.atan2(best.y - p.y, best.x - p.x);
   const diff = Math.atan2(Math.sin(targetAng - p.ang), Math.cos(targetAng - p.ang));
   p.ang += Math.max(-2.4 * dt, Math.min(2.4 * dt, diff));
+  const canSee = lineOfSight(p.x, p.y, best.x, best.y);
   p.botState.ly = bestD > 4.2 ? -0.65 : (bestD < 2.2 ? 0.5 : 0);
-  p.botState.lx = 0.55 * p.botState.strafe;
-  p.botState.fire = Math.abs(diff) < 0.25 && bestD < 13;
-}
-
-function angleDiff(a, b) {
-  return Math.atan2(Math.sin(a - b), Math.cos(a - b));
-}
-
-// Apuntado automático: el rival visible más cercano a la mira (hasta ~75° a cada lado y 14 casillas).
-function findAutoTarget(p) {
-  let best = null, bestScore = Infinity;
-  for (const e of allEntities()) {
-    if (e === p || e.deadTimer > 0 || sameTeam(p, e)) continue;
-    const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy);
-    if (d > 14) continue;
-    const diff = Math.abs(angleDiff(Math.atan2(dy, dx), p.ang));
-    if (diff > AUTO_AIM_CONE) continue;
-    const score = diff * 3 + d * 0.15 - (e === p.lock ? 0.6 : 0);
-    if (score < bestScore && lineOfSight(p.x, p.y, e.x, e.y)) { bestScore = score; best = e; }
-  }
-  return best;
-}
-
-// Gira la cámara sola hacia el rival (suave). Si la persona mueve la cámara a mano, espera un momento.
-function autoAimStep(p, dt) {
-  if (p.manualT > 0) { p.manualT -= dt; p.lock = null; return; }
-  p.lockT -= dt;
-  if (p.lockT <= 0 || (p.lock && p.lock.deadTimer > 0)) {
-    p.lockT = 0.2;
-    p.lock = findAutoTarget(p);
-  }
-  // La altura de la mira la decide cada jugador (antes volvía sola al centro y no dejaba mirar arriba/abajo).
-  if (!p.lock) return;
-  const diff = angleDiff(Math.atan2(p.lock.y - p.y, p.lock.x - p.x), p.ang);
-  const maxStep = AUTO_AIM_SPEED * dt;
-  p.ang += Math.max(-maxStep, Math.min(maxStep, diff * Math.min(1, dt * 7)));
+  p.botState.lx = canSee ? 0.55 * p.botState.strafe : 0.75 * p.botState.strafe;
+  p.botState.fire = canSee && Math.abs(diff) < 0.25 && bestD < 13;
 }
 
 function tryMove(p, nx, ny) {
-  if (!touchesWall(nx, p.y)) p.x = nx;
-  if (!touchesWall(p.x, ny)) p.y = ny;
+  const r = 0.30;
+  if (!isWall(nx - r, p.y - r) && !isWall(nx + r, p.y - r) && !isWall(nx - r, p.y + r) && !isWall(nx + r, p.y + r)) {
+    p.x = nx;
+  }
+  if (!isWall(p.x - r, ny - r) && !isWall(p.x + r, ny - r) && !isWall(p.x - r, ny + r) && !isWall(p.x + r, ny + r)) {
+    p.y = ny;
+  }
 }
 
 function stepSimulation(dt) {
   if (matchOver) return;
-  matchTime += dt;
 
   const ents = allEntities();
   for (const p of ents) {
+    if (p.isRemotePana) continue;
     if (p.deadTimer > 0) {
       p.deadTimer -= dt;
       if (p.deadTimer <= 0) respawnEntity(p);
@@ -2069,48 +779,28 @@ function stepSimulation(dt) {
       moveLY = Math.abs(p.input.ly) > 0.05 ? p.input.ly : dpadLY;
       moveLX = Math.abs(p.input.lx) > 0.05 ? p.input.lx : dpadLX;
       moveRX = p.input.rx || 0;
-      wantFire = p.input.fire && !p.fireLock;
+      wantFire = p.input.fire;
 
-      // Mirar con el dedo: lo acumulado se aplica suave en cada cuadro (sin saltos).
-      if (p.aimQ || p.pitchQ) {
-        const k = Math.min(1, dt * AIM_SMOOTH);
-        const da = p.aimQ * k, dp = p.pitchQ * k;
-        p.ang += da;
-        p.aimQ -= da;
-        p.pitch = Math.max(-PITCH_MAX, Math.min(PITCH_MAX, p.pitch + dp));
-        p.pitchQ -= dp;
-        if (Math.abs(p.aimQ) < 1e-4) p.aimQ = 0;
-        if (Math.abs(p.pitchQ) < 1e-4) p.pitchQ = 0;
+      // Dedicated Turn L / Turn R buttons + hybrid D-Pad steering so even 1-thumb left-hand steering turns corners!
+      if (Math.abs(moveRX) > 0.05) {
+        p.ang += moveRX * 2.65 * dt;
+      } else if (Math.abs(moveLX) > 0.15) {
+        p.ang += moveLX * 1.45 * dt;
       }
 
-      // Girar: ↺/↻ siempre; con la cruceta, izquierda/derecha gira (con apuntado automático gira del todo,
-      // sin él gira un poco y se desliza de lado). El giro arranca y frena suave.
-      let turnIn = 0;
-      if (Math.abs(moveRX) > 0.05) turnIn = moveRX;
-      else if (Math.abs(moveLX) > 0.15) turnIn = moveLX * (autoAim ? 0.85 : 0.55);
-      if (turnIn) p.manualT = Math.max(p.manualT, 0.5);
-      p.turnVel += (turnIn * TURN_SPEED - p.turnVel) * Math.min(1, dt * 9);
-      if (!turnIn && Math.abs(p.turnVel) < 0.02) p.turnVel = 0;
-      p.ang += p.turnVel * dt;
-
-      if (autoAim) {
-        autoAimStep(p, dt);
-      } else if (wantFire) {
-        // Sin apuntado automático: solo una ayuda suave mientras se dispara.
+      // Gentle rotational target lock when firing
+      if (wantFire) {
         const lock = findClosestVisibleEnemy(p, 0.35);
         if (lock) p.ang += lock.diff * 4.5 * dt;
       }
     }
 
     const fwd = -moveLY;
-    const str = (p.human && autoAim) ? 0 : moveLX * 0.55;
-    const spd = p.carrying ? 3.7 : 4.1;   // con la bandera se corre un poco más lento
+    const str = moveLX * 0.55;
+    const spd = 4.1;
     const vx = (Math.cos(p.ang) * fwd - Math.sin(p.ang) * str) * spd * dt;
     const vy = (Math.sin(p.ang) * fwd + Math.cos(p.ang) * str) * spd * dt;
-    const ox = p.x, oy = p.y;
     tryMove(p, p.x + vx, p.y + vy);
-    p.moving = Math.abs(p.x - ox) + Math.abs(p.y - oy) > 0.2 * dt;
-    if (p.moving) p.walkT += dt;
 
     if (p.z > 0 || p.vz !== 0) {
       p.z += p.vz * dt;
@@ -2120,9 +810,8 @@ function stepSimulation(dt) {
 
     if (p.reloadTimer > 0) {
       p.reloadTimer -= dt;
-      if (p.reloadTimer <= 0) p.mags[p.weap] = WEAPONS[p.weap].mag;
+      if (p.reloadTimer <= 0) p.ammo = WEAPONS[p.weap].mag;
     }
-    if (p.invuln > 0) p.invuln = Math.max(0, p.invuln - dt);
     if (p.fireCd > 0) p.fireCd -= dt;
     if (p.recoil > 0) p.recoil = Math.max(0, p.recoil - dt * 6);
     if (p.hitMarker > 0) p.hitMarker = Math.max(0, p.hitMarker - dt * 4);
@@ -2135,29 +824,17 @@ function stepSimulation(dt) {
     for (const pk of PICKUPS) {
       if (pk.timer > 0) continue;
       if (Math.hypot(pk.x - p.x, pk.y - p.y) < 0.65) {
-        let took = false;
         if (pk.type === "health" && p.hp < 100) {
           p.hp = Math.min(100, p.hp + 50);
           pk.timer = 8;
-          took = true;
         } else if (pk.type === "shield" && p.shield < 75) {
           p.shield = Math.min(75, p.shield + 50);
           pk.timer = 10;
-          took = true;
         } else if (pk.type === "weapon") {
-          p.owned[pk.wid] = true;
           p.weap = pk.wid;
-          p.mags[pk.wid] = WEAPONS[pk.wid].mag;
+          p.ammo = WEAPONS[pk.wid].mag;
           p.reloadTimer = 0;
           pk.timer = 7;
-          took = true;
-        }
-        if (took) {
-          burst(pk.x, pk.y, 0.3, 12, 1.6, 0.5, 0.04, pickupRgb(pk), -1);
-          if (p.human) {
-            playSfx(pk.type === "health" ? "health" : (pk.type === "shield" ? "shield" : "pickup"));
-            buzzPlayer(p, { buzz: 25 }, 150);
-          }
         }
       }
     }
@@ -2166,20 +843,14 @@ function stepSimulation(dt) {
   for (const pk of PICKUPS) {
     if (pk.timer > 0) pk.timer -= dt;
   }
-  if (gameMode === "ctf" && !matchOver) stepFlags(dt);
 
   for (let i = projectiles.length - 1; i >= 0; i--) {
     const r = projectiles[i];
+    r.x += r.vx * dt;
+    r.y += r.vy * dt;
     r.life -= dt;
-    let explode = r.life <= 0;
-    // Avance en pasos de 0.1 como máximo: el cohete se queda en el último punto libre
-    // antes de la pared, así la explosión no nace dentro del muro.
-    const steps = Math.max(1, Math.ceil(Math.hypot(r.vx, r.vy) * dt / 0.1));
-    for (let s = 0; s < steps && !explode; s++) {
-      const nx = r.x + r.vx * dt / steps, ny = r.y + r.vy * dt / steps;
-      if (isWall(nx, ny)) { explode = true; break; }
-      r.x = nx;
-      r.y = ny;
+    let explode = r.life <= 0 || isWall(r.x, r.y);
+    if (!explode) {
       for (const e of ents) {
         if (e !== r.owner && e.deadTimer <= 0 && !sameTeam(r.owner, e) && Math.hypot(e.x - r.x, e.y - r.y) < 0.5) {
           explode = true;
@@ -2187,1759 +858,358 @@ function stepSimulation(dt) {
         }
       }
     }
-    if (!explode) {
-      spawnPart(r.x, r.y, r.z === undefined ? 0.45 : r.z, (Math.random() - 0.5) * 0.4, (Math.random() - 0.5) * 0.4, 0.2, 0.35, 0.07, RGB_SMOKE, -0.4);
-    }
     if (explode) {
-      explodeRocket(r, ents);
+      playSfx("boom");
+      for (const e of ents) {
+        if (e.deadTimer > 0 || sameTeam(r.owner, e)) continue;
+        const d = Math.hypot(e.x - r.x, e.y - r.y);
+        if (d < 2.4) {
+          const splash = Math.round(r.weap.dmg * (1 - d / 2.6));
+          if (splash > 5) damageEntity(r.owner, e, splash, r.weap);
+        }
+      }
       projectiles.splice(i, 1);
     }
   }
-  updateParticles(dt);
 }
 
-// ==================== RENDER 3D EN BÚFER DE BAJA RESOLUCIÓN ====================
-// Cada vista se dibuja píxel a píxel en un Uint32Array (unos 340x190 por jugador),
-// se sube una sola vez con putImageData y se escala sin suavizado con drawImage.
-const TEX = 64, TEX_MASK = 63;
-const WALL_H = 1.2;        // altura de las paredes (unidades de celda)
-const EYE_H = 0.55;        // altura de los ojos
-const JUMP_VIS = 0.4;      // cuánto sube la cámara al saltar (la física sube hasta 0.8)
-const FOV = 1.15;          // campo de visión horizontal (radianes, ~66°)
-const FOV_ZOOM = 0.55;
-const FOG_LEVELS = 20;
-const FOG_MAX = 0.86;
-let FOG_RGB = [30, 18, 64];
-
-function rnd32(seed) {
-  let a = seed >>> 0;
-  return function () {
-    a = (a + 0x6D2B79F5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-function packRGB(r, g, b) {
-  return (0xFF000000 | (b << 16) | (g << 8) | r) >>> 0;
-}
-
-// Lienzo de textura en JS puro: color por píxel (float) y marca de "emisivo" (neón: la niebla lo apaga menos).
-function newTex() {
-  return { rgb: new Float32Array(TEX * TEX * 3), emis: new Uint8Array(TEX * TEX) };
-}
-function texSet(t, x, y, c, e) {
-  if (x < 0 || y < 0 || x >= TEX || y >= TEX) return;
-  const i = y * TEX + x;
-  t.rgb[i * 3] = c[0]; t.rgb[i * 3 + 1] = c[1]; t.rgb[i * 3 + 2] = c[2];
-  t.emis[i] = e ? 1 : 0;
-}
-function texRect(t, x, y, w, h, c, e) {
-  for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) texSet(t, xx, yy, c, e);
-}
-function mul(c, k) { return [c[0] * k, c[1] * k, c[2] * k]; }
-function mix(a, b, k) { return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]; }
-
-function texMetal(t, base, seed) {
-  const r = rnd32(seed);
-  for (let y = 0; y < TEX; y++) {
-    const shade = 1.08 - (y / TEX) * 0.22;
-    for (let x = 0; x < TEX; x++) {
-      const n = (r() - 0.5) * 10;
-      texSet(t, x, y, [base[0] * shade + n, base[1] * shade + n, base[2] * shade + n], 0);
-    }
-  }
-}
-function texBevel(t, x, y, w, h, base) {
-  const hi = mix(base, [255, 255, 255], 0.18), lo = mul(base, 0.35);
-  texRect(t, x, y, w, 1, hi); texRect(t, x, y, 1, h, hi);
-  texRect(t, x, y + h - 1, w, 1, lo); texRect(t, x + w - 1, y, 1, h, lo);
-}
-
-// ---------- Estilos de pared (texturas procedurales de 64x64) ----------
-function texMulPx(t, x, y, k) {
-  if (x < 0 || y < 0 || x >= TEX || y >= TEX) return;
-  const i = (y * TEX + x) * 3;
-  t.rgb[i] *= k; t.rgb[i + 1] *= k; t.rgb[i + 2] *= k;
-}
-function texGlow(t, x, y, w, h, neon) {   // tira de neón con halo de 1 texel
-  texRect(t, x - 1, y - 1, w + 2, h + 2, mul(neon, 0.42), 1);
-  texRect(t, x, y, w, h, neon, 1);
-}
-
-const WALL_STYLES = {
-  panels(t, base, neon, seed) {           // paneles sci-fi con franja de neón
-    texMetal(t, base, seed);
-    texBevel(t, 0, 0, 32, 64, base); texBevel(t, 32, 0, 32, 64, base);
-    texGlow(t, 0, 40, 64, 2, neon);
-    for (const vx of [6, 38]) for (const vy of [50, 53, 56, 59]) texRect(t, vx, vy, 20, 1, mul(base, 0.35));
-    texRect(t, 7, 9, 3, 3, neon, 1); texRect(t, 39, 9, 3, 3, mix(neon, [255, 120, 200], 0.6), 1);
-    for (const [rx, ry] of [[3, 3], [28, 3], [35, 3], [60, 3], [3, 30], [28, 30], [35, 30], [60, 30]]) texRect(t, rx, ry, 1, 1, mix(base, [255, 255, 255], 0.4));
-  },
-  tube(t, base, neon, seed) {             // tubo de neón vertical y franjas diagonales
-    texMetal(t, base, seed);
-    texBevel(t, 0, 0, 64, 22, base); texBevel(t, 0, 22, 64, 22, base); texBevel(t, 0, 44, 64, 20, base);
-    texGlow(t, 30, 0, 4, 64, neon);
-    for (let y = 47; y < 62; y++) for (let x = 2; x < 62; x++) {
-      if (x >= 28 && x <= 35) continue;
-      if (((x + y) >> 2) & 1) texSet(t, x, y, mul(base, 0.4));
-    }
-  },
-  grid4(t, base, neon, seed) {            // 4 paneles con luces
-    texMetal(t, base, seed);
-    for (const px of [0, 32]) for (const py of [0, 32]) {
-      texBevel(t, px, py, 32, 32, base);
-      texBevel(t, px + 5, py + 5, 22, 22, mul(base, 1.2));
-      texGlow(t, px + 14, py + 14, 4, 4, neon);
-    }
-    texRect(t, 0, 31, 64, 2, mul(neon, 0.8), 1);
-  },
-  ring(t, base, neon, seed) {             // núcleo con anillo de energía
-    texMetal(t, base, seed);
-    texBevel(t, 0, 0, 64, 64, base);
-    for (let y = 0; y < TEX; y++) for (let x = 0; x < TEX; x++) {
-      const d = Math.hypot(x - 31.5, y - 31.5);
-      if (d >= 17 && d < 20) texSet(t, x, y, neon, 1);
-      else if (d >= 16 && d < 21) texSet(t, x, y, mul(neon, 0.45), 1);
-      else if (d < 11) { const k = 1 - d / 11; texSet(t, x, y, mix(mul(neon, 0.4), mix(neon, [255, 255, 255], 0.6), k * k), 1); }
-    }
-    for (const [bx, by] of [[4, 4], [58, 4], [4, 58], [58, 58]]) texRect(t, bx, by, 2, 2, mix(base, [255, 255, 255], 0.45));
-  },
-  blocks(t, base, neon, seed) {           // sillares de piedra con friso dorado
-    texMetal(t, base, seed);
-    for (let row = 0; row < 4; row++) {
-      const off = row % 2 ? 16 : 0;
-      for (let k = -1; k < 2; k++) texBevel(t, off + k * 32, row * 16, 32, 16, base);
-    }
-    texGlow(t, 0, 31, 64, 2, neon);
-    for (const gx of [10, 42]) { texRect(t, gx, 42, 12, 1, mul(neon, 0.7), 1); texRect(t, gx + 5, 38, 2, 9, mul(neon, 0.7), 1); }
-  },
-  pillar(t, base, neon, seed) {           // columna estriada con anillos de luz
-    texMetal(t, base, seed);
-    for (let x = 0; x < TEX; x++) {
-      const k = 0.72 + 0.38 * Math.cos(((x % 16) / 16) * Math.PI * 2);
-      for (let y = 0; y < TEX; y++) texMulPx(t, x, y, k);
-    }
-    texRect(t, 0, 0, 64, 3, mix(base, [255, 255, 255], 0.25)); texRect(t, 0, 61, 64, 3, mix(base, [255, 255, 255], 0.25));
-    texGlow(t, 0, 5, 64, 2, neon); texGlow(t, 0, 57, 64, 2, neon);
-  },
-  glyph(t, base, neon, seed) {            // piedra oscura con runas de neón
-    texMetal(t, base, seed);
-    texBevel(t, 0, 0, 64, 64, base);
-    const r = rnd32(seed + 5);
-    for (let cy = 0; cy < 4; cy++) for (let cx = 0; cx < 4; cx++) {
-      if (r() < 0.45) continue;
-      const ox = cx * 16 + 4, oy = cy * 16 + 4;
-      for (let s = 0; s < 4; s++) {
-        const vert = r() < 0.5, sx = ox + ((r() * 3) | 0) * 3, sy = oy + ((r() * 3) | 0) * 3;
-        texRect(t, sx, sy, vert ? 1 : 7, vert ? 7 : 1, neon, 1);
-      }
-    }
-  },
-  bricks(t, base, neon, seed) {           // ladrillo de fábrica con lámpara
-    const r = rnd32(seed), mortar = mul(base, 0.45);
-    const shade = new Float32Array(64);
-    for (let i = 0; i < 64; i++) shade[i] = 0.82 + r() * 0.3;
-    for (let y = 0; y < TEX; y++) for (let x = 0; x < TEX; x++) {
-      const row = y >> 3, off = row % 2 ? 8 : 0, bx = (x + off) % 16, by = y % 8;
-      if (bx === 0 || by === 0) texSet(t, x, y, mortar);
-      else {
-        const k = shade[(row * 4 + (((x + off) >> 4) & 3)) & 63] + (r() - 0.5) * 0.08;
-        texSet(t, x, y, mul(base, k));
-      }
-    }
-    texRect(t, 26, 5, 12, 8, [30, 26, 22]);
-    texGlow(t, 28, 7, 8, 4, neon);
-    for (let y = 52; y < 64; y++) for (let x = 0; x < 64; x++) texMulPx(t, x, y, 0.75 - (y - 52) * 0.02);
-  },
-  pipes(t, base, neon, seed) {            // tuberías con bridas y válvulas
-    texMetal(t, mul(base, 0.55), seed);
-    for (const px of [4, 26, 48]) {
-      for (let x = 0; x < 12; x++) {
-        const k = 0.5 + 0.7 * Math.sin(((x + 0.5) / 12) * Math.PI);
-        for (let y = 0; y < TEX; y++) texSet(t, px + x, y, mul(base, k));
-      }
-      for (const fy of [10, 34, 58]) texRect(t, px - 1, fy, 14, 3, mul(base, 1.3));
-      texGlow(t, px + 4, 21, 4, 4, neon);
-    }
-  },
-  hazard(t, base, neon, seed) {           // placa con franjas de advertencia
-    texMetal(t, base, seed);
-    texBevel(t, 0, 0, 64, 64, base);
-    for (let y = 44; y < 58; y++) for (let x = 1; x < 63; x++) texSet(t, x, y, ((x + y) >> 3) & 1 ? mul(neon, 0.85) : [22, 20, 16]);
-    texGlow(t, 29, 14, 6, 6, [255, 70, 60]);
-    for (const [rx, ry] of [[4, 4], [59, 4], [4, 38], [59, 38]]) texRect(t, rx, ry, 2, 2, mix(base, [255, 255, 255], 0.4));
-  },
-  glass(t, base, neon, seed) {            // cristal con brillos diagonales y marco luminoso
-    const r = rnd32(seed);
-    for (let y = 0; y < TEX; y++) for (let x = 0; x < TEX; x++) {
-      const k = 0.75 + 0.35 * (1 - Math.abs((x % 32) - 15.5) / 16) + (r() - 0.5) * 0.04;
-      let c = mul(base, k);
-      if (((x - y + 64) & 31) < 3) c = mix(c, [255, 255, 255], 0.22);
-      texSet(t, x, y, c);
-    }
-    const edge = mix(neon, base, 0.25);
-    texRect(t, 0, 0, 64, 1, edge, 1); texRect(t, 0, 63, 64, 1, edge, 1);
-    texRect(t, 0, 0, 1, 64, edge, 1); texRect(t, 31, 0, 2, 64, edge, 1); texRect(t, 63, 0, 1, 64, edge, 1);
-    texGlow(t, 0, 31, 64, 1, neon);
-  },
-  hedge(t, base, neon, seed) {            // seto con florecitas
-    const r = rnd32(seed);
-    const blob = new Float32Array(256);
-    for (let i = 0; i < 256; i++) blob[i] = 0.7 + r() * 0.5;
-    for (let y = 0; y < TEX; y++) for (let x = 0; x < TEX; x++) {
-      const k = blob[((y >> 2) << 4) | (x >> 2)] * (0.85 + r() * 0.3);
-      texSet(t, x, y, mul(base, k));
-    }
-    for (let i = 0; i < 16; i++) {
-      const fx = 2 + ((r() * 60) | 0), fy = 2 + ((r() * 60) | 0);
-      texRect(t, fx, fy, 2, 2, neon, 1);
-      texSet(t, fx, fy, mix(neon, [255, 255, 255], 0.5), 1);
-    }
-  },
-  bark(t, base, neon, seed) {             // tronco con farolito y hojas arriba
-    const r = rnd32(seed);
-    const col = new Float32Array(64);
-    for (let x = 0; x < 64; x++) col[x] = 0.75 + 0.3 * Math.sin(x * 0.9 + r() * 2);
-    for (let y = 0; y < TEX; y++) for (let x = 0; x < TEX; x++) texSet(t, x, y, mul(base, col[x] * (0.9 + r() * 0.2)));
-    for (let y = 0; y < 12; y++) for (let x = 0; x < TEX; x++) {
-      if (r() < 0.75 - y * 0.05) texSet(t, x, y, mul([46, 120, 56], 0.7 + r() * 0.5));
-    }
-    texRect(t, 23, 24, 18, 20, [36, 26, 18]);
-    texGlow(t, 26, 27, 12, 14, neon);
-    texRect(t, 30, 31, 4, 6, mix(neon, [255, 255, 255], 0.6), 1);
-  },
-  water(t, base, neon, seed) {            // fuente: borde de piedra y agua que brilla
-    const r = rnd32(seed), stone = [116, 112, 124];
-    for (let y = 0; y < TEX; y++) for (let x = 0; x < TEX; x++) {
-      if (y < 8 || y >= 46) {
-        const by = y < 8 ? y : y - 46, off = (y < 8 ? 0 : 1) * 8;
-        texSet(t, x, y, (((x + off) % 16 === 0) || by === 0) ? mul(stone, 0.5) : mul(stone, 0.85 + r() * 0.2));
-      } else {
-        const wave = (x + Math.sin(y * 0.55) * 3 + 64) % 12;
-        if (wave < 1.6) texSet(t, x, y, mix(neon, base, 0.3), 1);
-        else texSet(t, x, y, mul(base, 0.8 + 0.25 * Math.sin((x + y) * 0.3)));
-      }
-    }
-    texGlow(t, 0, 8, 64, 1, neon);
-  },
-};
-
-const FLOOR_STYLES = {
-  grid(t, base, line, seed) {             // rejilla de neón
-    texMetal(t, base, seed);
-    texBevel(t, 3, 3, 58, 58, mul(base, 1.6));
-    texRect(t, 30, 30, 4, 4, mul(base, 1.9));
-    for (let i = 0; i < TEX; i++) {
-      for (const e of [0, 63]) { texSet(t, i, e, line, 1); texSet(t, e, i, line, 1); }
-      for (const e of [1, 62]) { texSet(t, i, e, mul(line, 0.38), 1); texSet(t, e, i, mul(line, 0.38), 1); }
-    }
-  },
-  tiles(t, base, line, seed) {            // baldosas de templo con rombo grabado
-    texMetal(t, base, seed);
-    texBevel(t, 1, 1, 62, 62, mul(base, 1.5));
-    for (let y = 0; y < TEX; y++) for (let x = 0; x < TEX; x++) {
-      const d = Math.abs(x - 31.5) + Math.abs(y - 31.5);
-      if (d > 26.5 && d < 28.5) texSet(t, x, y, mul(line, 0.8), 1);
-    }
-    for (let i = 0; i < TEX; i++) { texSet(t, i, 0, mul(line, 0.55), 1); texSet(t, 0, i, mul(line, 0.55), 1); }
-  },
-  plates(t, base, line, seed) {           // chapa antideslizante con línea amarilla
-    texMetal(t, base, seed);
-    for (let y = 0; y < TEX; y++) for (let x = 0; x < TEX; x++) {
-      if (((x + y) % 8 === 0) && ((x - y + 64) % 16 === 0)) { texSet(t, x, y, mul(base, 1.9)); texSet(t, x + 1, y, mul(base, 1.5)); }
-    }
-    texRect(t, 0, 0, 64, 1, mul(base, 0.4)); texRect(t, 0, 0, 1, 64, mul(base, 0.4));
-    for (let x = 0; x < TEX; x++) for (let y = 30; y < 33; y++) texSet(t, x, y, (x >> 2) & 1 ? mul(line, 0.75) : [24, 22, 18], (x >> 2) & 1);
-  },
-  grass(t, base, line, seed) {            // césped con caminito de piedra
-    const r = rnd32(seed);
-    for (let y = 0; y < TEX; y++) for (let x = 0; x < TEX; x++) {
-      const k = 0.75 + r() * 0.45 + (((x * 7 + y * 3) % 11) === 0 ? 0.25 : 0);
-      texSet(t, x, y, mul(base, k));
-    }
-    for (let i = 0; i < TEX; i++) for (const e of [0, 1, 62, 63]) {
-      const c = mul(line, 0.75 + r() * 0.3);
-      texSet(t, i, e, c); texSet(t, e, i, c);
-    }
-  },
-};
-
-// Temas: [estilo, color base, color neón] por tipo de pared; suelo; niebla; cielo; silueta del horizonte.
-const THEMES = {
-  arena: {
-    walls: { 1: ["panels", [28, 38, 74], [56, 189, 248]], 2: ["tube", [74, 22, 42], [251, 113, 133]], 3: ["grid4", [20, 60, 48], [52, 211, 153]], 4: ["ring", [70, 44, 14], [251, 191, 36]] },
-    floor: ["grid", [13, 15, 32], [90, 110, 255]], fog: [30, 18, 64],
-    sky: [[190, 80, 210], [96, 40, 140], [26, 18, 64], [5, 6, 18]], skyline: "city",
-    silh: [[12, 9, 30], [110, 60, 190], [120, 90, 190]], stars: true },
-  templo: {
-    walls: { 1: ["blocks", [58, 44, 84], [251, 191, 36]], 2: ["pillar", [92, 70, 130], [232, 121, 249]], 3: ["glyph", [42, 32, 72], [103, 232, 249]], 4: ["ring", [96, 54, 22], [255, 170, 60]] },
-    floor: ["tiles", [26, 20, 44], [217, 70, 239]], fog: [40, 16, 52],
-    sky: [[255, 130, 190], [150, 44, 130], [44, 16, 64], [8, 4, 22]], skyline: "pyramids",
-    silh: [[20, 8, 30], [255, 150, 80], [255, 200, 120]], stars: true },
-  fabrica: {
-    walls: { 1: ["bricks", [92, 48, 34], [251, 146, 60]], 2: ["pipes", [70, 76, 86], [250, 204, 21]], 3: ["hazard", [84, 74, 32], [250, 204, 21]], 4: ["panels", [54, 60, 70], [248, 113, 113]] },
-    floor: ["plates", [34, 34, 38], [250, 204, 21]], fog: [46, 30, 22],
-    sky: [[255, 160, 70], [160, 80, 36], [52, 30, 24], [12, 9, 9]], skyline: "chimneys",
-    silh: [[18, 12, 10], [220, 110, 40], [255, 190, 90]], stars: false },
-  cristal: {
-    walls: { 1: ["glass", [30, 74, 96], [125, 249, 255]], 2: ["glass", [44, 62, 118], [165, 180, 252]], 3: ["glass", [30, 92, 92], [94, 234, 212]], 4: ["ring", [28, 52, 86], [56, 189, 248]] },
-    floor: ["grid", [10, 24, 32], [94, 234, 212]], fog: [14, 42, 56],
-    sky: [[130, 230, 255], [40, 120, 160], [10, 32, 54], [2, 8, 18]], skyline: "crystals",
-    silh: [[6, 18, 30], [120, 240, 255], [180, 250, 255]], stars: true },
-  jardin: {
-    walls: { 1: ["hedge", [26, 74, 38], [244, 114, 182]], 2: ["hedge", [32, 88, 42], [253, 224, 71]], 3: ["bark", [78, 52, 32], [255, 210, 120]], 4: ["water", [24, 64, 104], [125, 211, 252]] },
-    floor: ["grass", [22, 52, 28], [150, 140, 120]], fog: [18, 36, 44],
-    sky: [[255, 170, 200], [120, 80, 160], [26, 32, 72], [6, 8, 26]], skyline: "trees",
-    silh: [[8, 20, 16], [150, 230, 170], [255, 220, 140]], stars: true },
-};
-
-// Versiones con niebla precalculadas (y difuminadas a lo lejos para que la rejilla no parpadee).
-// column = true guarda la textura por columnas (las paredes se recorren en vertical).
-function bakeLevels(t, sideMul, column, fog) {
-  const rgb = t.rgb, emis = t.emis, N = TEX * TEX;
-  let ar = 0, ag = 0, ab = 0;
-  for (let i = 0; i < N; i++) { ar += rgb[i * 3]; ag += rgb[i * 3 + 1]; ab += rgb[i * 3 + 2]; }
-  ar = (ar / N) * sideMul; ag = (ag / N) * sideMul; ab = (ab / N) * sideMul;
-  const levels = [];
-  for (let L = 0; L < FOG_LEVELS; L++) {
-    const f = (L / (FOG_LEVELS - 1)) * FOG_MAX;
-    const blur = Math.max(0, Math.min(0.85, (L - 6) / 9));
-    const out = new Uint32Array(N);
-    for (let y = 0; y < TEX; y++) for (let x = 0; x < TEX; x++) {
-      const i = y * TEX + x, e = emis[i];
-      const fe = e ? f * 0.5 : f, bl = e ? blur * 0.6 : blur;
-      let r = rgb[i * 3] * sideMul, g = rgb[i * 3 + 1] * sideMul, b = rgb[i * 3 + 2] * sideMul;
-      r += (ar - r) * bl; g += (ag - g) * bl; b += (ab - b) * bl;
-      r += (fog[0] - r) * fe; g += (fog[1] - g) * fe; b += (fog[2] - b) * fe;
-      r = r < 0 ? 0 : (r > 255 ? 255 : r + 0.5) | 0;
-      g = g < 0 ? 0 : (g > 255 ? 255 : g + 0.5) | 0;
-      b = b < 0 ? 0 : (b > 255 ? 255 : b + 0.5) | 0;
-      out[column ? x * TEX + y : i] = packRGB(r, g, b);
-    }
-    levels.push(out);
-  }
-  return levels;
-}
-
-const FOG_LUT = new Uint8Array(512);
-for (let i = 0; i < 512; i++) {
-  const d = i / 16;
-  let t = (d - 1.5) / 15;
-  t = t < 0 ? 0 : (t > 1 ? 1 : t);
-  FOG_LUT[i] = Math.round(Math.pow(t, 0.9) * (FOG_LEVELS - 1));
-}
-function fogLevel(d) {
-  const i = (d * 16) | 0;
-  return FOG_LUT[i > 511 ? 511 : i];
-}
-
-// Silueta del horizonte: altura (tangente del ángulo) por columna angular y ventanas encendidas.
-const SKY_N = 1024;
-function buildSkyline(kind, line, win) {
-  const r = rnd32(77 + kind.length * 31);
-  line.fill(0);
-  win.fill(0);
-  const bump = (center, half, h, shape) => {
-    for (let k = -half; k <= half; k++) {
-      const u = ((center + k) % SKY_N + SKY_N) % SKY_N, d = Math.abs(k) / half;
-      const v = shape === "tri" ? h * (1 - d) : h * Math.sqrt(Math.max(0, 1 - d * d));
-      if (v > line[u]) line[u] = v;
-    }
-  };
-  if (kind === "city") {
-    let i = 0;
-    while (i < SKY_N) {
-      const w = 6 + Math.floor(r() * 22), h = 0.035 + r() * r() * 0.16, wn = r() < 0.6 ? 1 + Math.floor(r() * 3) : 0;
-      for (let k = 0; k < w && i < SKY_N; k++, i++) { line[i] = h; win[i] = (k > 1 && k < w - 2) ? wn : 0; }
-    }
-  } else if (kind === "pyramids") {
-    for (let p = 0; p < 9; p++) { const h = 0.06 + r() * 0.14; bump((r() * SKY_N) | 0, Math.round(h * 520), h, "tri"); }
-    for (let p = 0; p < 14; p++) { const h = 0.02 + r() * 0.04; bump((r() * SKY_N) | 0, Math.round(h * 520), h, "tri"); }
-  } else if (kind === "chimneys") {
-    let i = 0;
-    while (i < SKY_N) {
-      const w = 20 + Math.floor(r() * 40), h = 0.03 + r() * 0.04;
-      for (let k = 0; k < w && i < SKY_N; k++, i++) { line[i] = h; win[i] = r() < 0.5 ? 1 : 0; }
-    }
-    for (let c = 0; c < 14; c++) {
-      const u = (r() * SKY_N) | 0, w = 3 + ((r() * 4) | 0), h = 0.12 + r() * 0.1;
-      for (let k = 0; k < w; k++) { line[(u + k) % SKY_N] = h; win[(u + k) % SKY_N] = 0; }
-    }
-  } else if (kind === "crystals") {
-    for (let p = 0; p < 40; p++) { const h = 0.03 + r() * r() * 0.22; bump((r() * SKY_N) | 0, 3 + ((r() * 9) | 0), h, "tri"); }
-  } else {   // "trees": copas redondas
-    for (let p = 0; p < 60; p++) { const h = 0.03 + r() * 0.08; bump((r() * SKY_N) | 0, 6 + ((r() * 14) | 0), h, "round"); }
-  }
-}
-
-let WALL_TEX = [null], FLOOR_TEX = [];
-
-const SKY_LUT = new Uint32Array(256);
-const SKYLINE = new Float32Array(SKY_N);
-const SKYWIN = new Uint8Array(SKY_N);
-let SILH = 0, SILH_EDGE = 0, SILH_WIN = 0;
-let STARS_ON = true;
-let MINI_COLORS = { 1: "#1d4ed8", 2: "#be123c", 3: "#047857", 4: "#b45309" };
-let currentTheme = "";
-const THEME_CACHE = new Map();
-
-function buildTheme(id) {
-  const th = THEMES[id] || THEMES.arena;
-  const walls = [null];
-  const mini = {};
-  for (let type = 1; type <= 4; type++) {
-    const [style, base, neon] = th.walls[type];
-    const t = newTex();
-    (WALL_STYLES[style] || WALL_STYLES.panels)(t, base, neon, type * 97 + id.length * 13);
-    walls.push([bakeLevels(t, 1, true, th.fog), bakeLevels(t, 0.72, true, th.fog)]);
-    mini[type] = cssRgb(mix(neon, base, 0.45));
-  }
-  const ft = newTex();
-  (FLOOR_STYLES[th.floor[0]] || FLOOR_STYLES.grid)(ft, th.floor[1], th.floor[2], 55);
-  const floor = bakeLevels(ft, 1, false, th.fog);
-  const [hot, glow, mid, top] = th.sky;
-  const sky = new Uint32Array(256);
-  for (let i = 0; i < 256; i++) {
-    const t = i / 255;
-    const c = t < 0.08 ? mix(hot, glow, t / 0.08) : (t < 0.4 ? mix(glow, mid, (t - 0.08) / 0.32) : mix(mid, top, (t - 0.4) / 0.6));
-    sky[i] = packRGB(c[0] | 0, c[1] | 0, c[2] | 0);
-  }
-  const line = new Float32Array(SKY_N), win = new Uint8Array(SKY_N);
-  buildSkyline(th.skyline, line, win);
-  return { walls, floor, sky, line, win, fog: th.fog, silh: th.silh.map(c => packRGB(c[0], c[1], c[2])), stars: th.stars, mini };
-}
-
-function applyTheme(id) {
-  let c = THEME_CACHE.get(id);
-  if (!c) { c = buildTheme(id); THEME_CACHE.set(id, c); }
-  WALL_TEX = c.walls;
-  FLOOR_TEX = c.floor;
-  SKY_LUT.set(c.sky);
-  SKYLINE.set(c.line);
-  SKYWIN.set(c.win);
-  FOG_RGB = c.fog;
-  [SILH, SILH_EDGE, SILH_WIN] = c.silh;
-  STARS_ON = c.stars;
-  MINI_COLORS = c.mini;
-  minimapCache = null;
-  currentTheme = id;
-}
-
-const STARS = [];
-(function () {
-  const r = rnd32(99);
-  for (let i = 0; i < 160; i++) STARS.push({ a: r() * Math.PI * 2, e: 0.2 + r() * 0.9, b: 60 + r() * 160, tw: r() * 6 });
-})();
-
-// ---------- Búfer de pantalla ----------
-const canvas = $("screen");
+// ==================== 4-PLAYER SPLIT-SCREEN 3D RENDERER ====================
+const canvas = document.getElementById("screen");
 const ctx = canvas.getContext("2d", { alpha: false });
-let W = 0, H = 0, S = 1, BW = 0, BH = 0;
-let bufCanvas = null, bufCtx = null, bufImg = null, BUF = null;
-let ZBUF = new Float32Array(1), ROWD = new Float32Array(1), ROWF = new Uint8Array(1), SKYROW = new Uint32Array(1);
-let COLTOP = new Int16Array(1), COLANG = new Float32Array(1);
 
-function resize() {
-  const wrap = $("arena-wrap");
-  W = canvas.width = Math.max(320, wrap.clientWidth || 1280);
-  H = canvas.height = Math.max(200, wrap.clientHeight || 720);
-  S = Math.max(1, Math.round(W / 690));
-  BW = Math.ceil(W / S);
-  BH = Math.ceil(H / S);
-  bufCanvas = document.createElement("canvas");
-  bufCanvas.width = BW;
-  bufCanvas.height = BH;
-  bufCtx = bufCanvas.getContext("2d", { alpha: false });
-  bufImg = bufCtx.createImageData(BW, BH);
-  BUF = new Uint32Array(bufImg.data.buffer);
-  ZBUF = new Float32Array(BW);
-  COLTOP = new Int16Array(BW);
-  COLANG = new Float32Array(BW);
-  ROWD = new Float32Array(BH);
-  ROWF = new Uint8Array(BH);
-  SKYROW = new Uint32Array(BH);
-  minimapCache = null;
-}
+const WALL_PALETTE = {
+  1: ["#1e3a8a", "#172554", "#38bdf8"],
+  2: ["#881337", "#4c0519", "#fb7185"],
+  3: ["#065f46", "#022c22", "#34d399"],
+  4: ["#78350f", "#451a03", "#fbbf24"],
+};
 
-// Paredes, suelo y cielo de una vista. cam = {x, y, ang, pitch, z (altura de ojos), fov}.
-function renderWorld(cam, ox, oy, w, h) {
-  const tanHalf = Math.tan(cam.fov * 0.5);
-  const dirX = Math.cos(cam.ang), dirY = Math.sin(cam.ang);
-  const plX = -dirY * tanHalf, plY = dirX * tanHalf;
-  const proj = (w * 0.5) / tanHalf;
-  const horizon = h * 0.5 + cam.pitch * h * 0.9;
-  const camZ = cam.z;
-  const px = cam.x, py = cam.y;
-  const startFloor = Math.max(0, Math.ceil(horizon));
-  for (let y = startFloor; y < h; y++) {
-    const d = camZ * proj / (y + 0.5 - horizon);
-    ROWD[y] = d;
-    ROWF[y] = fogLevel(d);
-  }
-  const skyScale = 255 / (proj * 0.75);
-  for (let y = 0; y < h; y++) {
-    let i = ((horizon - y) * skyScale) | 0;
-    SKYROW[y] = SKY_LUT[i < 0 ? 0 : (i > 255 ? 255 : i)];
-  }
-  const wallTop = (WALL_H - camZ);
-  const TWO_PI = Math.PI * 2;
+function renderViewport(p, vx, vy, vw, vh) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(vx, vy, vw, vh);
+  ctx.clip();
 
-  for (let x = 0; x < w; x++) {
-    const camX = 2 * (x + 0.5) / w - 1;
-    const rdx = dirX + plX * camX, rdy = dirY + plY * camX;
-    let mapX = px | 0, mapY = py | 0;
-    const ddx = rdx === 0 ? 1e30 : Math.abs(1 / rdx);
-    const ddy = rdy === 0 ? 1e30 : Math.abs(1 / rdy);
-    let stepX, stepY, sdx, sdy;
-    if (rdx < 0) { stepX = -1; sdx = (px - mapX) * ddx; } else { stepX = 1; sdx = (mapX + 1 - px) * ddx; }
-    if (rdy < 0) { stepY = -1; sdy = (py - mapY) * ddy; } else { stepY = 1; sdy = (mapY + 1 - py) * ddy; }
-    let hit = 0, side = 0, n = 0;
-    while (n++ < 48) {
-      if (sdx < sdy) { sdx += ddx; mapX += stepX; side = 0; } else { sdy += ddy; mapY += stepY; side = 1; }
+  const fov = p.input.zoom ? 0.56 : 1.04;
+  const horizon = vy + vh * 0.5 + p.pitch * vh * 0.65 + p.z * 18;
+
+  const skyGrad = ctx.createLinearGradient(0, vy, 0, horizon);
+  skyGrad.addColorStop(0, "#050816");
+  skyGrad.addColorStop(1, "#16213e");
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(vx, vy, vw, Math.max(0, horizon - vy));
+
+  const flrGrad = ctx.createLinearGradient(0, horizon, 0, vy + vh);
+  flrGrad.addColorStop(0, "#0b1120");
+  flrGrad.addColorStop(1, "#1e293b");
+  ctx.fillStyle = flrGrad;
+  ctx.fillRect(vx, horizon, vw, vy + vh - horizon);
+
+  const colW = 3;
+  const numRays = Math.ceil(vw / colW);
+  const zBuf = new Float32Array(numRays);
+
+  for (let i = 0; i < numRays; i++) {
+    const camX = (2 * i / numRays) - 1;
+    const rayAng = p.ang + Math.atan(camX * Math.tan(fov * 0.5));
+    const rCos = Math.cos(rayAng), rSin = Math.sin(rayAng);
+
+    let mapX = Math.floor(p.x), mapY = Math.floor(p.y);
+    const dDistX = Math.abs(1 / (rCos || 1e-6));
+    const dDistY = Math.abs(1 / (rSin || 1e-6));
+    let stepX, sideDistX, stepY, sideDistY;
+    if (rCos < 0) { stepX = -1; sideDistX = (p.x - mapX) * dDistX; }
+    else { stepX = 1; sideDistX = (mapX + 1.0 - p.x) * dDistX; }
+    if (rSin < 0) { stepY = -1; sideDistY = (p.y - mapY) * dDistY; }
+    else { stepY = 1; sideDistY = (mapY + 1.0 - p.y) * dDistY; }
+
+    let hit = 0, side = 0, steps = 0;
+    while (!hit && steps++ < 28) {
+      if (sideDistX < sideDistY) { sideDistX += dDistX; mapX += stepX; side = 0; }
+      else { sideDistY += dDistY; mapY += stepY; side = 1; }
       if (mapX < 0 || mapY < 0 || mapX >= MAP_W || mapY >= MAP_H) { hit = 1; break; }
       hit = MAP[mapY * MAP_W + mapX];
-      if (hit) break;
-    }
-    if (!hit) hit = 1;
-    let perp = side === 0 ? sdx - ddx : sdy - ddy;
-    if (perp < 0.04) perp = 0.04;
-    ZBUF[x] = perp;
-    let wx = side === 0 ? py + perp * rdy : px + perp * rdx;
-    wx -= Math.floor(wx);
-    let tx = (wx * TEX) | 0;
-    if (side === 0 && rdx > 0) tx = TEX_MASK - tx;
-    if (side === 1 && rdy < 0) tx = TEX_MASK - tx;
-
-    const ph = proj / perp;
-    const top = horizon - wallTop * ph;
-    const bot = horizon + camZ * ph;
-    let y0 = Math.ceil(top - 0.5), y1 = Math.ceil(bot - 0.5);
-    if (y0 < 0) y0 = 0; else if (y0 > h) y0 = h;
-    if (y1 < startFloor) y1 = startFloor;   // el suelo solo tiene distancia bajo el horizonte
-    if (y1 < 0) y1 = 0; else if (y1 > h) y1 = h;
-
-    // Cielo + silueta de ciudad (el ángulo de la columna decide qué edificio se ve).
-    let ang = cam.ang + Math.atan(camX * tanHalf);
-    ang -= Math.floor(ang / TWO_PI) * TWO_PI;
-    COLANG[x] = ang;
-    const u = ((ang / TWO_PI) * SKY_N) & (SKY_N - 1);
-    let silTop = Math.ceil(horizon - SKYLINE[u] * proj - 0.5);
-    if (silTop < 0) silTop = 0;
-    let o = oy * BW + ox + x;
-    const skyEnd = y0 < silTop ? y0 : silTop;
-    for (let y = 0; y < skyEnd; y++, o += BW) BUF[o] = SKYROW[y];
-    COLTOP[x] = skyEnd;
-    if (skyEnd < y0) {
-      const win = SKYWIN[u];
-      for (let y = skyEnd; y < y0; y++, o += BW) {
-        if (y === silTop) BUF[o] = SILH_EDGE;
-        else if (win && ((y - silTop) % (win + 2)) === 1 && ((u + y) & 1)) BUF[o] = SILH_WIN;
-        else BUF[o] = SILH;
-      }
     }
 
-    // Pared texturizada
-    const tex = WALL_TEX[hit][side][fogLevel(perp)];
-    const col = tx << 6;
-    const step = TEX / (WALL_H * ph);
-    let ty = (y0 + 0.5 - top) * step;
-    for (let y = y0; y < y1; y++, o += BW) {
-      const ti = ty | 0;
-      BUF[o] = tex[col + (ti > TEX_MASK ? TEX_MASK : ti)];
-      ty += step;
-    }
+    const perpDist = Math.max(0.12, (side === 0 ? (sideDistX - dDistX) : (sideDistY - dDistY)) * Math.cos(rayAng - p.ang));
+    zBuf[i] = perpDist;
 
-    // Suelo con rejilla de neón (cada fila tiene su distancia y su nivel de niebla)
-    for (let y = y1; y < h; y++, o += BW) {
-      const d = ROWD[y];
-      const fx = px + rdx * d, fy = py + rdy * d;
-      BUF[o] = FLOOR_TEX[ROWF[y]][(((fy * TEX) & TEX_MASK) << 6) | ((fx * TEX) & TEX_MASK)];
-    }
+    const lineH = (vh * 0.88) / perpDist;
+    const topY = horizon - lineH * 0.5;
+    const pal = WALL_PALETTE[hit] || WALL_PALETTE[1];
+    ctx.fillStyle = side === 1 ? pal[1] : pal[0];
+    const sx = vx + i * colW;
+    ctx.fillRect(sx, topY, colW, lineH);
+
+    ctx.fillStyle = pal[2];
+    ctx.fillRect(sx, topY, colW, 2);
+    ctx.fillRect(sx, topY + lineH - 2, colW, 2);
   }
 
-  // Estrellas que titilan, solo donde se ve cielo despejado.
-  const t = performance.now() * 0.001;
-  for (const s of (STARS_ON ? STARS : [])) {
-    let rel = s.a - cam.ang;
-    rel -= Math.round(rel / TWO_PI) * TWO_PI;
-    if (Math.abs(rel) > cam.fov * 0.5) continue;
-    const sx = (w * 0.5 * (1 + Math.tan(rel) / tanHalf)) | 0;
-    const sy = (horizon - s.e * proj) | 0;
-    if (sx < 0 || sx >= w || sy < 0 || sy >= COLTOP[sx]) continue;
-    const k = s.b * (0.65 + 0.35 * Math.sin(t * 2 + s.tw));
-    const o = (oy + sy) * BW + ox + sx;
-    const c = BUF[o];
-    const r = Math.min(255, (c & 255) + k), g = Math.min(255, ((c >> 8) & 255) + k), b = Math.min(255, ((c >> 16) & 255) + k);
-    BUF[o] = packRGB(r | 0, g | 0, b | 0);
+  const sprites = [];
+  for (const e of allEntities()) {
+    if (e === p || e.deadTimer > 0) continue;
+    sprites.push({ kind: "player", obj: e, dist: Math.hypot(e.x - p.x, e.y - p.y) });
   }
-  return { tanHalf, dirX, dirY, proj, horizon };
-}
-
-// Sprite con prueba de profundidad por columna (el zbuffer de las paredes) y niebla.
-function drawSprite(spr, ox, oy, w, h, sx, top, sw, sh, depth, alphaMul, flash) {
-  if (!spr || sw < 0.6 || sh < 0.6) return;
-  const left = sx - sw * 0.5;
-  let x0 = Math.ceil(left - 0.5), x1 = Math.ceil(left + sw - 0.5);
-  let y0 = Math.ceil(top - 0.5), y1 = Math.ceil(top + sh - 0.5);
-  if (x1 <= 0 || y1 <= 0 || x0 >= w || y0 >= h) return;
-  if (x0 < 0) x0 = 0;
-  if (x1 > w) x1 = w;
-  if (y0 < 0) y0 = 0;
-  if (y1 > h) y1 = h;
-  const SW = spr.w, SH = spr.h, data = spr.data;
-  const fx = SW / sw, fy = SH / sh;
-  const fog = (fogLevel(depth) / (FOG_LEVELS - 1)) * FOG_MAX;
-  const fogI = (fog * 256) | 0, keep = 256 - fogI;
-  const fr = FOG_RGB[0] * fogI, fg = FOG_RGB[1] * fogI, fb = FOG_RGB[2] * fogI;
-  for (let x = x0; x < x1; x++) {
-    if (depth >= ZBUF[x]) continue;
-    let tx = ((x + 0.5 - left) * fx) | 0;
-    if (tx >= SW) tx = SW - 1;
-    let ty = (y0 + 0.5 - top) * fy;
-    let o = (oy + y0) * BW + ox + x;
-    for (let y = y0; y < y1; y++, o += BW, ty += fy) {
-      let tyi = ty | 0;
-      if (tyi >= SH) tyi = SH - 1;
-      const c = data[tyi * SW + tx];
-      let a = c >>> 24;
-      if (a < 10) continue;
-      let r = c & 255, g = (c >> 8) & 255, b = (c >> 16) & 255;
-      if (flash) {
-        r += flash; g += flash; b += flash;
-        if (r > 255) r = 255;
-        if (g > 255) g = 255;
-        if (b > 255) b = 255;
-      }
-      r = (r * keep + fr) >> 8;
-      g = (g * keep + fg) >> 8;
-      b = (b * keep + fb) >> 8;
-      if (alphaMul < 1) a = (a * alphaMul) | 0;
-      if (a >= 248) {
-        BUF[o] = 0xFF000000 | (b << 16) | (g << 8) | r;
-      } else {
-        const d = BUF[o], ia = 255 - a;
-        r = (r * a + (d & 255) * ia) >> 8;
-        g = (g * a + ((d >> 8) & 255) * ia) >> 8;
-        b = (b * a + ((d >> 16) & 255) * ia) >> 8;
-        BUF[o] = 0xFF000000 | (b << 16) | (g << 8) | r;
-      }
-    }
+  for (const pk of PICKUPS) {
+    if (pk.timer <= 0) sprites.push({ kind: "pickup", obj: pk, dist: Math.hypot(pk.x - p.x, pk.y - p.y) });
   }
-}
-
-// Brillo aditivo redondo (partículas, fogonazos, rayos) con prueba de profundidad.
-function addGlow(ox, oy, w, h, sx, sy, rad, r, g, b, depth) {
-  if (rad < 0.8) {
-    const k = (rad / 0.8) * (rad / 0.8);
-    r *= k; g *= k; b *= k;
-    rad = 0.8;
+  for (const rk of projectiles) {
+    sprites.push({ kind: "rocket", obj: rk, dist: Math.hypot(rk.x - p.x, rk.y - p.y) });
   }
-  let x0 = Math.floor(sx - rad), x1 = Math.ceil(sx + rad);
-  let y0 = Math.floor(sy - rad), y1 = Math.ceil(sy + rad);
-  if (x1 <= 0 || y1 <= 0 || x0 >= w || y0 >= h) return;
-  if (x0 < 0) x0 = 0;
-  if (x1 > w) x1 = w;
-  if (y0 < 0) y0 = 0;
-  if (y1 > h) y1 = h;
-  const inv = 1 / (rad * rad);
-  for (let x = x0; x < x1; x++) {
-    if (depth >= ZBUF[x]) continue;
-    const ddx = x + 0.5 - sx;
-    let o = (oy + y0) * BW + ox + x;
-    for (let y = y0; y < y1; y++, o += BW) {
-      const ddy = y + 0.5 - sy;
-      const k = 1 - (ddx * ddx + ddy * ddy) * inv;
-      if (k <= 0) continue;
-      const c = BUF[o];
-      const cr = (c & 255) + r * k, cg = ((c >> 8) & 255) + g * k, cb = ((c >> 16) & 255) + b * k;
-      BUF[o] = 0xFF000000 | ((cb > 255 ? 255 : cb) << 16) | ((cg > 255 ? 255 : cg) << 8) | (cr > 255 ? 255 : cr);
-    }
-  }
-}
+  sprites.sort((a, b) => b.dist - a.dist);
 
-function pickupRgb(pk) {
-  if (pk.type === "health") return [74, 222, 128];
-  if (pk.type === "shield") return [56, 189, 248];
-  return WEAPONS[pk.wid].rgb;
-}
+  const tanHalf = Math.tan(fov * 0.5);
+  for (const sp of sprites) {
+    const o = sp.obj;
+    const dx = o.x - p.x, dy = o.y - p.y;
+    const relAng = Math.atan2(dy, dx) - p.ang;
+    const normAng = Math.atan2(Math.sin(relAng), Math.cos(relAng));
+    if (Math.abs(normAng) > fov * 0.72) continue;
+    const perp = sp.dist * Math.cos(normAng);
+    if (perp <= 0.2) continue;
 
-const SPR_POOL = [];
-for (let i = 0; i < 24; i++) SPR_POOL.push({ kind: 0, obj: null, depth: 0, sx: 0 });
+    const screenX = vx + (0.5 + 0.5 * (Math.tan(normAng) / tanHalf)) * vw;
+    const rayIdx = Math.floor((screenX - vx) / colW);
+    if (rayIdx < 0 || rayIdx >= numRays || zBuf[rayIdx] < perp - 0.15) continue;
 
-// Objetos del mundo vistos desde una cámara: jugadores, objetos que flotan, cohetes, partículas y rayos.
-function renderObjects(cam, ox, oy, w, h, viewer, info, tags, t) {
-  const { tanHalf, dirX, dirY, proj, horizon } = info;
-  const camZ = cam.z;
-  let n = 0;
-  const consider = (kind, o) => {
-    if (n >= SPR_POOL.length) return;
-    const dx = o.x - cam.x, dy = o.y - cam.y;
-    const depth = dx * dirX + dy * dirY;
-    if (depth < 0.15) return;
-    const lat = -dx * dirY + dy * dirX;
-    const nx = lat / (depth * tanHalf);
-    if (nx < -1.4 || nx > 1.4) return;
-    const s = SPR_POOL[n++];
-    s.kind = kind; s.obj = o; s.depth = depth; s.sx = w * 0.5 * (1 + nx);
-  };
-  if (scene !== "title") {
-    for (const e of allEntities()) if (e !== viewer && e.deadTimer <= 0) consider(1, e);
-  }
-  for (const pk of PICKUPS) if (pk.timer <= 0) consider(2, pk);
-  for (const r of projectiles) consider(3, r);
-  if (scene !== "title") for (const f of flags) if (f.carrier !== viewer) consider(4, f);
-  // de atrás hacia adelante
-  for (let i = 1; i < n; i++) {
-    const s = SPR_POOL[i];
-    let j = i - 1;
-    while (j >= 0 && SPR_POOL[j].depth < s.depth) { SPR_POOL[j + 1] = SPR_POOL[j]; j--; }
-    SPR_POOL[j + 1] = s;
-  }
-  for (let i = 0; i < n; i++) {
-    const s = SPR_POOL[i], o = s.obj, inv = proj / s.depth;
-    if (s.kind === 1) {
-      const set = SPRITES.robots[o.idx] || SPRITES.robots[0];
-      const frame = o.moving ? 1 + (Math.floor(o.walkT * 7) & 1) : 0;
-      const spr = set[frame];
-      const zb = o.z * JUMP_VIS;
-      const sh = ROBOT_H * inv, sw = sh * (spr ? spr.w / spr.h : 0.6);
-      const top = horizon + (camZ - zb - ROBOT_H) * inv;
-      // Parpadea mientras dura la protección de aparición.
-      const alpha = o.invuln > 0 ? 0.45 + 0.35 * Math.abs(Math.sin(t * 15)) : 1;
-      drawSprite(spr, ox, oy, w, h, s.sx, top, sw, sh, s.depth, alpha, o.hurtFlash > 0.5 ? 90 : 0);
-      const cx = s.sx | 0;
-      if (tags && cx >= 0 && cx < w && s.depth < ZBUF[cx] && s.depth < 11 && top > -20) {
-        tags.push({ x: s.sx, y: top, e: o, depth: s.depth });
-      }
-    } else if (s.kind === 2) {
-      const bob = 0.17 + Math.sin(t * 2.6 + o.phase) * 0.06;
-      const spr = o.type === "weapon" ? SPRITES.pickups["w" + o.wid] : SPRITES.pickups[o.type];
-      const sz = 0.46 * inv;
-      const top = horizon + (camZ - bob - 0.46) * inv;
-      drawSprite(spr, ox, oy, w, h, s.sx, top, sz, sz, s.depth, 1, 0);
-      const c = pickupRgb(o);
-      const pulse = 0.5 + 0.25 * Math.sin(t * 4 + o.phase);
-      addGlow(ox, oy, w, h, s.sx, horizon + (camZ - 0.01) * inv, 0.28 * inv, c[0] * pulse * 0.5, c[1] * pulse * 0.5, c[2] * pulse * 0.5, s.depth);
-    } else if (s.kind === 4) {
-      // Bandera: plantada en su base, tirada en el piso (inclinada y parpadeando) o encima de quien la lleva
-      const spr = SPRITES.flags[o.team];
-      const c = TEAMS[o.team].rgb;
-      let hgt = FLAG_H, base = 0, alpha = 1;
-      if (o.state === "carried" && o.carrier) {
-        hgt = 0.6;
-        base = o.carrier.z * JUMP_VIS + ROBOT_H * 0.55;
-      } else if (o.state === "dropped") {
-        hgt = 0.7;
-        alpha = o.dropT < 4 ? 0.55 + 0.45 * Math.abs(Math.sin(t * 8)) : 1;
-      }
-      const sh = hgt * inv, sw = sh * (spr ? spr.w / spr.h : 0.5);
-      const top = horizon + (camZ - base - hgt) * inv;
-      drawSprite(spr, ox, oy, w, h, s.sx + sw * 0.3, top, sw, sh, s.depth - 0.02, alpha, 0);
-      const pulse = 0.55 + 0.3 * Math.sin(t * 5 + o.phase);
-      addGlow(ox, oy, w, h, s.sx, top + sh * 0.2, 0.32 * inv, c[0] * pulse * 0.45, c[1] * pulse * 0.45, c[2] * pulse * 0.45, s.depth);
-    } else {
-      const z = o.z === undefined ? 0.45 : o.z;
-      const sz = 0.3 * inv;
-      drawSprite(SPRITES.rocket, ox, oy, w, h, s.sx, horizon + (camZ - z) * inv - sz * 0.5, sz, sz, s.depth, 1, 0);
-    }
-  }
-  // Bases de Captura la bandera: un círculo de luz del color del equipo en el piso
-  if (scene !== "title") {
-    for (const f of flags) {
-      const dx = f.hx - cam.x, dy = f.hy - cam.y;
-      const depth = dx * dirX + dy * dirY;
-      if (depth < 0.4) continue;
-      const inv = proj / depth;
-      const sx = w * 0.5 + (-dx * dirY + dy * dirX) * inv;
-      if (sx < -40 || sx > w + 40) continue;
-      const c = TEAMS[f.team].rgb, k = f.state === "home" ? 0.5 : 0.22 + 0.2 * Math.abs(Math.sin(t * 4));
-      addGlow(ox, oy, w, h, sx, horizon + camZ * inv, Math.min(h * 0.25, 0.55 * inv), c[0] * k, c[1] * k, c[2] * k, depth);
-    }
-  }
-  // Partículas
-  for (const q of PARTS) {
-    if (!q.on) continue;
-    const dx = q.x - cam.x, dy = q.y - cam.y;
-    const depth = dx * dirX + dy * dirY;
-    if (depth < 0.5) continue;   // lo que está "pegado a la cara" (el propio fogonazo) no se dibuja
-    const inv = proj / depth;
-    const sx = w * 0.5 + (-dx * dirY + dy * dirX) * inv;
-    if (sx < -30 || sx > w + 30) continue;
-    const k = q.life / q.max;
-    let rad = q.size * inv;
-    // chispas y humo pequeños no se inflan al pasar cerca; solo los fogonazos grandes llenan la vista
-    const maxRad = q.size >= 0.5 ? h * 0.3 : 9;
-    if (rad > maxRad) rad = maxRad;
-    addGlow(ox, oy, w, h, sx, horizon + (camZ - q.z) * inv, rad, q.r * k, q.g * k, q.b * k, depth);
-  }
-  // Rayos (railgun) y trazadores: puntos de brillo a lo largo del segmento.
-  for (const b of beams) {
-    const len = Math.hypot(b.x2 - b.x1, b.y2 - b.y1);
-    const steps = Math.max(1, Math.ceil(len / b.step));
-    const k = b.life / b.max;
-    for (let i = 0; i <= steps; i++) {
-      const f = i / steps;
-      const x = b.x1 + (b.x2 - b.x1) * f, y = b.y1 + (b.y2 - b.y1) * f, z = b.z1 + (b.z2 - b.z1) * f;
-      const dx = x - cam.x, dy = y - cam.y;
-      const depth = dx * dirX + dy * dirY;
-      if (depth < 0.6) continue;
-      const inv = proj / depth;
-      const sx = w * 0.5 + (-dx * dirY + dy * dirX) * inv;
-      if (sx < -4 || sx > w + 4) continue;
-      const rad = b.size * inv;
-      addGlow(ox, oy, w, h, sx, horizon + (camZ - z) * inv, rad > 4 ? 4 : rad, b.r * k, b.g * k, b.b * k, depth);
-    }
-  }
-}
+    const sprH = (vh * 0.78) / perp;
+    const baseY = horizon + sprH * 0.5 - (o.z || 0) * (vh * 0.25 / perp);
 
-// ---------- Sprites prerenderizados (robots, objetos, cohete) ----------
-const ROBOT_H = 0.98;
-const SPRITES = { robots: [], pickups: {}, rocket: null, flags: [] };
-const FLAG_H = 0.95;   // altura de la bandera plantada (unidades de celda)
-
-function makeCanvas(w, h) {
-  const c = document.createElement("canvas");
-  c.width = w;
-  c.height = h;
-  return c;
-}
-
-function canvasToSprite(c) {
-  try {
-    const img = c.getContext("2d").getImageData(0, 0, c.width, c.height);
-    if (!img || !img.data) return null;
-    return { w: c.width, h: c.height, data: new Uint32Array(img.data.buffer.slice(0)) };
-  } catch (e) {
-    return null;
-  }
-}
-
-// Contorno de 1 texel con el color del jugador + halo semitransparente alrededor.
-function outlineSprite(spr, rgb) {
-  if (!spr) return spr;
-  const { w, h, data } = spr;
-  const solid = (x, y) => x >= 0 && y >= 0 && x < w && y < h && (data[y * w + x] >>> 24) >= 200;
-  const ring = new Uint8Array(w * h);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    if (solid(x, y)) continue;
-    if (solid(x - 1, y) || solid(x + 1, y) || solid(x, y - 1) || solid(x, y + 1)) ring[y * w + x] = 1;
-  }
-  const light = mix(rgb, [255, 255, 255], 0.35);
-  const edge = packRGB(light[0] | 0, light[1] | 0, light[2] | 0);
-  for (let i = 0; i < w * h; i++) if (ring[i]) data[i] = edge;
-  const isRing = (x, y) => x >= 0 && y >= 0 && x < w && y < h && ring[y * w + x] === 1;
-  const halo = ((90 << 24) | (rgb[2] << 16) | (rgb[1] << 8) | rgb[0]) >>> 0;
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const i = y * w + x;
-    if (ring[i] || (data[i] >>> 24) >= 200) continue;
-    if (isRing(x - 1, y) || isRing(x + 1, y) || isRing(x, y - 1) || isRing(x, y + 1)) data[i] = halo;
-  }
-  return spr;
-}
-
-function rrPath(g, x, y, w, h, r) {
-  g.beginPath();
-  if (g.roundRect) g.roundRect(x, y, w, h, r);
-  else g.rect(x, y, w, h);
-}
-
-function cssRgb(c, a = 1) {
-  return `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
-}
-
-// Robot de 52x84 (2 texels de margen para el contorno). frame: 0 quieto, 1-2 caminando.
-function drawRobot(g, rgb, avatar, frame, evil) {
-  const light = mix(rgb, [255, 255, 255], 0.4), dark = mix(rgb, [0, 0, 0], 0.5);
-  g.save();
-  g.translate(2, 2);
-  // piernas
-  const legs = frame === 0 ? [[14, 60, 20], [26, 60, 20]] : (frame === 1 ? [[12, 58, 19], [28, 61, 19]] : [[16, 61, 19], [24, 58, 19]]);
-  for (const [lx, ly, lh] of legs) {
-    g.fillStyle = "#334155";
-    g.fillRect(lx, ly, 8, lh);
-    g.fillStyle = cssRgb(dark);
-    g.fillRect(lx, ly + 6, 8, 4);
-    g.fillStyle = "#0f172a";
-    g.fillRect(lx - 1, ly + lh - 3, 10, 4);
-  }
-  // cinturón y torso
-  g.fillStyle = "#1e293b";
-  g.fillRect(12, 56, 24, 5);
-  const tg = g.createLinearGradient(10, 0, 38, 0);
-  tg.addColorStop(0, cssRgb(light));
-  tg.addColorStop(0.45, cssRgb(rgb));
-  tg.addColorStop(1, cssRgb(dark));
-  g.fillStyle = tg;
-  rrPath(g, 10, 32, 28, 26, 6);
-  g.fill();
-  g.fillStyle = "rgba(15,23,42,0.55)";
-  rrPath(g, 15, 35, 18, 18, 4);
-  g.fill();
-  // brazos y arma
-  g.fillStyle = "#475569";
-  g.fillRect(4, 36, 6, 18);
-  g.fillRect(38, 36, 6, 15);
-  g.fillStyle = cssRgb(dark);
-  g.beginPath(); g.arc(9, 36, 5, 0, Math.PI * 2); g.fill();
-  g.beginPath(); g.arc(39, 36, 5, 0, Math.PI * 2); g.fill();
-  g.fillStyle = "#0f172a";
-  g.fillRect(34, 47, 14, 6);
-  g.fillStyle = cssRgb(light);
-  g.fillRect(45, 48, 3, 4);
-  // cuello, casco y visor
-  g.fillStyle = "#334155";
-  g.fillRect(21, 29, 6, 4);
-  const hg = g.createLinearGradient(13, 10, 35, 30);
-  hg.addColorStop(0, cssRgb(light));
-  hg.addColorStop(1, cssRgb(dark));
-  g.fillStyle = hg;
-  rrPath(g, 13, 9, 22, 21, 8);
-  g.fill();
-  g.fillStyle = "#0b1020";
-  rrPath(g, 15, 15, 18, 8, 3);
-  g.fill();
-  g.fillStyle = evil ? "#fb7185" : "#a5f3fc";
-  g.fillRect(17, 17, 14, 3);
-  // antena
-  g.fillStyle = "#64748b";
-  g.fillRect(23, 3, 2, 7);
-  g.fillStyle = cssRgb(light);
-  g.beginPath(); g.arc(24, 3, 2.2, 0, Math.PI * 2); g.fill();
-  // emblema con el avatar del jugador
-  g.fillStyle = "#f8fafc";
-  g.beginPath(); g.arc(24, 44, 7.5, 0, Math.PI * 2); g.fill();
-  g.font = "11px 'Noto Color Emoji', 'Apple Color Emoji', sans-serif";
-  g.textAlign = "center";
-  g.textBaseline = "middle";
-  g.fillText(avatar, 24, 44.5);
-  g.restore();
-}
-
-// Personajes de los jugadores (52x84 con 2 texels de margen): pelaje del animal + chaleco del color del jugador.
-const FUR = {
-  oso: { fur: [139, 90, 50], light: [214, 170, 120], dark: [92, 58, 32] },
-  ardilla: { fur: [200, 112, 48], light: [246, 218, 176], dark: [132, 68, 26] },
-  raton: { fur: [160, 166, 178], light: [228, 232, 240], dark: [104, 110, 124] },
-  burro: { fur: [143, 131, 114], light: [224, 216, 202], dark: [82, 72, 62] },
-};
-
-function drawAnimal(g, kind, rgb, frame) {
-  const F = FUR[kind] || FUR.oso;
-  const fur = cssRgb(F.fur), furL = cssRgb(F.light), furD = cssRgb(F.dark);
-  const vestL = mix(rgb, [255, 255, 255], 0.4), vestD = mix(rgb, [0, 0, 0], 0.45);
-  const ell = (x, y, rx, ry, rot) => { g.beginPath(); g.ellipse(x, y, rx, ry, rot || 0, 0, Math.PI * 2); g.fill(); };
-  const tri = (a, b, c, d, e, f) => { g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.lineTo(e, f); g.closePath(); g.fill(); };
-  const eyes = (y, r) => {
-    g.fillStyle = "#0b0f1a"; ell(19.5, y, r, r); ell(28.5, y, r, r);
-    g.fillStyle = "#ffffff"; ell(19, y - 0.7, r * 0.35, r * 0.35); ell(28, y - 0.7, r * 0.35, r * 0.35);
-  };
-  g.save();
-  g.translate(2, 2);
-
-  // Colas (detrás del cuerpo)
-  if (kind === "ardilla") {
-    g.fillStyle = fur;
-    g.beginPath();
-    g.moveTo(15, 60);
-    g.bezierCurveTo(-2, 56, -3, 24, 6, 12);
-    g.bezierCurveTo(10, 6, 19, 7, 17, 15);
-    g.bezierCurveTo(11, 22, 10, 42, 21, 53);
-    g.closePath();
-    g.fill();
-    g.fillStyle = furL;
-    g.beginPath();
-    g.moveTo(13, 56);
-    g.bezierCurveTo(3, 50, 2, 28, 8, 17);
-    g.bezierCurveTo(6, 30, 8, 46, 15, 54);
-    g.closePath();
-    g.fill();
-  } else if (kind === "raton") {
-    g.strokeStyle = "#f9a8d4";
-    g.lineWidth = 2;
-    g.beginPath(); g.moveTo(32, 60); g.bezierCurveTo(45, 61, 49, 70, 41, 78); g.stroke();
-  } else if (kind === "burro") {
-    g.strokeStyle = furD;
-    g.lineWidth = 2.5;
-    g.beginPath(); g.moveTo(34, 57); g.quadraticCurveTo(43, 63, 41, 71); g.stroke();
-    g.fillStyle = "#3b332b"; ell(41, 73, 2.6, 3.6);
-  }
-
-  // Piernas y botas (0 quieto, 1-2 caminando)
-  const legs = frame === 0 ? [[14, 60, 20], [26, 60, 20]] : (frame === 1 ? [[12, 58, 19], [28, 61, 19]] : [[16, 61, 19], [24, 58, 19]]);
-  for (const [lx, ly, lh] of legs) {
-    g.fillStyle = furD;
-    g.fillRect(lx, ly, 8, lh - 3);
-    g.fillStyle = "#1f2937";
-    rrPath(g, lx - 1, ly + lh - 5, 10, 5, 2);
-    g.fill();
-  }
-
-  // Cuerpo: pelaje, barriga clara y chaleco del jugador con ribete de neón
-  g.fillStyle = fur;
-  rrPath(g, 10, 31, 28, 30, 10);
-  g.fill();
-  g.fillStyle = furL;
-  ell(24, 46, 6, 10);
-  const vg = g.createLinearGradient(11, 0, 37, 0);
-  vg.addColorStop(0, cssRgb(vestL));
-  vg.addColorStop(0.5, cssRgb(rgb));
-  vg.addColorStop(1, cssRgb(vestD));
-  g.fillStyle = vg;
-  rrPath(g, 11, 34, 9, 22, 4); g.fill();
-  rrPath(g, 28, 34, 9, 22, 4); g.fill();
-  g.fillStyle = cssRgb(vestL);
-  g.fillRect(11, 54, 26, 2);
-  g.fillStyle = "#1e293b";
-  g.fillRect(12, 57, 24, 4);
-
-  // Brazos, patas y bláster
-  g.fillStyle = fur;
-  rrPath(g, 4, 35, 7, 19, 3); g.fill();
-  rrPath(g, 37, 35, 7, 16, 3); g.fill();
-  g.fillStyle = furL;
-  ell(7.5, 54, 3.4, 3); ell(40.5, 51, 3.4, 3);
-  g.fillStyle = "#0f172a";
-  g.fillRect(35, 46, 13, 6);
-  g.fillStyle = cssRgb(vestL);
-  g.fillRect(45, 47, 3, 4);
-
-  // Cabezas
-  if (kind === "oso") {
-    g.fillStyle = fur; ell(13, 11, 5.5, 5.5); ell(35, 11, 5.5, 5.5);
-    g.fillStyle = furL; ell(13, 11, 2.8, 2.8); ell(35, 11, 2.8, 2.8);
-    g.fillStyle = fur; ell(24, 21, 12, 11);
-    g.fillStyle = furL; ell(24, 26.5, 6.5, 4.8);
-    g.fillStyle = "#111827"; ell(24, 24.4, 2.7, 1.9);
-    eyes(19.5, 1.8);
-  } else if (kind === "ardilla") {
-    g.fillStyle = fur; tri(14, 17, 15, 3, 21, 13); tri(34, 17, 33, 3, 27, 13);
-    g.fillStyle = furD; tri(14, 7, 15, 2, 17, 7); tri(34, 7, 33, 2, 31, 7);
-    g.fillStyle = fur; ell(24, 22, 10, 9.5);
-    g.fillStyle = furL; ell(18, 26, 4, 3); ell(30, 26, 4, 3); ell(24, 27, 4, 3);
-    g.fillStyle = "#7c2d12"; ell(24, 25, 1.7, 1.3);
-    g.fillStyle = "#ffffff"; g.fillRect(23, 28, 2, 2.5);
-    eyes(20.5, 2.2);
-  } else if (kind === "raton") {
-    g.fillStyle = fur; ell(12.5, 13, 8, 8); ell(35.5, 13, 8, 8);
-    g.fillStyle = "#f9a8d4"; ell(12.5, 13, 5, 5); ell(35.5, 13, 5, 5);
-    g.fillStyle = fur; ell(24, 23, 10, 9.5);
-    g.fillStyle = furL; ell(24, 28, 5, 3.6);
-    g.fillStyle = "#ec4899"; ell(24, 27, 1.9, 1.5);
-    g.strokeStyle = "#e5e7eb";
-    g.lineWidth = 0.8;
-    g.beginPath();
-    g.moveTo(19, 28); g.lineTo(10, 26); g.moveTo(19, 29); g.lineTo(10, 30);
-    g.moveTo(29, 28); g.lineTo(38, 26); g.moveTo(29, 29); g.lineTo(38, 30);
-    g.stroke();
-    eyes(21, 1.9);
-  } else {
-    g.fillStyle = fur; ell(16.5, 9, 3.4, 9, -0.3); ell(31.5, 9, 3.4, 9, 0.3);
-    g.fillStyle = furL; ell(16.5, 10, 1.6, 6, -0.3); ell(31.5, 10, 1.6, 6, 0.3);
-    g.fillStyle = "#2a241e"; ell(14.4, 2.2, 2.3, 2.6, -0.3); ell(33.6, 2.2, 2.3, 2.6, 0.3);
-    g.fillStyle = fur; ell(24, 21, 9, 11);
-    g.fillStyle = furD; ell(24, 11, 4, 3);
-    g.fillStyle = furL; ell(24, 28.5, 7.5, 5.5);
-    g.fillStyle = "#3b332b"; ell(21.3, 29, 1.3, 1.1); ell(26.7, 29, 1.3, 1.1);
-    eyes(18.5, 1.8);
-  }
-  g.restore();
-}
-
-// Bandera: asta plateada con punta dorada y tela del color del equipo con una estrella.
-function drawFlagIcon(g, rgb) {
-  g.fillStyle = "#cbd5e1";
-  g.fillRect(6, 4, 4, 72);
-  g.fillStyle = "#64748b";
-  g.fillRect(9, 4, 1, 72);
-  g.fillStyle = "#facc15";
-  g.beginPath(); g.arc(8, 4, 4, 0, Math.PI * 2); g.fill();
-  const light = mix(rgb, [255, 255, 255], 0.35), dark = mix(rgb, [0, 0, 0], 0.35);
-  const gr = g.createLinearGradient(10, 0, 40, 0);
-  gr.addColorStop(0, cssRgb(dark));
-  gr.addColorStop(0.5, cssRgb(rgb));
-  gr.addColorStop(1, cssRgb(light));
-  g.fillStyle = gr;
-  g.beginPath();
-  g.moveTo(10, 8);
-  g.quadraticCurveTo(24, 3, 39, 9);
-  g.lineTo(39, 33);
-  g.quadraticCurveTo(24, 28, 10, 33);
-  g.closePath();
-  g.fill();
-  g.strokeStyle = cssRgb(light);
-  g.lineWidth = 1.5;
-  g.stroke();
-  g.fillStyle = "#fff";
-  g.beginPath();
-  for (let i = 0; i < 10; i++) {
-    const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 2.6 : 6.2;
-    const x = 25 + Math.cos(a) * r, y = 20 + Math.sin(a) * r;
-    if (i) g.lineTo(x, y); else g.moveTo(x, y);
-  }
-  g.closePath();
-  g.fill();
-}
-
-function drawPickupIcon(g, type, wid) {
-  const c = type === "health" ? [74, 222, 128] : (type === "shield" ? [56, 189, 248] : WEAPONS[wid].rgb);
-  const halo = g.createRadialGradient(17, 17, 4, 17, 17, 17);
-  halo.addColorStop(0, cssRgb(c, 0.6));
-  halo.addColorStop(1, cssRgb(c, 0));
-  g.fillStyle = halo;
-  g.fillRect(0, 0, 34, 34);
-  g.fillStyle = "#0b1020";
-  g.beginPath(); g.arc(17, 17, 10.5, 0, Math.PI * 2); g.fill();
-  g.strokeStyle = cssRgb(c);
-  g.lineWidth = 2;
-  g.stroke();
-  if (type === "health") {
-    g.fillStyle = cssRgb(mix(c, [255, 255, 255], 0.3));
-    g.fillRect(15, 10, 4, 14);
-    g.fillRect(10, 15, 14, 4);
-  } else if (type === "shield") {
-    g.fillStyle = cssRgb(mix(c, [255, 255, 255], 0.3));
-    g.beginPath();
-    for (let i = 0; i < 6; i++) {
-      const a = Math.PI / 6 + i * Math.PI / 3;
-      const x = 17 + Math.cos(a) * 7, y = 17 + Math.sin(a) * 7;
-      if (i) g.lineTo(x, y); else g.moveTo(x, y);
-    }
-    g.closePath();
-    g.fill();
-  } else {
-    g.font = "12px 'Noto Color Emoji', 'Apple Color Emoji', sans-serif";
-    g.textAlign = "center";
-    g.textBaseline = "middle";
-    g.fillText(WEAPONS[wid].icon, 17, 18);
-  }
-}
-
-function buildSprites() {
-  for (let i = 0; i < PLAYER_COLORS.length; i++) {
-    const rgb = hexToRgb(PLAYER_COLORS[i]);
-    const frames = [];
-    for (let f = 0; f < 3; f++) {
-      const c = makeCanvas(52, 84);
-      try {
-        if (i < PLAYER_KINDS.length) drawAnimal(c.getContext("2d"), PLAYER_KINDS[i], rgb, f);
-        else drawRobot(c.getContext("2d"), rgb, PLAYER_AVATARS[i], f, true);
-      } catch (e) {}
-      frames.push(outlineSprite(canvasToSprite(c), rgb));
-    }
-    SPRITES.robots.push(frames);
-  }
-  const mk = (type, wid) => {
-    const c = makeCanvas(34, 34);
-    try { drawPickupIcon(c.getContext("2d"), type, wid); } catch (e) {}
-    return canvasToSprite(c);
-  };
-  for (let t = 0; t < 2; t++) {
-    const c = makeCanvas(40, 76);
-    try { drawFlagIcon(c.getContext("2d"), TEAMS[t].rgb); } catch (e) {}
-    SPRITES.flags.push(canvasToSprite(c));
-  }
-  SPRITES.pickups.health = mk("health");
-  SPRITES.pickups.shield = mk("shield");
-  for (let w = 1; w < WEAPONS.length; w++) SPRITES.pickups["w" + w] = mk("weapon", w);
-  const rc = makeCanvas(16, 16);
-  try {
-    const g = rc.getContext("2d");
-    const rg = g.createRadialGradient(8, 8, 0, 8, 8, 8);
-    rg.addColorStop(0, "rgba(255,255,230,1)");
-    rg.addColorStop(0.35, "rgba(255,200,80,1)");
-    rg.addColorStop(0.7, "rgba(244,63,94,0.8)");
-    rg.addColorStop(1, "rgba(244,63,94,0)");
-    g.fillStyle = rg;
-    g.fillRect(0, 0, 16, 16);
-  } catch (e) {}
-  SPRITES.rocket = canvasToSprite(rc);
-}
-
-// ---------- Armas en primera persona (prerenderizadas a resolución completa) ----------
-const VIEWMODELS = [];
-let FLASH_IMG = null;
-
-function buildViewmodels() {
-  for (const w of WEAPONS) {
-    const c = makeCanvas(230, 170);
-    const g = c.getContext("2d");
-    const col = w.rgb, light = mix(col, [255, 255, 255], 0.45);
-    const ang = 0.36;   // el cañón apunta arriba a la izquierda, hacia la mira
-    try {
-      g.translate(150, 132);
-      g.rotate(ang);
-      const metal = (y0, y1) => {
-        const gr = g.createLinearGradient(0, y0, 0, y1);
-        gr.addColorStop(0, "#64748b");
-        gr.addColorStop(0.5, "#334155");
-        gr.addColorStop(1, "#0f172a");
-        return gr;
-      };
-      if (w.id === 0) {          // rifle de plasma
-        g.fillStyle = metal(-10, 8); rrPath(g, -128, -9, 110, 15, 5); g.fill();
-        g.fillStyle = cssRgb(col); g.fillRect(-124, -3, 96, 3);
-        g.fillStyle = metal(-24, 24); rrPath(g, -40, -24, 112, 46, 9); g.fill();
-        g.fillStyle = "#1e293b"; g.fillRect(-28, -33, 64, 10);
-        g.fillStyle = cssRgb(col, 0.9); rrPath(g, -2, -15, 30, 28, 4); g.fill();
-        g.fillStyle = cssRgb(light); g.fillRect(4, -10, 18, 3); g.fillRect(4, -2, 18, 3); g.fillRect(4, 6, 18, 3);
-      } else if (w.id === 1) {   // escopeta
-        g.fillStyle = metal(-16, 14); rrPath(g, -122, -16, 104, 13, 5); g.fill(); rrPath(g, -122, 0, 104, 13, 5); g.fill();
-        g.fillStyle = "#0f172a"; g.beginPath(); g.arc(-121, -9.5, 4.5, 0, 7); g.arc(-121, 6.5, 4.5, 0, 7); g.fill();
-        g.fillStyle = cssRgb(col); rrPath(g, -70, -20, 34, 38, 5); g.fill();
-        g.fillStyle = metal(-26, 26); rrPath(g, -30, -26, 104, 52, 10); g.fill();
-        g.fillStyle = cssRgb(light); g.fillRect(-20, -6, 60, 4);
-      } else if (w.id === 2) {   // railgun
-        g.fillStyle = metal(-8, 8); rrPath(g, -150, -7, 140, 13, 4); g.fill();
-        for (let i = 0; i < 6; i++) { g.fillStyle = cssRgb(i % 2 ? light : col); rrPath(g, -138 + i * 19, -12, 8, 23, 3); g.fill(); }
-        g.fillStyle = metal(-22, 22); rrPath(g, -24, -22, 96, 44, 9); g.fill();
-        g.fillStyle = cssRgb(col, 0.95); g.beginPath(); g.arc(18, 0, 11, 0, Math.PI * 2); g.fill();
-        g.fillStyle = cssRgb(light); g.beginPath(); g.arc(18, 0, 5, 0, Math.PI * 2); g.fill();
-      } else {                   // lanzacohetes
-        g.fillStyle = metal(-28, 28); rrPath(g, -132, -26, 190, 52, 14); g.fill();
-        g.fillStyle = "#0b1020"; g.beginPath(); g.ellipse(-130, 0, 9, 22, 0, 0, Math.PI * 2); g.fill();
-        g.fillStyle = cssRgb(col); g.fillRect(-96, -26, 10, 52); g.fillRect(-20, -26, 10, 52);
-        g.fillStyle = cssRgb(light); g.fillRect(-60, -30, 40, 6);
-      }
-      // guante
-      g.fillStyle = "#1e293b"; rrPath(g, 46, 14, 34, 44, 10); g.fill();
-      g.fillStyle = "#0f172a"; g.fillRect(50, 20, 26, 4);
-    } catch (e) {}
-    const mzLocal = w.id === 2 ? -152 : (w.id === 3 ? -134 : -128);
-    const mx = 150 + Math.cos(ang) * mzLocal, my = 132 + Math.sin(ang) * mzLocal;
-    VIEWMODELS.push({ img: c, mx, my });
-  }
-  FLASH_IMG = makeCanvas(96, 96);
-  try {
-    const g = FLASH_IMG.getContext("2d");
-    const rg = g.createRadialGradient(48, 48, 0, 48, 48, 48);
-    rg.addColorStop(0, "rgba(255,255,240,1)");
-    rg.addColorStop(0.25, "rgba(255,230,140,0.9)");
-    rg.addColorStop(0.6, "rgba(255,160,60,0.35)");
-    rg.addColorStop(1, "rgba(255,120,40,0)");
-    g.fillStyle = rg;
-    g.fillRect(0, 0, 96, 96);
-  } catch (e) {}
-}
-
-// ---------- Mapa táctico para los puestos libres ----------
-let minimapCache = null;
-function minimapImage() {
-  if (minimapCache) return minimapCache;
-  const c = makeCanvas(MAP_W * 8, MAP_H * 8);
-  try {
-    const g = c.getContext("2d");
-    g.fillStyle = "#0b1022";
-    g.fillRect(0, 0, c.width, c.height);
-    g.strokeStyle = "rgba(90,110,255,0.25)";
-    g.lineWidth = 1;
-    for (let i = 0; i <= MAP_W; i++) {
-      g.beginPath(); g.moveTo(i * 8 + 0.5, 0); g.lineTo(i * 8 + 0.5, c.height); g.stroke();
-      g.beginPath(); g.moveTo(0, i * 8 + 0.5); g.lineTo(c.width, i * 8 + 0.5); g.stroke();
-    }
-    for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
-      const v = MAP[y * MAP_W + x];
-      if (!v) continue;
-      g.fillStyle = MINI_COLORS[v];
-      g.fillRect(x * 8, y * 8, 8, 8);
-    }
-  } catch (e) {}
-  minimapCache = c;
-  return c;
-}
-
-// ---------- HUD a resolución completa ----------
-const UI_FONT = "Outfit, Inter, sans-serif";
-function rr(x, y, w, h, r) {
-  ctx.beginPath();
-  if (ctx.roundRect) ctx.roundRect(x, y, w, h, r);
-  else ctx.rect(x, y, w, h);
-}
-
-function drawTags(p, vx, vy, sc, tags) {
-  for (const tg of tags) {
-    const e = tg.e;
-    const x = vx + tg.x * S, y = vy + tg.y * S - 6 * sc;
-    const bw = Math.max(26, Math.min(70, 300 / tg.depth)) * sc, bh = Math.max(3, 5 * sc);
-    ctx.fillStyle = "rgba(0,0,0,0.65)";
-    ctx.fillRect(x - bw / 2 - 1, y - bh - 1, bw + 2, bh + 2);
-    ctx.fillStyle = sameTeam(p, e) ? "#4ade80" : "#f43f5e";
-    ctx.fillRect(x - bw / 2, y - bh, bw * Math.max(0, e.hp) / 100, bh);
-    if (e.shield > 0) {
-      ctx.fillStyle = "#38bdf8";
-      ctx.fillRect(x - bw / 2, y - bh - 2 * sc, bw * Math.min(75, e.shield) / 75, Math.max(1, 1.5 * sc));
-    }
-    if (tg.depth < 7) {
-      ctx.font = `700 ${Math.round(12 * sc)}px ${UI_FONT}`;
-      ctx.textAlign = "center";
-      ctx.fillStyle = e.color;
-      ctx.fillText(`${e.avatar} ${e.name}`, x, y - bh - 5 * sc);
-    }
-    if (p.lock === e) {
-      // Rival fijado por el apuntado automático: esquinas amarillas sobre la etiqueta.
-      const bx = x - bw / 2 - 7 * sc, by = y - bh - 22 * sc, bW = bw + 14 * sc, bH = bh + 26 * sc, c = 6 * sc;
-      ctx.strokeStyle = "#facc15";
-      ctx.lineWidth = Math.max(1.5, 2 * sc);
+    if (sp.kind === "player") {
+      const w = sprH * 0.46;
+      ctx.fillStyle = o.color;
+      ctx.fillRect(screenX - w * 0.5, baseY - sprH * 0.78, w, sprH * 0.52);
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(screenX - w * 0.42, baseY - sprH * 0.26, w * 0.34, sprH * 0.26);
+      ctx.fillRect(screenX + w * 0.08, baseY - sprH * 0.26, w * 0.34, sprH * 0.26);
+      ctx.fillStyle = o.color;
       ctx.beginPath();
-      ctx.moveTo(bx, by + c); ctx.lineTo(bx, by); ctx.lineTo(bx + c, by);
-      ctx.moveTo(bx + bW - c, by); ctx.lineTo(bx + bW, by); ctx.lineTo(bx + bW, by + c);
-      ctx.moveTo(bx, by + bH - c); ctx.lineTo(bx, by + bH); ctx.lineTo(bx + c, by + bH);
-      ctx.moveTo(bx + bW - c, by + bH); ctx.lineTo(bx + bW, by + bH); ctx.lineTo(bx + bW, by + bH - c);
-      ctx.stroke();
+      ctx.arc(screenX, baseY - sprH * 0.88, w * 0.32, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#e0f2fe";
+      ctx.fillRect(screenX - w * 0.22, baseY - sprH * 0.92, w * 0.44, sprH * 0.08);
+      const bw = Math.max(28, w);
+      ctx.fillStyle = "rgba(0,0,0,0.65)";
+      ctx.fillRect(screenX - bw * 0.5, baseY - sprH * 1.12, bw, 5);
+      ctx.fillStyle = sameTeam(p, o) ? "#4ade80" : "#f43f5e";
+      ctx.fillRect(screenX - bw * 0.5, baseY - sprH * 1.12, bw * (o.hp / 100), 5);
+    } else if (sp.kind === "pickup") {
+      const r = Math.max(6, sprH * 0.18);
+      ctx.fillStyle = o.type === "health" ? "#22c55e" : (o.type === "shield" ? "#38bdf8" : "#f59e0b");
+      ctx.beginPath();
+      ctx.arc(screenX, baseY - r * 1.4, r, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (sp.kind === "rocket") {
+      const r = Math.max(5, sprH * 0.16);
+      ctx.fillStyle = "#fb7185";
+      ctx.beginPath();
+      ctx.arc(screenX, horizon, r, 0, Math.PI * 2);
+      ctx.fill();
     }
   }
-}
 
-function drawViewmodel(p, vx, vy, vw, vh, sc, t) {
-  const vm = VIEWMODELS[p.weap];
-  if (!vm) return;
-  const moving = p.moving ? 1 : 0;
-  const bobX = moving * Math.sin(p.walkT * 9) * 7 * sc;
-  const bobY = moving * Math.abs(Math.cos(p.walkT * 9)) * 6 * sc;
-  const rec = p.recoil * 20 * sc;
-  const reloadDip = p.reloadTimer > 0 ? Math.sin(Math.min(1, p.reloadTimer / WEAPONS[p.weap].reload) * Math.PI) * 60 * sc : 0;
-  const s = sc * 1.05;
-  const x = vx + vw * 0.55 + bobX + rec * 0.4;
-  const y = vy + vh - 170 * s + 34 * sc + bobY + rec + reloadDip;
-  ctx.drawImage(vm.img, x, y, 230 * s, 170 * s);
-  if (p.recoil > 0.55 && FLASH_IMG) {
-    const fs = (70 + Math.random() * 20) * s;
-    ctx.globalCompositeOperation = "lighter";
-    ctx.drawImage(FLASH_IMG, x + vm.mx * s - fs / 2, y + vm.my * s - fs / 2, fs, fs);
-    ctx.globalCompositeOperation = "source-over";
+  // First-person Weapon Viewmodel
+  const wObj = WEAPONS[p.weap];
+  const isMoving = Math.abs(p.input.lx) + Math.abs(p.input.ly) + (p.input.dpad.up || p.input.dpad.down ? 1 : 0);
+  const bob = isMoving * Math.sin(performance.now() * 0.012) * 5;
+  const rec = p.recoil * 16;
+  const gx = vx + vw * 0.66 + bob;
+  const gy = vy + vh - 52 + rec;
+  ctx.fillStyle = "#1e293b";
+  ctx.fillRect(gx, gy, 74, 60);
+  ctx.fillStyle = wObj.color;
+  ctx.fillRect(gx + 8, gy - 12, 22, 20);
+  if (p.recoil > 0.6) {
+    ctx.fillStyle = "#fef08a";
+    ctx.beginPath();
+    ctx.arc(gx + 19, gy - 18, 14, 0, Math.PI * 2);
+    ctx.fill();
   }
-}
 
-function drawHud(p, vx, vy, vw, vh, tags, t) {
-  const sc = vh / 384;
-  const f = (px, wgt = 700) => `${wgt} ${Math.round(px * sc)}px ${UI_FONT}`;
-  drawTags(p, vx, vy, sc, tags);
-  if (p.deadTimer <= 0) drawViewmodel(p, vx, vy, vw, vh, sc, t);
-
-  // Mira y marcador de impacto
+  // Crosshair & Hitmarker
   const cx = vx + vw * 0.5, cy = vy + vh * 0.5;
-  const gap = (4 + p.recoil * 5) * sc, len = 7 * sc;
-  ctx.strokeStyle = p.lock ? "#facc15" : (p.input.zoom ? "#38bdf8" : "rgba(255,255,255,0.9)");
-  ctx.lineWidth = Math.max(1.5, 2 * sc);
+  ctx.strokeStyle = p.input.zoom ? "#38bdf8" : "rgba(255,255,255,0.85)";
+  ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(cx - gap - len, cy); ctx.lineTo(cx - gap, cy);
-  ctx.moveTo(cx + gap, cy); ctx.lineTo(cx + gap + len, cy);
-  ctx.moveTo(cx, cy - gap - len); ctx.lineTo(cx, cy - gap);
-  ctx.moveTo(cx, cy + gap); ctx.lineTo(cx, cy + gap + len);
+  ctx.moveTo(cx - 10, cy); ctx.lineTo(cx - 4, cy);
+  ctx.moveTo(cx + 4, cy); ctx.lineTo(cx + 10, cy);
+  ctx.moveTo(cx, cy - 10); ctx.lineTo(cx, cy - 4);
+  ctx.moveTo(cx, cy + 4); ctx.lineTo(cx, cy + 10);
   ctx.stroke();
+
   if (p.hitMarker > 0) {
     ctx.strokeStyle = `rgba(250, 204, 21, ${p.hitMarker})`;
-    const a = 9 * sc, b = 3 * sc;
     ctx.beginPath();
-    ctx.moveTo(cx - a, cy - a); ctx.lineTo(cx - b, cy - b);
-    ctx.moveTo(cx + a, cy - a); ctx.lineTo(cx + b, cy - b);
-    ctx.moveTo(cx - a, cy + a); ctx.lineTo(cx - b, cy + b);
-    ctx.moveTo(cx + a, cy + a); ctx.lineTo(cx + b, cy + b);
+    ctx.moveTo(cx - 9, cy - 9); ctx.lineTo(cx - 3, cy - 3);
+    ctx.moveTo(cx + 9, cy - 9); ctx.lineTo(cx + 3, cy - 3);
+    ctx.moveTo(cx - 9, cy + 9); ctx.lineTo(cx - 3, cy + 3);
+    ctx.moveTo(cx + 9, cy + 9); ctx.lineTo(cx + 3, cy + 3);
     ctx.stroke();
   }
 
   if (p.hurtFlash > 0) {
-    ctx.fillStyle = `rgba(239, 68, 68, ${p.hurtFlash * 0.3})`;
+    ctx.fillStyle = `rgba(239, 68, 68, ${p.hurtFlash * 0.35})`;
     ctx.fillRect(vx, vy, vw, vh);
   }
 
-  ctx.textAlign = "center";
   if (p.deadTimer > 0) {
-    ctx.fillStyle = "rgba(7, 10, 20, 0.7)";
+    ctx.fillStyle = "rgba(7, 10, 20, 0.72)";
     ctx.fillRect(vx, vy, vw, vh);
     ctx.fillStyle = "#f87171";
-    ctx.font = f(22, 800);
-    ctx.fillText(`💥 Reapareces en ${p.deadTimer.toFixed(1)} s`, cx, cy);
-    if (p.lastKiller) {
-      ctx.fillStyle = "#e2e8f0";
-      ctx.font = f(14);
-      ctx.fillText(`Te eliminó ${label(p.lastKiller)}`, cx, cy + 26 * sc);
-    }
-  } else if (p.invuln > 0) {
-    ctx.fillStyle = "#7dd3fc";
-    ctx.font = f(13);
-    ctx.fillText(`🛡️ Protegido ${p.invuln.toFixed(1)} s`, cx, cy + 36 * sc);
+    ctx.font = "bold 18px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(`💥 Reapareciendo en ${p.deadTimer.toFixed(1)}s`, cx, cy);
+  } else if (!p.human && !botsEnabled) {
+    ctx.fillStyle = "rgba(7, 10, 20, 0.48)";
+    ctx.fillRect(vx, vy + vh * 0.36, vw, 44);
+    ctx.fillStyle = "#e2e8f0";
+    ctx.font = "bold 13px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(`📱 Escanea el QR para activar ${p.name}`, cx, cy + 4);
   }
 
-  // Ficha del jugador (arriba a la izquierda)
-  ctx.textAlign = "left";
-  ctx.font = f(14, 800);
-  const role = p.human ? "" : "  🤖";
-  const head = `${p.avatar} ${p.name}${role}   🏆 ${p.kills}`;
-  const hw = ctx.measureText(head).width + 20 * sc;
-  ctx.fillStyle = "rgba(6, 10, 24, 0.78)";
-  rr(vx + 8 * sc, vy + 8 * sc, hw, 26 * sc, 13 * sc);
-  ctx.fill();
+  // Viewport HUD Bar
+  ctx.fillStyle = "rgba(6, 10, 22, 0.78)";
+  ctx.fillRect(vx + 8, vy + 8, 185, 26);
   ctx.fillStyle = p.color;
-  ctx.fillText(head, vx + 18 * sc, vy + 26 * sc);
+  ctx.font = "bold 12px sans-serif";
+  ctx.textAlign = "left";
+  const roleTag = p.human ? "📱 Conectado" : (botsEnabled ? "🤖 Bot" : "⏳ Esperando");
+  ctx.fillText(`${p.name} (${roleTag}) · 🏆 ${p.kills}`, vx + 14, vy + 25);
 
-  // Vida y escudo (abajo a la izquierda)
-  const bx = vx + 12 * sc, by = vy + vh - 40 * sc, bw = 150 * sc;
-  ctx.fillStyle = "rgba(6, 10, 24, 0.78)";
-  rr(bx - 4 * sc, by - 6 * sc, bw + 58 * sc, 38 * sc, 10 * sc);
-  ctx.fill();
-  ctx.fillStyle = "rgba(255,255,255,0.12)";
-  ctx.fillRect(bx, by + 10 * sc, bw, 10 * sc);
-  ctx.fillStyle = p.hp > 50 ? "#4ade80" : (p.hp > 25 ? "#facc15" : "#f43f5e");
-  ctx.fillRect(bx, by + 10 * sc, bw * Math.max(0, p.hp) / 100, 10 * sc);
-  ctx.fillStyle = "rgba(255,255,255,0.12)";
-  ctx.fillRect(bx, by, bw, 6 * sc);
+  // Bottom Health/Shield + Ammo
+  ctx.fillStyle = "rgba(6, 10, 22, 0.78)";
+  ctx.fillRect(vx + 8, vy + vh - 34, 156, 26);
+  ctx.fillStyle = "#4ade80";
+  ctx.fillText(`❤️ ${p.hp}`, vx + 14, vy + vh - 16);
   ctx.fillStyle = "#38bdf8";
-  ctx.fillRect(bx, by, bw * Math.min(75, p.shield) / 75, 6 * sc);
+  ctx.fillText(`🛡️ ${p.shield}`, vx + 78, vy + vh - 16);
+
+  ctx.fillStyle = "rgba(6, 10, 22, 0.78)";
+  ctx.fillRect(vx + vw - 168, vy + vh - 34, 160, 26);
   ctx.fillStyle = "#f8fafc";
-  ctx.font = f(14, 800);
-  ctx.fillText(`${Math.max(0, Math.ceil(p.hp))}`, bx + bw + 8 * sc, by + 20 * sc);
-  ctx.fillStyle = "#7dd3fc";
-  ctx.font = f(10, 700);
-  ctx.fillText(`${Math.ceil(p.shield)}`, bx + bw + 8 * sc, by + 6 * sc);
-
-  // Arma y munición (abajo a la derecha) + armas que tiene
-  const wObj = WEAPONS[p.weap];
-  const ax = vx + vw - 12 * sc, ay = vy + vh - 14 * sc;
-  ctx.textAlign = "right";
-  ctx.fillStyle = "rgba(6, 10, 24, 0.78)";
-  rr(ax - 150 * sc, ay - 46 * sc, 154 * sc, 52 * sc, 10 * sc);
-  ctx.fill();
-  if (p.reloadTimer > 0) {
-    ctx.fillStyle = "#facc15";
-    ctx.font = f(13, 800);
-    ctx.fillText("RECARGANDO…", ax - 6 * sc, ay - 8 * sc);
-    ctx.fillStyle = "rgba(255,255,255,0.15)";
-    ctx.fillRect(ax - 140 * sc, ay - 4 * sc, 134 * sc, 3 * sc);
-    ctx.fillStyle = "#facc15";
-    ctx.fillRect(ax - 140 * sc, ay - 4 * sc, 134 * sc * (1 - p.reloadTimer / WEAPONS[p.weap].reload), 3 * sc);
-  } else {
-    ctx.fillStyle = "#f8fafc";
-    ctx.font = f(22, 900);
-    ctx.fillText(`${p.mags[p.weap]}`, ax - 6 * sc, ay - 6 * sc);
-    const amW = ctx.measureText(`${p.mags[p.weap]}`).width;
-    ctx.fillStyle = "#94a3b8";
-    ctx.font = f(12, 700);
-    ctx.fillText(`/${wObj.mag}  ${wObj.short}`, ax - 12 * sc - amW, ay - 8 * sc);
-  }
-  ctx.textAlign = "center";
-  ctx.font = f(13);
-  for (let i = 0; i < WEAPONS.length; i++) {
-    const ix = ax - 132 * sc + i * 34 * sc, iy = ay - 38 * sc;
-    if (i === p.weap) {
-      ctx.fillStyle = WEAPONS[i].color;
-      ctx.fillRect(ix - 13 * sc, iy + 5 * sc, 26 * sc, 2 * sc);
-    }
-    ctx.globalAlpha = p.owned[i] ? 1 : 0.22;
-    ctx.fillText(WEAPONS[i].icon, ix, iy + 2 * sc);
-    ctx.globalAlpha = 1;
-  }
-
-  if (gameMode === "ctf" && p.deadTimer <= 0 && scene === "play") drawCtfGuide(p, vx, vy, vw, vh, sc, t);
+  const ammoTxt = p.reloadTimer > 0 ? "RECARGANDO..." : `${wObj.icon} ${wObj.name.split(" ")[0]} ${p.ammo}`;
+  ctx.fillText(ammoTxt, vx + vw - 160, vy + vh - 16);
 
   ctx.strokeStyle = p.color;
   ctx.lineWidth = 3;
   ctx.strokeRect(vx + 1.5, vy + 1.5, vw - 3, vh - 3);
-}
-
-// Captura la bandera: flecha arriba en el centro de la vista que apunta a donde hay que ir, con un aviso.
-function drawCtfGuide(p, vx, vy, vw, vh, sc, t) {
-  const g = ctfObjective(p);
-  if (!g) return;
-  const rel = angleDiff(Math.atan2(g.y - p.y, g.x - p.x), p.ang);
-  const dist = Math.hypot(g.x - p.x, g.y - p.y);
-  const cx = vx + vw * 0.5, cy = vy + 30 * sc;
-  ctx.font = `800 ${Math.round(13 * sc)}px ${UI_FONT}`;
-  const txt = `${g.text}${dist > 1.2 ? ` · ${Math.round(dist)} m` : ""}`;
-  const tw = ctx.measureText(txt).width;
-  const bw = tw + 52 * sc, bh = 30 * sc;
-  ctx.fillStyle = "rgba(6, 10, 24, 0.8)";
-  rr(cx - bw / 2, cy - bh / 2, bw, bh, bh / 2);
-  ctx.fill();
-  ctx.strokeStyle = g.col;
-  ctx.lineWidth = Math.max(1.5, 2 * sc);
-  ctx.stroke();
-  // flecha: arriba = adelante
-  const ax = cx - bw / 2 + 18 * sc, r = 9 * sc;
-  ctx.save();
-  ctx.translate(ax, cy);
-  ctx.rotate(rel);
-  ctx.fillStyle = p.carrying ? `rgba(250, 204, 21, ${0.75 + 0.25 * Math.sin(t * 8)})` : g.col;
-  ctx.beginPath();
-  ctx.moveTo(0, -r);
-  ctx.lineTo(r * 0.75, r * 0.7);
-  ctx.lineTo(0, r * 0.3);
-  ctx.lineTo(-r * 0.75, r * 0.7);
-  ctx.closePath();
-  ctx.fill();
   ctx.restore();
-  ctx.textAlign = "left";
-  ctx.fillStyle = "#f8fafc";
-  ctx.fillText(txt, ax + 16 * sc, cy + 5 * sc);
-  if (p.carrying) {
-    // borde amarillo que late: se nota quién lleva la bandera
-    ctx.strokeStyle = `rgba(250, 204, 21, ${0.4 + 0.3 * Math.sin(t * 6)})`;
-    ctx.lineWidth = 6 * sc;
-    ctx.strokeRect(vx + 4, vy + 4, vw - 8, vh - 8);
-  }
 }
 
-// Puesto sin celular ni bot: mapa táctico con quién está dónde (mucho más barato que una vista 3D).
-function drawInactive(p, vx, vy, vw, vh) {
-  const sc = vh / 384;
-  ctx.fillStyle = "#070a18";
-  ctx.fillRect(vx, vy, vw, vh);
-  const size = Math.min(vw * 0.5, vh * 0.62);
-  const mx = vx + (vw - size) / 2, my = vy + vh * 0.07;
-  ctx.globalAlpha = 0.85;
-  ctx.drawImage(minimapImage(), mx, my, size, size);
-  ctx.globalAlpha = 1;
-  const cell = size / MAP_W;
-  for (const f of flags) {
-    ctx.strokeStyle = TEAMS[f.team].col;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(mx + f.hx * cell, my + f.hy * cell, cell * 0.7, 0, Math.PI * 2);
-    ctx.stroke();
-    if (f.state !== "carried") {
-      ctx.font = `${Math.round(cell * 1.3)}px 'Noto Color Emoji', sans-serif`;
-      ctx.textAlign = "center";
-      ctx.fillStyle = TEAMS[f.team].col;
-      ctx.fillText(f.state === "home" ? "🚩" : "⚠️", mx + f.x * cell, my + f.y * cell + cell * 0.4);
-    }
-  }
-  for (const e of allEntities()) {
-    if (e.deadTimer > 0) continue;
-    const ex = mx + e.x * cell, ey = my + e.y * cell;
-    ctx.fillStyle = e.color;
-    ctx.beginPath();
-    ctx.arc(ex, ey, cell * 0.42, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = "#fff";
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(ex, ey);
-    ctx.lineTo(ex + Math.cos(e.ang) * cell * 0.9, ey + Math.sin(e.ang) * cell * 0.9);
-    ctx.stroke();
-  }
-  ctx.textAlign = "center";
-  ctx.fillStyle = p.color;
-  ctx.font = `800 ${Math.round(17 * sc)}px ${UI_FONT}`;
-  ctx.fillText(`${p.avatar} ${p.name} libre`, vx + vw / 2, my + size + 26 * sc);
-  ctx.fillStyle = "#cbd5e1";
-  ctx.font = `600 ${Math.round(12 * sc)}px ${UI_FONT}`;
-  ctx.fillText("Para unirte, escanea el QR del hub (📱 Mandos)", vx + vw / 2, my + size + 46 * sc);
-  ctx.strokeStyle = "rgba(148,163,184,0.35)";
-  ctx.lineWidth = 3;
-  ctx.strokeRect(vx + 1.5, vy + 1.5, vw - 3, vh - 3);
+function resize() {
+  const wrap = document.getElementById("arena-wrap");
+  canvas.width = wrap.clientWidth;
+  canvas.height = wrap.clientHeight;
 }
-
-// Marcador en el centro de la pantalla (donde se juntan las 4 vistas).
-function drawCenterScore() {
-  let parts;
-  if (gameMode === "ffa") {
-    parts = [];
-    for (const p of players) if (isActive(p) || p.kills) parts.push([`${p.avatar}${p.kills}`, p.color], ["  ", "#fff"]);
-    parts.push([`meta ${FFA_GOAL}`, "#94a3b8"]);
-  } else if (gameMode === "tdm") {
-    const tA = players[0].kills + players[2].kills, tB = players[1].kills + players[3].kills;
-    parts = [[`🔵 ${tA}`, "#60a5fa"], ["  –  ", "#94a3b8"], [`${tB} 🔴`, "#f87171"], [`   meta ${TDM_GOAL}`, "#94a3b8"]];
-  } else if (gameMode === "ctf") {
-    const st = f => !f ? "" : f.state === "home" ? "🚩" : f.state === "carried" ? "🏃" : "⚠️";
-    const left = Math.max(0, CTF_TIME - matchTime);
-    parts = [[`🔵 ${teamCaps[0]} ${st(flags[0])}`, "#60a5fa"], ["  –  ", "#94a3b8"], [`${st(flags[1])} ${teamCaps[1]} 🔴`, "#f87171"],
-      [`   meta ${CTF_GOAL} · ${fmtTime(left)}`, left < 60 ? "#facc15" : "#94a3b8"]];
-  } else {
-    const fam = players.reduce((s, p) => s + p.kills, 0), bots = extraBots.reduce((s, b) => s + b.kills, 0);
-    parts = [[`Familia ${fam}/${COOP_FAMILY_GOAL}`, "#4ade80"], ["   vs   ", "#94a3b8"], [`🤖 ${bots}/${COOP_BOTS_GOAL}`, "#f472b6"]];
-  }
-  const sc = H / 768;
-  ctx.font = `800 ${Math.round(14 * sc)}px ${UI_FONT}`;
-  let total = 0;
-  for (const pt of parts) total += ctx.measureText(pt[0]).width;
-  const padX = 14 * sc, bh = 28 * sc;
-  const x0 = W / 2 - total / 2 - padX, y0 = H / 2 - bh / 2;
-  ctx.fillStyle = "rgba(6, 8, 20, 0.92)";
-  rr(x0, y0, total + padX * 2, bh, bh / 2);
-  ctx.fill();
-  ctx.strokeStyle = "rgba(148,163,255,0.35)";
-  ctx.lineWidth = 1;
-  ctx.stroke();
-  ctx.textAlign = "left";
-  let x = W / 2 - total / 2;
-  for (const pt of parts) {
-    ctx.fillStyle = pt[1];
-    ctx.fillText(pt[0], x, H / 2 + 5 * sc);
-    x += ctx.measureText(pt[0]).width;
-  }
-  if (ctfMsg && scene === "play") {
-    // Aviso grande de Captura la bandera (quién tomó, devolvió o capturó una bandera)
-    const a = Math.min(1, ctfMsg.t / 0.4);
-    ctx.globalAlpha = a;
-    ctx.font = `900 ${Math.round(24 * sc)}px ${UI_FONT}`;
-    ctx.textAlign = "center";
-    const mw = ctx.measureText(ctfMsg.text).width + 40 * sc, mh = 42 * sc, my = H / 2 - bh / 2 - mh - 10 * sc;
-    ctx.fillStyle = "rgba(6, 8, 20, 0.88)";
-    rr(W / 2 - mw / 2, my, mw, mh, mh / 2);
-    ctx.fill();
-    ctx.strokeStyle = ctfMsg.col;
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    ctx.fillStyle = ctfMsg.col;
-    ctx.fillText(ctfMsg.text, W / 2, my + mh * 0.68);
-    ctx.globalAlpha = 1;
-  }
-}
-
-// ---------- Cámaras ----------
-const CAMS = [0, 1, 2, 3].map(() => ({ x: 0, y: 0, ang: 0, pitch: 0, z: EYE_H, fov: FOV }));
-const ATTRACT = { x: 8, y: 8, ang: 0, pitch: -0.05, z: 0.7, fov: 1.25 };
-const TAGS = [[], [], [], []];
-
-function camFor(p, cam) {
-  cam.x = p.x;
-  cam.y = p.y;
-  cam.ang = p.ang;
-  cam.pitch = p.pitch;
-  cam.z = eyeHeight(p);
-  cam.fov = p.input.zoom && p.deadTimer <= 0 ? FOV_ZOOM : FOV;
-  return cam;
-}
-
-function viewRect(i) {
-  const hw = Math.floor(BW / 2), hh = Math.floor(BH / 2);
-  const x = i % 2 ? hw : 0, y = i < 2 ? 0 : hh;
-  return { x, y, w: i % 2 ? BW - hw : hw, h: i < 2 ? hh : BH - hh };
-}
-
-function blit() {
-  bufCtx.putImageData(bufImg, 0, 0);
-  ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(bufCanvas, 0, 0, BW, BH, 0, 0, BW * S, BH * S);
-}
-
-function render(now) {
-  const t = now * 0.001;
-  if (scene === "title") {
-    // Pantalla de título: la cámara recorre despacio el mapa elegido (en círculo si cabe; si no, gira en el sitio).
-    const a = t * 0.11, o = MAPS[curMap].orbit;
-    if (o && o.r) {
-      ATTRACT.x = 8 + Math.cos(a) * o.r;
-      ATTRACT.y = 8 + Math.sin(a) * o.r;
-      ATTRACT.ang = a + 0.55;
-    } else if (o) {
-      ATTRACT.x = o.x;
-      ATTRACT.y = o.y;
-      ATTRACT.ang = a * 1.3;
-    }
-    const info = renderWorld(ATTRACT, 0, 0, BW, BH);
-    renderObjects(ATTRACT, 0, 0, BW, BH, null, info, null, t);
-    blit();
-    return;
-  }
-  for (let i = 0; i < 4; i++) {
-    const p = players[i];
-    TAGS[i].length = 0;
-    if (!isActive(p)) continue;
-    const v = viewRect(i);
-    const cam = camFor(p, CAMS[i]);
-    const info = renderWorld(cam, v.x, v.y, v.w, v.h);
-    renderObjects(cam, v.x, v.y, v.w, v.h, p, info, TAGS[i], t);
-  }
-  blit();
-  for (let i = 0; i < 4; i++) {
-    const p = players[i], v = viewRect(i);
-    const vx = v.x * S, vy = v.y * S, vw = v.w * S, vh = v.h * S;
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(vx, vy, vw, vh);
-    ctx.clip();
-    try {
-      if (isActive(p)) drawHud(p, vx, vy, vw, vh, TAGS[i], t);
-      else drawInactive(p, vx, vy, vw, vh);
-    } finally {
-      ctx.restore();
-    }
-  }
-  drawCenterScore();
-}
-
-// ==================== BUCLE PRINCIPAL ====================
-let showFps = false;
-let fpsFrames = 0, fpsTime = 0, fpsWork = 0;
-const cmStats = { fps: 0, ms: 0, frames: 0, bw: 0, bh: 0 };
-window.cmStats = cmStats;
-window.addEventListener("keydown", (e) => {
-  if (e.key === "f" || e.key === "F") {
-    showFps = !showFps;
-    $("fps").style.display = showFps ? "block" : "none";
-  }
-});
-
-// Cuando nadie está jugando se dibuja menos a menudo: el Mac se calienta menos (y a 75 °C baja su velocidad).
-// Con al menos un jugador en la arena se dibujan todos los cuadros.
-let lastRenderAt = -1e9;
-function renderInterval() {
-  if (scene === "end") return 200;                         // detrás del marcador: 5 por segundo
-  if (scene === "play" && paused) return 66;               // detrás del menú de pausa: 15 por segundo
-  if (scene === "title") return 33;                        // cámara lenta del título: 30 por segundo
-  if (scene === "play" && !players.some(isActive)) return 100;   // arena vacía: 10 por segundo
-  return 0;
-}
-
-let lastT = performance.now();
-let loopErrors = 0;
-function loop(now) {
-  // Una excepción en un fotograma se registra y el juego sigue: nunca se corta el requestAnimationFrame.
-  try {
-    const raw = Math.max(0, (now - lastT) / 1000);
-    const dt = Math.min(0.05, raw);
-    lastT = now;
-    const t0 = performance.now();
-    syncActivation();
-    if (scene === "countdown") {
-      const before = Math.ceil(countdownT);
-      countdownT -= dt;
-      if (countdownT <= 0) beginPlay();
-      else if (Math.ceil(countdownT) !== before) { showCdNumber(String(Math.ceil(countdownT))); playSfx("beep"); }
-    }
-    if (goFlashT > 0) {
-      goFlashT -= dt;
-      if (goFlashT <= 0) $("countdown").classList.remove("show");
-    }
-    if (scene === "play" && !paused) stepSimulation(dt);
-    if (menuActive()) updateMenuNav(dt);
-    if (now - lastRenderAt >= renderInterval() - 2) {
-      render(now);
-      lastRenderAt = now;
-      fpsFrames++;   // el contador cuenta cuadros dibujados de verdad
-    }
-
-    fpsWork += performance.now() - t0;
-    fpsTime += raw;
-    if (fpsTime >= 0.5) {
-      cmStats.fps = fpsFrames / fpsTime;
-      cmStats.ms = fpsWork / Math.max(1, fpsFrames);
-      cmStats.frames += fpsFrames;
-      cmStats.bw = BW; cmStats.bh = BH;
-      if (showFps) $("fps").textContent = `${cmStats.fps.toFixed(0)} fps · ${cmStats.ms.toFixed(1)} ms/cuadro · búfer ${BW}×${BH}`;
-      fpsFrames = 0; fpsTime = 0; fpsWork = 0;
-    }
-  } catch (err) {
-    if (loopErrors++ < 10) console.error("[Cyber Arena] Error en el bucle del juego:", err);
-  }
-  requestAnimationFrame(loop);
-}
-
 window.addEventListener("resize", resize);
 resize();
-validateMaps();
-themeReady = true;
-ensureAudio();   // una sola vez: el lanzador abre Brave con --autoplay-policy=no-user-gesture-required
-loadMap(mapIdx < MAPS.length ? mapIdx : 0);
-buildSprites();
-buildViewmodels();
-renderTitle();
-setScene("title");
-loadQr();
+
+let lastT = performance.now();
+let lastHybridSend = 0;
+
+function applySplitUI(n) {
+  localSplitCount = n;
+  document.querySelectorAll("#split-pills .mpill").forEach(b => {
+    b.classList.toggle("active", parseInt(b.dataset.split, 10) === n);
+  });
+}
+applySplitUI(localSplitCount);
+
+document.querySelectorAll("#split-pills .mpill").forEach(btn => {
+  btn.addEventListener("click", () => applySplitUI(parseInt(btn.dataset.split, 10)));
+});
+
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastT) / 1000);
+  lastT = now;
+  stepSimulation(dt);
+
+  if (now - lastHybridSend > 55) {
+    lastHybridSend = now;
+    for (let i = 0; i < localSplitCount; i++) {
+      const lp = players[i];
+      if (lp.human || botsEnabled) {
+        sendHybridOnline({
+          t: "state",
+          id: HOST_ID + "_p" + lp.slot,
+          slot: lp.slot,
+          name: lp.name + " (Casa)",
+          color: lp.color,
+          x: +lp.x.toFixed(2),
+          y: +lp.y.toFixed(2),
+          z: +lp.z.toFixed(2),
+          ang: +lp.ang.toFixed(2),
+          hp: lp.hp,
+          dead: lp.deadTimer > 0
+        });
+      }
+    }
+  }
+
+  const W = canvas.width, H = canvas.height;
+  const hw = Math.floor(W / 2), hh = Math.floor(H / 2);
+  if (localSplitCount === 1) {
+    renderViewport(players[0], 0, 0, W, H);
+  } else if (localSplitCount === 2) {
+    renderViewport(players[0], 0, 0, hw, H);
+    renderViewport(players[1], hw, 0, W - hw, H);
+  } else if (localSplitCount === 3) {
+    renderViewport(players[0], 0, 0, hw, hh);
+    renderViewport(players[1], hw, 0, W - hw, hh);
+    renderViewport(players[2], 0, hh, W, H - hh);
+  } else {
+    renderViewport(players[0], 0, 0, hw, hh);
+    renderViewport(players[1], hw, 0, W - hw, hh);
+    renderViewport(players[2], 0, hh, hw, H - hh);
+    renderViewport(players[3], hw, hh, W - hw, H - hh);
+  }
+
+  requestAnimationFrame(loop);
+}
 requestAnimationFrame(loop);
+
+// ==================== UI CONTROLS ====================
+document.querySelectorAll(".mpill").forEach(btn => {
+  btn.addEventListener("click", () => {
+    gameMode = btn.dataset.gmode;
+    document.querySelectorAll(".mpill").forEach(b => b.classList.toggle("active", b === btn));
+    if (gameMode === "coop") {
+      botsEnabled = false;
+      document.getElementById("bots-btn").textContent = "🤖 Bots Vacíos: NO";
+    }
+    resetMatch();
+  });
+});
+
+document.getElementById("bots-btn").addEventListener("click", (e) => {
+  botsEnabled = !botsEnabled;
+  e.target.textContent = botsEnabled ? "🤖 Bots Vacíos: SÍ" : "🤖 Bots Vacíos: NO";
+});
+
+document.getElementById("reset-btn").addEventListener("click", resetMatch);
+document.getElementById("play-again").addEventListener("click", resetMatch);
+
+document.getElementById("qr-btn").addEventListener("click", async () => {
+  document.getElementById("qr-overlay").classList.add("open");
+  const basePath = location.href.split("/").slice(0, -1).join("/");
+  const fallbackUrl = `${basePath}/mando.html?room=${ROOM_CODE}`;
+  try {
+    if (!location.hostname.endsWith("github.io")) {
+      const r = await fetch("/api/qr");
+      const d = await r.json();
+      const u = d.url + `?room=${ROOM_CODE}`;
+      document.getElementById("qr-url").textContent = u;
+      if (d.svg) { document.getElementById("qr-box").innerHTML = d.svg; return; }
+    }
+  } catch (e) {}
+  document.getElementById("qr-url").textContent = fallbackUrl;
+  document.getElementById("qr-box").innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(fallbackUrl)}" style="width:100%;height:100%">`;
+});
+document.getElementById("close-qr").addEventListener("click", () => {
+  document.getElementById("qr-overlay").classList.remove("open");
+});
 </script>
 </body>
 </html>
