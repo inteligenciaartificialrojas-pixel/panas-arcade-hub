@@ -425,5 +425,19 @@ set_active("openarena4p")
 srv.handle_pad_packet("c3", 3, {"t": "aim", "dx": 0, "dy": 50})
 check("OpenArena J3: deslizar hacia abajo pulsa su tecla de mirar abajo", ("key", "4", True) in EVENTS)
 
+# --- Brave actualizado con el menú abierto (YouTube y Spotify salían en negro)
+_bin = os.path.join(tmp, "brave")
+open(_bin, "w").close()
+_orig_bin, srv.BRAVE_BIN = srv.BRAVE_BIN, srv.Path(_bin)
+_mt = os.path.getmtime(_bin)
+check("Brave abierto después de instalarse: no está desactualizado",
+      srv.brave_desactualizado([(1, True, 0, _mt + 5), (2, False, 0, _mt - 999)]) is False)
+check("Brave abierto antes de la actualización: desactualizado",
+      srv.brave_desactualizado([(1, True, 0, _mt - 600)]) is True)
+check("sin Brave abierto no hay nada que reiniciar", srv.brave_desactualizado([]) is False)
+srv.BRAVE_BIN = srv.Path(os.path.join(tmp, "no-existe"))
+check("sin el ejecutable de Brave no reinicia", srv.brave_desactualizado([(1, True, 0, 0.0)]) is False)
+srv.BRAVE_BIN = _orig_bin
+
 print(f"\n{'TODO OK' if not fails else str(fails) + ' FALLOS'}")
 sys.exit(1 if fails else 0)

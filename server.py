@@ -1010,6 +1010,20 @@ def brave_processes():
     return procs
 
 
+def brave_desactualizado(procs=None) -> bool:
+    """Brave abierto con un ejecutable que se actualizó después (las actualizaciones automáticas corren
+    ~20 min después de prender el Mac). Ese Brave viejo abre las ventanas nuevas en negro o se cierra
+    con el menú: el 2026-11-29 YouTube y Spotify se quedaban en pantalla negra por esto."""
+    procs = brave_processes() if procs is None else procs
+    starts = [s for _, main, _, s in procs if main]
+    if not starts:
+        return False
+    try:
+        return BRAVE_BIN.stat().st_mtime > min(starts) + 60
+    except OSError:
+        return False
+
+
 def launch_hub():
     spawn_detached(HUB_CMD)
 
@@ -1150,14 +1164,9 @@ class Guardian(threading.Thread):
         if hubs and hub_idle(now) and now - HEALTH["last_restart"] > 1800:
             procs = brave_processes()
             rss_mb = sum(r for _, _, r, _ in procs) // 1024
-            main_start = min((s for _, m, _, s in procs if m), default=now)
-            try:
-                updated = BRAVE_BIN.stat().st_mtime > main_start + 60
-            except OSError:
-                updated = False
             if rss_mb > BRAVE_RESTART_MB:
                 restart_hub_brave(f"usaba {rss_mb} MB")
-            elif updated:
+            elif brave_desactualizado(procs):
                 restart_hub_brave("Brave se actualizó")
         # 4. Batería baja: aviso en los celulares (el hub lo muestra con /api/status)
         self.check_battery()
@@ -3426,6 +3435,10 @@ class HubHandler(SimpleHTTPRequestHandler):
             if app_id != "cyberarena4p":
                 GAME_FOCUSED = False
             notify_pads_app()
+            if any("brave-browser" in str(a) for a in cmd) and brave_desactualizado():
+                # Brave se actualizó con el menú abierto: se reinicia antes de abrir la app (si no, negra)
+                restart_hub_brave(f"Brave se actualizó: se reinicia antes de abrir {app_id}")
+                time.sleep(2.5)  # que el menú arranque primero y la app quede al frente
             before = {w for w, _, _, _ in list_windows()}
             spawn_detached(cmd)
             threading.Thread(target=track_new_windows, args=(app_id, before), daemon=True).start()
