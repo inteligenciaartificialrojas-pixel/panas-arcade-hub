@@ -1,10 +1,10 @@
 # Protocolo de los juegos propios del hub
 
-Cómo se conecta un juego hecho para el Centro Multimedia (Bingo, Preguntas, Esquiva, Lanza, Karaoke, Bombas, Carreras, Fiesta, Sopa de letras, Tertulia, Trío Elemental) con los celulares.
+Cómo se conecta un juego hecho para el Centro Multimedia (Bingo, Preguntas, Esquiva, Lanza, Karaoke, Bombas, Carreras, Fiesta, Sopa de letras, Tertulia, Trío Elemental, Impostor, Pasatiempos) con los celulares.
 
 ## Dónde vive y cómo se abre
 - Un archivo por juego en la raíz del proyecto: `<id>.html` (junto a `index.html`), autocontenido (HTML + CSS + JS en el mismo archivo, sin recursos de internet).
-- Ids permitidos por el servidor: `bingo`, `preguntas`, `esquiva`, `lanza`, `bombas`, `carreras`, `fiesta`, `karaoke`, `sopa`, `tertulia`, `trio`, `impostor` (`CUSTOM_GAMES` en `server.py`).
+- Ids permitidos por el servidor: `bingo`, `preguntas`, `esquiva`, `lanza`, `bombas`, `carreras`, `fiesta`, `karaoke`, `sopa`, `tertulia`, `trio`, `impostor`, `pasatiempos` (`CUSTOM_GAMES` en `server.py`).
 - El hub lo abre con `/api/launch {"id":"<id>"}` como ventana de Brave `--app=http://127.0.0.1:19870/<id>.html`, a **pantalla completa 1366×768** (Intel HD 6000, 4 GB RAM). Para juegos locales el hub muestra antes su «sala de jugadores».
 - Recursos compartidos que sí se pueden usar: `/assets/fonts/outfit-latin-wght.woff2` (fuente Outfit, `font-weight: 100 900`). Todo lo demás (imágenes, sonidos) se dibuja o sintetiza en el propio archivo (Canvas, SVG, emoji, WebAudio).
 - Desplegar: `.\deploy.ps1 -Files <id>.html` (no hace falta reiniciar el servicio).
@@ -42,10 +42,12 @@ ws.send(JSON.stringify({ t: "to_pad", slot: 2, data: { ui: "message", text: "¡T
 | `pad` | `title?, buttons: [{act, label, emoji}]` (máx. 3; `act` = `fire` \| `jump` \| `weapon` \| `zoom`) | Mando de acción: cruceta o joystick (el jugador elige) → `stick` (`lx, ly`); cada botón → `act` con `down: true/false` (se puede mantener apretado). Mismo `pad` repetido = no se redibuja |
 | `mic` | `title?, sub?` | Botón «🎤 Activar micrófono» (pasa al modo seguro si hace falta) → `{kind:"mic", ok, error?}`; si el micrófono ya estaba activo responde `ok:true` al instante |
 | `sing` | `title, role: "singer"\|"listen", line, next, fb?, score?` | Letra grande (línea actual y siguiente). Con `role:"singer"` y micrófono activo manda `{kind:"voz", f0, cl, db}` cada 80 ms: tono en Hz (0 = sin nota), claridad 0-1 y volumen en dB. **El audio no sale del celular** |
-| `text` | `title, button?, placeholder?, sub?, buttons?` (respuestas rápidas, máx. 6), `sent?` (lo que ya mandó) | Botón que abre el teclado del celular (con su micrófono se puede dictar) → `{kind:"text", text}` (máx. 120 caracteres); cada botón rápido → `{kind:"button", id}` |
+| `text` | `title, button?, placeholder?, sub?, buttons?` (respuestas rápidas, máx. 6), `sent?` (lo que ya mandó), `lines?` (hasta 12 renglones: lo ya escrito o las pistas) | Botón que abre el teclado del celular (con su micrófono se puede dictar) → `{kind:"text", text}` (máx. 120 caracteres); cada botón rápido → `{kind:"button", id}` |
 | `tarjeta` | `text` (grande), `title?, emoji?, lines?` (máx. 5, p. ej. palabras prohibidas), `sub?, color?, buttons` (máx. 6, al lado) | `{kind:"button", id}` al primer toque. Para mostrar en grande una pregunta o una palabra secreta |
 | `tvotos` | `title?, sub?, buttons` (hasta 14, en rejilla de 4 columnas), `chosen?` (id del botón elegido, se marca) | `{kind:"button", id}`. Para votar entre muchas personas (Tertulia con 7 o más) |
 | `sopa` | `id` (cambia = otro tablero), `n`, `letras` (n×n, por filas), `palabras`, `hallado: [0\|jugador…]`, `lineas: [[f1,c1,f2,c2,jugador]]` (0 = gris), `dorada` (índice), `pista: [[f,c]]`, `titulo`, `equipo`, `puntos`, `bloqueo?` (texto que tapa la sopa) | Mientras arrastra: `{kind:"drag", a:[f,c], b:[f,c]}` (~8 por segundo; sin `a`/`b` = soltó). Al soltar: `{kind:"sel", a, b}`. El dedo se ajusta solo a la recta más cercana (horizontal, vertical o diagonal). Mismo `id`/`letras` = no se redibuja (no corta el arrastre) |
+| `sudoku` | `id` (cambia = otro tablero), `n` (4, 6 o 9), `br`, `bc` (filas y columnas de cada cuadro), `celdas` (0 = vacía), `dueno` (0 = dada, -1 = ayuda, jugador), `titulo, puntos, equipo, faltan`, `frio?` (castigado: teclado apagado), `bloqueo?` (texto que tapa el tablero) | Se toca una casilla vacía y luego un número: `{kind:"num", i, v}` |
+| `cruci` | `id, w, h`, `mapa` (w×h: `#` = negra, `·` = sin destapar, o la letra; **las letras que faltan no viajan al celular**), `nums: [[idx, num]]`, `palabras: [{num, dir: "h"\|"v", pista, len, celdas, dueno}]`, `sel` (la elegida), `titulo, puntos, equipo, frio?, bloqueo?` | Tocar una pista o una casilla: `{kind:"pick", p}`; «Escribir la palabra» abre el teclado: `{kind:"text", text}` |
 
 Reenviar la interfaz que corresponde a un celular cuando llega su `join` (puede ser una reconexión) y al recibir `hello`; conviene repetirla ~1 s y ~3 s después, porque el celular borra la interfaz al cambiar de app (p. ej. de la sala de jugadores al juego).
 

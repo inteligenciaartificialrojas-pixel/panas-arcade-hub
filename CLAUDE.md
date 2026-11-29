@@ -630,3 +630,30 @@ Pedido del usuario: «Añade: 1. Juego del Impostor 2. Canciones Ricardo Montane
 - **Quitados los juegos de 1 jugador** (pedido: «quita los juegos de uno solo»): Krunker, Deadshot, Shell Shockers, Smash Karts, HaxBall y TETR.IO (filas «Shooters online» y «Arcade online»). Fuera del hub, de `APPS`/`APP_PROFILES`/`WINDOW_RULES` del servidor, de los nombres del mando, sus carátulas y los accesos del Escritorio que hace `setup_entertainment.sh`. Se quedan los que admiten 1 pero se juegan entre varios (Ajedrez, Frozen Bubble, Preguntas, Fiesta…). Los perfiles `fps1p`/`arcade1p` siguen en el código, sin juegos.
 - **Desplegado** el 2026-11-29 (también lo de la sección 18, que no había llegado al Mac); borrados en el Mac los accesos `~/Escritorio/3 - Juegos Multijugador/0[1-6]-*.desktop` y las 5 carátulas.
 - **YouTube y Spotify en pantalla negra:** las actualizaciones automáticas corren ~20 min después de prender el Mac y actualizan Brave con el menú abierto (visto en vivo: 1.99.55 → 1.100.59 a las 17:24). El Brave viejo ya no abre bien ventanas nuevas: la de YouTube Music no salió y el menú se cerró solo. El guardián solo reiniciaba Brave tras una actualización con el menú en reposo (10 min sin uso). Ahora `/api/launch` mira `brave_desactualizado()` antes de abrir cualquier app de Brave y, si hace falta, reinicia Brave (vuelve el menú) y luego abre la app (~3 s más). Pruebas en `servidor_unit.py`. Sin actualización de por medio, YouTube (con video y sonido), Spotify y YouTube Music abrieron bien.
+
+---
+
+## 20. Batalla de pasatiempos, Mac caliente y conexión en el parque (2026-11-29)
+
+Pedido del usuario: «A la Batalla de Sopas de letras súmale batalla de Sudoku, Crucigramas y muchos más juegos de ese tipo para jugar en familia»; revisar por qué el Mac llegó a 87 °C; otra forma de conectar los celulares cuando no hay internet estable (parque, calle).
+
+### `pasatiempos.html` (id `pasatiempos`, perfil `custom`, juego de familia: hasta 12 celulares)
+- Tarjeta en «🌻 Para jugar sin prisa», junto a la Sopa (sala de 12). Menú con 5 juegos propios + «Sopa de letras» (la abre con `/api/launch {"id":"sopa"}`, tecla S).
+- **🔢 Sudoku**: 4×4, 6×6 o 9×9 (solución al azar y se quitan números mientras la solución siga siendo única; 9×9 en ~3 ms). Cada casilla es de quien ponga primero el número bueno (+10, +20 por fila/columna/cuadro completo); equivocarse: −5 y 3 s quieto (en «Todos juntos» no resta y son 1,5 s). Interfaz nueva `sudoku` en el mando (casilla + teclado de números).
+- **✏️ Crucigrama**: 174 palabras colombianas con pista en 8 temas (`TEMAS_PALABRAS`), 6/8/10 palabras en máx. 11×11 o 13×13, numeración normal. Se toca una pista o una casilla y se escribe (`cruci` → `{kind:"pick"}` + `{kind:"text"}`); vale cualquier palabra que falte aunque no sea la elegida; las que quedan completas por los cruces se resuelven solas. **Las letras que faltan no viajan al celular.**
+- **🟩 Palabra secreta** (estilo Wordle, en batalla): 4/5/6 letras, 7/6/6 intentos; en la pantalla solo los colores de cada uno, las letras en el celular (`text` con `lines`). Puntos por intentos sobrantes, +20 al primero. Se acaba cuando todos terminan o a los 4 min.
+- **🛑 ¡Stop!**: letra al azar (sin repetir en la partida), 4/6/8 categorías de 16; se escribe una por una en el celular (⬅️ ➡️ para moverse). STOP solo con todo lleno; los demás tienen 10 s. Puntos: sola en su categoría 20, distinta 10, repetida 5, mal o vacía 0 (debe empezar por la letra). Sin votos para anular (pendiente si hace falta).
+- **🔀 Letras revueltas**: 6/10/15 palabras del mismo banco; la pista a los 20 s (en fácil desde el principio), la primera letra a los 35 s, se destapa a los 60 s. El primero que la escribe gana 10 por letra (−20 si ya salió la primera letra).
+- Opciones: nivel, modo (solo Sudoku y Crucigrama), largo de la partida, ayuditas (Sudoku y Crucigrama: tras 60/45 s sin aciertos se destapa una casilla), voz, música. Pausa con «Ver la respuesta» (cierra la ronda) y «Terminar».
+- Mando: interfaces `sudoku` y `cruci`, y `text` con `lines` (documentado en `docs/protocolo-juegos.md`). `herramientas/prueba_mando.html?ui=sudoku|cruci|secreta|stop` muestra el mando con esas pantallas sin juego ni celular (servir la carpeta con `python -m http.server`).
+- Demo: `pasatiempos.html?demo=5&juego=cruci&nivel=medio&empezar=1&semilla=3`. Pruebas: `pruebas/pasatiempos.test.mjs` (24: bancos, sudoku único en 3 niveles, crucigramas bien armados en 60 tableros, colores con letras repetidas, puntos del Stop, flujo de las revueltas, menú, pausa, 12 jugadores) y `servidor_unit.py`. Revisado con Edge sin pantalla (todas las vistas).
+
+### Mac a 87 °C
+- Causa: después del despliegue el Karaoke bajó las 36 canciones obligatorias seguidas (yt-dlp + Node a ~120 % de CPU) mientras cargaba la batería. Ventilador a 5500 rpm (mbpfan funciona). Media hora después: 63 °C a 3100 rpm.
+- Ahora `esperar_mac_fresco()`: antes de cada canción de fondo, si la CPU pasa de 78 °C espera (máx. 15 min). Pruebas en `servidor_unit.py`.
+
+### Conexión sin internet (parque)
+- La tarjeta del Mac (BCM4360, driver `wl`) **no puede crear su propia red** (`iw list`: solo IBSS y managed; NetworkManager: AP = no). Hoy los celulares se unen al punto de acceso de un celular. Pendiente que el usuario elija entre las opciones que se le dieron.
+
+### Despliegue
+- **Pendiente:** no se desplegó porque había dos celulares conectados (J1 y J2) a las 17:53. Cuando el usuario avise: `.\deploy.ps1` (incluye `pasatiempos.html`, `mando.html`, `index.html` y `server.py`).

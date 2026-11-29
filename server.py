@@ -594,12 +594,13 @@ APP_PROFILE = {
     "tertulia": "custom",            # tertulia en familia: juegos para conversar (preguntas, votos, tarjetas)
     "trio": "custom",                # Trío Elemental: plataformas para 3 (Oso agua, Ardilla fuego, Ratón hoja)
     "impostor": "custom",            # ¿Quién es el impostor?: palabra secreta, pistas y votos en el celular
+    "pasatiempos": "custom",         # Batalla de pasatiempos: sudoku, crucigrama, palabra secreta, ¡Stop! y letras revueltas
 }
 # Juegos de familia sin pantalla dividida: admiten hasta 12 celulares (J5-J12 solo juegan aquí)
-FAMILY_GAMES = {"bingo", "preguntas", "lanza", "karaoke", "sopa", "tertulia", "impostor"}
+FAMILY_GAMES = {"bingo", "preguntas", "lanza", "karaoke", "sopa", "tertulia", "impostor", "pasatiempos"}
 SCREEN_SLOTS = (1, 2, 3, 4)          # puestos de los juegos de pantalla y de los mandos de teclado/Xbox
 ALL_SLOTS = tuple(range(1, 13))      # hasta 12 celulares en los juegos de familia
-CUSTOM_GAMES = ["bingo", "preguntas", "esquiva", "lanza", "bombas", "carreras", "fiesta", "karaoke", "sopa", "tertulia", "trio", "impostor"]
+CUSTOM_GAMES = ["bingo", "preguntas", "esquiva", "lanza", "bombas", "carreras", "fiesta", "karaoke", "sopa", "tertulia", "trio", "impostor", "pasatiempos"]
 TOOLS = {"localsend", "vscode", "geany", "terminal", "files"}  # no se cierran al abrir otro juego
 
 # Reconocimiento de la ventana activa: texto buscado en "instancia clase título" (en minúsculas)
@@ -621,7 +622,7 @@ WINDOW_RULES = [
     ("bingo.html", "bingo"), ("preguntas.html", "preguntas"), ("esquiva.html", "esquiva"),
     ("lanza.html", "lanza"), ("bombas.html", "bombas"), ("carreras.html", "carreras"),
     ("fiesta.html", "fiesta"), ("karaoke.html", "karaoke"), ("sopa.html", "sopa"),
-    ("tertulia.html", "tertulia"), ("trio.html", "trio"), ("impostor.html", "impostor"),
+    ("tertulia.html", "tertulia"), ("trio.html", "trio"), ("impostor.html", "impostor"), ("pasatiempos.html", "pasatiempos"),
     ("youtube", "media"), ("stremio", "media"), ("pluto", "media"), ("vix", "media"),
     ("spotify", "media"), ("iptvnator", "media"), ("mpv", "media"),
     ("127.0.0.1", "hub"),
@@ -2686,6 +2687,27 @@ def karaoke_esperar(artist: str, title: str, limite: float = 420) -> dict:
         time.sleep(3)
 
 
+TEMP_FRESCO = 78        # °C: el trabajo de fondo (bajar canciones) espera a que el Mac baje de aquí
+TEMP_ESPERA_MAX = 900   # s: después de esto sigue igual (no se queda esperando para siempre)
+
+
+def esperar_mac_fresco(dormir=time.sleep, leer=None):
+    """Antes de bajar cada canción de fondo: si la CPU pasa de TEMP_FRESCO °C (yt-dlp + Node usan
+    ~120 % de CPU), espera a que se enfríe. El 2026-11-29 el Mac llegó a 87 °C bajando 36 canciones
+    seguidas mientras cargaba la batería. Devuelve los segundos que esperó."""
+    leer = leer or read_temp_c
+    esperado = 0
+    while esperado < TEMP_ESPERA_MAX:
+        t = leer()
+        if t is None or t < TEMP_FRESCO:
+            break
+        if esperado == 0:
+            LOG.info("Karaoke: el Mac está a %d °C, la descarga espera a que se enfríe", t)
+        dormir(30)
+        esperado += 30
+    return esperado
+
+
 def _karaoke_obligatorias_loop():
     time.sleep(120)  # que el hub arranque tranquilo
     for _ in range(4):
@@ -2694,6 +2716,7 @@ def _karaoke_obligatorias_loop():
             return
         LOG.info("Karaoke: bajando %d canciones obligatorias", len(faltan))
         for a, t in faltan:
+            esperar_mac_fresco()
             r = karaoke_esperar(a, t)
             if r.get("state") != "listo":
                 LOG.warning("Karaoke: obligatoria sin preparar «%s - %s»: %s", a, t, r.get("error") or r.get("state"))

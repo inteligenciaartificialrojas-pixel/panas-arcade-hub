@@ -318,6 +318,45 @@
   .tx-top .btn { margin: 0; flex-shrink: 0; }
   .tx-btns { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
   .tx-sent { font-size: 15px; font-weight: 800; color: #4ade80; text-align: center; }
+  /* «text» con líneas (Palabra secreta, ¡Stop!, Letras revueltas): lo ya escrito o las pistas */
+  .tx-lines { width: 100%; flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 3px; padding: 6px 10px; border-radius: 12px; background: rgba(255,255,255,0.05); }
+  .tx-lines div { font-size: 17px; font-weight: 800; letter-spacing: 0.04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #e2e8f0; }
+  /* Pasatiempos: Sudoku (casilla + número) y Crucigrama (pista + escribir) */
+  #custom-zone:has(.sdk), #custom-zone:has(.crz) { padding: 6px 10px; }
+  .sdk, .crz { display: flex; gap: 12px; width: 100%; height: 100%; align-items: center; }
+  .sdk-grid { position: relative; flex-shrink: 0; display: grid; border-radius: 10px; overflow: hidden; background: #fdf8ec; border: 3px solid #1e293b; }
+  .sdk-grid b { display: grid; place-items: center; color: #1e293b; font-weight: 800; border-right: 1px solid #cbd5e1; border-bottom: 1px solid #cbd5e1; line-height: 1; touch-action: manipulation; }
+  .sdk-grid b.br { border-right: 3px solid #1e293b; } .sdk-grid b.bb { border-bottom: 3px solid #1e293b; }
+  .sdk-grid b.dada { font-weight: 900; color: #0f172a; }
+  .sdk-grid b.jug { background: color-mix(in srgb, var(--wc) 32%, #fdf8ec); color: color-mix(in srgb, var(--wc) 70%, #0f172a); }
+  .sdk-grid b.ayu { background: #fed7aa; color: #9a3412; }
+  .sdk-grid b.sel { background: #fde047; box-shadow: inset 0 0 0 3px #ca8a04; }
+  .sdk-grid b.misma { background: #fef9c3; }
+  .sdk-lock, .crz-lock { position: absolute; inset: 0; display: none; place-items: center; padding: 10px; text-align: center; background: rgba(253,248,236,0.9); color: #0f172a; font-size: 17px; font-weight: 900; }
+  .sdk-lock.on, .crz-lock.on { display: grid; }
+  .sdk-side, .crz-side { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; gap: 6px; }
+  .sdk-tit { font-size: 13px; font-weight: 800; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sdk-keys { flex: 1; min-height: 0; display: grid; gap: 6px; }
+  .sdk-keys button { border: none; border-radius: 14px; font-family: inherit; font-size: 28px; font-weight: 900; color: #fff; background: color-mix(in srgb, var(--c) 70%, #0b1020); box-shadow: 0 4px 0 rgba(0,0,0,0.4); touch-action: manipulation; }
+  .sdk-keys button:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,0.4); }
+  .sdk.frio .sdk-keys button { opacity: 0.35; }
+  .sdk-pts { font-size: 14px; font-weight: 800; color: #e2e8f0; }
+  .crz-grid { position: relative; flex-shrink: 0; display: grid; gap: 2px; }
+  .crz-grid i { position: relative; display: grid; place-items: center; border-radius: 3px; font-style: normal; font-weight: 900; color: #0f172a; background: #fdf8ec; line-height: 1; touch-action: manipulation; }
+  .crz-grid i.blk { background: transparent; }
+  .crz-grid i.jug { background: color-mix(in srgb, var(--wc) 34%, #fdf8ec); }
+  .crz-grid i.sel { background: #fde047; }
+  .crz-grid i sup { position: absolute; left: 1px; top: 0; font-size: 0.42em; font-weight: 800; color: #475569; }
+  .crz-clue { padding: 6px 10px; border-radius: 12px; background: rgba(250,204,21,0.12); border: 2px solid rgba(250,204,21,0.6); font-size: 15px; font-weight: 800; line-height: 1.25; }
+  .crz-clue b { color: #fde047; }
+  .crz-clue.vacia { background: rgba(255,255,255,0.05); border-color: rgba(255,255,255,0.15); color: #94a3b8; }
+  .crz-side .btn { margin: 0; }
+  .crz-side .btn[disabled] { opacity: 0.4; }
+  .crz-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+  .crz-list button { text-align: left; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.06); color: #e2e8f0; border-radius: 10px; padding: 5px 8px; font-family: inherit; font-size: 14px; font-weight: 700; touch-action: manipulation; }
+  .crz-list button b { color: #fde68a; }
+  .crz-list button.on { background: rgba(250,204,21,0.2); border-color: #facc15; }
+  .crz.frio .crz-side .btn { opacity: 0.4; }
   #deck.lefty .gpad { flex-direction: row-reverse; }
   .cfg { max-width: 560px; width: 94%; text-align: left; padding: 14px 18px; }
   .cfg h2 { text-align: center; }
@@ -447,7 +486,7 @@
   <div class="overlay" id="ov-slot">
     <div class="card">
       <h2>¿Quién eres?</h2>
-      <p>Elige tu jugador. Si ya lo tiene otro celular, te quedas con el tuyo. Del 🐱 en adelante solo juegan en los juegos de familia (Bingo, Preguntas, Karaoke, Tertulia, Lanza, Sopa e Impostor).</p>
+      <p>Elige tu jugador. Si ya lo tiene otro celular, te quedas con el tuyo. Del 🐱 en adelante solo juegan en los juegos de familia (Bingo, Preguntas, Karaoke, Tertulia, Lanza, Sopa, Pasatiempos e Impostor).</p>
       <div class="slots" id="slot-list"></div>
       <button class="btn ghost" id="slot-close">Cerrar</button>
     </div>
@@ -508,7 +547,7 @@ const PLAYERS = {
   2: { name: "Ardilla", emo: "🐿️", c: "#ef4444", c2: "#fecaca" },
   3: { name: "Ratón", emo: "🐭", c: "#22c55e", c2: "#bbf7d0" },
   4: { name: "Burro", emo: "🫏", c: "#eab308", c2: "#fef08a" },
-  // J5-J12: solo juegan en los juegos de familia (Bingo, Preguntas, Karaoke, Tertulia, Lanza, Sopa, Impostor)
+  // J5-J12: solo juegan en los juegos de familia (Bingo, Preguntas, Karaoke, Tertulia, Lanza, Sopa, Pasatiempos, Impostor)
   5: { name: "Gato", emo: "🐱", c: "#a855f7", c2: "#e9d5ff" },
   6: { name: "Perro", emo: "🐶", c: "#f97316", c2: "#fed7aa" },
   7: { name: "Conejo", emo: "🐰", c: "#ec4899", c2: "#fbcfe8" },
@@ -542,7 +581,7 @@ const NAMES = {
   minibattles: "MiniBattles", tanktrouble: "Tank Trouble", fireboy: "Fuego y Agua", basketrandom: "Basket Random",
   bombsquad: "BombSquad", supertuxkart: "SuperTuxKart",
   bingo: "Bingo familiar", preguntas: "Concurso de preguntas", esquiva: "¡Esquiva!", lanza: "Lanza y gana",
-  bombas: "Arena de Bombas", carreras: "Carreras 4J", fiesta: "Fiesta 4J", karaoke: "Karaoke", sopa: "Sopa de letras", tertulia: "Tertulia en familia", impostor: "¿Quién es el impostor?",
+  bombas: "Arena de Bombas", carreras: "Carreras 4J", fiesta: "Fiesta 4J", karaoke: "Karaoke", sopa: "Sopa de letras", tertulia: "Tertulia en familia", impostor: "¿Quién es el impostor?", pasatiempos: "Batalla de pasatiempos",
   lichess: "Ajedrez (Lichess)",
   armagetron: "Motos de luz", frozenbubble: "Frozen Bubble", hedgewars: "Hedgewars",
 };
@@ -942,7 +981,7 @@ function inactiveText() {
   if (st.profile === "tanktrouble") return ["Tank Trouble es para 3 jugadores", "Esta ronda la juegan Oso, Ardilla y Ratón."];
   if (st.profile === "basketrandom") return ["Basket Random es para 2 jugadores", "Esta ronda la juegan Oso y Ardilla."];
   if (st.profile === "frozenbubble") return ["Frozen Bubble es para 2 jugadores", "Esta ronda la juegan Oso y Ardilla."];
-  if (mySlot > 4) return ["Este juego es para 4 jugadores", `${PLAYERS[mySlot].emo} ${PLAYERS[mySlot].name} juega en los juegos de familia: Bingo, Preguntas, Karaoke, Tertulia, Lanza y gana, Sopa de letras e Impostor. Toca 🏠 para volver al menú.`];
+  if (mySlot > 4) return ["Este juego es para 4 jugadores", `${PLAYERS[mySlot].emo} ${PLAYERS[mySlot].name} juega en los juegos de familia: Bingo, Preguntas, Karaoke, Tertulia, Lanza y gana, Sopa de letras, Pasatiempos e Impostor. Toca 🏠 para volver al menú.`];
   return ["Tu jugador no participa en este juego", "Toca 🏠 para volver al menú."];
 }
 
@@ -1178,7 +1217,7 @@ function renderLobbyState() {
 
 // ====================================================================================
 // Juegos propios: el juego decide qué muestra el celular
-//   ui: "message" | "quiz" | "bingo" | "tilt" | "swipe" | "buttons" | "pad" | "mic" | "sing" | "text" | "sopa" | "tarjeta"   (+ buzz, toast, patch)
+//   ui: "message" | "quiz" | "bingo" | "tilt" | "swipe" | "buttons" | "pad" | "mic" | "sing" | "text" | "sopa" | "tarjeta" | "tvotos" | "sudoku" | "cruci"   (+ buzz, toast, patch)
 //   El celular responde con {t:"custom", data:{kind:"answer"|"mark"|"bingo"|"throw"|"button"|"voz"|"text"|"drag"|"sel", ...}}
 // ====================================================================================
 let gameUI = null;
@@ -1230,6 +1269,8 @@ function renderCustom() {
     case "sopa": renderSopa(z, d); break;
     case "tarjeta": renderTarjeta(z, d); break;
     case "tvotos": renderButtons(z, d, true); break;
+    case "sudoku": renderSudoku(z, d); break;
+    case "cruci": renderCruci(z, d); break;
     default:
       z.innerHTML = `<div class="big-av">${esc(d.emoji || me.emo)}</div><div class="msg">${esc(d.text || "")}</div><div class="sub">${esc(d.sub || "")}</div>`;
   }
@@ -1570,7 +1611,18 @@ function renderSing(z, d) {
 // Texto que pide el juego (p. ej. «¿Qué canción quieres cantar?»): abre el teclado del celular
 function renderTextUI(z, d) {
   const quick = (d.buttons || []).slice(0, 6);
-  if (!quick.length && !d.sent) {
+  const lines = (d.lines || []).slice(0, 12);
+  if (lines.length) {
+    // Con líneas (lo ya escrito o las pistas): título y botón arriba, líneas al medio, botones rápidos abajo
+    z.innerHTML = `<div class="tx-wrap"><div class="tx-top"><div class="msg">${esc(d.title || "Escribe")}</div>
+        <button class="btn big" id="gtext-open">✏️ ${esc(d.button || "Escribir")}</button></div>
+      <div class="tx-lines">${lines.map(l => `<div>${esc(l)}</div>`).join("")}</div>
+      ${quick.length ? `<div class="gbtns tx-btns">${gameButtons(quick)}</div>` : ""}
+      <div class="sub">${esc(d.sub || "")}</div></div>`;
+    bindGameButtons(z);
+    const box = z.querySelector(".tx-lines");
+    box.scrollTop = box.scrollHeight;
+  } else if (!quick.length && !d.sent) {
     z.innerHTML = `<div class="big-av">⌨️</div><div class="msg">${esc(d.title || "Escribe")}</div>
       <button class="btn big" id="gtext-open">✏️ ${esc(d.button || "Escribir")}</button>
       <div class="sub">${esc(d.sub || "")}</div>`;
@@ -1749,6 +1801,140 @@ function bindSopa(grid) {
   };
   grid.addEventListener("pointerup", end);
   grid.addEventListener("pointercancel", end);
+}
+
+// ---------- Pasatiempos: Sudoku ----------
+// {ui:"sudoku", id, n, br, bc, celdas:[0|1..n], dueno:[0 dada|-1 ayuda|jugador], titulo, puntos, equipo, faltan, frio?, bloqueo?}
+// Se toca una casilla y luego un número → {kind:"num", i, v}
+const sdk = { id: "", sel: -1 };
+function renderSudoku(z, d) {
+  const n = Math.max(4, Math.min(9, d.n | 0)), me = PLAYERS[mySlot] || PLAYERS[1];
+  if (sdk.id !== d.id || !z.querySelector(".sdk")) {
+    sdk.id = d.id; sdk.sel = -1;
+    const cols = n <= 4 ? 2 : 3;
+    z.innerHTML = `<div class="sdk"><div class="sdk-grid" id="sdk-grid" style="grid-template-columns:repeat(${n},1fr);grid-template-rows:repeat(${n},1fr)"></div>
+      <div class="sdk-side"><div class="sdk-tit" id="sdk-tit"></div>
+        <div class="sdk-keys" style="grid-template-columns:repeat(${cols},1fr)">${Array.from({ length: n }, (_, k) => `<button data-v="${k + 1}" style="--c:${me.c}">${k + 1}</button>`).join("")}</div>
+        <div class="sdk-pts" id="sdk-pts"></div></div></div>`;
+    const g = $("sdk-grid"), box = g.parentElement;
+    const side = Math.max(120, Math.floor(Math.min(box.clientHeight, box.clientWidth * 0.6)));
+    g.style.width = g.style.height = side + "px";
+    g.style.fontSize = (side / n * 0.6).toFixed(1) + "px";
+    g.innerHTML = Array.from({ length: n * n }, (_, i) => `<b data-i="${i}"></b>`).join("") + `<div class="sdk-lock" id="sdk-lock"></div>`;
+    g.querySelectorAll("b").forEach(b => onTap(b, () => {
+      const i = Number(b.dataset.i);
+      if (!gameUI || gameUI.ui !== "sudoku" || gameUI.bloqueo) return;
+      if (gameUI.celdas[i]) { sdk.sel = -1; pintarSudoku(gameUI); return; }
+      sdk.sel = sdk.sel === i ? -1 : i;
+      buzz(8);
+      pintarSudoku(gameUI);
+    }));
+    z.querySelectorAll(".sdk-keys button").forEach(b => onTap(b, () => {
+      if (!gameUI || gameUI.ui !== "sudoku" || gameUI.bloqueo) return;
+      if (gameUI.frio) { toast("⏳ Espera un momento…"); return; }
+      if (sdk.sel < 0) { toast("Primero toca una casilla vacía 👆"); return; }
+      buzz(15);
+      sendCustom({ kind: "num", i: sdk.sel, v: Number(b.dataset.v) });
+    }));
+  }
+  pintarSudoku(d);
+}
+function pintarSudoku(d) {
+  const n = d.n, cel = d.celdas || [], due = d.dueno || [];
+  if (sdk.sel >= 0 && cel[sdk.sel]) sdk.sel = -1;
+  const sr = sdk.sel >= 0 ? Math.floor(sdk.sel / n) : -9, sc = sdk.sel >= 0 ? sdk.sel % n : -9;
+  $("sdk-grid").querySelectorAll("b").forEach(b => {
+    const i = Number(b.dataset.i), r = Math.floor(i / n), c = i % n, v = cel[i], o = due[i];
+    const cls = [];
+    if ((c + 1) % d.bc === 0 && c < n - 1) cls.push("br");
+    if ((r + 1) % d.br === 0 && r < n - 1) cls.push("bb");
+    if (v && o === 0) cls.push("dada");
+    else if (v && o === -1) cls.push("ayu");
+    else if (v) cls.push("jug");
+    if (i === sdk.sel) cls.push("sel");
+    else if (!v && (r === sr || c === sc)) cls.push("misma");
+    b.className = cls.join(" ");
+    if (v && o > 0) b.style.setProperty("--wc", (PLAYERS[o] || PLAYERS[1]).c); else b.style.removeProperty("--wc");
+    b.textContent = v || "";
+  });
+  $("sdk-tit").textContent = d.titulo || "";
+  $("sdk-pts").textContent = (d.equipo ? "🤝 Entre todos" : `Tus puntos: ${d.puntos || 0}`) + ` · faltan ${d.faltan ?? 0}`;
+  z_toggle($("sdk-lock"), d.bloqueo);
+  const raiz = document.querySelector(".sdk");
+  if (raiz) raiz.classList.toggle("frio", !!d.frio);
+}
+function z_toggle(el, texto) { if (!el) return; el.textContent = texto || ""; el.classList.toggle("on", !!texto); }
+
+// ---------- Pasatiempos: Crucigrama ----------
+// {ui:"cruci", id, w, h, mapa ("#" = negra, "·" = sin destapar, o la letra), nums:[[idx,num]], palabras:[{num, dir:"h"|"v",
+//  pista, len, celdas, dueno}], sel, titulo, puntos, equipo, frio?, bloqueo?}
+// Se toca una pista o una casilla → {kind:"pick", p}; «Escribir» abre el teclado → {kind:"text", text}
+const crz = { id: "", sel: -1 };
+function renderCruci(z, d) {
+  const w = Math.max(3, Math.min(15, d.w | 0)), h = Math.max(3, Math.min(15, d.h | 0));
+  if (crz.id !== d.id || !z.querySelector(".crz")) {
+    crz.id = d.id; crz.sel = Number.isInteger(d.sel) ? d.sel : -1;
+    z.innerHTML = `<div class="crz"><div class="crz-grid" id="crz-grid"></div>
+      <div class="crz-side"><div class="sdk-tit" id="crz-tit"></div><div class="crz-clue vacia" id="crz-clue"></div>
+        <button class="btn big" id="crz-write">✏️ Escribir la palabra</button>
+        <div class="crz-list" id="crz-list"></div><div class="sdk-pts" id="crz-pts"></div></div></div>`;
+    const g = $("crz-grid"), box = g.parentElement;
+    const maxW = box.clientWidth * 0.55, maxH = box.clientHeight;
+    const k = Math.max(10, Math.floor(Math.min((maxW - (w - 1) * 2) / w, (maxH - (h - 1) * 2) / h)));
+    g.style.gridTemplateColumns = `repeat(${w},${k}px)`;
+    g.style.gridTemplateRows = `repeat(${h},${k}px)`;
+    g.style.fontSize = Math.round(k * 0.62) + "px";
+    g.innerHTML = Array.from({ length: w * h }, (_, i) => `<i data-i="${i}"></i>`).join("") + `<div class="crz-lock" id="crz-lock"></div>`;
+    g.querySelectorAll("i").forEach(c => onTap(c, () => {
+      if (!gameUI || gameUI.ui !== "cruci" || gameUI.bloqueo) return;
+      const i = Number(c.dataset.i), ps = (gameUI.palabras || []).map((p, k_) => ({ p, k: k_ })).filter(x => x.p.celdas.includes(i) && !x.p.dueno);
+      if (!ps.length) return;
+      const ya = ps.findIndex(x => x.k === crz.sel);
+      cruciElegir(ps[ya >= 0 ? (ya + 1) % ps.length : 0].k);
+    }));
+    onTap($("crz-write"), () => {
+      const p = gameUI && gameUI.palabras && gameUI.palabras[crz.sel];
+      if (!p || p.dueno) { toast("Primero toca una pista o una casilla 👆"); return; }
+      if (gameUI.frio) { toast("⏳ Espera un momento…"); return; }
+      sendCustom({ kind: "pick", p: crz.sel });
+      openKbd("game", { title: `${p.num}${p.dir === "h" ? "→" : "↓"} ${p.pista}`, sub: `${p.len} letras`, placeholder: `${p.len} letras` });
+    });
+  }
+  pintarCruci(d);
+}
+function cruciElegir(k) {
+  crz.sel = k;
+  buzz(8);
+  sendCustom({ kind: "pick", p: k });
+  pintarCruci(gameUI);
+}
+function pintarCruci(d) {
+  const mapa = Array.from(String(d.mapa || "")), pal = d.palabras || [], nums = new Map(d.nums || []);
+  if (crz.sel >= 0 && (!pal[crz.sel] || pal[crz.sel].dueno)) crz.sel = -1;
+  const selCel = crz.sel >= 0 ? new Set(pal[crz.sel].celdas) : new Set();
+  const dueDe = i => { const p = pal.find(x => x.dueno > 0 && x.celdas.includes(i)); return p ? p.dueno : 0; };
+  $("crz-grid").querySelectorAll("i").forEach(c => {
+    const i = Number(c.dataset.i), ch = mapa[i] || "#";
+    if (ch === "#") { c.className = "blk"; c.innerHTML = ""; return; }
+    const o = dueDe(i), cls = [];
+    if (o) { cls.push("jug"); c.style.setProperty("--wc", (PLAYERS[o] || PLAYERS[1]).c); } else c.style.removeProperty("--wc");
+    if (selCel.has(i)) cls.push("sel");
+    c.className = cls.join(" ");
+    c.innerHTML = `${nums.has(i) ? `<sup>${nums.get(i)}</sup>` : ""}${ch === "·" ? "" : esc(ch)}`;
+  });
+  const p = pal[crz.sel];
+  const clue = $("crz-clue");
+  clue.className = "crz-clue" + (p ? "" : " vacia");
+  clue.innerHTML = p ? `<b>${p.num}${p.dir === "h" ? "→" : "↓"}</b> ${esc(p.pista)} <b>(${p.len})</b>` : "👆 Toca una pista o una casilla";
+  $("crz-write").disabled = !p;
+  $("crz-list").innerHTML = pal.map((x, k) => x.dueno ? "" : `<button data-k="${k}" class="${k === crz.sel ? "on" : ""}"><b>${x.num}${x.dir === "h" ? "→" : "↓"}</b> ${esc(x.pista)} (${x.len})</button>`).join("");
+  // click (no onTap): la lista se desliza con el dedo y onTap bloquearía el desplazamiento
+  $("crz-list").querySelectorAll("button").forEach(b => b.addEventListener("click", () => cruciElegir(Number(b.dataset.k))));
+  $("crz-tit").textContent = d.titulo || "";
+  $("crz-pts").textContent = (d.equipo ? "🤝 Entre todos" : `Tus puntos: ${d.puntos || 0}`) + ` · faltan ${pal.filter(x => !x.dueno).length}`;
+  z_toggle($("crz-lock"), d.bloqueo);
+  const raiz = document.querySelector(".crz");
+  if (raiz) raiz.classList.toggle("frio", !!d.frio);
 }
 
 // ====================================================================================

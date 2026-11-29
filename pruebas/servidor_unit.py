@@ -271,6 +271,17 @@ check("karaoke: perfil custom (micrófono y letra en el celular)", srv.profile_f
 check("sopa de letras: juego propio publicado, perfil custom y ventana reconocida",
       "sopa" in srv.CUSTOM_GAMES and srv.profile_for_app("sopa") == "custom"
       and srv.classify_window("127.0.0.1__sopa.html Brave-browser", "Sopa de letras") == "sopa")
+_temps = iter([85, 82, 70])
+check("Mac caliente: la descarga de fondo espera a que baje de 78 °C",
+      srv.esperar_mac_fresco(dormir=lambda s: None, leer=lambda: next(_temps)) == 60)
+check("Mac fresco o sin sensor: no espera",
+      srv.esperar_mac_fresco(dormir=lambda s: None, leer=lambda: 60) == 0 and srv.esperar_mac_fresco(dormir=lambda s: None, leer=lambda: None) == 0)
+check("Mac que no se enfría: deja de esperar a los 15 min",
+      srv.esperar_mac_fresco(dormir=lambda s: None, leer=lambda: 90) == srv.TEMP_ESPERA_MAX)
+check("pasatiempos: juego de familia (12 celulares), perfil custom, se abre y ventana reconocida",
+      "pasatiempos" in srv.CUSTOM_GAMES and "pasatiempos" in srv.FAMILY_GAMES and srv.profile_for_app("pasatiempos") == "custom"
+      and srv.APPS["pasatiempos"][-1].endswith("/pasatiempos.html")
+      and srv.classify_window("127.0.0.1__pasatiempos.html Brave-browser", "Batalla de pasatiempos") == "pasatiempos")
 check("impostor: juego de familia (12 celulares), perfil custom y ventana reconocida",
       "impostor" in srv.CUSTOM_GAMES and "impostor" in srv.FAMILY_GAMES and srv.profile_for_app("impostor") == "custom"
       and srv.classify_window("127.0.0.1__impostor.html Brave-browser", "¿Quién es el impostor?") == "impostor")
