@@ -1,5 +1,10 @@
-﻿cloudflared.exe
-vendor/
-tunnel_url.txt
 __pycache__/
 *.pyc
+*.bak
+*.tmp
+# Capturas de las pruebas (muestran el QR con el PIN)
+pruebas/**/*.png
+# Sala online (start_online.py): binario de Cloudflare y enlace público del momento
+cloudflared.exe
+tunnel_url.txt
+vendor/

@@ -2,714 +2,2224 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Mando Familiar 4J</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#05070d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mando">
+<link rel="manifest" href="/assets/mando-manifest.json">
+<link rel="icon" type="image/png" href="/assets/icons/mando-192.png">
+<link rel="apple-touch-icon" href="/assets/icons/mando-180.png">
+<title>Mando · Centro Multimedia</title>
 <style>
-  :root {
-    --accent: #3b82f6;
-    --accent-glow: rgba(59, 130, 246, 0.55);
+  @font-face {
+    font-family: "Outfit";
+    src: url("/assets/fonts/outfit-latin-wght.woff2") format("woff2");
+    font-weight: 100 900;
+    font-display: swap;
   }
+  :root { --c: #3b82f6; --c2: #93c5fd; --bg: #05070d; }
   * {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-    user-select: none;
-    -webkit-user-select: none;
-    -webkit-touch-callout: none;
-    touch-action: none;
+    box-sizing: border-box; margin: 0; padding: 0;
+    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+    touch-action: none; -webkit-tap-highlight-color: transparent;
   }
-  html, body {
-    width: 100vw;
-    height: 100dvh;
-    overflow: hidden;
-    background: #060911;
-    color: #f8fafc;
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  }
+  html, body { width: 100vw; height: 100dvh; overflow: hidden; background: var(--bg); color: #f8fafc; font-family: "Outfit", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
   #app {
-    width: 100vw;
-    height: 100dvh;
-    display: flex;
-    flex-direction: column;
-    background: radial-gradient(circle at 50% 15%, #172036, #060911 80%);
-    border-top: 3px solid var(--accent);
+    position: relative;
+    width: 100vw; height: 100dvh;
+    display: flex; flex-direction: column;
+    background:
+      radial-gradient(circle at 18% 110%, color-mix(in srgb, var(--c) 30%, transparent), transparent 55%),
+      radial-gradient(circle at 85% -20%, color-mix(in srgb, var(--c) 22%, transparent), transparent 50%),
+      linear-gradient(180deg, #0b1020, #05070d);
     overflow: hidden;
   }
-  /* Auto-landscape even if the phone has Portrait rotation lock enabled */
+  /* Horizontal aunque el celular tenga bloqueada la rotación */
   @media (orientation: portrait) {
-    #app {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100dvh;
-      height: 100vw;
-      transform: rotate(90deg) translateY(-100%);
-      transform-origin: top left;
-    }
+    #app { position: fixed; top: 0; left: 0; width: 100dvh; height: 100vw; transform: rotate(90deg) translateY(-100%); transform-origin: top left; }
   }
 
-  .topbar {
-    height: 44px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 12px;
-    background: rgba(4, 7, 15, 0.86);
-    border-bottom: 1px solid rgba(255,255,255,0.1);
-    gap: 8px;
-    flex-shrink: 0;
-    z-index: 30;
+  /* ---------- BARRA SUPERIOR ---------- */
+  .top {
+    height: 48px; flex-shrink: 0;
+    display: flex; align-items: center; gap: 8px;
+    padding: 0 10px;
+    background: rgba(4, 7, 15, 0.7);
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    position: relative; z-index: 20;
   }
-  .slots { display: flex; gap: 5px; }
-  .slot-btn {
-    padding: 5px 11px;
+  .me {
+    display: flex; align-items: center; gap: 6px;
+    padding: 4px 12px 4px 4px;
     border-radius: 999px;
-    border: 1px solid rgba(255,255,255,0.18);
-    background: rgba(255,255,255,0.06);
-    color: #cbd5e1;
-    font-size: 12px;
-    font-weight: 800;
+    background: color-mix(in srgb, var(--c) 30%, #0b1020);
+    border: 2px solid var(--c);
+    font-weight: 800; font-size: 15px;
+    box-shadow: 0 0 14px color-mix(in srgb, var(--c) 55%, transparent);
   }
-  .slot-btn[data-slot="1"].active { background: #2563eb; border-color: #93c5fd; color: #fff; box-shadow: 0 0 12px rgba(59,130,246,0.7); }
-  .slot-btn[data-slot="2"].active { background: #dc2626; border-color: #fca5a5; color: #fff; box-shadow: 0 0 12px rgba(239,68,68,0.7); }
-  .slot-btn[data-slot="3"].active { background: #16a34a; border-color: #86efac; color: #fff; box-shadow: 0 0 12px rgba(34,197,94,0.7); }
-  .slot-btn[data-slot="4"].active { background: #ca8a04; border-color: #fde047; color: #fff; box-shadow: 0 0 12px rgba(234,179,8,0.7); }
+  .me .av { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 19px; background: rgba(0,0,0,0.25); }
+  .game { flex: 1; min-width: 0; font-weight: 700; font-size: 14px; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tb {
+    min-width: 38px; height: 34px; padding: 0 9px;
+    display: grid; place-items: center;
+    border-radius: 10px;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.14);
+    color: #f1f5f9; font-weight: 800; font-size: 15px;
+  }
+  .tb.small { font-size: 12px; letter-spacing: 0.04em; }
+  .tb:active, .tb.pressed { background: var(--c); transform: scale(0.94); }
+  .vol { display: flex; align-items: center; gap: 4px; }
+  .vol .lvl { min-width: 42px; text-align: center; font-size: 13px; font-weight: 700; color: #e2e8f0; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 8px #4ade80; flex-shrink: 0; }
+  .dot.slow { background: #facc15; box-shadow: 0 0 8px #facc15; }
+  .dot.off { background: #f87171; box-shadow: 0 0 8px #f87171; }
+  .rtt { font-size: 11px; font-weight: 700; color: #94a3b8; min-width: 34px; }
+  .reconnect {
+    position: absolute; left: 50%; top: 56px; z-index: 45;
+    transform: translateX(-50%);
+    display: none; align-items: center; gap: 10px;
+    padding: 10px 18px; border-radius: 14px;
+    background: rgba(127, 29, 29, 0.95); border: 1px solid #fca5a5;
+    font-size: 15px; font-weight: 800; white-space: nowrap;
+  }
+  .reconnect.show { display: flex; }
+  .reconnect .spin { width: 16px; height: 16px; border-radius: 50%; border: 3px solid rgba(255,255,255,0.3); border-top-color: #fff; animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  /* video invisible que mantiene la pantalla encendida en el modo normal (algunos navegadores ignoran los videos diminutos) */
+  #nosleep { position: fixed; left: 0; bottom: 0; width: 160px; height: 90px; opacity: 0.01; pointer-events: none; z-index: -1; }
 
-  .layouts { display: flex; gap: 6px; align-items: center; }
-  .lay-btn {
-    padding: 5px 12px;
-    border-radius: 999px;
-    border: 1px solid rgba(255,255,255,0.18);
-    background: rgba(255,255,255,0.07);
-    color: #cbd5e1;
-    font-size: 12px;
-    font-weight: 800;
-  }
-  .lay-btn.active {
-    background: var(--accent);
-    border-color: #fff;
-    color: #fff;
-    box-shadow: 0 0 12px var(--accent-glow);
-  }
+  /* ---------- ZONA DE CONTROLES ---------- */
+  #deck { flex: 1; position: relative; display: flex; }
+  .zone { position: relative; height: 100%; display: flex; align-items: center; justify-content: center; }
+  .zone.left { width: 44%; }
+  .zone.right { flex: 1; }
+  .zone.full { width: 100%; flex-direction: column; gap: 14px; }
+  .hint { position: absolute; top: 8px; left: 12px; font-size: 12px; font-weight: 600; color: rgba(203,213,225,0.55); pointer-events: none; }
 
-  .right-tools { display: flex; align-items: center; gap: 6px; }
-  .sys-btn {
-    padding: 5px 10px;
-    border-radius: 8px;
-    border: 1px solid rgba(255,255,255,0.2);
-    background: rgba(30, 41, 59, 0.9);
-    color: #f1f5f9;
-    font-size: 11px;
-    font-weight: 800;
-  }
-  .sys-btn.pressed { background: var(--accent); transform: scale(0.93); }
-  .conn-dot { font-size: 12px; font-weight: 900; color: #4ade80; }
-  .conn-dot.offline { color: #f87171; }
-
-  /* ==================== MAIN CONTROLLER DECK ==================== */
-  .deck {
-    flex: 1;
-    display: flex;
-    width: 100%;
-    height: calc(100% - 44px);
+  /* Botones con relieve */
+  .key {
     position: relative;
-  }
-
-  /* LEFT HALF: Movement (D-Pad OR Floating Stick) */
-  .left-half {
-    width: 45%;
-    height: 100%;
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-right: 1px dashed rgba(255,255,255,0.09);
-  }
-
-  /* Mode 1: High-Precision Multi-Touch D-Pad */
-  .dpad-box {
-    position: relative;
-    width: 216px;
-    height: 216px;
-    border-radius: 50%;
-    background: radial-gradient(circle, rgba(255,255,255,0.06), rgba(255,255,255,0.015));
-    border: 2px solid rgba(255,255,255,0.12);
-    flex-shrink: 0;
-  }
-  .dbtn {
-    position: absolute;
-    width: 72px;
-    height: 72px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    color: #fff; font-weight: 800;
     border-radius: 18px;
-    background: rgba(30, 41, 59, 0.94);
-    border: 2px solid rgba(255,255,255,0.22);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    font-size: 26px;
-    font-weight: 900;
-    color: #f8fafc;
-    box-shadow: 0 6px 16px rgba(0,0,0,0.5);
+    background: linear-gradient(180deg, #334155, #1e293b);
+    box-shadow: 0 6px 0 #0f172a, 0 10px 18px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.18);
+    transition: transform 0.06s, box-shadow 0.06s, filter 0.06s;
   }
-  .dbtn small { font-size: 8.5px; color: #94a3b8; margin-top: -2px; }
-  .dbtn.pressed {
-    background: var(--accent);
-    border-color: #fff;
-    color: #fff;
-    transform: scale(0.93);
-    box-shadow: 0 0 20px var(--accent-glow);
-  }
-  .dbtn.pressed small { color: #fff; }
-  .d-up    { top: 4px; left: 72px; }
-  .d-down  { bottom: 4px; left: 72px; }
-  .d-left  { left: 4px; top: 72px; }
-  .d-right { right: 4px; top: 72px; }
+  .key i { font-style: normal; font-size: 26px; line-height: 1; }
+  .key span { font-size: 10px; letter-spacing: 0.06em; margin-top: 3px; opacity: 0.9; }
+  .key.pressed { transform: translateY(5px); box-shadow: 0 1px 0 #0f172a, 0 3px 8px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.18); filter: brightness(1.25); }
+  .key.round { border-radius: 50%; }
+  .k-fire { background: radial-gradient(circle at 35% 28%, #fda4af, #e11d48 62%); box-shadow: 0 7px 0 #881337, 0 12px 22px rgba(225,29,72,0.45), inset 0 1px 0 rgba(255,255,255,0.35); }
+  .k-fire.pressed { box-shadow: 0 1px 0 #881337, 0 4px 10px rgba(225,29,72,0.4); }
+  .k-jump { background: radial-gradient(circle at 35% 28%, #86efac, #16a34a 62%); box-shadow: 0 6px 0 #14532d, 0 10px 18px rgba(22,163,74,0.4), inset 0 1px 0 rgba(255,255,255,0.35); }
+  .k-jump.pressed { box-shadow: 0 1px 0 #14532d; }
+  .k-weapon { background: radial-gradient(circle at 35% 28%, #d8b4fe, #7c3aed 62%); box-shadow: 0 6px 0 #4c1d95, 0 10px 18px rgba(124,58,237,0.4), inset 0 1px 0 rgba(255,255,255,0.35); }
+  .k-weapon.pressed { box-shadow: 0 1px 0 #4c1d95; }
+  .k-zoom { background: radial-gradient(circle at 35% 28%, #93c5fd, #2563eb 62%); box-shadow: 0 6px 0 #1e3a8a, 0 10px 18px rgba(37,99,235,0.4), inset 0 1px 0 rgba(255,255,255,0.35); }
+  .k-zoom.pressed { box-shadow: 0 1px 0 #1e3a8a; }
+  .k-me { background: radial-gradient(circle at 35% 28%, var(--c2), var(--c) 62%); box-shadow: 0 8px 0 color-mix(in srgb, var(--c) 45%, black), 0 14px 26px color-mix(in srgb, var(--c) 45%, transparent), inset 0 1px 0 rgba(255,255,255,0.35); }
+  .k-me.pressed { box-shadow: 0 1px 0 color-mix(in srgb, var(--c) 45%, black); }
 
-  /* Mode 2: Floating Origin 360° Joystick */
-  .stick-surface {
-    position: absolute;
-    inset: 0;
-    display: none;
-    align-items: center;
-    justify-content: center;
-  }
-  .stick-ring {
-    width: 156px;
-    height: 156px;
-    border-radius: 50%;
-    background: radial-gradient(circle, rgba(255,255,255,0.09), rgba(255,255,255,0.02));
-    border: 2px solid rgba(255,255,255,0.22);
-    position: absolute;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    pointer-events: none;
-    transition: opacity 0.15s;
-  }
-  .stick-knob {
-    width: 66px;
-    height: 66px;
-    border-radius: 50%;
-    background: radial-gradient(circle at 35% 30%, #fff, var(--accent));
-    border: 2px solid #fff;
-    box-shadow: 0 6px 18px rgba(0,0,0,0.6), 0 0 16px var(--accent-glow);
-    pointer-events: none;
-  }
-  .stick-caption {
-    position: absolute;
-    bottom: 12px;
-    font-size: 11px;
-    font-weight: 700;
-    color: #94a3b8;
-    pointer-events: none;
-  }
+  /* Cruceta */
+  .dpad { position: relative; width: 222px; height: 222px; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,0.07), rgba(255,255,255,0.015)); border: 2px solid rgba(255,255,255,0.1); flex-shrink: 0; }
+  .dpad .key { position: absolute; width: 74px; height: 74px; }
+  .dpad .up { top: 4px; left: 74px; } .dpad .down { bottom: 4px; left: 74px; }
+  .dpad .left { left: 4px; top: 74px; } .dpad .right { right: 4px; top: 74px; }
+  .dpad .key.pressed, .dpad .key.lit { background: linear-gradient(180deg, var(--c2), var(--c)); }
+  .dpad .ok { position: absolute; left: 74px; top: 74px; width: 74px; height: 74px; border-radius: 50%; font-size: 18px; }
 
-  /* RIGHT HALF: 360° Aim Surface + Ergonomic Action Cluster */
-  .right-half {
-    width: 55%;
-    height: 100%;
+  /* Joystick flotante */
+  .stick { position: absolute; inset: 0; }
+  .ring { position: absolute; width: 150px; height: 150px; margin: -75px 0 0 -75px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.22); background: radial-gradient(circle, rgba(255,255,255,0.08), rgba(255,255,255,0.02)); pointer-events: none; display: grid; place-items: center; left: 50%; top: 50%; transition: opacity 0.15s; }
+  .knob { width: 64px; height: 64px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, var(--c)); border: 2px solid #fff; box-shadow: 0 6px 18px rgba(0,0,0,0.6), 0 0 16px var(--c); }
+  .stick .cap { position: absolute; bottom: 10px; width: 100%; text-align: center; font-size: 12px; color: rgba(203,213,225,0.6); pointer-events: none; }
+  .swap { position: absolute; left: 10px; bottom: 10px; z-index: 5; font-size: 12px; padding: 6px 10px; border-radius: 10px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14); color: #cbd5e1; font-weight: 700; touch-action: manipulation; }
+
+  /* Botones de acción a la derecha */
+  .acts { position: absolute; inset: 0; }
+  .acts .key { position: absolute; }
+  .touchpad {
     position: relative;
-    background: radial-gradient(circle at 55% 55%, rgba(255,255,255,0.04), transparent 72%);
+    border-radius: 18px;
+    border: 2px dashed rgba(255,255,255,0.2);
+    background: repeating-linear-gradient(45deg, rgba(255,255,255,0.025) 0 10px, transparent 10px 20px);
+    display: grid; place-items: center;
+    color: rgba(203,213,225,0.55); font-size: 13px; font-weight: 700; text-align: center;
   }
-  .aim-banner {
-    position: absolute;
-    top: 8px;
-    left: 14px;
-    font-size: 11px;
-    font-weight: 700;
-    color: rgba(203, 213, 225, 0.65);
-    pointer-events: none;
-  }
+  .touchpad.active { border-color: var(--c); background-color: color-mix(in srgb, var(--c) 10%, transparent); }
+  .remote-btns { display: flex; gap: 10px; }
+  .remote-btns .key { width: 64px; height: 56px; }
 
-  .act-circle {
-    position: absolute;
-    border-radius: 50%;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    font-weight: 900;
-    color: #fff;
-    border: 2px solid rgba(255,255,255,0.32);
-    box-shadow: 0 6px 18px rgba(0,0,0,0.55);
-  }
-  .act-circle span { font-size: 9px; font-weight: 800; letter-spacing: 0.4px; margin-top: 1px; }
-  .act-circle.pressed {
-    transform: scale(0.91);
-    filter: brightness(1.3);
-    box-shadow: 0 0 22px currentColor;
-  }
+  /* Pantallas de mensaje (sala, jugador que no participa) */
+  .big-av { width: 92px; height: 92px; border-radius: 50%; display: grid; place-items: center; font-size: 52px; background: color-mix(in srgb, var(--c) 30%, transparent); border: 3px solid var(--c); box-shadow: 0 0 28px color-mix(in srgb, var(--c) 55%, transparent); }
+  .msg { font-size: 19px; font-weight: 800; text-align: center; max-width: 560px; line-height: 1.25; }
+  .sub { font-size: 14px; color: #94a3b8; text-align: center; max-width: 520px; }
+  .row-btns { display: flex; gap: 12px; }
+  .pill { padding: 12px 22px; border-radius: 14px; font-size: 16px; }
+  .ready-btn { width: min(360px, 70vw); height: 92px; border-radius: 22px; font-size: 26px; }
+  .ready-btn.done { background: linear-gradient(180deg, #4ade80, #16a34a); box-shadow: 0 2px 0 #14532d; transform: translateY(4px); }
+  .one { width: min(78vh, 62vw); height: min(78vh, 62vw); max-width: 330px; max-height: 330px; font-size: 34px; }
+  .one i { font-size: 64px; }
 
-  /* Primary Fire (Giant button + supports drag-to-aim while firing!) */
-  .btn-fire {
-    width: 102px;
-    height: 102px;
-    right: 22px;
-    bottom: 18px;
-    background: radial-gradient(circle at 35% 30%, #fb7185, #e11d48 72%);
-    border-color: #fda4af;
-    font-size: 28px;
-    color: #ffe4e6;
+  /* ---------- Juegos propios ---------- */
+  #custom-zone { padding: 10px 14px; overflow: hidden; }
+  .quiz-q { font-size: 17px; font-weight: 800; text-align: center; max-width: 92%; line-height: 1.25; }
+  .quiz-res { font-size: 18px; font-weight: 800; }
+  .quiz-res.ok { color: #4ade80; } .quiz-res.bad { color: #fca5a5; }
+  .quiz-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; flex: 1; max-height: 230px; }
+  .quiz-btn {
+    display: flex; align-items: center; gap: 10px; padding: 8px 14px;
+    border: none; border-radius: 16px; color: #fff; font-family: inherit; text-align: left;
+    background: var(--qc); box-shadow: 0 6px 0 color-mix(in srgb, var(--qc) 55%, black);
+    font-size: 17px; font-weight: 800; line-height: 1.15; touch-action: manipulation;
   }
-  /* Jump (Green A) */
-  .btn-jump {
-    width: 72px;
-    height: 72px;
-    right: 136px;
-    bottom: 16px;
-    background: radial-gradient(circle at 35% 30%, #4ade80, #16a34a 75%);
-    border-color: #bbf7d0;
-    font-size: 21px;
-    color: #dcfce7;
-  }
-  /* Weapon / Secondary (Purple Y) */
-  .btn-weapon {
-    width: 64px;
-    height: 64px;
-    right: 136px;
-    top: 32px;
-    background: radial-gradient(circle at 35% 30%, #c084fc, #7c3aed 75%);
-    border-color: #ddd6fe;
-    font-size: 19px;
-    color: #f3e8ff;
-  }
-  /* Zoom / Reload (Blue X) */
-  .btn-zoom {
-    width: 64px;
-    height: 64px;
-    right: 26px;
-    top: 32px;
-    background: radial-gradient(circle at 35% 30%, #60a5fa, #2563eb 75%);
-    border-color: #bfdbfe;
-    font-size: 19px;
-    color: #dbeafe;
-  }
+  .quiz-btn b { font-size: 28px; }
+  .quiz-btn.locked { opacity: 0.45; }
+  .quiz-btn.chosen { opacity: 1; outline: 4px solid #fff; transform: translateY(4px); box-shadow: none; }
 
-  /* Dedicated Turn L / Turn R paddles on left side of right-half (great for OpenArena & Cyber Arena!) */
-  .turn-pair {
-    position: absolute;
-    left: 14px;
-    bottom: 22px;
-    display: flex;
-    gap: 8px;
+  .bingo-wrap { display: flex; gap: 14px; align-items: stretch; width: 100%; height: 100%; }
+  .bingo-card { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; flex: 0 0 min(56%, 330px); align-content: stretch; }
+  .bh { text-align: center; font-weight: 900; font-size: 18px; color: var(--c2); }
+  .bc {
+    border: none; border-radius: 10px; font-family: inherit; font-size: 21px; font-weight: 800;
+    background: #f8fafc; color: #0f172a; min-height: 40px; touch-action: manipulation;
   }
-  .turn-btn {
-    width: 58px;
-    height: 64px;
-    border-radius: 14px;
-    background: rgba(30, 41, 59, 0.88);
-    border: 2px solid rgba(255,255,255,0.22);
-    color: #e2e8f0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    font-size: 18px;
-    font-weight: 900;
-    box-shadow: 0 5px 14px rgba(0,0,0,0.45);
+  .bc.on { background: var(--c); color: #fff; box-shadow: inset 0 0 0 3px #fff; }
+  .bingo-side { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
+  .bingo-last { text-align: center; }
+  .bingo-last span { display: block; font-size: 13px; color: #94a3b8; font-weight: 700; }
+  .bingo-last b { display: block; font-size: 46px; font-weight: 900; line-height: 1.1; }
+  .bingo-call { width: 100%; max-width: 230px; height: 84px; border-radius: 22px; font-size: 28px; border: none; font-family: inherit; }
+
+  .tilt-wrap { display: flex; gap: 18px; align-items: center; justify-content: center; width: 100%; height: 100%; }
+  .tilt-area { position: relative; width: 170px; height: 170px; border-radius: 50%; border: 3px solid rgba(255,255,255,0.25); background: radial-gradient(circle, rgba(255,255,255,0.08), transparent 70%); display: grid; place-items: center; flex-shrink: 0; }
+  .tilt-area::after { content: ""; position: absolute; width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.4); }
+  .tilt-ball { width: 46px; height: 46px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, var(--c)); box-shadow: 0 0 18px var(--c); transition: transform 0.06s linear; }
+  .tilt-side { display: flex; flex-direction: column; align-items: center; gap: 10px; max-width: 360px; }
+  .tilt-fallback { position: relative; width: 240px; height: 240px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+
+  .swipe-area {
+    position: relative; width: 100%; height: 100%;
+    border-radius: 20px; border: 3px dashed color-mix(in srgb, var(--c) 70%, white 10%);
+    background: linear-gradient(0deg, color-mix(in srgb, var(--c) 18%, transparent), transparent 70%);
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 18px; gap: 6px;
+    transition: transform 0.2s;
   }
-  .turn-btn span { font-size: 8.5px; color: #94a3b8; margin-top: 2px; }
-  .turn-btn.pressed {
-    background: var(--accent);
-    border-color: #fff;
-    color: #fff;
-    transform: scale(0.92);
+  .swipe-area.thrown { transform: translateY(-6px); }
+  .swipe-emoji { font-size: 64px; }
+  .swipe-hint { font-size: 18px; font-weight: 800; }
+  .swipe-wait { position: absolute; top: 14px; padding: 6px 14px; border-radius: 12px; background: rgba(0,0,0,0.5); font-weight: 800; }
+
+  .gbtns { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; width: 100%; }
+  .gbtn {
+    min-height: 92px; border: none; border-radius: 20px; color: #fff; font-family: inherit;
+    background: var(--gc); box-shadow: 0 7px 0 color-mix(in srgb, var(--gc) 50%, black);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    font-size: 19px; font-weight: 900; touch-action: manipulation;
   }
+  .gbtn i { font-style: normal; font-size: 34px; }
+  .gbtn.hit { transform: translateY(5px); box-shadow: 0 2px 0 color-mix(in srgb, var(--gc) 50%, black); }
+
+  /* Avisos */
+  .overlay { position: absolute; inset: 0; z-index: 50; display: none; align-items: center; justify-content: center; background: rgba(3, 6, 14, 0.94); }
+  .overlay.show { display: flex; }
+  .card { background: #111827; border: 1px solid rgba(255,255,255,0.16); border-radius: 20px; padding: 18px 24px; text-align: center; max-width: 420px; box-shadow: 0 20px 50px rgba(0,0,0,0.6); }
+  .card h2 { font-size: 20px; margin-bottom: 6px; }
+  .card p { font-size: 14px; color: #cbd5e1; margin-bottom: 12px; line-height: 1.4; }
+  .field { width: 100%; font-size: 20px; font-weight: 700; padding: 10px 14px; border-radius: 12px; border: 2px solid rgba(255,255,255,0.25); background: #0b1220; color: #fff; user-select: text; -webkit-user-select: text; touch-action: manipulation; }
+  .field.pin { width: 170px; font-size: 30px; letter-spacing: 12px; text-align: center; padding-left: 22px; }
+  .btn { margin-top: 12px; padding: 10px 20px; border-radius: 12px; border: none; background: var(--c); color: #fff; font-weight: 800; font-size: 15px; font-family: inherit; touch-action: manipulation; }
+  .btn.ghost { background: rgba(255,255,255,0.1); }
+  .btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .ov-msg { color: #fca5a5; font-size: 12.5px; min-height: 16px; margin-top: 8px; }
+  .slots { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 6px; max-width: 520px; margin-left: auto; margin-right: auto; }
+  .slot small { display: block; font-size: 10px; font-weight: 600; opacity: 0.75; }
+  .slot { width: 72px; padding: 10px 0; border-radius: 14px; border: 2px solid var(--sc); background: color-mix(in srgb, var(--sc) 18%, transparent); font-weight: 800; touch-action: manipulation; }
+  .slot b { display: block; font-size: 28px; }
+  .slot.mine { background: var(--sc); }
+  .toast { position: absolute; left: 50%; top: 56px; z-index: 40; transform: translate(-50%, -14px); opacity: 0; background: rgba(15, 23, 42, 0.96); border: 1px solid rgba(255,255,255,0.25); padding: 8px 16px; border-radius: 12px; font-size: 13px; font-weight: 700; transition: all 0.25s ease; pointer-events: none; white-space: nowrap; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* ---------- Ajustes de cada celular (F10) ---------- */
+  .acts .key, .dpad { zoom: var(--kz, 1); }
+  #deck.lefty { flex-direction: row-reverse; }
+  #deck.lefty .acts { transform: scaleX(-1); }          /* botones al otro lado… */
+  #deck.lefty .acts .key > * { transform: scaleX(-1); } /* …sin que el texto quede al revés */
+  #deck.lefty .hint { left: auto; right: 12px; }
+  .gpad { display: flex; width: 100%; height: 100%; }
+  #custom-zone:has(.gpad) { padding: 0; }
+  /* Karaoke: micrófono y letra grande (para leer sin lentes) */
+  .mic-meter { width: min(360px, 70%); height: 16px; border-radius: 9px; background: rgba(255,255,255,0.12); overflow: hidden; }
+  .mic-meter i { display: block; height: 100%; width: 0; border-radius: 9px; background: linear-gradient(90deg, #22c55e, #facc15, #ef4444); transition: width 0.08s linear; }
+  .btn.big { font-size: 22px; padding: 16px 28px; border-radius: 18px; }
+  .sing { width: 100%; height: 100%; display: flex; flex-direction: column; gap: 6px; }
+  .sing-top { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; font-weight: 700; color: #cbd5e1; }
+  .sing-top .sing-role { color: var(--c); white-space: nowrap; }
+  .sing-song { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sing-line { flex: 1; display: flex; align-items: center; justify-content: center; text-align: center;
+    font-family: "Outfit", inherit; font-weight: 800; line-height: 1.12; color: #fff; text-shadow: 0 3px 0 rgba(0,0,0,0.5);
+    font-size: clamp(28px, 7.4vw, 60px); }
+  .sing-line.mid { font-size: clamp(24px, 6vw, 48px); }
+  .sing-line.long { font-size: clamp(20px, 4.8vw, 38px); }
+  .sing-line.rest { color: #fde047; letter-spacing: 0.3em; }
+  .sing-next { text-align: center; font-size: clamp(17px, 3.8vw, 28px); font-weight: 700; color: #94a3b8; min-height: 1.3em; }
+  .sing-foot { display: flex; align-items: center; justify-content: center; gap: 14px; min-height: 30px; }
+  .sing-foot .mic-meter { width: 34%; }
+  .sing-fb { font-size: 18px; font-weight: 800; color: #fde047; }
+  .sing-score { font-size: 18px; color: #fff; }
+  .sing-mic { padding: 6px 14px; margin: 0; font-size: 14px; }
+  /* Sopa de letras: la sopa en el celular; se desliza el dedo de la primera a la última letra */
+  #custom-zone:has(.sopa) { padding: 6px 10px; }
+  .sopa { display: flex; gap: 12px; width: 100%; height: 100%; align-items: center; }
+  .sopa-grid { position: relative; flex-shrink: 0; display: grid; border-radius: 12px; background: #fdf8ec; color: #1e293b; font-weight: 800; box-shadow: 0 0 0 3px rgba(255,255,255,0.14); overflow: hidden; }
+  .sopa-grid b { display: grid; place-items: center; line-height: 1; pointer-events: none; }
+  .sopa-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .sopa-svg .hl { stroke-linecap: round; stroke-width: 0.8; opacity: 0.5; }
+  .sopa-svg .hl.falto { stroke: #64748b; opacity: 0.32; }
+  .sopa-svg .yo { stroke-linecap: round; stroke-width: 0.74; opacity: 0.6; }
+  .sopa-svg .pista { fill: rgba(249,115,22,0.25); stroke: #f97316; stroke-width: 0.12; animation: sopaPulso 0.9s ease-in-out infinite alternate; }
+  @keyframes sopaPulso { from { stroke-opacity: 0.3; } to { stroke-opacity: 1; } }
+  .sopa-lock { position: absolute; inset: 0; display: none; place-items: center; padding: 14px; text-align: center; background: rgba(253,248,236,0.88); color: #0f172a; font-size: 17px; font-weight: 900; line-height: 1.3; }
+  .sopa-lock.on { display: grid; }
+  .sopa-side { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; gap: 6px; padding: 2px 0; }
+  .sopa-tit { font-size: 13px; font-weight: 800; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sopa-sel { min-height: 32px; font-size: 25px; font-weight: 900; letter-spacing: 0.1em; color: var(--c2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sopa-sel.idle { font-size: 15px; letter-spacing: 0; color: #94a3b8; font-weight: 700; }
+  .sopa-words { flex: 1; min-height: 0; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 5px; overflow: hidden; }
+  .sopa-w { padding: 3px 8px; border-radius: 8px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); font-size: 17px; font-weight: 800; letter-spacing: 0.03em; white-space: nowrap; }
+  .sopa-w.gold { border-color: rgba(250,204,21,0.85); background: rgba(250,204,21,0.1); }
+  .sopa-w.ok { text-decoration: line-through; text-decoration-thickness: 2px; color: #cbd5e1; background: color-mix(in srgb, var(--wc) 28%, transparent); border-color: var(--wc); }
+  .sopa-pts { font-size: 15px; font-weight: 800; color: #e2e8f0; }
+  /* Tertulia: tarjeta grande (pregunta o palabra secreta) con botones al lado, y texto con respuestas rápidas */
+  #custom-zone:has(.tj-wrap), #custom-zone:has(.tx-wrap) { padding: 8px 12px; }
+  .tj-wrap { display: flex; gap: 12px; width: 100%; height: 100%; align-items: stretch; }
+  .tj { flex: 1 1 56%; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 12px 16px; border-radius: 18px;
+    background: color-mix(in srgb, var(--tc, var(--c)) 22%, #0b1020); border: 3px solid var(--tc, var(--c)); overflow: hidden; }
+  .tj-tit { font-size: 14px; font-weight: 800; color: #e2e8f0; }
+  .tj-txt { font-size: 24px; font-weight: 900; line-height: 1.15; color: #fff; }
+  .tj-txt.l { font-size: 20px; } .tj-txt.xl { font-size: 36px; letter-spacing: 0.02em; }
+  .tj-line { font-size: 19px; font-weight: 800; color: #fecaca; }
+  .tj-sub { font-size: 13px; color: #cbd5e1; line-height: 1.3; }
+  .tj-btns { flex: 1 1 44%; align-content: center; grid-template-columns: 1fr 1fr; }
+  .tj-btns .gbtn, .tx-btns .gbtn { min-height: 64px; font-size: 15px; border-radius: 16px; }
+  /* «tvotos»: rejilla compacta para votar entre muchas personas (hasta 12) */
+  .gbtns.votos { grid-template-columns: repeat(4, 1fr); gap: 7px; }
+  .gbtns.votos .gbtn { min-height: 54px; padding: 4px 3px; font-size: 13px; border-radius: 14px; gap: 2px; }
+  .gbtns.votos .gbtn i { font-size: 22px; }
+  .gbtn.chosen { outline: 4px solid #fff; outline-offset: -2px; }
+  .tj-btns .gbtn i, .tx-btns .gbtn i { font-size: 24px; }
+  .tx-wrap { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; height: 100%; justify-content: center; }
+  .tx-top { display: flex; align-items: center; gap: 12px; width: 100%; }
+  .tx-top .msg { flex: 1; text-align: left; font-size: 18px; }
+  .tx-top .btn { margin: 0; flex-shrink: 0; }
+  .tx-btns { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
+  .tx-sent { font-size: 15px; font-weight: 800; color: #4ade80; text-align: center; }
+  #deck.lefty .gpad { flex-direction: row-reverse; }
+  .cfg { max-width: 560px; width: 94%; text-align: left; padding: 14px 18px; }
+  .cfg h2 { text-align: center; }
+  .cfg-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.08); }
+  .cfg-row:last-of-type { border-bottom: none; }
+  .cfg-row label { font-size: 14px; font-weight: 700; color: #e2e8f0; }
+  .cfg-row label small { display: block; font-size: 11.5px; font-weight: 600; color: #94a3b8; }
+  .seg { display: flex; gap: 4px; flex-shrink: 0; }
+  .seg button { min-width: 54px; padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.06); color: #e2e8f0; font: 700 13px inherit; font-family: inherit; touch-action: manipulation; }
+  .seg button.on { background: var(--c); border-color: var(--c); color: #fff; }
+  .cfg { max-height: 94%; overflow-y: auto; }
+  .cfg, .cfg * { touch-action: pan-y; }
+  .cfg h3 { font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--c2); margin: 12px 0 2px; }
+  .cfg .seg { flex-wrap: wrap; justify-content: flex-end; }
+  .cfg .edit-go { width: 100%; margin-top: 6px; font-size: 16px; padding: 12px; }
+
+  /* ---------- Botones libres (posición y tamaño elegidos por cada persona) ---------- */
+  .layer { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+  .layer > * { position: absolute; pointer-events: auto; }
+  .layer > .key i { font-size: calc(26px * var(--ks, 1)); }
+  .layer > .key span { font-size: calc(10px * min(var(--ks, 1), 1.6)); }
+  .layer > .dpad { zoom: 1; transform-origin: center; }
+  .hidden-k { display: none !important; }
+  #deck.editing .hidden-k { display: flex !important; opacity: 0.28; }
+  #deck.editing .layer > * { outline: 2px dashed rgba(255,255,255,0.45); outline-offset: 3px; }
+  #deck.editing .layer > .sel { outline: 3px solid #facc15; box-shadow: 0 0 0 8px rgba(250,204,21,0.25); }
+  #deck.editing .stick, #deck.editing .hint, #deck.editing .swap { opacity: 0.35; }
+  .edit-bar { position: absolute; top: 0; left: 0; right: 0; z-index: 30; display: none; align-items: center; gap: 6px;
+    min-height: 48px; padding: 4px 8px; background: #422006; border-bottom: 2px solid #facc15; }
+  .edit-bar.show { display: flex; }
+  .edit-bar .eb-txt { flex: 1; min-width: 0; font-size: 12.5px; font-weight: 700; color: #fde68a; line-height: 1.2; }
+  .edit-bar .tb { touch-action: manipulation; }
+  .edit-bar .tb.ok { background: #16a34a; border-color: #4ade80; }
+  .edit-bar .tb.dis { opacity: 0.35; pointer-events: none; }
+
+  /* Ayudas para jugar con menos destreza */
+  .key.latched { filter: brightness(1.35); animation: latchPulse 0.7s ease-in-out infinite alternate; }
+  @keyframes latchPulse { from { box-shadow: 0 0 0 0 rgba(255,255,255,0.7); } to { box-shadow: 0 0 0 10px rgba(255,255,255,0); } }
+  .key.cruise.on { background: linear-gradient(180deg, #4ade80, #15803d); box-shadow: 0 6px 0 #14532d, 0 0 18px #4ade80; }
+  .scheme { position: absolute; left: 10px; top: 8px; z-index: 6; font-size: 12px; padding: 6px 10px; border-radius: 10px;
+    background: rgba(250,204,21,0.14); border: 1px solid rgba(250,204,21,0.5); color: #fde68a; font-weight: 800; touch-action: manipulation; }
+  .gyro-ind { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); width: 120px; height: 10px; border-radius: 6px;
+    background: rgba(255,255,255,0.12); pointer-events: none; overflow: hidden; }
+  .gyro-ind i { position: absolute; top: 0; bottom: 0; left: 50%; width: 4px; margin-left: -2px; background: #facc15; border-radius: 2px; }
+  .stick .cap.big { font-size: 14px; font-weight: 800; color: rgba(226,232,240,0.75); }
+  .stick.tank .ring::before, .stick.tank .ring::after { position: absolute; font-size: 15px; color: rgba(255,255,255,0.55); font-weight: 900; }
+  .stick.tank .ring::before { content: "↺"; left: 6px; }
+  .stick.tank .ring::after { content: "↻"; right: 6px; }
+  .cfg .install { font-size: 12px; color: #94a3b8; text-align: center; margin-top: 8px; line-height: 1.4; }
 </style>
 </head>
 <body>
 <div id="app">
-  <div class="topbar">
-    <div class="slots">
-      <button class="slot-btn active" data-slot="1">🔵 J1</button>
-      <button class="slot-btn" data-slot="2">🔴 J2</button>
-      <button class="slot-btn" data-slot="3">🟢 J3</button>
-      <button class="slot-btn" data-slot="4">🟡 J4</button>
+  <div class="top">
+    <div class="me" id="me" data-ui><span class="av" id="me-av">🐻</span><span id="me-name">Oso</span></div>
+    <div class="game" id="game">Conectando…</div>
+    <div class="tb small" id="b-start" data-sys="start">▶ START</div>
+    <div class="tb small" id="b-pause" data-sys="select">⏸ PAUSA</div>
+    <div class="vol">
+      <div class="tb" id="v-down">−</div>
+      <div class="lvl" id="v-lvl">--%</div>
+      <div class="tb" id="v-up">＋</div>
     </div>
+    <div class="tb" id="b-cfg">⚙️</div>
+    <div class="tb" id="b-home">🏠</div>
+    <div class="tb" id="b-fs">⛶</div>
+    <span class="dot off" id="dot"></span><span class="rtt" id="rtt"></span>
+  </div>
 
-    <div class="layouts">
-      <button class="lay-btn active" data-layout="dpad">🕹️ Cruceta (Fácil)</button>
-      <button class="lay-btn" data-layout="stick">🎯 Joystick 360°</button>
-    </div>
+  <div class="reconnect" id="reconnect"><span class="spin"></span>Reconectando con el Mac…</div>
+  <!-- Video invisible en bucle: mantiene la pantalla del celular encendida mientras se juega -->
+  <video id="nosleep" muted playsinline loop preload="auto" aria-hidden="true">
+    <source src="/assets/nosleep.webm" type="video/webm">
+    <source src="/assets/nosleep.mp4" type="video/mp4">
+  </video>
 
-    <div class="right-tools">
-      <button class="sys-btn" data-act="start">START</button>
-      <button class="sys-btn" data-act="select">PAUSA</button>
-      <button class="sys-btn" id="fs-btn">⛶</button>
-      <span class="conn-dot" id="conn-dot">●</span>
+  <div id="deck"></div>
+
+  <div class="edit-bar" id="edit-bar">
+    <div class="eb-txt" id="eb-txt">Arrastra un botón para moverlo · pellizca o usa − ＋ para el tamaño</div>
+    <div class="tb dis" id="eb-minus">−</div>
+    <div class="tb dis" id="eb-plus">＋</div>
+    <div class="tb small dis" id="eb-hide">👁 OCULTAR</div>
+    <div class="tb small" id="eb-reset">↺ ORIGINAL</div>
+    <div class="tb small" id="eb-cancel">✖</div>
+    <div class="tb small ok" id="eb-save">✔ GUARDAR</div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <div class="overlay" id="ov-pin">
+    <div class="card">
+      <h2>🔒 Código del mando</h2>
+      <p>Escribe el código de 4 números que aparece en la pantalla del Mac (debajo del QR), o vuelve a escanear el QR.</p>
+      <input class="field pin" id="pin-input" type="tel" inputmode="numeric" maxlength="4" autocomplete="off">
+      <div><button class="btn" id="pin-ok">Conectar</button></div>
+      <div class="ov-msg" id="pin-msg"></div>
     </div>
   </div>
 
-  <div class="deck">
-    <!-- LEFT HALF: Movement -->
-    <div class="left-half" id="left-half">
-      <div class="dpad-box" id="dpad-box">
-        <div class="dbtn d-up" data-dir="up">▲<small>AVANZAR</small></div>
-        <div class="dbtn d-left" data-dir="left">◀<small>IZQ</small></div>
-        <div class="dbtn d-right" data-dir="right">▶<small>DER</small></div>
-        <div class="dbtn d-down" data-dir="down">▼<small>ATRÁS</small></div>
-      </div>
-
-      <div class="stick-surface" id="stick-surface">
-        <div class="stick-ring" id="stick-ring">
-          <div class="stick-knob" id="stick-knob"></div>
-        </div>
-        <div class="stick-caption">Toca en cualquier punto y desliza para moverte</div>
-      </div>
+  <div class="overlay" id="ov-net">
+    <div class="card">
+      <h2>📡 No encuentro el Centro Multimedia</h2>
+      <p id="net-txt">Revisa que este celular esté conectado al mismo Wi-Fi del Mac y que no esté usando datos móviles.</p>
+      <p class="ov-msg">En la pantalla del Mac, toca el código QR: ahí sale otro QR para entrar al Wi-Fi.</p>
+      <div class="btns"><button class="btn" id="net-retry">🔄 Reintentar</button><button class="btn ghost" id="net-reload">↻ Recargar</button></div>
+      <button class="btn ghost" id="net-normal" style="display:none;margin-top:10px">🔓 Volver al modo normal</button>
     </div>
+  </div>
 
-    <!-- RIGHT HALF: Aim + Actions -->
-    <div class="right-half" id="right-half">
-      <div class="aim-banner">🎯 Desliza el pulgar aquí (o sobre 🔥) para apuntar 360°</div>
+  <div class="overlay" id="ov-full">
+    <div class="card">
+      <h2>🎮 Ya hay 12 mandos</h2>
+      <p>Los 12 jugadores ya están conectados. Cuando alguien salga, toca <b>Reintentar</b>.</p>
+      <button class="btn" id="full-retry">Reintentar</button>
+    </div>
+  </div>
 
-      <div class="turn-pair">
-        <div class="turn-btn" data-turn="left">↺<span>GIRAR IZQ</span></div>
-        <div class="turn-btn" data-turn="right">↻<span>GIRAR DER</span></div>
-      </div>
+  <div class="overlay" id="ov-home">
+    <div class="card">
+      <h2>🏠 ¿Volver al menú?</h2>
+      <p id="home-txt">Se cerrará el juego que está abierto en el Mac.</p>
+      <div class="btns"><button class="btn" id="home-yes">Sí, volver</button><button class="btn ghost" id="home-no">No, seguir</button></div>
+    </div>
+  </div>
 
-      <div class="act-circle btn-weapon" data-act="weapon">🔀<span>ARMA / B</span></div>
-      <div class="act-circle btn-zoom" data-act="zoom">🔭<span>MIRA / X</span></div>
-      <div class="act-circle btn-jump" data-act="jump">🦘<span>SALTAR</span></div>
-      <div class="act-circle btn-fire" id="btn-fire" data-act="fire">🔥<span>DISPARAR</span></div>
+  <div class="overlay" id="ov-slot">
+    <div class="card">
+      <h2>¿Quién eres?</h2>
+      <p>Elige tu jugador. Si ya lo tiene otro celular, te quedas con el tuyo. Del 🐱 en adelante solo juegan en los juegos de familia (Bingo, Preguntas, Karaoke, Tertulia, Lanza, Sopa e Impostor).</p>
+      <div class="slots" id="slot-list"></div>
+      <button class="btn ghost" id="slot-close">Cerrar</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="ov-cfg">
+    <div class="card cfg">
+      <h2>⚙️ Ajustes de este celular</h2>
+      <button class="btn edit-go" id="cfg-edit">✏️ Mover, agrandar u ocultar los botones de esta pantalla</button>
+      <h3>🔫 Juegos de disparos</h3>
+      <div class="cfg-row"><label>Tipo de control<small>Clásico: mover + deslizar para mirar. Fácil: un solo joystick avanza y gira la cabeza. Inclinar: giras el celular como un volante.</small></label>
+        <div class="seg" data-cfg="fps"><button data-v="clasico">Clásico</button><button data-v="facil">Fácil</button><button data-v="giro">Inclinar</button></div></div>
+      <div class="cfg-row"><label>Disparar<small>«Tocar» = un toque empieza a disparar y otro lo detiene (no hay que mantener el dedo)</small></label>
+        <div class="seg" data-cfg="latch"><button data-v="0">Mantener</button><button data-v="1">Tocar</button></div></div>
+      <div class="cfg-row"><label>Velocidad al girar la cabeza<small>Con el joystick fácil o inclinando el celular</small></label>
+        <div class="seg" data-cfg="turn"><button data-v="0.45">Lenta</button><button data-v="0.7">Normal</button><button data-v="1">Rápida</button></div></div>
+      <div class="cfg-row"><label>Inclinación necesaria<small>Cuánto hay que girar el celular para girar del todo (modo Inclinar)</small></label>
+        <div class="seg" data-cfg="gyro"><button data-v="16">Poca</button><button data-v="26">Media</button><button data-v="38">Mucha</button></div></div>
+      <div class="cfg-row"><label>Invertir inclinación<small>Si al girar el celular la cámara va al lado contrario</small></label>
+        <div class="seg" data-cfg="gflip"><button data-v="0">No</button><button data-v="1">Sí</button></div></div>
+      <h3>🎮 General</h3>
+      <div class="cfg-row"><label>Para moverse<small>Cruceta de 4 botones o joystick que aparece donde pongas el dedo</small></label>
+        <div class="seg" data-cfg="move"><button data-v="dpad">Cruceta</button><button data-v="stick">Joystick</button></div></div>
+      <div class="cfg-row"><label>Zona muerta del joystick<small>Más grande = no se mueve por accidente si la mano tiembla</small></label>
+        <div class="seg" data-cfg="dead"><button data-v="0.12">Poca</button><button data-v="0.2">Media</button><button data-v="0.32">Mucha</button></div></div>
+      <div class="cfg-row"><label>Tamaño de los botones<small>Más grandes = más fáciles de atinar</small></label>
+        <div class="seg" data-cfg="size"><button data-v="1">Normal</button><button data-v="1.15">Grande</button><button data-v="1.3">Enorme</button><button data-v="1.5">Gigante</button></div></div>
+      <div class="cfg-row"><label>Modo zurdo<small>Botones a la izquierda y movimiento a la derecha</small></label>
+        <div class="seg" data-cfg="lefty"><button data-v="0">No</button><button data-v="1">Sí</button></div></div>
+      <div class="cfg-row"><label>Sensibilidad de la mira<small>Al deslizar para apuntar o mover el ratón</small></label>
+        <div class="seg" data-cfg="sens"><button data-v="0.6">Baja</button><button data-v="1">Normal</button><button data-v="1.5">Alta</button><button data-v="2.1">Máx.</button></div></div>
+      <div class="cfg-row"><label>Vibración<small>Al tocar botones y en los avisos</small></label>
+        <div class="seg" data-cfg="vib"><button data-v="1">Sí</button><button data-v="0">No</button></div></div>
+      <h3>📶 Conexión</h3>
+      <div class="cfg-row"><label>Pantalla siempre encendida<small>Si el celular se bloquea y se desconecta, elige «Siempre» (modo seguro). La primera vez el navegador pregunta: toca «Configuración avanzada» y luego «Continuar».</small></label>
+        <div class="seg" id="cfg-awake"><button data-awake="0">Normal</button><button data-awake="1">Siempre</button></div></div>
+      <div class="install" id="cfg-install">📲 Para tenerlo como app: en el menú del navegador toca «Agregar a la pantalla principal».</div>
+      <div class="btns"><button class="btn" id="cfg-close">Listo</button></div>
+    </div>
+  </div>
+
+  <div class="overlay" id="ov-kbd">
+    <div class="card" style="max-width: 520px; width: 92%;">
+      <h2 id="kbd-title">⌨️ Escribir en el Mac</h2>
+      <p id="kbd-help"></p>
+      <input class="field" id="kbd-input" type="text" maxlength="500" autocomplete="off" enterkeyhint="search">
+      <div class="btns"><button class="btn" id="kbd-search">🔍 Buscar</button><button class="btn" id="kbd-type">Escribir</button><button class="btn" id="kbd-dl">⬇️ Bajar video</button><button class="btn ghost" id="kbd-close">Cerrar</button></div>
     </div>
   </div>
 </div>
 
-<script src="panas_net.js"></script>
 <script>
-const urlParams = new URLSearchParams(location.search);
-const ROOM_CODE = (urlParams.get("room") || "PANAS").toUpperCase();
-const CLIENT_ID = localStorage.getItem("mando_cid") || ("pad_" + Math.random().toString(36).slice(2, 10));
-localStorage.setItem("mando_cid", CLIENT_ID);
-
-const SLOT_COLORS = {
-  1: ["#3b82f6", "rgba(59,130,246,0.55)"],
-  2: ["#ef4444", "rgba(239,68,68,0.55)"],
-  3: ["#22c55e", "rgba(34,197,94,0.55)"],
-  4: ["#eab308", "rgba(234,179,8,0.55)"]
+// ====================================================================================
+// Identidad, PIN y conexión
+// ====================================================================================
+const PLAYERS = {
+  1: { name: "Oso", emo: "🐻", c: "#3b82f6", c2: "#bfdbfe" },
+  2: { name: "Ardilla", emo: "🐿️", c: "#ef4444", c2: "#fecaca" },
+  3: { name: "Ratón", emo: "🐭", c: "#22c55e", c2: "#bbf7d0" },
+  4: { name: "Burro", emo: "🫏", c: "#eab308", c2: "#fef08a" },
+  // J5-J12: solo juegan en los juegos de familia (Bingo, Preguntas, Karaoke, Tertulia, Lanza, Sopa, Impostor)
+  5: { name: "Gato", emo: "🐱", c: "#a855f7", c2: "#e9d5ff" },
+  6: { name: "Perro", emo: "🐶", c: "#f97316", c2: "#fed7aa" },
+  7: { name: "Conejo", emo: "🐰", c: "#ec4899", c2: "#fbcfe8" },
+  8: { name: "Rana", emo: "🐸", c: "#84cc16", c2: "#d9f99d" },
+  9: { name: "Pingüino", emo: "🐧", c: "#06b6d4", c2: "#a5f3fc" },
+  10: { name: "Vaca", emo: "🐮", c: "#94a3b8", c2: "#e2e8f0" },
+  11: { name: "León", emo: "🦁", c: "#b45309", c2: "#fde68a" },
+  12: { name: "Pulpo", emo: "🐙", c: "#6366f1", c2: "#c7d2fe" },
+};
+const SLOTS = Object.keys(PLAYERS).map(Number);
+// 🫏 es de Unicode 15 (2022): en celulares viejos se ve un cuadrito; entonces se usa 🐴
+(function donkeyFallback() {
+  try {
+    const cv = document.createElement("canvas");
+    cv.width = cv.height = 32;
+    const g = cv.getContext("2d", { willReadFrequently: true });
+    g.font = "26px sans-serif";
+    g.textBaseline = "top";
+    g.fillText("🫏", 2, 2);
+    const px = g.getImageData(0, 0, 32, 32).data;
+    let colored = 0;
+    for (let i = 0; i < px.length; i += 4) {
+      if (px[i + 3] > 0 && (Math.abs(px[i] - px[i + 1]) > 20 || Math.abs(px[i + 1] - px[i + 2]) > 20)) colored++;
+    }
+    if (colored < 12) PLAYERS[4].emo = "🐴";  // sin emoji a color: el sistema no lo conoce
+  } catch (e) { PLAYERS[4].emo = "🐴"; }
+})();
+const NAMES = {
+  hub: "Menú principal", lobby: "Sala de jugadores", media: "Control remoto", browser: "Juego del navegador",
+  blocked: "App del Mac", cyberarena4p: "Cyber Arena 4J", openarena4p: "OpenArena 4J", gunmayhem2: "Gun Mayhem 2", gunmayhem1: "Gun Mayhem",
+  minibattles: "MiniBattles", tanktrouble: "Tank Trouble", fireboy: "Fuego y Agua", basketrandom: "Basket Random",
+  bombsquad: "BombSquad", supertuxkart: "SuperTuxKart",
+  bingo: "Bingo familiar", preguntas: "Concurso de preguntas", esquiva: "¡Esquiva!", lanza: "Lanza y gana",
+  bombas: "Arena de Bombas", carreras: "Carreras 4J", fiesta: "Fiesta 4J", karaoke: "Karaoke", sopa: "Sopa de letras", tertulia: "Tertulia en familia", impostor: "¿Quién es el impostor?",
+  lichess: "Ajedrez (Lichess)",
+  armagetron: "Motos de luz", frozenbubble: "Frozen Bubble", hedgewars: "Hedgewars",
+};
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d) { try { return localStorage.getItem(k) ?? d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
 };
 
-let mySlot = parseInt(urlParams.get("slot") || localStorage.getItem("mando_slot") || "0", 10) || 1;
-let ws = null;
-let cloudPadChan = null;
-const connDot = document.getElementById("conn-dot");
+// Ajustes de este celular (F10): se guardan en el propio celular
+const cfg = {
+  size: store.get("mando_size", "1"), lefty: store.get("mando_lefty", "0"),
+  sens: store.get("mando_sens", "1"), vib: store.get("mando_vib", "1"),
+  fps: store.get("mando_fps", "clasico"),     // tipo de control en juegos de disparos: clasico | facil | giro
+  latch: store.get("mando_latch", "0"),       // 1 = disparar con un toque (otro toque detiene)
+  turn: store.get("mando_turn", "0.7"),       // velocidad al girar la cabeza
+  gyro: store.get("mando_gyro", "26"),        // grados de inclinación para girar del todo
+  move: store.get("mando_move", "dpad"),      // cruceta o joystick
+  dead: store.get("mando_dead", "0.2"),       // zona muerta del joystick
+  gflip: store.get("mando_gflip", "0"),       // invertir la inclinación
+};
+const REBUILD_CFG = new Set(["fps", "move", "size", "lefty", "latch"]);  // cambian el diseño: se vuelve a dibujar
+function applyCfg() {
+  document.documentElement.style.setProperty("--kz", cfg.size);
+  $("deck").classList.toggle("lefty", cfg.lefty === "1");
+  document.querySelectorAll("#ov-cfg .seg[data-cfg]").forEach(seg =>
+    seg.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === cfg[seg.dataset.cfg])));
+}
 
-function applySlotUI(slot) {
+const qs = new URLSearchParams(location.search);
+// Al pasar al modo seguro (https) el celular conserva su identidad y su jugador
+if (/^pad_[a-z0-9]{4,12}$/.test(qs.get("cid") || "")) store.set("mando_cid", qs.get("cid"));
+if (/^([1-9]|1[0-2])$/.test(qs.get("slot") || "")) store.set("mando_slot", qs.get("slot"));
+const CLIENT_ID = store.get("mando_cid", null) || ("pad_" + Math.random().toString(36).slice(2, 10));
+store.set("mando_cid", CLIENT_ID);
+if (/^\d{4}$/.test(qs.get("pin") || "")) store.set("mando_pin", qs.get("pin"));
+if (location.search) history.replaceState(null, "", location.pathname);
+let PIN = store.get("mando_pin", "");
+let mySlot = parseInt(store.get("mando_slot", "0"), 10) || 0;
+// «Pantalla siempre encendida»: en el modo seguro (https) el celular deja usar el bloqueo de pantalla del
+// navegador (Wake Lock). Si alguien lo eligió, este celular entra directo al modo seguro las próximas veces.
+const urlSegura = () => `https://${location.hostname}:19443/mando?pin=${encodeURIComponent(PIN)}&cid=${encodeURIComponent(CLIENT_ID)}&slot=${mySlot}`;
+const urlNormal = () => `http://${location.hostname}:19870/mando?normal=1&pin=${encodeURIComponent(PIN)}&cid=${encodeURIComponent(CLIENT_ID)}&slot=${mySlot}`;
+if (qs.has("normal")) store.set("mando_seguro", "0");
+const IR_A_SEGURO = location.protocol === "http:" && store.get("mando_seguro", "0") === "1" && !/^(localhost|127\.)/.test(location.hostname);
+if (IR_A_SEGURO) location.replace(urlSegura());
+let ws = null, blocked = false;
+let st = { app: null, profile: null, active: true };
+let lobbyReady = [];
+
+function applySlot(slot) {
   mySlot = slot;
-  localStorage.setItem("mando_slot", String(slot));
-  const [col, glow] = SLOT_COLORS[slot] || SLOT_COLORS[1];
-  document.documentElement.style.setProperty("--accent", col);
-  document.documentElement.style.setProperty("--accent-glow", glow);
-  document.querySelectorAll(".slot-btn").forEach(b => {
-    b.classList.toggle("active", parseInt(b.dataset.slot, 10) === slot);
-  });
-}
-applySlotUI(mySlot);
-
-// Connect 24/7 Cloud Relay channel for Room
-if (window.PanasChannel) {
-  cloudPadChan = new PanasChannel("PAD_" + ROOM_CODE, (msg) => {
-    if (msg.t === "welcome" && msg.cid === CLIENT_ID && msg.slot) {
-      applySlotUI(msg.slot);
-    }
-  }, (ok) => {
-    if (ok) {
-      connDot.classList.remove("offline");
-      cloudPadChan.send({ t: "join", cid: CLIENT_ID, slot: mySlot });
-    }
-  });
+  store.set("mando_slot", String(slot));
+  const p = PLAYERS[slot] || PLAYERS[1];
+  document.documentElement.style.setProperty("--c", p.c);
+  document.documentElement.style.setProperty("--c2", p.c2);
+  $("me-av").textContent = p.emo;
+  $("me-name").textContent = p.name;
+  $("me").title = "J" + slot;
 }
 
-function connectWS() {
-  if (location.hostname.endsWith("github.io")) return;
-  if (ws && (ws.readyState === 0 || ws.readyState === 1)) return;
+let toastTimer = null;
+function toast(text) {
+  const t = $("toast");
+  t.textContent = text; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 2400);
+}
+function buzz(ms) { if (cfg.vib === "1" && navigator.vibrate) navigator.vibrate(ms); }
+
+// ---------- Conexión estable: reconexión rápida, aviso visible y retraso ----------
+// - Si se corta, reintenta enseguida (0,3 s, 1 s, 1,5 s… máx. 3 s).
+// - Al bloquear el celular o cambiar de app avisa al Mac («sleep»: le guarda su jugador 15 min) y cierra limpio;
+//   al volver se reconecta al instante, sin esperar al latido.
+// - Si pasan 12 s sin conexión explica qué revisar (casi siempre: el celular no está en el Wi-Fi del Mac).
+let lastPong = 0, everConnected = false, reconnectTimer = null, retryTimer = null, wakeCheck = null, sleepTimer = null;
+let retries = 0, downSince = 0, sleeping = false, hiddenAt = 0;
+let SSID = store.get("mando_ssid", "");
+function showReconnect(on) {
+  if (on) {
+    if (!downSince) downSince = performance.now();
+    // el aviso sale si la conexión no vuelve en 2,5 s (los reintentos no reinician la cuenta)
+    if (!reconnectTimer && !$("reconnect").classList.contains("show")) {
+      reconnectTimer = setTimeout(() => { reconnectTimer = null; $("reconnect").classList.add("show"); }, 2500);
+    }
+  } else {
+    clearTimeout(reconnectTimer);
+    reconnectTimer = null;
+    downSince = 0;
+    $("reconnect").classList.remove("show");
+    $("ov-net").classList.remove("show");
+  }
+}
+function showNetHelp() {
+  $("net-txt").innerHTML = SSID
+    ? `Revisa que este celular esté conectado al Wi-Fi <b>«${esc(SSID)}»</b> (el mismo del Mac) y que no esté usando datos móviles.`
+    : "Revisa que este celular esté conectado al mismo Wi-Fi del Mac y que no esté usando datos móviles.";
+  $("net-normal").style.display = location.protocol === "https:" ? "" : "none";
+  $("ov-net").classList.add("show");
+}
+function scheduleRetry() {
+  clearTimeout(retryTimer);
+  const wait = [300, 1000, 1500, 2500, 3000][Math.min(retries, 4)];
+  retries++;
+  retryTimer = setTimeout(connect, wait);
+  if (downSince && performance.now() - downSince > 12000 && !blocked) showNetHelp();
+}
+function connect() {
+  clearTimeout(retryTimer);
+  if (blocked || sleeping || IR_A_SEGURO || (ws && ws.readyState <= 1)) return;
   const proto = location.protocol === "https:" ? "wss:" : "ws:";
-  ws = new WebSocket(`${proto}//${location.host}/ws?role=pad&cid=${encodeURIComponent(CLIENT_ID)}&slot=${mySlot}`);
-  ws.onopen = () => connDot.classList.remove("offline");
-  ws.onmessage = (ev) => {
-    try {
-      const msg = JSON.parse(ev.data);
-      if ((msg.t === "welcome" || msg.t === "pong") && msg.slot) {
-        applySlotUI(msg.slot);
-      }
-    } catch (e) {}
+  try {
+    ws = new WebSocket(`${proto}//${location.host}/ws?role=pad&cid=${encodeURIComponent(CLIENT_ID)}&slot=${mySlot}&pin=${encodeURIComponent(PIN)}`);
+  } catch (e) { ws = null; showReconnect(true); scheduleRetry(); return; }
+  ws.onopen = () => {
+    retries = 0;
+    $("dot").classList.remove("off");
+    lastPong = performance.now();
+    if (everConnected && $("reconnect").classList.contains("show")) toast("✅ Conectado de nuevo");
+    everConnected = true;
+    showReconnect(false);
+    send({ t: "ping", ts: performance.now() });
   };
   ws.onclose = () => {
-    if (!cloudPadChan || !cloudPadChan.mqttReady) connDot.classList.add("offline");
-    setTimeout(connectWS, 1500);
+    $("dot").classList.add("off");
+    $("rtt").textContent = "";
+    if (blocked || sleeping) return;
+    showReconnect(true);
+    scheduleRetry();
+  };
+  ws.onmessage = ev => {
+    let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+    if (m.t === "pong") {
+      lastPong = performance.now();
+      if (typeof m.ts === "number") {
+        const rtt = Math.round(performance.now() - m.ts);
+        $("rtt").textContent = `${rtt} ms`;
+        $("dot").classList.toggle("slow", rtt > 150);
+      }
+    }
+    switch (m.t) {
+      case "notice": toast(m.text); buzz([80, 60, 80]); break;
+      case "needpin": blocked = true; releaseAll(); showPin(m.wait || 0); break;
+      case "full": blocked = true; releaseAll(); $("ov-full").classList.add("show"); break;
+      case "welcome":
+        if (m.ssid) { SSID = m.ssid; store.set("mando_ssid", m.ssid); }
+        applySlot(m.slot);
+        if (m.taken && m.taken !== m.slot) toast(`${PLAYERS[m.taken]?.name || "Ese jugador"} ya tiene dueño: sigues como ${PLAYERS[m.slot]?.name || "J" + m.slot}`);
+        setState(m); break;
+      case "pong": if (m.slot && m.slot !== mySlot) applySlot(m.slot); setState(m); break;
+      case "app": setState(m); break;
+      case "game": handleGame(m.data || {}); break;
+      case "vol": $("v-lvl").textContent = m.level == null ? "--%" : (m.muted ? "🔇" : m.level + "%"); break;
+      case "lobby": lobbyReady = m.ready || []; if (layoutKey === "lobby") renderLobbyState(); break;
+      case "text": toast(m.ok ? "✅ Enviado al Mac" : "Abre YouTube, Stremio u otra app de video primero"); break;
+    }
   };
 }
-connectWS();
+function send(obj) { if (ws && ws.readyState === 1) { try { ws.send(JSON.stringify(obj)); } catch (e) {} } }
+// Latido cada 4 s; si el Mac no contesta en 10 s la conexión está muerta (p. ej. el celular cambió de Wi-Fi)
 setInterval(() => {
-  if (ws && ws.readyState === 1) ws.send('{"t":"ping"}');
-}, 12000);
-
-function sendWS(pkt, allowHttpFallback = false) {
-  const fullPkt = { ...pkt, slot: mySlot || 1, cid: CLIENT_ID };
-  if (cloudPadChan && cloudPadChan.mqttReady) {
-    cloudPadChan.send(fullPkt);
-  }
-  if (ws && ws.readyState === 1) {
-    ws.send(JSON.stringify(fullPkt));
-  } else if (allowHttpFallback && !location.hostname.endsWith("github.io")) {
-    fetch("/api/key", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...fullPkt, client: CLIENT_ID }),
-      keepalive: true
-    }).catch(() => {});
-  }
-}
-
-// Throttled 45Hz stick state sender
-let curLX = 0, curLY = 0, curRX = 0;
-let lastSentLX = 0, lastSentLY = 0, lastSentRX = 0;
-let lastStickSendTs = 0;
-
-function flushStick(force = false) {
-  const now = performance.now();
-  const changed = Math.abs(curLX - lastSentLX) > 0.02 || Math.abs(curLY - lastSentLY) > 0.02 || Math.abs(curRX - lastSentRX) > 0.02;
-  const isZero = (curLX === 0 && curLY === 0 && curRX === 0) && (lastSentLX !== 0 || lastSentLY !== 0 || lastSentRX !== 0);
-  if (force || isZero || (changed && now - lastStickSendTs >= 22)) {
-    lastSentLX = curLX;
-    lastSentLY = curLY;
-    lastSentRX = curRX;
-    lastStickSendTs = now;
-    sendWS({ t: "stick", lx: curLX, ly: curLY, rx: curRX, ry: 0 }, isZero);
+  if (!ws || ws.readyState !== 1 || sleeping) return;
+  if (performance.now() - lastPong > 10000) { try { ws.close(); } catch (e) {} return; }
+  send({ t: "ping", ts: performance.now() });
+}, 4000);
+// Al volver (desbloquear, regresar a la pestaña, volver la red): reconectar ya, sin esperar al latido
+function wake() {
+  sleeping = false;
+  clearTimeout(sleepTimer);
+  if (blocked) return;
+  keepAwake();
+  if (!ws || ws.readyState > 1) { retries = 0; connect(); return; }
+  if (ws.readyState === 1) {
+    const antes = lastPong;
+    send({ t: "ping", ts: performance.now() });
+    clearTimeout(wakeCheck);
+    wakeCheck = setTimeout(() => { if (lastPong === antes && ws && ws.readyState === 1) { try { ws.close(); } catch (e) {} } }, 2500);
   }
 }
+function goSleep() {
+  hiddenAt = performance.now();
+  send({ t: "sleep" });
+  clearTimeout(sleepTimer);
+  sleepTimer = setTimeout(() => {
+    if (document.visibilityState === "visible") return;
+    sleeping = true;
+    clearTimeout(retryTimer);
+    if (ws) { try { ws.close(); } catch (e) {} }
+  }, 400);
+}
+window.addEventListener("online", wake);
+window.addEventListener("pageshow", e => { if (e.persisted) wake(); });
+$("net-retry").onclick = () => { $("ov-net").classList.remove("show"); downSince = performance.now(); retries = 0; blocked = false; connect(); };
+$("net-reload").onclick = () => location.reload();
+$("net-normal").onclick = () => { location.href = urlNormal(); };
 
-// ==================== TOPBAR CONTROLS ====================
-document.querySelectorAll(".slot-btn").forEach(btn => {
-  btn.addEventListener("touchstart", e => e.stopPropagation(), { passive: true });
-  btn.addEventListener("click", () => {
-    releaseAll();
-    const s = parseInt(btn.dataset.slot, 10);
-    applySlotUI(s);
-    sendWS({ t: "slot", slot: s }, true);
+// ---------- Pantalla siempre encendida mientras el mando está abierto ----------
+let wakeLock = null;
+async function keepAwake() {
+  try {
+    if ("wakeLock" in navigator && window.isSecureContext) {
+      if (!wakeLock) { wakeLock = await navigator.wakeLock.request("screen"); wakeLock.addEventListener("release", () => { wakeLock = null; }); }
+      return;
+    }
+  } catch (e) {}
+  const v = $("nosleep");
+  if (v.paused) v.play().catch(() => {});
+}
+["touchend", "click"].forEach(ev => document.addEventListener(ev, keepAwake, { passive: true }));
+
+function showPin(wait) {
+  $("pin-msg").textContent = wait > 0 ? `Demasiados intentos. Espera ${wait} segundos.` : (PIN ? "Ese código no es correcto." : "");
+  $("pin-input").value = "";
+  $("ov-pin").classList.add("show");
+}
+function submitPin() {
+  const v = $("pin-input").value.trim();
+  if (!/^\d{4}$/.test(v)) { $("pin-msg").textContent = "Son 4 números."; return; }
+  PIN = v; store.set("mando_pin", v);
+  $("ov-pin").classList.remove("show"); $("pin-input").blur();
+  blocked = false; connect();
+}
+$("pin-ok").onclick = submitPin;
+$("pin-input").onkeydown = e => { if (e.key === "Enter") submitPin(); };
+$("full-retry").onclick = () => { $("ov-full").classList.remove("show"); blocked = false; connect(); };
+
+// ====================================================================================
+// Barra superior
+// ====================================================================================
+$("v-up").onclick = () => { send({ t: "vol", dir: "up" }); buzz(10); };
+$("v-down").onclick = () => { send({ t: "vol", dir: "down" }); buzz(10); };
+$("v-lvl").onclick = () => { send({ t: "vol", dir: "mute" }); buzz(10); };
+$("b-home").onclick = () => {
+  if (st.app === "hub") { toast("Ya estás en el menú"); return; }
+  $("home-txt").textContent = st.home_to === "karaoke" ? "Se cerrará YouTube y vuelves al Karaoke para elegir otra canción."
+    : st.app === "lobby" ? "Se cerrará la sala de jugadores."
+    : st.app === "media" ? "Se cerrará la app de video o música que está abierta."
+    : `Se cerrará ${NAMES[st.app] || "lo que está abierto"} en el Mac.`;
+  $("ov-home").classList.add("show");
+};
+$("home-yes").onclick = () => {
+  $("ov-home").classList.remove("show");
+  if (st.app === "lobby") tapAct("select"); else send({ t: "home" });
+  buzz(20);
+};
+$("home-no").onclick = () => $("ov-home").classList.remove("show");
+$("b-fs").onclick = async () => {
+  try {
+    if (!document.fullscreenElement) {
+      await document.documentElement.requestFullscreen();
+      if (screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(() => {});
+    } else await document.exitFullscreen();
+  } catch (e) {}
+};
+$("me").onclick = () => {
+  $("slot-list").innerHTML = SLOTS.map(s =>
+    `<div class="slot${s === mySlot ? " mine" : ""}" data-s="${s}" style="--sc:${PLAYERS[s].c}"><b>${PLAYERS[s].emo}</b>${PLAYERS[s].name}${s > 4 ? "<small>familia</small>" : ""}</div>`).join("");
+  $("slot-list").querySelectorAll(".slot").forEach(el => el.onclick = () => {
+    const s = parseInt(el.dataset.s, 10);
+    $("ov-slot").classList.remove("show");
+    if (s !== mySlot) { releaseAll(); send({ t: "slot", slot: s }); }
   });
-});
-
-document.querySelectorAll(".lay-btn").forEach(btn => {
-  btn.addEventListener("touchstart", e => e.stopPropagation(), { passive: true });
-  btn.addEventListener("click", () => {
-    releaseAll();
-    const lay = btn.dataset.layout;
-    document.querySelectorAll(".lay-btn").forEach(b => b.classList.toggle("active", b === btn));
-    document.getElementById("dpad-box").style.display = lay === "dpad" ? "block" : "none";
-    document.getElementById("stick-surface").style.display = lay === "stick" ? "flex" : "none";
-  });
-});
-
-document.getElementById("fs-btn").addEventListener("touchstart", e => e.stopPropagation(), { passive: true });
-document.getElementById("fs-btn").addEventListener("click", () => {
-  if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
-  else document.exitFullscreen?.();
-});
-
-// ==================== MODE 1: MULTI-TOUCH D-PAD ====================
-const dpadBox = document.getElementById("dpad-box");
-const activeDirs = new Set();
-
-function syncDpadTouches(e) {
+  $("ov-slot").classList.add("show");
+};
+$("slot-close").onclick = () => $("ov-slot").classList.remove("show");
+$("b-cfg").onclick = () => { applyCfg(); $("ov-cfg").classList.add("show"); };
+$("cfg-close").onclick = () => $("ov-cfg").classList.remove("show");
+$("cfg-edit").onclick = () => { $("ov-cfg").classList.remove("show"); startEdit(); };
+document.querySelectorAll("#ov-cfg .seg[data-cfg]").forEach(seg => seg.querySelectorAll("button").forEach(b => b.onclick = () => {
+  const k = seg.dataset.cfg;
+  cfg[k] = b.dataset.v;
+  store.set("mando_" + k, cfg[k]);
+  applyCfg();
+  if (REBUILD_CFG.has(k)) { layoutKey = null; build(); }
+  buzz(15);
+}));
+// Instalar como app: Chrome solo lo ofrece en conexión segura; en http queda la instrucción manual
+let installEvt = null;
+window.addEventListener("beforeinstallprompt", e => {
   e.preventDefault();
-  const nextDirs = new Set();
-  for (let i = 0; i < e.touches.length; i++) {
-    const t = e.touches[i];
-    const el = document.elementFromPoint(t.clientX, t.clientY)?.closest("[data-dir]");
-    if (el) nextDirs.add(el.dataset.dir);
+  installEvt = e;
+  $("cfg-install").innerHTML = `<button class="btn" id="cfg-install-btn">📲 Instalar el mando como app</button>`;
+  $("cfg-install-btn").onclick = async () => { try { installEvt.prompt(); await installEvt.userChoice; } catch (err) {} };
+});
+document.querySelectorAll("[data-sys]").forEach(b => {
+  b.addEventListener("touchstart", e => { e.preventDefault(); b.classList.add("pressed"); pressAct(b.dataset.sys, true); }, { passive: false });
+  b.addEventListener("touchend", e => { e.preventDefault(); b.classList.remove("pressed"); pressAct(b.dataset.sys, false); }, { passive: false });
+  b.addEventListener("mousedown", () => pressAct(b.dataset.sys, true));
+  b.addEventListener("mouseup", () => pressAct(b.dataset.sys, false));
+});
+// Teclado para buscar/escribir (control remoto)
+let kbdMode = "type";
+function openKbd(mode, d) {
+  kbdMode = mode === "dl" ? "dl" : mode === "game" ? "game" : "type";
+  const dl = kbdMode === "dl", game = kbdMode === "game";
+  $("kbd-title").textContent = dl ? "⬇️ Bajar un video para ver sin internet" : game ? `⌨️ ${(d && d.title) || "Escribe"}` : "⌨️ Escribir en el Mac";
+  $("kbd-help").innerHTML = dl
+    ? "Pega el enlace del video (YouTube u otra página). Se guarda en el Mac en 720p y te aviso cuando esté listo; luego está en <b>Cine y TV → Videos descargados</b>."
+    : game ? esc((d && d.sub) || "")
+    : "Para buscar en YouTube usa <b>🔍 Buscar</b>. Para escribir en otro campo, <b>Escribir</b>. Para guardar un video, pega su enlace y toca <b>⬇️ Bajar video</b>.";
+  $("kbd-search").style.display = dl ? "none" : "";
+  $("kbd-type").style.display = dl || game ? "none" : "";
+  $("kbd-dl").style.display = game ? "none" : "";
+  $("kbd-input").placeholder = dl ? "https://…" : game ? ((d && d.placeholder) || "") : "";
+  $("kbd-input").value = "";
+  $("ov-kbd").classList.add("show");
+  setTimeout(() => $("kbd-input").focus(), 50);
+}
+function sendDownload() {
+  const v = $("kbd-input").value.trim();
+  if (!/^https?:\/\/\S{4,}$/.test(v)) { toast("Pega un enlace que empiece por https://"); return; }
+  send({ t: "download", url: v });
+  $("ov-kbd").classList.remove("show"); $("kbd-input").blur();
+}
+function sendText(mode) {
+  const v = $("kbd-input").value.trim();
+  if (!v) return;
+  if (kbdMode === "game") sendCustom({ kind: "text", text: v.slice(0, 120) });  // al juego en pantalla
+  else send({ t: "text", text: v, mode });
+  $("ov-kbd").classList.remove("show"); $("kbd-input").blur();
+}
+$("kbd-search").onclick = () => sendText("search");
+$("kbd-type").onclick = () => sendText("type");
+$("kbd-dl").onclick = sendDownload;
+$("kbd-input").onkeydown = e => { if (e.key === "Enter") { if (kbdMode === "dl") sendDownload(); else sendText("search"); } };
+$("kbd-close").onclick = () => $("ov-kbd").classList.remove("show");
+
+// ====================================================================================
+// Diseños del mando según lo que hay en pantalla
+// ====================================================================================
+let layoutKey = null;
+function toggleMove(rerender) {
+  cfg.move = cfg.move === "dpad" ? "stick" : "dpad";
+  store.set("mando_move", cfg.move);
+  (rerender || (() => { layoutKey = null; build(); }))();
+}
+
+function moveZone(withOk) {
+  if (cfg.move === "stick" && !withOk) {
+    return `<div class="stick" data-stick><div class="ring" id="ring"><div class="knob" id="knob"></div></div>
+      <div class="cap">Toca en cualquier punto y desliza</div></div>
+      <div class="swap" data-ui id="swap">✚ Cruceta</div>`;
   }
-  ["up", "down", "left", "right"].forEach(d => {
-    const el = dpadBox.querySelector(`[data-dir="${d}"]`);
-    if (nextDirs.has(d) && !activeDirs.has(d)) {
-      activeDirs.add(d);
-      el?.classList.add("pressed");
-      if (navigator.vibrate) navigator.vibrate(12);
-    } else if (!nextDirs.has(d) && activeDirs.has(d)) {
-      activeDirs.delete(d);
-      el?.classList.remove("pressed");
+  return `<div class="dpad" data-dpad>
+      <div class="key up" data-dir="up"><i>▲</i></div><div class="key left" data-dir="left"><i>◀</i></div>
+      <div class="key right" data-dir="right"><i>▶</i></div><div class="key down" data-dir="down"><i>▼</i></div>
+      ${withOk ? `<div class="key ok k-me" data-act="jump">OK</div>` : ""}
+    </div>${withOk ? "" : `<div class="swap" data-ui id="swap">🎯 Joystick</div>`}`;
+}
+
+const SCHEME_NAMES = { clasico: "Control clásico", facil: "Control fácil", giro: "Inclinar para girar" };
+function goSecure() {
+  location.href = urlSegura();
+}
+(function ajustePantalla() {
+  const seguro = location.protocol === "https:";
+  document.querySelectorAll("#cfg-awake button").forEach(b => {
+    b.classList.toggle("on", (b.dataset.awake === "1") === seguro);
+    b.onclick = () => {
+      if (b.dataset.awake === "1") {
+        if (seguro) { toast("🔆 Ya está activado: la pantalla no se apaga"); return; }
+        store.set("mando_seguro", "1");
+        goSecure();
+      } else if (seguro) location.href = urlNormal();
+      else store.set("mando_seguro", "0");
+    };
+  });
+})();
+function key(act, cls, icon, label, style) {
+  return `<div class="key round ${cls}" data-act="${act}" style="${style}"><i>${icon}</i><span>${label}</span></div>`;
+}
+
+function layoutFor(s) {
+  if (s.profile === "lobby") return "lobby";
+  if (!s.active) return "inactive";
+  switch (s.profile) {
+    case "hub": return "hub";
+    case "media": return "media";
+    case "minibattles": case "basketrandom": return "one";
+    case "gunmayhem2": case "gunmayhem1": return "platform";
+    case "tanktrouble": return mySlot === 3 ? "tankmouse" : "tank";
+    case "openarena4p": case "cyberarena4p": case "fps1p":
+      return cfg.fps === "facil" ? "shooter_facil" : cfg.fps === "giro" ? "shooter_giro" : "shooter";
+    case "gamepad_bs": return "bombsquad";
+    case "gamepad_stk": return "kart";
+    case "armagetron": return "moto";
+    case "frozenbubble": return "bubble";
+    case "hedgewars": return "hogs";
+    case "custom": return "custom";
+    default: return "arcade";
+  }
+}
+
+function inactiveText() {
+  if (st.app === "bombsquad") return ["BombSquad se juega con la app «BombSquad Remote»", "Descárgala gratis en tu celular y conéctate al Mac desde ella."];
+  if (st.profile === "blocked") return ["Esta app se usa con el teclado del Mac", "Toca 🏠 para volver al menú."];
+  if (st.profile === "fps1p" || st.profile === "arcade1p") return ["Este juego es de 1 jugador", `Lo controla ${PLAYERS[1].name} ${PLAYERS[1].emo} (J1). ¡Espera tu turno!`];
+  if (st.profile === "tanktrouble") return ["Tank Trouble es para 3 jugadores", "Esta ronda la juegan Oso, Ardilla y Ratón."];
+  if (st.profile === "basketrandom") return ["Basket Random es para 2 jugadores", "Esta ronda la juegan Oso y Ardilla."];
+  if (st.profile === "frozenbubble") return ["Frozen Bubble es para 2 jugadores", "Esta ronda la juegan Oso y Ardilla."];
+  if (mySlot > 4) return ["Este juego es para 4 jugadores", `${PLAYERS[mySlot].emo} ${PLAYERS[mySlot].name} juega en los juegos de familia: Bingo, Preguntas, Karaoke, Tertulia, Lanza y gana, Sopa de letras e Impostor. Toca 🏠 para volver al menú.`];
+  return ["Tu jugador no participa en este juego", "Toca 🏠 para volver al menú."];
+}
+
+function build() {
+  const k = layoutFor(st);
+  if (k === layoutKey) return;
+  if (editing) stopEditUI();  // cambió la pantalla del Mac: se cancela la edición
+  releaseAll();
+  layoutKey = k;
+  const deck = $("deck");
+  const gameOnly = !["hub", "media", "lobby", "inactive"].includes(k);
+  if (k !== "custom") stopTilt();
+  $("b-start").style.display = gameOnly ? "" : "none";
+  $("b-pause").style.display = gameOnly ? "" : "none";
+  let html = "";
+  switch (k) {
+    case "hub":
+      html = `<div class="zone left">${moveZone(true)}</div>
+        <div class="zone right"><div class="acts">
+          ${key("fire", "k-fire", "🔥", "ABRIR", "width:112px;height:112px;right:28px;bottom:26px")}
+          ${key("select", "k-zoom", "↩", "ATRÁS", "width:74px;height:74px;right:168px;bottom:30px")}
+          ${key("weapon", "k-weapon", "⇥", "SECCIÓN", "width:74px;height:74px;right:48px;top:24px")}
+        </div><div class="hint">Muévete por el menú del Mac</div><div class="swap" data-ui id="dl-open">⬇️ Bajar video</div></div>`;
+      break;
+    case "media":
+      html = `<div class="zone left">${moveZone(true)}</div>
+        <div class="zone right" style="flex-direction:column;gap:12px;padding:10px 14px 12px 0">
+          <div class="touchpad" data-touchpad="click" style="width:100%;flex:1">🖱️ Touchpad<br>desliza = mover · toca = clic</div>
+          <div class="remote-btns">
+            ${key("fire", "k-fire", "⏯", "PAUSA", "border-radius:16px")}
+            ${key("select", "k-zoom", "↩", "ATRÁS", "border-radius:16px")}
+            ${key("zoom", "k-weapon", "⛶", "PANTALLA", "border-radius:16px")}
+            ${key("weapon", "", "🔇", "SILENCIO", "border-radius:16px")}
+            <div class="key" data-ui id="kbd" style="width:64px;height:56px;border-radius:16px"><i>⌨️</i><span>ESCRIBIR</span></div>
+          </div></div>`;
+      break;
+    case "lobby":
+      html = `<div class="zone full">
+          <div class="big-av">${PLAYERS[mySlot]?.emo || "🎮"}</div>
+          <div class="key k-me ready-btn" data-act="jump" id="ready-btn">¡Estoy listo!</div>
+          <div class="sub" id="lobby-sub">Toca el botón cuando estés listo. La partida empieza cuando todos lo estén.</div>
+          <div class="row-btns">
+            <div class="key pill k-jump" data-act="start">▶ Empezar ya</div>
+            <div class="key pill" data-act="select">✖ Cancelar</div>
+          </div></div>`;
+      break;
+    case "inactive": {
+      const [a, b] = inactiveText();
+      html = `<div class="zone full"><div class="big-av">${PLAYERS[mySlot]?.emo || "🎮"}</div>
+        <div class="msg">${a}</div><div class="sub">${b}</div></div>`;
+      break;
+    }
+    case "one":
+      html = `<div class="zone full">${key("fire", "k-me one", "👆", "¡TOCA!", "")}
+        <div class="sub">Un solo botón: tócalo para jugar</div></div>`;
+      break;
+    case "platform":
+      html = `<div class="zone left">${moveZone(false)}</div>
+        <div class="zone right"><div class="acts">
+          ${key("fire", "k-fire", "🔥", "DISPARAR", "width:118px;height:118px;right:24px;bottom:22px")}
+          ${key("jump", "k-jump", "⤒", "SALTAR", "width:90px;height:90px;right:160px;bottom:26px")}
+          ${key("weapon", "k-weapon", "🔀", "ARMA", "width:74px;height:74px;right:46px;top:20px")}
+        </div></div>`;
+      break;
+    case "tank":
+      html = `<div class="zone left">${moveZone(false)}</div>
+        <div class="zone right"><div class="acts">
+          ${key("fire", "k-fire", "💥", "DISPARAR", "width:136px;height:136px;right:40px;bottom:34px")}
+        </div></div>`;
+      break;
+    case "tankmouse":
+      html = `<div class="zone left" style="padding:12px">
+          <div class="touchpad" data-touchpad="" style="width:100%;height:100%">🎯 Desliza para mover tu tanque (ratón)</div></div>
+        <div class="zone right"><div class="acts">
+          ${key("fire", "k-fire", "💥", "DISPARAR", "width:136px;height:136px;right:40px;bottom:34px")}
+        </div></div>`;
+      break;
+    case "bombsquad":
+      html = `<div class="zone left">${moveZone(false)}</div>
+        <div class="zone right"><div class="acts">
+          ${key("fire", "k-fire", "👊", "GOLPE", "width:104px;height:104px;right:22px;bottom:70px")}
+          ${key("jump", "k-jump", "⤒", "SALTAR", "width:86px;height:86px;right:140px;bottom:14px")}
+          ${key("weapon", "k-weapon", "💣", "BOMBA", "width:86px;height:86px;right:140px;top:16px")}
+          ${key("zoom", "k-zoom", "✊", "AGARRAR", "width:74px;height:74px;right:36px;top:8px")}
+        </div></div>`;
+      break;
+    case "kart":
+      html = `<div class="zone left">${moveZone(false)}</div>
+        <div class="zone right"><div class="acts">
+          ${key("jump", "k-jump", "⏫", "ACELERAR", "width:118px;height:118px;right:22px;bottom:18px")}
+          ${key("crouch", "k-fire", "⏬", "FRENAR", "width:80px;height:80px;right:156px;bottom:22px")}
+          ${key("fire", "k-weapon", "🎁", "OBJETO", "width:80px;height:80px;right:156px;top:14px")}
+          ${key("weapon", "k-zoom", "🔥", "NITRO", "width:72px;height:72px;right:48px;top:10px")}
+          <div class="key" data-act="zoom" style="position:absolute;left:16px;bottom:22px;width:84px;height:66px"><i>↯</i><span>DERRAPE</span></div>
+        </div></div>`;
+      break;
+    case "moto":
+      // Motos de luz: cada toque gira 90° (también ◀ ▶ de la cruceta); ▼ o FRENAR frena
+      html = `<div class="zone left">${moveZone(false)}</div>
+        <div class="zone right"><div class="acts">
+          ${key("turnL", "k-weapon", "↺", "IZQUIERDA", "width:118px;height:118px;right:150px;bottom:40px")}
+          ${key("turnR", "k-jump", "↻", "DERECHA", "width:118px;height:118px;right:18px;bottom:40px")}
+          ${key("crouch", "k-fire", "⏬", "FRENAR", "width:76px;height:60px;right:99px;top:8px;border-radius:16px")}
+        </div><div class="hint">Cada toque = un giro</div></div>`;
+      break;
+    case "bubble":
+      html = `<div class="zone left">${moveZone(false)}</div>
+        <div class="zone right"><div class="acts">
+          ${key("fire", "k-weapon", "🔵", "LANZAR", "width:136px;height:136px;right:30px;bottom:30px")}
+          ${key("crouch", "k-zoom", "◎", "CENTRAR", "width:76px;height:76px;right:178px;bottom:34px")}
+        </div><div class="hint">◀ ▶ apuntan</div></div>`;
+      break;
+    case "hogs":
+      // Hedgewars: cruceta = caminar y apuntar; touchpad = ratón (menú de armas y blancos)
+      html = `<div class="zone left">${moveZone(false)}</div>
+        <div class="zone right" style="flex-direction:column;gap:10px;padding:10px 14px 12px 0">
+          <div class="touchpad" data-touchpad="click" style="width:100%;flex:1">🖱️ Touchpad<br>desliza = mover · toca = clic</div>
+          <div class="remote-btns">
+            ${key("fire", "k-fire", "💥", "DISPARAR", "border-radius:16px")}
+            ${key("jump", "k-jump", "⤒", "SALTAR", "border-radius:16px")}
+            ${key("weapon", "k-weapon", "🎒", "ARMAS", "border-radius:16px")}
+            ${key("crouch", "", "↶", "VOLTERETA", "border-radius:16px")}
+            ${key("zoom", "", "⇄", "CAMBIAR", "border-radius:16px")}
+          </div></div>`;
+      break;
+    case "arcade":
+      html = `<div class="zone left">${moveZone(false)}</div>
+        <div class="zone right"><div class="acts">
+          ${key("fire", "k-fire", "🔥", "ACCIÓN", "width:112px;height:112px;right:26px;bottom:24px")}
+          ${key("jump", "k-jump", "⤒", "SALTAR", "width:84px;height:84px;right:158px;bottom:28px")}
+          ${key("weapon", "k-weapon", "B", "BOTÓN B", "width:70px;height:70px;right:50px;top:20px")}
+        </div></div>`;
+      break;
+    case "custom":
+      html = `<div class="zone full" id="custom-zone"></div>`;
+      break;
+    case "shooter_facil":
+    case "shooter_giro": {
+      // Control fácil para disparos: dos pulgares y nada más.
+      //  Fácil: el joystick izquierdo AVANZA (arriba/abajo) y GIRA LA CABEZA (a los lados); el pulgar derecho dispara.
+      //  Inclinar: el joystick camina y se mira girando el celular como un volante.
+      const giro = k === "shooter_giro";
+      const secure = window.isSecureContext;
+      const tank = !giro || !secure;  // sin modo seguro no hay sensor: se usa el joystick fácil
+      html = `<div class="zone left">
+          <div class="stick${tank ? " tank" : ""}" data-stick${tank ? ' data-tank="1"' : ""}><div class="ring" id="ring"><div class="knob" id="knob"></div></div>
+            <div class="cap big">${tank ? "⬆ avanzar · ⬅ ➡ girar la cabeza" : "Desliza para caminar"}</div></div>
+          <div class="key cruise${cruise ? " on" : ""}" data-cruise data-edit="cruise" style="position:absolute;left:10px;top:44px;width:100px;height:58px;z-index:5;border-radius:16px"><i>🔒</i><span>AVANZAR SOLO</span></div>
+          <div class="scheme" data-ui id="scheme">🎮 ${SCHEME_NAMES[cfg.fps]}</div>
+        </div>
+        <div class="zone right" data-aim>
+          ${giro && secure ? `<div class="gyro-ind" id="gyro-ind"><i id="gyro-dot"></i></div>` : ""}
+          <div class="acts">
+          ${key("fire", "k-fire", "🔥", cfg.latch === "1" ? "TOCA = DISPARA" : "DISPARAR", "width:152px;height:152px;right:22px;bottom:22px")}
+          ${key("jump", "k-jump", "⤒", "SALTAR", "width:84px;height:84px;right:192px;bottom:20px")}
+          ${key("weapon", "k-weapon", "🔀", "ARMA", "width:70px;height:70px;right:200px;top:${giro && secure ? 74 : 34}px")}
+          ${key("zoom", "k-zoom", "🔭", "MIRA", "width:62px;height:62px;right:40px;top:14px")}
+          ${giro && secure ? `<div class="key" data-ui id="gyro-center" data-edit="center" style="position:absolute;right:120px;top:14px;width:70px;height:52px;border-radius:14px"><i>🎯</i><span>CENTRAR</span></div>` : ""}
+        </div>
+        ${giro && !secure ? `<div class="swap" data-ui id="go-secure2" style="left:auto;right:10px;top:8px;bottom:auto">📲 Activar inclinación</div>` : ""}
+        </div>`;
+      break;
+    }
+    case "shooter":
+    default:
+      html = `<div class="zone left">${moveZone(false)}</div>
+        <div class="zone right" data-aim><div class="hint">🎯 Desliza aquí (o sobre 🔥) para apuntar</div><div class="acts">
+          ${key("fire", "k-fire", "🔥", "DISPARAR", "width:108px;height:108px;right:20px;bottom:18px")}
+          ${key("jump", "k-jump", "⤒", "SALTAR", "width:76px;height:76px;right:138px;bottom:16px")}
+          ${key("weapon", "k-weapon", "🔀", "ARMA", "width:66px;height:66px;right:138px;top:30px")}
+          ${key("zoom", "k-zoom", "🔭", "MIRA", "width:66px;height:66px;right:28px;top:30px")}
+          <div class="key" data-turn="left" style="position:absolute;left:14px;bottom:22px;width:60px;height:66px"><i>↺</i><span>GIRAR</span></div>
+          <div class="key" data-turn="right" style="position:absolute;left:84px;bottom:22px;width:60px;height:66px"><i>↻</i><span>GIRAR</span></div>
+        </div></div>`;
+      html = html.replace(`<div class="zone left">`, `<div class="zone left"><div class="scheme" data-ui id="scheme">🎮 ${SCHEME_NAMES[cfg.fps]}</div>`);
+  }
+  deck.innerHTML = html;
+  const swap = $("swap");
+  if (swap) swap.onclick = () => toggleMove();
+  const sch = $("scheme");
+  if (sch) sch.onclick = () => {
+    const order = ["clasico", "facil", "giro"];
+    cfg.fps = order[(order.indexOf(cfg.fps) + 1) % order.length];
+    store.set("mando_fps", cfg.fps);
+    toast(SCHEME_NAMES[cfg.fps]);
+    layoutKey = null; build();
+  };
+  const gs = $("go-secure2");
+  if (gs) gs.onclick = goSecure;
+  const gc = $("gyro-center");
+  if (gc) gc.onclick = () => { gyro.base = null; buzz(20); toast("🎯 Centrado: así es «derecho»"); };
+  if (k === "shooter_giro") startGyro(); else stopGyro();
+  applyLayout();
+  const kbd = $("kbd");
+  if (kbd) kbd.onclick = () => openKbd("type");
+  const dlOpen = $("dl-open");
+  if (dlOpen) dlOpen.onclick = () => openKbd("dl");
+  if (k === "lobby") renderLobbyState();
+  if (k === "custom") renderCustom();
+}
+
+// «Jugando ahora» (E13): nombre de lo que está en pantalla y cuánto tiempo lleva abierto
+let playStart = Date.now();
+function showGameName() {
+  const name = NAMES[st.app] || "Juego";
+  const min = Math.floor((Date.now() - playStart) / 60000);
+  const timed = st.app && !["hub", "lobby"].includes(st.app) && min >= 1;
+  $("game").textContent = timed ? `${name} · ${min < 60 ? min + " min" : Math.floor(min / 60) + " h " + (min % 60) + " min"}` : name;
+}
+setInterval(() => { if (everConnected) showGameName(); }, 30000);
+
+function setState(m) {
+  const prevApp = st.app;
+  st = { app: m.app ?? st.app, profile: m.profile ?? st.profile, active: m.active ?? st.active, home_to: m.home_to ?? st.home_to };
+  if (st.app !== prevApp) {
+    gameUI = null;  // otro juego: su interfaz llegará en su primer mensaje
+    if (st.app !== "karaoke") stopMic();  // el micrófono solo vive dentro del karaoke
+    if (typeof m.since === "number") playStart = Date.now() - m.since * 1000;
+    else playStart = Date.now();
+  }
+  showGameName();
+  build();
+}
+
+function renderLobbyState() {
+  const btn = $("ready-btn");
+  if (!btn) return;
+  const ready = lobbyReady.includes(mySlot);
+  btn.classList.toggle("done", ready);
+  btn.textContent = ready ? "✅ ¡Listo!" : "¡Estoy listo!";
+  $("lobby-sub").textContent = ready ? "Esperando a los demás… (o toca «Empezar ya»)" : "Toca el botón cuando estés listo. La partida empieza cuando todos lo estén.";
+}
+
+// ====================================================================================
+// Juegos propios: el juego decide qué muestra el celular
+//   ui: "message" | "quiz" | "bingo" | "tilt" | "swipe" | "buttons" | "pad" | "mic" | "sing" | "text" | "sopa" | "tarjeta"   (+ buzz, toast, patch)
+//   El celular responde con {t:"custom", data:{kind:"answer"|"mark"|"bingo"|"throw"|"button"|"voz"|"text"|"drag"|"sel", ...}}
+// ====================================================================================
+let gameUI = null;
+function sendCustom(data) { send({ t: "custom", data }); }
+function esc(s) { return String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+function onTap(el, fn) {
+  el.addEventListener("touchstart", e => { e.preventDefault(); fn(); }, { passive: false });
+  el.addEventListener("click", fn);
+}
+
+function handleGame(d) {
+  if (d.buzz) buzz(d.buzz);
+  if (d.toast) toast(d.toast);
+  if (d.ui) gameUI = d;
+  else if (gameUI && d.patch && typeof d.patch === "object") {
+    Object.assign(gameUI, d.patch);
+    if ("marked" in d.patch) delete gameUI._mk;
+  }
+  else return;
+  if (layoutKey === "custom") renderCustom();
+}
+
+let customUiKey = "";
+function renderCustom() {
+  const z = $("custom-zone");
+  if (!z) return;
+  const me = PLAYERS[mySlot] || PLAYERS[1];
+  const d = gameUI;
+  // Otra interfaz: lo que estaba apretado se suelta (si el botón desaparece bajo el dedo, el navegador
+  // ya no avisa cuando se levanta y el botón quedaría pegado)
+  const uiKey = d ? d.ui : "";
+  if (uiKey !== customUiKey) { customUiKey = uiKey; releaseAll(); }
+  if (!d || d.ui !== "tilt") stopTilt();
+  if (!d || d.ui !== "sing") mic.sending = false;  // solo se manda la voz mientras se canta
+  if (!d) {
+    z.innerHTML = `<div class="big-av">${me.emo}</div><div class="msg">Esperando al juego…</div><div class="sub">Mira la pantalla del Mac</div>`;
+    return;
+  }
+  switch (d.ui) {
+    case "quiz": renderQuiz(z, d); break;
+    case "bingo": renderBingo(z, d); break;
+    case "tilt": renderTilt(z, d); break;
+    case "swipe": renderSwipe(z, d); break;
+    case "buttons": renderButtons(z, d); break;
+    case "pad": renderPadUI(z, d); break;
+    case "mic": renderMic(z, d); break;
+    case "sing": renderSing(z, d); break;
+    case "text": renderTextUI(z, d); break;
+    case "sopa": renderSopa(z, d); break;
+    case "tarjeta": renderTarjeta(z, d); break;
+    case "tvotos": renderButtons(z, d, true); break;
+    default:
+      z.innerHTML = `<div class="big-av">${esc(d.emoji || me.emo)}</div><div class="msg">${esc(d.text || "")}</div><div class="sub">${esc(d.sub || "")}</div>`;
+  }
+}
+
+const QUIZ_STYLE = [{ c: "#e11d48", s: "▲" }, { c: "#2563eb", s: "◆" }, { c: "#ca8a04", s: "●" }, { c: "#16a34a", s: "■" }];
+function renderQuiz(z, d) {
+  const opts = d.options || [];
+  const res = d.result === "correct" ? `<div class="quiz-res ok">✅ ¡Correcto!${d.points ? " +" + d.points : ""}</div>`
+    : d.result === "wrong" ? `<div class="quiz-res bad">❌ Esta vez no</div>` : "";
+  z.innerHTML = `${d.question ? `<div class="quiz-q">${esc(d.question)}</div>` : ""}${res}
+    <div class="quiz-grid">${opts.map((o, i) => `<button class="quiz-btn${d.locked ? " locked" : ""}${d.chosen === i ? " chosen" : ""}"
+      data-choice="${i}" style="--qc:${QUIZ_STYLE[i % 4].c}"><b>${QUIZ_STYLE[i % 4].s}</b><span>${esc(o)}</span></button>`).join("")}</div>
+    ${d.score != null ? `<div class="sub">Tus puntos: <b>${esc(d.score)}</b></div>` : ""}`;
+  z.querySelectorAll(".quiz-btn").forEach(b => onTap(b, () => {
+    if (!gameUI || gameUI.locked) return;
+    const i = +b.dataset.choice;
+    gameUI.locked = true; gameUI.chosen = i;
+    buzz(25);
+    sendCustom({ kind: "answer", choice: i });
+    renderCustom();
+  }));
+}
+
+function renderBingo(z, d) {
+  const card = d.card || [];
+  if (!d._mk) d._mk = new Set([...(d.marked || []), 12]);  // el centro es casilla libre
+  const mk = d._mk;
+  const sig = card.join(",");
+  const old = z.querySelector(".bingo-card");
+  if (old && old.dataset.sig === sig) {
+    old.querySelectorAll(".bc").forEach(b => b.classList.toggle("on", mk.has(+b.dataset.i)));
+    z.querySelector(".bingo-last").innerHTML = d.last ? `<span>Última balota</span><b>${esc(d.lastLabel || d.last)}</b>` : "<span>Esperando la primera balota…</span>";
+    return;
+  }
+  z.innerHTML = `<div class="bingo-wrap">
+      <div class="bingo-card" data-sig="${esc(sig)}">${"BINGO".split("").map(l => `<div class="bh">${l}</div>`).join("")}
+        ${card.map((n, i) => `<button class="bc${mk.has(i) ? " on" : ""}" data-i="${i}">${i === 12 ? "★" : esc(n)}</button>`).join("")}</div>
+      <div class="bingo-side">
+        <div class="bingo-last">${d.last ? `<span>Última balota</span><b>${esc(d.lastLabel || d.last)}</b>` : "<span>Esperando la primera balota…</span>"}</div>
+        <button class="key k-fire bingo-call" id="bingo-call">¡BINGO!</button>
+        <div class="sub">Toca los números que van saliendo</div>
+      </div></div>`;
+  z.querySelectorAll(".bc").forEach(b => onTap(b, () => {
+    const mk = gameUI && gameUI._mk;
+    const i = +b.dataset.i;
+    if (!mk || i === 12) return;
+    const on = !mk.has(i);
+    if (on) mk.add(i); else mk.delete(i);
+    b.classList.toggle("on", on);
+    buzz(15);
+    sendCustom({ kind: "mark", idx: i, on });
+  }));
+  onTap($("bingo-call"), () => { buzz([60, 40, 60]); sendCustom({ kind: "bingo" }); });
+}
+
+// ---------- Inclinar el celular (necesita conexión segura: https en el puerto 19443) ----------
+const tilt = { handler: null, base: null, flip: store.get("tilt_flip", "0") === "1" };
+function stopTilt() {
+  if (tilt.handler) window.removeEventListener("deviceorientation", tilt.handler);
+  tilt.handler = null; tilt.base = null;
+}
+function onOrient(e) {
+  if (e.beta == null || e.gamma == null) return;
+  let ang = screen.orientation && typeof screen.orientation.angle === "number" ? screen.orientation.angle : (window.orientation || 0);
+  if (portrait()) ang = 90;  // el mando se dibuja girado: el celular está de lado
+  let x, y;
+  switch ((ang + 360) % 360) {
+    case 90: x = e.beta; y = -e.gamma; break;
+    case 270: x = -e.beta; y = e.gamma; break;
+    case 180: x = -e.gamma; y = -e.beta; break;
+    default: x = e.gamma; y = e.beta;
+  }
+  if (!tilt.base) tilt.base = { x, y };
+  let dx = x - tilt.base.x, dy = y - tilt.base.y;
+  if (tilt.flip) dx = -dx;
+  const norm = v => { const t = Math.max(-1, Math.min(1, v / 22)); return Math.abs(t) < 0.1 ? 0 : +t.toFixed(2); };
+  curLX = norm(dx); curLY = norm(dy);
+  flushStick(false);
+  const ball = $("tilt-ball");
+  if (ball) ball.style.transform = `translate(${curLX * 58}px, ${curLY * 58}px)`;
+}
+function renderTilt(z, d) {
+  const secure = window.isSecureContext && typeof DeviceOrientationEvent !== "undefined";
+  if (!secure) {
+    z.innerHTML = `<div class="tilt-wrap"><div class="tilt-side">
+        <div class="msg">📲 ${esc(d.title || "Inclina el celular")}</div>
+        <div class="sub">Para jugar inclinando el celular hay que activar el modo seguro (solo la primera vez). Si aparece «La conexión no es privada», toca <b>Configuración avanzada</b> y luego <b>Continuar</b>.</div>
+        <button class="btn" id="go-secure">Activar movimiento</button>
+        ${d.button ? `<div class="key k-fire pill" data-act="fire">${esc(d.button)}</div>` : ""}
+      </div><div class="tilt-fallback">${moveZone(false)}<div class="sub">…o muévete con la cruceta</div></div></div>`;
+    onTap($("go-secure"), goSecure);
+    const sw = $("swap");
+    if (sw) sw.onclick = () => toggleMove(renderCustom);
+    return;
+  }
+  z.innerHTML = `<div class="tilt-wrap">
+      <div class="tilt-area"><div class="tilt-ball" id="tilt-ball"></div></div>
+      <div class="tilt-side">
+        <div class="msg">${esc(d.title || "Inclina el celular")}</div>
+        <div class="sub">${esc(d.hint || "Inclínalo hacia los lados para moverte")}</div>
+        <div class="row-btns"><button class="btn" id="tilt-center">🎯 Centrar</button><button class="btn ghost" id="tilt-flip">↔ Invertir</button></div>
+        ${d.button ? `<div class="key k-fire pill" data-act="fire">${esc(d.button)}</div>` : ""}
+        <div id="tilt-perm"></div>
+      </div></div>`;
+  onTap($("tilt-center"), () => { tilt.base = null; buzz(20); toast("Centrado: así está derecho"); });
+  onTap($("tilt-flip"), () => { tilt.flip = !tilt.flip; store.set("tilt_flip", tilt.flip ? "1" : "0"); toast(tilt.flip ? "Dirección invertida" : "Dirección normal"); });
+  if (tilt.handler) return;
+  const listen = () => { tilt.handler = onOrient; window.addEventListener("deviceorientation", tilt.handler); };
+  if (typeof DeviceOrientationEvent.requestPermission === "function") {  // iPhone: hay que pedir permiso con un toque
+    $("tilt-perm").innerHTML = `<button class="btn" id="tilt-allow">Permitir movimiento</button>`;
+    onTap($("tilt-allow"), async () => {
+      try { if (await DeviceOrientationEvent.requestPermission() === "granted") { $("tilt-perm").innerHTML = ""; listen(); } }
+      catch (e) { toast("No se pudo activar el movimiento"); }
+    });
+  } else listen();
+}
+
+// ---------- Deslizar para lanzar (bolos, tejo, dardos…) ----------
+function renderSwipe(z, d) {
+  z.innerHTML = `<div class="swipe-area" id="swipe-area">
+      <div class="swipe-emoji">${esc(d.emoji || "🎳")}</div>
+      <div class="swipe-hint">${esc(d.hint || "Desliza el dedo hacia arriba para lanzar")}</div>
+      ${d.turn === false ? `<div class="swipe-wait">${esc(d.waitText || "Espera tu turno")}</div>` : ""}</div>`;
+  const a = $("swipe-area");
+  let s = null;
+  a.addEventListener("touchstart", e => {
+    e.preventDefault();
+    const t = e.changedTouches[0];
+    s = { x: t.clientX, y: t.clientY, t: performance.now(), pts: [[0, 0]] };
+  }, { passive: false });
+  // El trazo (para la curva: si el dedo va en curva, el juego le da efecto al tiro)
+  a.addEventListener("touchmove", e => {
+    if (!s || s.pts.length > 80) return;
+    const t = e.changedTouches[0], p = local(t.clientX - s.x, t.clientY - s.y);
+    s.pts.push([p.dx, p.dy]);
+  }, { passive: true });
+  a.addEventListener("touchend", e => {
+    e.preventDefault();
+    if (!s) return;
+    const t = e.changedTouches[0];
+    const { dx, dy } = local(t.clientX - s.x, t.clientY - s.y);
+    const dt = Math.max(16, performance.now() - s.t);
+    const H = a.clientHeight || 300;
+    const pts = s.pts.concat([[dx, dy]]);
+    s = null;
+    if (gameUI && gameUI.turn === false) { toast(gameUI.waitText || "Espera tu turno"); return; }
+    if (dy > -H * 0.12) { toast("Desliza hacia arriba ⬆️"); return; }
+    const speed = Math.min(3, Math.hypot(dx, dy) / dt);  // píxeles por milisegundo
+    buzz(30);
+    sendCustom({ kind: "throw", dx: +(dx / H).toFixed(3), dy: +(dy / H).toFixed(3), speed: +speed.toFixed(3), curva: curvaTrazo(pts) });
+    a.classList.add("thrown");
+    setTimeout(() => a.classList.remove("thrown"), 350);
+  }, { passive: false });
+}
+// Cuánto giró el dedo de principio a fin (radianes; + = terminó girando a la derecha). Igual que curvaDeTrazo de lanza.html.
+function curvaTrazo(pts) {
+  if (!Array.isArray(pts) || pts.length < 4) return 0;
+  const largo = [0];
+  for (let i = 1; i < pts.length; i++) largo.push(largo[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  const L = largo[largo.length - 1];
+  if (L < 20) return 0;
+  const en = f => { const i = largo.findIndex(v => v >= L * f); return pts[i < 0 ? pts.length - 1 : i]; };
+  const a = pts[0], b = en(0.35), c = en(0.65), d = pts[pts.length - 1];
+  const dir = (p, q) => Math.atan2(q[0] - p[0], -(q[1] - p[1]));
+  let g = dir(c, d) - dir(a, b);
+  while (g > Math.PI) g -= 2 * Math.PI;
+  while (g < -Math.PI) g += 2 * Math.PI;
+  return Math.round(g * 1000) / 1000;
+}
+
+// ---------- Mando con cruceta/joystick y hasta 3 botones que define el juego (Bombas, Carreras…) ----------
+const PAD_KEY_CLASS = { fire: "k-fire", jump: "k-jump", weapon: "k-weapon", zoom: "k-zoom" };
+const PAD_KEY_POS = ["width:120px;height:120px;right:26px;bottom:24px", "width:88px;height:88px;right:164px;bottom:30px",
+  "width:78px;height:78px;right:52px;top:22px"];
+function renderPadUI(z, d) {
+  const btns = (d.buttons || []).slice(0, 3);
+  const sig = JSON.stringify([d.title || "", btns, cfg.move]);
+  if (z.dataset.padSig === sig && z.querySelector(".gpad")) return;  // mismo mando: no se redibuja (no corta un toque)
+  if (z.dataset.padSig) releaseAll();  // otros botones: soltar lo apretado antes de cambiarlos
+  z.dataset.padSig = sig;
+  z.innerHTML = `<div class="gpad"><div class="zone left">${moveZone(false)}</div>
+    <div class="zone right"><div class="acts">${btns.map((b, i) => key(["fire", "jump", "weapon", "zoom"].includes(b.act) ? b.act : "fire",
+      PAD_KEY_CLASS[b.act] || "k-fire", esc(b.emoji || "🔥"), esc(b.label || ""), PAD_KEY_POS[i])).join("")}</div>
+    ${d.title ? `<div class="hint">${esc(d.title)}</div>` : ""}</div></div>`;
+  const sw = $("swap");
+  if (sw) sw.onclick = () => toggleMove(renderCustom);
+}
+
+// ---------- Botones grandes que define el juego ----------
+function renderButtons(z, d, rejilla) {
+  z.innerHTML = `${d.title ? `<div class="msg">${esc(d.title)}</div>` : ""}
+    <div class="gbtns${rejilla ? " votos" : ""}">${(d.buttons || []).slice(0, rejilla ? 14 : 6).map(b => `<button class="gbtn${d.chosen && d.chosen === b.id ? " chosen" : ""}" data-id="${esc(b.id)}"
+      style="--gc:${esc(b.color || "var(--c)")}">${b.emoji ? `<i>${esc(b.emoji)}</i>` : ""}<span>${esc(b.label || "")}</span></button>`).join("")}</div>
+    ${d.sub ? `<div class="sub">${esc(d.sub)}</div>` : ""}`;
+  z.querySelectorAll(".gbtn").forEach(b => onTap(b, () => {
+    buzz(20);
+    b.classList.add("hit");
+    setTimeout(() => b.classList.remove("hit"), 150);
+    sendCustom({ kind: "button", id: b.dataset.id });
+  }));
+}
+
+// ---------- Karaoke: el celular es el micrófono ----------
+// Solo mide el tono y el volumen de la voz y los manda al Mac (12 veces por segundo):
+// el sonido no sale del celular ni se graba. Necesita modo seguro (https), como el movimiento.
+// <tono> (lo prueba pruebas/karaoke.test.mjs)
+// Tono de la voz con YIN: f0 en Hz (0 = sin tono claro), claridad 0-1 y volumen en dB.
+function detectarTono(x, sr) {
+  const n = x.length;
+  let s = 0;
+  for (let i = 0; i < n; i++) s += x[i] * x[i];
+  const rms = Math.sqrt(s / n), db = 20 * Math.log10(rms + 1e-9);
+  if (rms < 0.003) return { f0: 0, cl: 0, db };
+  const W = n >> 1, minT = Math.max(2, Math.floor(sr / 1100)), maxT = Math.min(W - 2, Math.floor(sr / 70));
+  const cm = new Float32Array(maxT + 2);
+  let run = 0;
+  cm[0] = 1;
+  for (let t = 1; t <= maxT + 1; t++) {
+    let acc = 0;
+    for (let j = 0; j < W; j++) { const v = x[j] - x[j + t]; acc += v * v; }
+    run += acc;
+    cm[t] = run > 0 ? acc * t / run : 1;
+  }
+  let tau = -1;
+  for (let t = minT; t <= maxT; t++) {
+    if (cm[t] < 0.2) { while (t < maxT && cm[t + 1] < cm[t]) t++; tau = t; break; }
+  }
+  if (tau < 0) return { f0: 0, cl: 0, db };
+  const a = cm[tau - 1], b = cm[tau], c = cm[tau + 1], den = a + c - 2 * b;
+  const shift = den > 0 ? Math.max(-0.5, Math.min(0.5, (a - c) / (2 * den))) : 0;
+  return { f0: sr / (tau + shift), cl: Math.max(0, Math.min(1, 1 - b)), db };
+}
+// </tono>
+const mic = { stream: null, ctx: null, an: null, buf: null, timer: null, sending: false, starting: false, err: "" };
+const micOn = () => !!(mic.stream && mic.ctx && mic.ctx.state === "running" && mic.stream.getAudioTracks().some(t => t.readyState === "live"));
+async function startMic() {
+  if (micOn()) return true;
+  if (mic.starting) return false;
+  if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { mic.err = "inseguro"; return false; }
+  mic.starting = true;
+  try {
+    stopMic();
+    mic.ctx = new (window.AudioContext || window.webkitAudioContext)();  // dentro del toque: arranca sonando
+    mic.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    const src = mic.ctx.createMediaStreamSource(mic.stream);
+    mic.an = mic.ctx.createAnalyser();
+    mic.an.fftSize = 2048;
+    src.connect(mic.an);
+    mic.buf = new Float32Array(mic.an.fftSize);
+    if (mic.ctx.state === "suspended") await mic.ctx.resume();
+    mic.timer = setInterval(micTick, 80);
+    return true;
+  } catch (e) {
+    mic.err = (e && e.name) || "error";
+    stopMic();
+    return false;
+  } finally {
+    mic.starting = false;
+  }
+}
+function stopMic() {
+  clearInterval(mic.timer);
+  mic.timer = null;
+  mic.sending = false;
+  if (mic.stream) mic.stream.getTracks().forEach(t => t.stop());
+  if (mic.ctx) mic.ctx.close().catch(() => {});
+  mic.stream = mic.ctx = mic.an = null;
+}
+function micTick() {
+  if (!mic.an) return;
+  mic.an.getFloatTimeDomainData(mic.buf);
+  const r = detectarTono(mic.buf, mic.ctx.sampleRate);
+  const bar = $("mic-meter");
+  if (bar) bar.style.width = Math.max(0, Math.min(100, (r.db + 62) * 2.2)) + "%";
+  if (mic.sending) sendCustom({ kind: "voz", f0: Math.round(r.f0 * 10) / 10, cl: Math.round(r.cl * 100) / 100, db: Math.round(r.db) });
+}
+function micButton(z, label) {
+  const b = z.querySelector("#mic-on");
+  if (!b) return;
+  onTap(b, async () => {
+    if (!window.isSecureContext) {  // primero el modo seguro (https); vuelve con el mismo jugador
+      location.href = `https://${location.hostname}:19443/mando?pin=${encodeURIComponent(PIN)}&cid=${encodeURIComponent(CLIENT_ID)}&slot=${mySlot}`;
+      return;
+    }
+    b.textContent = "⏳ Activando…";
+    if (await startMic()) { buzz(30); renderCustom(); }
+    else {
+      b.textContent = label;
+      const err = $("mic-err");
+      if (err) err.textContent = mic.err === "NotAllowedError" ? "El navegador no dio permiso. Toca el candado junto a la dirección y permite el micrófono."
+        : "No se pudo usar el micrófono de este celular.";
+      sendCustom({ kind: "mic", ok: false, error: mic.err || "error" });
     }
   });
-  curLY = (activeDirs.has("down") ? 1 : 0) - (activeDirs.has("up") ? 1 : 0);
-  curLX = (activeDirs.has("right") ? 1 : 0) - (activeDirs.has("left") ? 1 : 0);
+}
+function renderMic(z, d) {
+  const me = PLAYERS[mySlot] || PLAYERS[1];
+  mic.sending = false;
+  if (micOn()) {
+    z.innerHTML = `<div class="big-av">🎤</div><div class="msg">¡Micrófono listo, ${esc(me.name)}!</div>
+      <div class="mic-meter"><i id="mic-meter"></i></div>
+      <div class="sub">${esc(d.sub || "Canta o habla un poquito: la barra se mueve con tu voz.")}</div>`;
+    if (!d._sent) { d._sent = true; sendCustom({ kind: "mic", ok: true }); }
+    return;
+  }
+  const label = window.isSecureContext ? "🎤 Activar micrófono" : "🔒 Activar modo seguro";
+  z.innerHTML = `<div class="big-av">${me.emo}</div><div class="msg">${esc(d.title || "¡Te toca cantar! 🎤")}</div>
+    <button class="btn big" id="mic-on">${label}</button>
+    <div class="sub">${window.isSecureContext ? "Permite el micrófono cuando el celular lo pregunte. Solo escucha para darte puntos: tu voz no se graba ni se envía."
+      : "La primera vez hay que pasar al modo seguro. Si sale «La conexión no es privada», toca <b>Configuración avanzada</b> y luego <b>Continuar</b>."}</div>
+    <div class="sub" id="mic-err" style="color:#fca5a5"></div>`;
+  micButton(z, label);
+}
+// Letra grande: la línea que se canta ahora y la siguiente (role "singer" = este celular es micrófono)
+function renderSing(z, d) {
+  const singer = d.role === "singer";
+  mic.sending = singer && micOn();
+  const sig = `${d.title || ""}|${d.role || ""}|${micOn()}`;
+  if (z.dataset.singSig !== sig || !z.querySelector(".sing")) {
+    z.dataset.singSig = sig;
+    z.innerHTML = `<div class="sing">
+      <div class="sing-top"><span class="sing-song">🎵 ${esc(d.title || "")}</span>
+        <span class="sing-role">${singer ? "🎤 Cantas tú" : "🎶 Canta con la letra"}</span></div>
+      <div class="sing-line" id="sing-line"></div><div class="sing-next" id="sing-next"></div>
+      <div class="sing-foot">${singer ? (micOn() ? `<div class="mic-meter"><i id="mic-meter"></i></div>`
+        : `<button class="btn sing-mic" id="mic-on">🎤 Activar micrófono</button><span class="sub" id="mic-err"></span>`) : ""}
+        <span class="sing-fb" id="sing-fb"></span><b class="sing-score" id="sing-score"></b></div></div>`;
+    if (singer && !micOn()) micButton(z, "🎤 Activar micrófono");
+  }
+  const line = $("sing-line"), txt = d.line || "";
+  line.textContent = txt || "♪ ♪ ♪";
+  line.className = "sing-line" + (!txt ? " rest" : txt.length > 46 ? " long" : txt.length > 28 ? " mid" : "");
+  $("sing-next").textContent = d.next || "";
+  $("sing-fb").textContent = d.fb || "";
+  $("sing-score").textContent = d.score != null ? `${d.score} pts` : "";
+}
+// Texto que pide el juego (p. ej. «¿Qué canción quieres cantar?»): abre el teclado del celular
+function renderTextUI(z, d) {
+  const quick = (d.buttons || []).slice(0, 6);
+  if (!quick.length && !d.sent) {
+    z.innerHTML = `<div class="big-av">⌨️</div><div class="msg">${esc(d.title || "Escribe")}</div>
+      <button class="btn big" id="gtext-open">✏️ ${esc(d.button || "Escribir")}</button>
+      <div class="sub">${esc(d.sub || "")}</div>`;
+  } else {
+    // Con respuestas rápidas (botones) para quien no quiera escribir; «sent» = lo que ya mandó este celular
+    z.innerHTML = `<div class="tx-wrap"><div class="tx-top"><div class="msg">${esc(d.title || "Escribe")}</div>
+        <button class="btn big" id="gtext-open">✏️ ${esc(d.button || "Escribir")}</button></div>
+      ${d.sent ? `<div class="tx-sent">✅ Enviaste: «${esc(d.sent)}» (puedes cambiarla)</div>` : ""}
+      <div class="gbtns tx-btns">${gameButtons(quick)}</div>
+      <div class="sub">${esc(d.sub || "")}</div></div>`;
+    bindGameButtons(z);
+  }
+  onTap($("gtext-open"), () => openKbd("game", d));
+}
+// Botones del juego (los mismos de la interfaz «buttons»): {kind:"button", id} al primer toque
+function gameButtons(list) {
+  return list.map(b => `<button class="gbtn" data-id="${esc(b.id)}" style="--gc:${esc(b.color || "var(--c)")}">${b.emoji ? `<i>${esc(b.emoji)}</i>` : ""}<span>${esc(b.label || "")}</span></button>`).join("");
+}
+function bindGameButtons(z) {
+  z.querySelectorAll(".gbtn").forEach(b => onTap(b, () => {
+    buzz(20);
+    b.classList.add("hit");
+    setTimeout(() => b.classList.remove("hit"), 150);
+    sendCustom({ kind: "button", id: b.dataset.id });
+  }));
+}
+// Tarjeta grande (una pregunta, o la palabra secreta con sus prohibidas) y hasta 6 botones al lado:
+// {ui:"tarjeta", title?, text, emoji?, lines?: [], sub?, color?, buttons: [{id, label, emoji, color}]} → {kind:"button", id}
+function renderTarjeta(z, d) {
+  const txt = String(d.text || ""), lines = (d.lines || []).slice(0, 5);
+  const size = lines.length && txt.length <= 16 ? " xl" : txt.length > 70 ? " l" : "";
+  z.innerHTML = `<div class="tj-wrap"><div class="tj"${d.color ? ` style="--tc:${esc(d.color)}"` : ""}>
+      ${d.title ? `<div class="tj-tit">${esc(d.title)}</div>` : ""}
+      <div class="tj-txt${size}">${d.emoji ? esc(d.emoji) + " " : ""}${esc(txt)}</div>
+      ${lines.map(l => `<div class="tj-line">${esc(l)}</div>`).join("")}
+      ${d.sub ? `<div class="tj-sub">${esc(d.sub)}</div>` : ""}</div>
+    <div class="gbtns tj-btns">${gameButtons((d.buttons || []).slice(0, 6))}</div></div>`;
+  bindGameButtons(z);
+}
+
+// ---------- Sopa de letras: se desliza el dedo de la primera a la última letra de una palabra ----------
+// El juego manda {ui:"sopa", id, n, letras, palabras, hallado, lineas:[[f1,c1,f2,c2,jugador]], dorada, pista:[[f,c]], titulo,
+// equipo, puntos, bloqueo?}. Mientras se arrastra el celular avisa {kind:"drag", a:[fila,col], b:[fila,col]} (unas
+// 8 veces por segundo, para que la pantalla muestre la línea; sin a/b = soltó) y al soltar {kind:"sel", a, b}.
+const sopa = { n: 0, drag: null, sent: "", sentT: 0, timer: null, keep: 0 };
+const SOPA_DIRS = [[0, 1], [1, 1], [1, 0], [1, -1], [0, -1], [-1, -1], [-1, 0], [-1, 1]];  // [fila, col] cada 45°, desde «derecha»
+function renderSopa(z, d) {
+  const n = Math.max(3, Math.min(16, d.n | 0)), letras = Array.from(String(d.letras || ""));
+  const sig = `${d.id}|${n}|${letras.join("")}`;
+  if (z.dataset.sopaSig !== sig || !z.querySelector(".sopa")) {
+    z.dataset.sopaSig = sig;
+    sopa.n = n; sopa.drag = null; sopa.keep = 0;
+    z.innerHTML = `<div class="sopa"><div class="sopa-grid" id="sopa-grid" style="grid-template-columns:repeat(${n},1fr);grid-template-rows:repeat(${n},1fr)">
+        ${letras.slice(0, n * n).map(ch => `<b>${esc(ch)}</b>`).join("")}
+        <svg class="sopa-svg" viewBox="0 0 ${n} ${n}" preserveAspectRatio="none"><g id="sopa-hl"></g><g id="sopa-pista"></g><g id="sopa-yo"></g></svg>
+        <div class="sopa-lock" id="sopa-lock"></div></div>
+      <div class="sopa-side"><div class="sopa-tit" id="sopa-tit"></div><div class="sopa-sel" id="sopa-sel"></div>
+        <div class="sopa-words" id="sopa-words"></div><div class="sopa-pts" id="sopa-pts"></div></div></div>`;
+    layoutSopa();
+    bindSopa($("sopa-grid"));
+  }
+  $("sopa-hl").innerHTML = (d.lineas || []).map(x => sopaLine(x, x[4] ? "hl" : "hl falto", x[4] ? (PLAYERS[x[4]] || PLAYERS[1]).c : "")).join("");
+  $("sopa-pista").innerHTML = (d.pista || []).map(([r, c]) => `<circle class="pista" cx="${c + 0.5}" cy="${r + 0.5}" r="0.47"/>`).join("");
+  $("sopa-tit").textContent = d.titulo || "";
+  const hall = d.hallado || [], words = d.palabras || [];
+  $("sopa-words").innerHTML = words.map((w, i) => {
+    const p = PLAYERS[hall[i]];
+    return `<span class="sopa-w${i === d.dorada ? " gold" : ""}${p ? " ok" : ""}"${p ? ` style="--wc:${p.c}"` : ""}>${i === d.dorada ? "⭐" : ""}${esc(w)}${p ? " " + p.emo : ""}</span>`;
+  }).join("");
+  const faltan = words.length - hall.filter(Boolean).length;
+  $("sopa-pts").textContent = d.equipo ? `🤝 Entre todos · faltan ${faltan}` : `Tus puntos: ${d.puntos || 0} · faltan ${faltan}`;
+  const lock = $("sopa-lock");
+  lock.textContent = d.bloqueo || "";
+  lock.classList.toggle("on", !!d.bloqueo);
+  if (d.bloqueo) { sopa.drag = null; $("sopa-yo").innerHTML = ""; }
+  if (!sopa.drag && performance.now() > sopa.keep) sopaIdle();
+}
+function sopaIdle() {
+  const sel = $("sopa-sel");
+  if (!sel) return;
+  sel.className = "sopa-sel idle";
+  sel.textContent = gameUI && gameUI.bloqueo ? "" : "👆 Desliza de la primera a la última letra";
+}
+function sopaLine(x, cls, color) {
+  return `<line class="${cls}" x1="${x[1] + 0.5}" y1="${x[0] + 0.5}" x2="${x[3] + 0.5}" y2="${x[2] + 0.5}"${color ? ` stroke="${color}"` : ""}/>`;
+}
+function layoutSopa() {
+  const g = $("sopa-grid"), box = g && g.parentElement;
+  if (!g || !box) return;
+  // tamaños sin girar (clientWidth/Height): sirven igual con el mando girado en vertical
+  const side = Math.max(120, Math.floor(Math.min(box.clientHeight, box.clientWidth * 0.64)));
+  g.style.width = g.style.height = side + "px";
+  g.style.fontSize = (side / sopa.n * 0.58).toFixed(1) + "px";
+}
+addEventListener("resize", () => { if (layoutKey === "custom" && gameUI && gameUI.ui === "sopa") layoutSopa(); });
+// Dedo → posición en casillas (fx = columna, fy = fila, con decimales). El mando puede estar girado 90°.
+function sopaPos(grid, x, y) {
+  const r = grid.getBoundingClientRect();
+  const p = portrait() ? { lx: y - r.top, ly: r.right - x, size: r.height } : { lx: x - r.left, ly: y - r.top, size: r.width };
+  const k = p.size / sopa.n;
+  return { fx: p.lx / k, fy: p.ly / k };
+}
+const sopaClamp = v => Math.max(0, Math.min(sopa.n - 1, v));
+// Última letra: la recta (horizontal, vertical o diagonal) más cercana a donde va el dedo
+function sopaFin(a, fx, fy) {
+  const dx = fx - (a[1] + 0.5), dy = fy - (a[0] + 0.5);
+  if (Math.hypot(dx, dy) < 0.45) return a.slice();
+  const [dr, dc] = SOPA_DIRS[((Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) % 8) + 8) % 8];
+  let steps = Math.max(0, Math.round((dx * dc + dy * dr) / (dr && dc ? 2 : 1)));
+  const fuera = s => a[0] + dr * s < 0 || a[0] + dr * s >= sopa.n || a[1] + dc * s < 0 || a[1] + dc * s >= sopa.n;
+  while (steps > 0 && fuera(steps)) steps--;
+  return [a[0] + dr * steps, a[1] + dc * steps];
+}
+function sopaLetras(a, b) {
+  const L = Array.from(String((gameUI && gameUI.letras) || ""));
+  const dr = Math.sign(b[0] - a[0]), dc = Math.sign(b[1] - a[1]), m = Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])) + 1;
+  let s = "";
+  for (let i = 0; i < m; i++) s += L[(a[0] + dr * i) * sopa.n + a[1] + dc * i] || "";
+  return s;
+}
+function sopaSendDrag(force) {
+  const dg = sopa.drag;
+  if (!dg) return;
+  const key = dg.a.join(",") + ">" + dg.b.join(",");
+  if (key === sopa.sent) return;
+  const now = performance.now();
+  clearTimeout(sopa.timer);
+  if (force || now - sopa.sentT >= 120) { sopa.sent = key; sopa.sentT = now; sendCustom({ kind: "drag", a: dg.a, b: dg.b }); }
+  else sopa.timer = setTimeout(() => sopaSendDrag(true), 120 - (now - sopa.sentT));
+}
+function sopaShowDrag() {
+  const dg = sopa.drag, me = PLAYERS[mySlot] || PLAYERS[1];
+  $("sopa-yo").innerHTML = dg ? sopaLine([dg.a[0], dg.a[1], dg.b[0], dg.b[1]], "yo", me.c) : "";
+  const sel = $("sopa-sel");
+  if (dg && sel) { sel.className = "sopa-sel"; sel.textContent = sopaLetras(dg.a, dg.b); }
+}
+function bindSopa(grid) {
+  grid.addEventListener("pointerdown", e => {
+    if (!gameUI || gameUI.ui !== "sopa" || gameUI.bloqueo || sopa.drag) return;
+    e.preventDefault();
+    try { grid.setPointerCapture(e.pointerId); } catch (err) {}
+    const { fx, fy } = sopaPos(grid, e.clientX, e.clientY);
+    const a = [sopaClamp(Math.floor(fy)), sopaClamp(Math.floor(fx))];
+    sopa.drag = { id: e.pointerId, a, b: a.slice() };
+    sopa.sent = "";
+    buzz(8);
+    sopaShowDrag();
+    sopaSendDrag(true);
+  });
+  grid.addEventListener("pointermove", e => {
+    const dg = sopa.drag;
+    if (!dg || dg.id !== e.pointerId) return;
+    const { fx, fy } = sopaPos(grid, e.clientX, e.clientY);
+    const b = sopaFin(dg.a, fx, fy);
+    if (b[0] === dg.b[0] && b[1] === dg.b[1]) return;
+    dg.b = b;
+    buzz(4);
+    sopaShowDrag();
+    sopaSendDrag(false);
+  });
+  const end = e => {
+    const dg = sopa.drag;
+    if (!dg || dg.id !== e.pointerId) return;
+    sopa.drag = null;
+    clearTimeout(sopa.timer);
+    const len = Math.max(Math.abs(dg.b[0] - dg.a[0]), Math.abs(dg.b[1] - dg.a[1]));
+    if (e.type === "pointerup" && len >= 1) {
+      sendCustom({ kind: "sel", a: dg.a, b: dg.b });
+      sopa.keep = performance.now() + 1300;   // las letras marcadas se quedan un momento a la vista
+      setTimeout(() => { if (!sopa.drag && performance.now() >= sopa.keep) sopaIdle(); }, 1350);
+    } else {
+      sendCustom({ kind: "drag" });
+      sopaIdle();
+    }
+    setTimeout(() => { if (!sopa.drag && $("sopa-yo")) $("sopa-yo").innerHTML = ""; }, 450);
+  };
+  grid.addEventListener("pointerup", end);
+  grid.addEventListener("pointercancel", end);
+}
+
+// ====================================================================================
+// Entrada táctil unificada (multitáctil)
+// ====================================================================================
+const deck = $("deck");
+const touches = new Map();
+const actCount = new Map();
+let curLX = 0, curLY = 0, curRX = 0, sentLX = 0, sentLY = 0, sentRX = 0, lastStick = 0, flushTimer = null;
+// Girar la cabeza tiene tres fuentes: botones ↺ ↻, joystick fácil y la inclinación del celular
+let rxStick = 0, rxGyro = 0, rxBtn = 0;
+let cruise = false;            // «Avanzar solo»: camina hacia adelante sin mantener el dedo
+const latched = new Set();     // «Disparar con un toque»: acciones que quedaron encendidas
+const portrait = () => window.matchMedia("(orientation: portrait)").matches;
+const local = (dx, dy) => portrait() ? { dx: dy, dy: -dx } : { dx, dy };  // el mando está girado 90° en vertical
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+function flushStick(force) {
+  const now = performance.now();
+  const ly = curLY !== 0 ? curLY : (cruise ? -1 : 0);
+  const changed = Math.abs(curLX - sentLX) > 0.02 || Math.abs(ly - sentLY) > 0.02 || Math.abs(curRX - sentRX) > 0.02;
+  const toZero = curLX === 0 && ly === 0 && curRX === 0 && (sentLX || sentLY || sentRX);
+  if (force || toZero || (changed && now - lastStick >= 22)) {
+    clearTimeout(flushTimer); flushTimer = null;
+    sentLX = curLX; sentLY = ly; sentRX = curRX; lastStick = now;
+    send({ t: "stick", lx: curLX, ly, rx: curRX, ry: 0 });
+  } else if (changed && !flushTimer) {
+    // lo último que se movió nunca se pierde por el límite de mensajes
+    flushTimer = setTimeout(() => { flushTimer = null; flushStick(false); }, 25);
+  }
+}
+
+function updateRX() {
+  // Los botones ↺ ↻ giran a tope (como siempre); joystick e inclinación usan la velocidad elegida
+  const v = rxBtn ? rxBtn : (rxStick + rxGyro) * (parseFloat(cfg.turn) || 0.7);
+  curRX = clamp(+v.toFixed(2), -1, 1);
+  flushStick(false);
+}
+
+function setCruise(on) {
+  cruise = on;
+  deck.querySelectorAll("[data-cruise]").forEach(el => el.classList.toggle("on", on));
+  buzz(on ? [30, 40, 30] : 15);
   flushStick(true);
 }
 
-dpadBox.addEventListener("touchstart", syncDpadTouches, { passive: false });
-dpadBox.addEventListener("touchmove", syncDpadTouches, { passive: false });
-dpadBox.addEventListener("touchend", syncDpadTouches, { passive: false });
-dpadBox.addEventListener("touchcancel", () => { activeDirs.clear(); curLX = 0; curLY = 0; flushStick(true); }, { passive: false });
-
-// ==================== MODE 2: FLOATING ORIGIN 360° STICK ====================
-const stickSurface = document.getElementById("stick-surface");
-const stickRing = document.getElementById("stick-ring");
-const stickKnob = document.getElementById("stick-knob");
-let stickTouchId = null;
-let originX = 0, originY = 0;
-
-// Map screen delta cleanly even when CSS @media (orientation: portrait) rotates #app 90deg
-function getLocalDelta(dxScreen, dyScreen) {
-  if (window.matchMedia("(orientation: portrait)").matches) {
-    return { dx: dyScreen, dy: -dxScreen };
+const LATCH_LAYOUTS = /^(shooter|platform|tank|arcade|bombsquad)/;
+function pressAct(act, down, el) {
+  if (act === "fire" && cfg.latch === "1" && LATCH_LAYOUTS.test(layoutKey || "")) {
+    if (!down) return;  // soltar el dedo no detiene: el siguiente toque sí
+    const on = !latched.has(act);
+    if (on) latched.add(act); else latched.delete(act);
+    send({ t: "act", act, down: on });
+    buzz(on ? 30 : 12);
+    deck.querySelectorAll(`[data-act="${act}"]`).forEach(b => b.classList.toggle("latched", on));
+    return;
   }
-  return { dx: dxScreen, dy: dyScreen };
+  const n = actCount.get(act) || 0;
+  if (down) {
+    actCount.set(act, n + 1);
+    if (n === 0) { send({ t: "act", act, down: true }); buzz(14); }
+  } else if (n > 0) {
+    actCount.set(act, n - 1);
+    if (n === 1) send({ t: "act", act, down: false });
+  }
+  if (el) el.classList.toggle("pressed", (actCount.get(act) || 0) > 0);
+}
+function tapAct(act) { pressAct(act, true); setTimeout(() => pressAct(act, false), 90); }
+
+function classify(target) {
+  if (!target || !target.closest) return null;
+  let el;
+  if ((el = target.closest("[data-ui]"))) return null;
+  if ((el = target.closest("[data-cruise]"))) return { kind: "cruise", el };
+  if ((el = target.closest("[data-act]"))) return { kind: "act", el };
+  if ((el = target.closest("[data-turn]"))) return { kind: "turn", el };
+  if (target.closest("[data-dpad]")) return { kind: "dpad" };
+  if ((el = target.closest("[data-stick]"))) return { kind: "stick", el };
+  if ((el = target.closest("[data-touchpad]"))) return { kind: "touchpad", el };
+  if (target.closest("[data-aim]")) return { kind: "aim" };
+  return null;
 }
 
-stickSurface.addEventListener("touchstart", e => {
-  e.preventDefault();
-  if (stickTouchId !== null) return;
-  const t = e.changedTouches[0];
-  stickTouchId = t.identifier;
-  originX = t.clientX;
-  originY = t.clientY;
-  stickKnob.style.transform = "translate(0px, 0px)";
-  if (navigator.vibrate) navigator.vibrate(10);
-}, { passive: false });
-
-stickSurface.addEventListener("touchmove", e => {
-  for (let i = 0; i < e.changedTouches.length; i++) {
-    const t = e.changedTouches[i];
-    if (t.identifier === stickTouchId) {
-      e.preventDefault();
-      let { dx, dy } = getLocalDelta(t.clientX - originX, t.clientY - originY);
-      const maxR = 54;
-      const dist = Math.hypot(dx, dy);
-      if (dist > maxR) {
-        dx = (dx / dist) * maxR;
-        dy = (dy / dist) * maxR;
-      }
-      stickKnob.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
-      const normX = dx / maxR;
-      const normY = dy / maxR;
-      curLX = Math.abs(normX) < 0.16 ? 0 : +normX.toFixed(2);
-      curLY = Math.abs(normY) < 0.16 ? 0 : +normY.toFixed(2);
-      flushStick(false);
-    }
+function recomputeDpad() {
+  const dirs = new Set();
+  for (const t of touches.values()) {
+    if (t.kind !== "dpad") continue;
+    const el = document.elementFromPoint(t.x, t.y)?.closest("[data-dir]");
+    if (el) dirs.add(el.dataset.dir);
   }
-}, { passive: false });
-
-function endStickTouch(e) {
-  for (let i = 0; i < e.changedTouches.length; i++) {
-    if (e.changedTouches[i].identifier === stickTouchId) {
-      stickTouchId = null;
-      stickKnob.style.transform = "translate(0px, 0px)";
-      curLX = 0;
-      curLY = 0;
-      flushStick(true);
-    }
-  }
-}
-stickSurface.addEventListener("touchend", endStickTouch, { passive: false });
-stickSurface.addEventListener("touchcancel", endStickTouch, { passive: false });
-
-// ==================== RIGHT HALF: AIM + TURN + ACTIONS ====================
-const rightHalf = document.getElementById("right-half");
-const activeActs = new Set();
-const touchPrevPos = new Map();
-
-function setActState(act, down, el) {
-  if (!act) return;
-  if (down && !activeActs.has(act)) {
-    activeActs.add(act);
-    el?.classList.add("pressed");
-    if (navigator.vibrate) navigator.vibrate(14);
-    sendWS({ t: "act", act, down: true }, true);
-  } else if (!down && activeActs.has(act)) {
-    activeActs.delete(act);
-    el?.classList.remove("pressed");
-    sendWS({ t: "act", act, down: false }, true);
-  }
-}
-
-// Dedicated Turn Left / Turn Right paddles
-document.querySelectorAll("[data-turn]").forEach(btn => {
-  const dir = btn.dataset.turn;
-  const setTurn = (down) => {
-    btn.classList.toggle("pressed", down);
-    curRX = down ? (dir === "left" ? -1 : 1) : 0;
-    flushStick(true);
-  };
-  btn.addEventListener("touchstart", e => { e.preventDefault(); e.stopPropagation(); setTurn(true); }, { passive: false });
-  btn.addEventListener("touchend", e => { e.preventDefault(); e.stopPropagation(); setTurn(false); }, { passive: false });
-  btn.addEventListener("touchcancel", () => setTurn(false));
-});
-
-// Unified Right-Half Touch Handler: buttons trigger immediately AND dragging any finger on right half aims!
-rightHalf.addEventListener("touchstart", e => {
-  if (e.target.closest("[data-turn]")) return;
-  e.preventDefault();
-  for (let i = 0; i < e.changedTouches.length; i++) {
-    const t = e.changedTouches[i];
-    touchPrevPos.set(t.identifier, { x: t.clientX, y: t.clientY });
-    const actEl = t.target.closest("[data-act]");
-    if (actEl) setActState(actEl.dataset.act, true, actEl);
-  }
-}, { passive: false });
-
-rightHalf.addEventListener("touchmove", e => {
-  if (e.target.closest("[data-turn]")) return;
-  e.preventDefault();
-  for (let i = 0; i < e.changedTouches.length; i++) {
-    const t = e.changedTouches[i];
-    const prev = touchPrevPos.get(t.identifier);
-    if (prev) {
-      const { dx, dy } = getLocalDelta(t.clientX - prev.x, t.clientY - prev.y);
-      prev.x = t.clientX;
-      prev.y = t.clientY;
-      if (Math.abs(dx) > 0.4 || Math.abs(dy) > 0.4) {
-        sendWS({ t: "aim", dx: +(dx * 2.6).toFixed(1), dy: +(dy * 2.6).toFixed(1) }, false);
-      }
-    }
-  }
-}, { passive: false });
-
-function syncRightEnd(e) {
-  for (let i = 0; i < e.changedTouches.length; i++) {
-    touchPrevPos.delete(e.changedTouches[i].identifier);
-  }
-  const stillTouchedActs = new Set();
-  for (let i = 0; i < e.touches.length; i++) {
-    const t = e.touches[i];
-    const el = document.elementFromPoint(t.clientX, t.clientY)?.closest("[data-act]");
-    if (el) stillTouchedActs.add(el.dataset.act);
-  }
-  Array.from(activeActs).forEach(act => {
-    if (!stillTouchedActs.has(act)) {
-      const el = document.querySelector(`[data-act="${act}"]`);
-      setActState(act, false, el);
-    }
+  deck.querySelectorAll("[data-dir]").forEach(el => {
+    const on = dirs.has(el.dataset.dir);
+    if (on && !el.classList.contains("pressed")) buzz(10);
+    el.classList.toggle("pressed", on);
   });
+  curLY = (dirs.has("down") ? 1 : 0) - (dirs.has("up") ? 1 : 0);
+  curLX = (dirs.has("right") ? 1 : 0) - (dirs.has("left") ? 1 : 0);
+  if (cruise && curLY > 0) setCruise(false);  // atrás cancela «avanzar solo»
+  flushStick(true);
 }
-rightHalf.addEventListener("touchend", syncRightEnd, { passive: false });
-rightHalf.addEventListener("touchcancel", syncRightEnd, { passive: false });
 
-// Topbar START / PAUSA buttons
-document.querySelectorAll(".topbar [data-act]").forEach(btn => {
-  const act = btn.dataset.act;
-  btn.addEventListener("touchstart", e => { e.preventDefault(); e.stopPropagation(); setActState(act, true, btn); }, { passive: false });
-  btn.addEventListener("touchend", e => { e.preventDefault(); e.stopPropagation(); setActState(act, false, btn); }, { passive: false });
+function setTurn(dir, down, el) {
+  rxBtn = down ? (dir === "left" ? -1 : 1) : 0;
+  if (el) el.classList.toggle("pressed", down);
+  updateRX();
+  flushStick(true);
+}
+
+// Joystick: zona muerta configurable (manos que tiemblan) y respuesta progresiva
+function shape(v) {
+  const dz = parseFloat(cfg.dead) || 0.2, a = Math.abs(v);
+  if (a < dz) return 0;
+  return +(Math.sign(v) * Math.min(1, (a - dz) / (1 - dz))).toFixed(2);
+}
+function stickMove(en, dx, dy) {
+  const max = 56, d = Math.hypot(dx, dy);
+  if (d > max) { dx = dx / d * max; dy = dy / d * max; }
+  $("knob").style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
+  const nx = dx / max, ny = dy / max;
+  if (en.el.dataset.tank) {
+    // Joystick fácil: arriba/abajo = avanzar/retroceder, a los lados = girar la cabeza.
+    // Fijación de eje: si el dedo va casi recto, solo avanza o solo gira (no tuerce el rumbo sin querer).
+    let ly = shape(ny), rx = shape(nx);
+    if (Math.abs(nx) < Math.abs(ny) * 0.38) rx = 0;
+    if (Math.abs(ny) < Math.abs(nx) * 0.38) ly = 0;
+    curLX = 0; curLY = ly;
+    rxStick = Math.sign(rx) * Math.pow(Math.abs(rx), 1.5);  // fino cerca del centro, rápido al borde
+    if (cruise && ly > 0.5) setCruise(false);
+    updateRX();
+  } else {
+    curLX = shape(nx); curLY = shape(ny);
+    if (cruise && curLY > 0.5) setCruise(false);
+    flushStick(false);
+  }
+}
+
+deck.addEventListener("touchstart", e => {
+  if (editing) { editStart(e); return; }
+  for (const t of e.changedTouches) {
+    const c = classify(t.target);
+    if (!c) continue;
+    e.preventDefault();
+    const entry = { ...c, x: t.clientX, y: t.clientY, px: t.clientX, py: t.clientY, sx: t.clientX, sy: t.clientY, t0: performance.now(), moved: false };
+    touches.set(t.identifier, entry);
+    if (c.kind === "cruise") setCruise(!cruise);
+    else if (c.kind === "act") { pressAct(c.el.dataset.act, true, c.el); entry.aims = !!(c.el.closest("[data-aim]") || c.el.dataset.aims); }
+    else if (c.kind === "turn") setTurn(c.el.dataset.turn, true, c.el);
+    else if (c.kind === "dpad") recomputeDpad();
+    else if (c.kind === "stick") {
+      const ring = $("ring"), r = c.el.getBoundingClientRect();
+      // posición del anillo en coordenadas del mando (también girado en vertical)
+      const p = portrait() ? { x: t.clientY - r.top, y: r.right - t.clientX } : { x: t.clientX - r.left, y: t.clientY - r.top };
+      ring.style.left = p.x + "px"; ring.style.top = p.y + "px";
+      $("knob").style.transform = "translate(0,0)";
+      buzz(8);
+    } else if (c.kind === "touchpad") c.el.classList.add("active");
+  }
+}, { passive: false });
+
+deck.addEventListener("touchmove", e => {
+  if (editing) { editMove(e); return; }
+  let dpad = false;
+  for (const t of e.changedTouches) {
+    const en = touches.get(t.identifier);
+    if (!en) continue;
+    e.preventDefault();
+    en.x = t.clientX; en.y = t.clientY;
+    if (en.kind === "dpad") { dpad = true; continue; }
+    if (en.kind === "stick") {
+      const { dx, dy } = local(t.clientX - en.sx, t.clientY - en.sy);
+      stickMove(en, dx, dy);
+      continue;
+    }
+    if (en.kind === "aim" || en.kind === "touchpad" || (en.kind === "act" && en.aims)) {
+      const { dx, dy } = local(t.clientX - en.px, t.clientY - en.py);
+      en.px = t.clientX; en.py = t.clientY;
+      if (Math.hypot(t.clientX - en.sx, t.clientY - en.sy) > 9) en.moved = true;
+      if (Math.abs(dx) > 0.4 || Math.abs(dy) > 0.4) {
+        const k = (en.kind === "touchpad" ? 2.2 : 2.6) * parseFloat(cfg.sens || "1");
+        send({ t: "aim", dx: +(dx * k).toFixed(1), dy: +(dy * k).toFixed(1) });
+      }
+    }
+  }
+  if (dpad) recomputeDpad();
+}, { passive: false });
+
+function endTouch(e) {
+  if (editing) { editEnd(e); return; }
+  let dpad = false;
+  for (const t of e.changedTouches) {
+    const en = touches.get(t.identifier);
+    if (!en) continue;
+    e.preventDefault();
+    touches.delete(t.identifier);
+    if (en.kind === "act") pressAct(en.el.dataset.act, false, en.el);
+    else if (en.kind === "turn") setTurn(en.el.dataset.turn, false, en.el);
+    else if (en.kind === "dpad") dpad = true;
+    else if (en.kind === "stick") {
+      $("knob").style.transform = "translate(0,0)";
+      curLX = 0; curLY = 0; rxStick = 0;
+      updateRX(); flushStick(true);
+    }
+    else if (en.kind === "touchpad") {
+      en.el.classList.remove("active");
+      if (!en.moved && en.el.dataset.touchpad === "click" && performance.now() - en.t0 < 300) tapAct("click");
+    }
+  }
+  if (dpad) recomputeDpad();
+}
+deck.addEventListener("touchend", endTouch, { passive: false });
+deck.addEventListener("touchcancel", endTouch, { passive: false });
+
+// Ratón (pruebas en computador)
+deck.addEventListener("mousedown", e => {
+  if (editing) { editStart(mouseAsTouch(e)); return; }
+  const c = classify(e.target);
+  if (c && c.kind === "act") pressAct(c.el.dataset.act, true, c.el);
+  else if (c && c.kind === "cruise") setCruise(!cruise);
 });
+window.addEventListener("mousemove", e => { if (editing && drag && drag.id === "m") editMove(mouseAsTouch(e)); });
+window.addEventListener("mouseup", e => {
+  if (editing) { if (drag && drag.id === "m") editEnd(mouseAsTouch(e)); return; }
+  const c = classify(e.target);
+  if (c && c.kind === "act") pressAct(c.el.dataset.act, false, c.el);
+});
+function mouseAsTouch(e) {
+  return { preventDefault() {}, changedTouches: [{ identifier: "m", target: e.target, clientX: e.clientX, clientY: e.clientY }] };
+}
+
+// ====================================================================================
+// Inclinar para girar: el celular es un volante (sensor de gravedad, también si está acostado)
+// ====================================================================================
+const gyro = { on: false, base: null, f: null, perm: false };
+const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+function screenAngle() {
+  if (portrait()) return 90;  // el mando se dibuja girado: el celular está de lado
+  const a = screen.orientation && typeof screen.orientation.angle === "number" ? screen.orientation.angle : (window.orientation || 0);
+  return (a + 360) % 360;
+}
+function onMotion(e) {
+  const g = e.accelerationIncludingGravity;
+  if (!g || g.x == null || g.y == null) return;
+  const a = screenAngle();
+  // componente de la gravedad hacia la derecha de la pantalla
+  let sx = a === 90 ? -g.y : a === 270 ? g.y : a === 180 ? -g.x : g.x;
+  if (IOS) sx = -sx;  // iPhone entrega la gravedad con el signo contrario
+  const deg = Math.asin(clamp(sx / 9.81, -1, 1)) * 180 / Math.PI;
+  gyro.f = gyro.f == null ? deg : gyro.f * 0.72 + deg * 0.28;  // suavizado: el pulso que tiembla no mueve la cámara
+  if (gyro.base == null) gyro.base = gyro.f;
+  let d = -(gyro.f - gyro.base);  // girar el celular a la derecha (como volante) = mirar a la derecha
+  if (cfg.gflip === "1") d = -d;
+  const full = parseFloat(cfg.gyro) || 26, dz = 4;
+  let v = Math.abs(d) < dz ? 0 : Math.sign(d) * Math.min(1, (Math.abs(d) - dz) / (full - dz));
+  v = Math.sign(v) * Math.pow(Math.abs(v), 1.35);
+  rxGyro = +v.toFixed(2);
+  updateRX();
+  const dot = $("gyro-dot");
+  if (dot) dot.style.left = (50 + v * 46).toFixed(1) + "%";
+}
+function startGyro() {
+  if (gyro.on || !window.isSecureContext || typeof DeviceMotionEvent === "undefined") return;
+  const listen = () => { gyro.on = true; gyro.base = null; gyro.f = null; window.addEventListener("devicemotion", onMotion); };
+  if (typeof DeviceMotionEvent.requestPermission === "function" && !gyro.perm) {
+    // iPhone: el permiso se pide con un toque
+    toast("📲 Toca la pantalla para activar la inclinación");
+    const ask = async () => {
+      try { if (await DeviceMotionEvent.requestPermission() === "granted") { gyro.perm = true; if (layoutKey === "shooter_giro") listen(); } }
+      catch (err) { toast("No se pudo activar el sensor"); }
+    };
+    document.addEventListener("touchend", ask, { once: true });
+    return;
+  }
+  listen();
+}
+function stopGyro() {
+  if (gyro.on) window.removeEventListener("devicemotion", onMotion);
+  gyro.on = false;
+  if (rxGyro) { rxGyro = 0; updateRX(); }
+}
+
+// ====================================================================================
+// Botones a la medida: cada persona mueve, agranda u oculta los botones (se guarda en el celular)
+// ====================================================================================
+let editing = false, editLay = null, editSel = null, drag = null;
+const EDITABLE = ".acts > .key, .dpad, [data-edit], .layer > *";
+const layKey = () => "mando_lay_" + layoutKey;
+function loadLay() { try { return JSON.parse(store.get(layKey(), "{}")) || {}; } catch (e) { return {}; } }
+function eidOf(el) {
+  return el.dataset.edit || el.dataset.act || (el.dataset.turn ? "turn-" + el.dataset.turn : "") || (el.matches(".dpad") ? "dpad" : "");
+}
+function editables() { return [...new Set(deck.querySelectorAll(EDITABLE))].filter(el => eidOf(el)); }
+function layerEl() {
+  let l = deck.querySelector(":scope > .layer");
+  if (!l) { l = document.createElement("div"); l.className = "layer"; deck.appendChild(l); }
+  return l;
+}
+function toLocal(cx, cy) {
+  const r = deck.getBoundingClientRect();
+  return portrait() ? { x: cy - r.top, y: r.right - cx } : { x: cx - r.left, y: cy - r.top };
+}
+function currentPos(el) {
+  const r = el.getBoundingClientRect();
+  const c = toLocal(r.left + r.width / 2, r.top + r.height / 2);
+  return { x: +(c.x / deck.clientWidth * 100).toFixed(2), y: +(c.y / deck.clientHeight * 100).toFixed(2), s: 1 };
+}
+function place(el, o) {
+  if (!el._base) {
+    const st = el.getAttribute("style") || "";
+    el._base = {
+      w: parseFloat(el.style.width) || el.offsetWidth || 70, h: parseFloat(el.style.height) || el.offsetHeight || 70,
+      radius: (st.match(/border-radius:[^;]+/) || [""])[0], aims: !!el.closest("[data-aim]"),
+    };
+  }
+  const L = layerEl();
+  if (el.parentElement !== L) L.appendChild(el);
+  if (el._base.aims) el.dataset.aims = "1";
+  const s = (o.s || 1) * (parseFloat(cfg.size) || 1);
+  if (el.matches(".dpad")) {
+    el.style.cssText = `left:${o.x}%;top:${o.y}%;margin:0;transform:translate(-50%,-50%) scale(${s.toFixed(3)})`;
+  } else {
+    const w = el._base.w * s, h = el._base.h * s;
+    el.style.cssText = `left:${o.x}%;top:${o.y}%;width:${w.toFixed(1)}px;height:${h.toFixed(1)}px;` +
+      `margin:${(-h / 2).toFixed(1)}px 0 0 ${(-w / 2).toFixed(1)}px;--ks:${s.toFixed(2)};${el._base.radius}`;
+  }
+  el.classList.toggle("hidden-k", !!o.hide);
+}
+function applyLayout() {
+  if (editing) return;
+  const lay = loadLay();
+  const els = editables().filter(el => lay[eidOf(el)]);
+  // primero medir, después mover (mover uno no debe correr a los demás)
+  els.forEach(el => place(el, lay[eidOf(el)]));
+}
+
+function startEdit() {
+  const els = editables();
+  if (!els.length) { toast("En esta pantalla no hay botones para mover"); return; }
+  releaseAll();
+  const saved = loadLay();
+  const pos = els.map(el => [el, saved[eidOf(el)] ? { ...saved[eidOf(el)] } : currentPos(el)]);
+  editLay = {};
+  editing = true;
+  for (const [el, o] of pos) { editLay[eidOf(el)] = o; place(el, o); }
+  deck.classList.add("editing");
+  $("edit-bar").classList.add("show");
+  selectEdit(null);
+  buzz(20);
+}
+function stopEditUI() {
+  editing = false; drag = null; editSel = null;
+  deck.classList.remove("editing");
+  $("edit-bar").classList.remove("show");
+}
+function endEdit(msg) {
+  stopEditUI();
+  layoutKey = null; build();
+  if (msg) toast(msg);
+}
+function selectEdit(el) {
+  if (editSel) editSel.classList.remove("sel");
+  editSel = el;
+  if (el) el.classList.add("sel");
+  updateEditBar();
+}
+function updateEditBar() {
+  const o = editSel && editLay[eidOf(editSel)];
+  ["eb-minus", "eb-plus", "eb-hide"].forEach(id => $(id).classList.toggle("dis", !o));
+  $("eb-hide").textContent = o && o.hide ? "👁 MOSTRAR" : "👁 OCULTAR";
+  $("eb-txt").textContent = o
+    ? `Tamaño ${Math.round((o.s || 1) * 100)} %${o.hide ? " · oculto" : ""} · arrástralo o pellizca`
+    : "Toca y arrastra un botón para moverlo · pellizca o usa − ＋ para el tamaño";
+}
+function resizeSel(f) {
+  const o = editSel && editLay[eidOf(editSel)];
+  if (!o) return;
+  o.s = +clamp((o.s || 1) * f, 0.5, 2.4).toFixed(2);
+  place(editSel, o); updateEditBar(); buzz(10);
+}
+function editStart(e) {
+  e.preventDefault();
+  for (const t of e.changedTouches) {
+    if (drag && !drag.p2) {
+      // segundo dedo mientras se arrastra: pellizcar cambia el tamaño
+      drag.p2 = { id: t.identifier, x: t.clientX, y: t.clientY };
+      drag.d0 = Math.max(20, Math.hypot(drag.x - t.clientX, drag.y - t.clientY));
+      drag.s0 = editLay[eidOf(drag.el)].s || 1;
+      continue;
+    }
+    if (drag) continue;
+    const el = t.target && t.target.closest ? t.target.closest(".layer > *") : null;
+    if (!el) { selectEdit(null); continue; }
+    selectEdit(el);
+    const o = editLay[eidOf(el)];
+    drag = { el, id: t.identifier, sx: t.clientX, sy: t.clientY, x: t.clientX, y: t.clientY, ox: o.x, oy: o.y };
+    buzz(10);
+  }
+}
+function editMove(e) {
+  e.preventDefault();
+  if (!drag) return;
+  for (const t of e.changedTouches) {
+    if (t.identifier === drag.id) { drag.x = t.clientX; drag.y = t.clientY; }
+    else if (drag.p2 && t.identifier === drag.p2.id) { drag.p2.x = t.clientX; drag.p2.y = t.clientY; }
+  }
+  const o = editLay[eidOf(drag.el)];
+  if (drag.p2) {
+    o.s = +clamp(drag.s0 * Math.hypot(drag.x - drag.p2.x, drag.y - drag.p2.y) / drag.d0, 0.5, 2.4).toFixed(2);
+  } else {
+    const { dx, dy } = local(drag.x - drag.sx, drag.y - drag.sy);
+    o.x = +clamp(drag.ox + dx / deck.clientWidth * 100, 2, 98).toFixed(2);
+    o.y = +clamp(drag.oy + dy / deck.clientHeight * 100, 2, 98).toFixed(2);
+  }
+  place(drag.el, o);
+  updateEditBar();
+}
+function editEnd(e) {
+  e.preventDefault();
+  if (!drag) return;
+  for (const t of e.changedTouches) {
+    if (!drag) break;
+    if (drag.p2 && t.identifier === drag.p2.id) {
+      // terminó el pellizco: seguir arrastrando desde donde está, sin saltos
+      const o = editLay[eidOf(drag.el)];
+      drag.p2 = null; drag.sx = drag.x; drag.sy = drag.y; drag.ox = o.x; drag.oy = o.y;
+    } else if (t.identifier === drag.id) drag = null;
+  }
+}
+$("eb-minus").onclick = () => resizeSel(1 / 1.12);
+$("eb-plus").onclick = () => resizeSel(1.12);
+$("eb-hide").onclick = () => {
+  const o = editSel && editLay[eidOf(editSel)];
+  if (!o) return;
+  o.hide = !o.hide;
+  place(editSel, o); updateEditBar(); buzz(15);
+};
+$("eb-save").onclick = () => { store.set(layKey(), JSON.stringify(editLay)); endEdit("✅ Botones guardados en este celular"); };
+$("eb-cancel").onclick = () => endEdit("Sin cambios");
+$("eb-reset").onclick = () => { store.set(layKey(), "{}"); endEdit("↺ Botones como venían de fábrica"); };
 
 function releaseAll() {
-  activeDirs.clear();
-  stickTouchId = null;
-  curLX = 0; curLY = 0; curRX = 0;
+  touches.clear();
+  for (const [act, n] of actCount) if (n > 0) send({ t: "act", act, down: false });
+  actCount.clear();
+  for (const act of latched) send({ t: "act", act, down: false });
+  latched.clear();
+  cruise = false;
+  curLX = curLY = curRX = 0; rxStick = rxBtn = 0;
+  if (!gyro.on) rxGyro = 0;
   flushStick(true);
-  Array.from(activeActs).forEach(act => {
-    sendWS({ t: "act", act, down: false }, true);
-  });
-  activeActs.clear();
-  touchPrevPos.clear();
-  document.querySelectorAll(".pressed").forEach(el => el.classList.remove("pressed"));
+  document.querySelectorAll(".pressed, .latched, [data-cruise].on").forEach(el => el.classList.remove("pressed", "latched", "on"));
 }
-
 window.addEventListener("blur", releaseAll);
 window.addEventListener("pagehide", releaseAll);
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState !== "visible") releaseAll();
-  else connectWS();
+  if (document.visibilityState !== "visible") { releaseAll(); goSleep(); return; }
+  const fuera = hiddenAt ? performance.now() - hiddenAt : 0;
+  hiddenAt = 0;
+  wake();
+  // Volvió después de un buen rato: si fue porque se apagó la pantalla, hay una opción para evitarlo
+  if (fuera > 20000 && !window.isSecureContext && st.app && st.app !== "hub" && store.get("mando_tip_pantalla", "0") !== "1") {
+    store.set("mando_tip_pantalla", "1");
+    setTimeout(() => toast("💡 ¿Se apagó la pantalla? En ⚙️ activa «Pantalla siempre encendida»"), 1200);
+  }
 });
+
+applySlot(mySlot || 1);
+applyCfg();
+setState({ app: "hub", profile: "hub", active: true });
+$("game").textContent = "Conectando…";
+connect();
+keepAwake();
 </script>
 </body>
 </html>

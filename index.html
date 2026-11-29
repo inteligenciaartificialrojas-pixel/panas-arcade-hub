@@ -3,823 +3,1918 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Panas Arcade Hub — Multijugador Online & Casa</title>
+<title>Centro Multimedia — MacBook Air</title>
 <style>
-  :root {
-    --bg: #070a12;
-    --surface: rgba(22, 28, 44, 0.76);
-    --surface-hover: rgba(34, 43, 66, 0.94);
-    --border: rgba(255, 255, 255, 0.1);
-    --text: #f3f6fc;
-    --muted: #93a1bd;
-    --glow: rgba(59, 130, 246, 0.42);
+  @font-face {
+    font-family: "Outfit";
+    src: url("assets/fonts/outfit-latin-wght.woff2") format("woff2");
+    font-weight: 100 900;
+    font-display: swap;
   }
-  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  @property --g1 { syntax: "<color>"; inherits: true; initial-value: #2563eb; }
+  @property --g2 { syntax: "<color>"; inherits: true; initial-value: #7c3aed; }
+
+  :root {
+    --bg: #04060c;
+    --text: #f5f7ff;
+    --muted: #a3aec8;
+    --dim: #6b7694;
+    --g1: #2563eb;
+    --g2: #7c3aed;
+    --tile-w: 13.2rem;
+    --tile-h: 7.425rem;
+    --gap: 1.05rem;
+    --pad: 2.6rem;
+    transition: --g1 0.7s ease, --g2 0.7s ease;
+  }
+  html { font-size: clamp(13px, 1.32vw, 24px); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     background: var(--bg);
     color: var(--text);
-    min-height: 100vh;
-    overflow-x: hidden;
-    position: relative;
-  }
-  .ambient {
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    background:
-      radial-gradient(circle at 18% 15%, var(--glow), transparent 48%),
-      radial-gradient(circle at 85% 80%, rgba(139, 92, 246, 0.22), transparent 50%);
-    transition: background 0.5s ease;
-    z-index: 0;
-  }
-  header {
-    position: sticky;
-    top: 0;
-    z-index: 25;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 11px 22px;
-    background: rgba(7, 10, 18, 0.86);
-    backdrop-filter: blur(18px);
-    border-bottom: 1px solid var(--border);
-    gap: 10px;
-    flex-wrap: wrap;
-  }
-  .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
-  .tab {
-    padding: 7px 13px;
-    border-radius: 999px;
-    border: 1px solid transparent;
-    background: transparent;
-    color: var(--muted);
-    font-size: 13px;
-    font-weight: 700;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .tab:hover { color: var(--text); background: rgba(255,255,255,0.06); }
-  .tab.active {
-    background: rgba(255, 255, 255, 0.14);
-    color: #fff;
-    border-color: rgba(255, 255, 255, 0.25);
-    box-shadow: 0 4px 16px rgba(0,0,0,0.3);
-  }
-  .status-bar {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 12.5px;
-    color: var(--muted);
-    font-weight: 600;
-    flex-wrap: wrap;
-  }
-  .btn-main {
-    background: linear-gradient(135deg, #2563eb, #7c3aed);
-    border: 1px solid rgba(255,255,255,0.28);
-    color: #fff;
-    padding: 6px 13px;
-    border-radius: 999px;
-    font-size: 12.5px;
-    font-weight: 800;
-    cursor: pointer;
-    box-shadow: 0 4px 14px rgba(59,130,246,0.45);
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .btn-main.green {
-    background: linear-gradient(135deg, #16a34a, #059669);
-    box-shadow: 0 4px 14px rgba(22,163,74,0.45);
-  }
-  .slot-dots { display: inline-flex; gap: 3px; }
-  .sdot { width: 8px; height: 8px; border-radius: 50%; opacity: 0.25; }
-  .sdot.on { opacity: 1; box-shadow: 0 0 6px currentColor; }
-  .clock { font-size: 14px; font-weight: 800; color: var(--text); }
-
-  main {
-    position: relative;
-    z-index: 2;
-    padding: 18px 24px 40px;
-    max-width: 1360px;
-    margin: 0 auto;
-  }
-
-  /* ==================== LIVE PANAS LOBBY BAR ==================== */
-  .panas-bar {
-    display: grid;
-    grid-template-columns: 1.3fr 1fr;
-    gap: 14px;
-    margin-bottom: 18px;
-  }
-  @media (max-width: 860px) {
-    .panas-bar { grid-template-columns: 1fr; }
-  }
-  .lobby-box {
-    background: linear-gradient(135deg, rgba(24, 34, 58, 0.82), rgba(15, 20, 36, 0.9));
-    border: 1px solid rgba(255,255,255,0.12);
-    border-radius: 18px;
-    padding: 14px 18px;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    gap: 10px;
-    box-shadow: 0 12px 30px rgba(0,0,0,0.35);
-  }
-  .lobby-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    flex-wrap: wrap;
-  }
-  .nick-wrap {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .inp {
-    background: rgba(9, 13, 24, 0.88);
-    border: 1px solid rgba(255,255,255,0.2);
-    color: #fff;
-    padding: 6px 11px;
-    border-radius: 9px;
-    font-size: 12.5px;
-    font-weight: 700;
-    user-select: text;
-  }
-  .peers-row {
-    display: flex;
-    gap: 6px;
-    flex-wrap: wrap;
-    align-items: center;
-  }
-  .peer-chip {
-    background: rgba(59, 130, 246, 0.16);
-    border: 1px solid rgba(96, 165, 250, 0.4);
-    color: #dbeafe;
-    padding: 4px 10px;
-    border-radius: 999px;
-    font-size: 11.5px;
-    font-weight: 700;
-  }
-  .share-row {
-    display: flex;
-    gap: 7px;
-    flex-wrap: wrap;
-  }
-  .active-room-banner {
-    display: none;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 10px 14px;
-    border-radius: 12px;
-    background: linear-gradient(135deg, rgba(22, 163, 74, 0.28), rgba(5, 150, 105, 0.18));
-    border: 1px solid #4ade80;
-  }
-  .active-room-banner.show { display: flex; }
-
-  .chat-feed {
-    height: 58px;
-    overflow-y: auto;
-    font-size: 12px;
-    color: #cbd5e1;
-    background: rgba(6, 9, 18, 0.6);
-    border-radius: 10px;
-    padding: 6px 10px;
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-  }
-
-  .section-title {
-    font-size: 13px;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    color: var(--muted);
-    font-weight: 800;
-    margin: 18px 0 10px 4px;
-  }
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
-    gap: 13px;
-  }
-  .card {
-    position: relative;
-    border-radius: 16px;
-    padding: 15px 17px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    cursor: pointer;
-    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    min-height: 118px;
-    outline: none;
+    height: 100vh;
     overflow: hidden;
+    user-select: none;
+    cursor: default;
   }
-  .card::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    opacity: 0.18;
-    background: var(--card-grad, linear-gradient(135deg, #3b82f6, #8b5cf6));
-    transition: opacity 0.2s ease;
-  }
-  .card:hover, .card:focus {
-    transform: translateY(-4px) scale(1.02);
-    background: var(--surface-hover);
-    border-color: rgba(255,255,255,0.38);
-    box-shadow: 0 12px 28px rgba(0,0,0,0.5);
-  }
-  .card:hover::before { opacity: 0.34; }
-  .card-top {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 11px;
-  }
-  .icon-box {
-    width: 40px;
-    height: 40px;
-    border-radius: 12px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 21px;
-    background: rgba(255,255,255,0.12);
-  }
-  .badge {
-    font-size: 10px;
-    font-weight: 800;
-    letter-spacing: 0.4px;
-    padding: 3px 8px;
-    border-radius: 999px;
-    background: rgba(0,0,0,0.48);
-    color: #dbeafe;
-    border: 1px solid rgba(255,255,255,0.16);
-  }
-  .card-info { position: relative; }
-  .card-title { font-size: 15px; font-weight: 800; margin-bottom: 3px; color: #fff; }
-  .card-desc { font-size: 11.8px; color: #b6c2d9; line-height: 1.32; }
+  .display { font-family: "Outfit", "Inter", system-ui, sans-serif; }
 
-  /* Modal QR & Invite */
-  .modal-backdrop {
-    position: fixed;
-    inset: 0;
-    background: rgba(3, 6, 14, 0.85);
-    backdrop-filter: blur(12px);
-    z-index: 90;
-    display: none;
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
-  }
-  .modal-backdrop.open { display: flex; }
-  .modal {
-    background: linear-gradient(145deg, #121829, #0b0f1b);
-    border: 1px solid rgba(255,255,255,0.18);
-    border-radius: 24px;
-    padding: 24px 28px;
-    max-width: 720px;
-    width: 100%;
-    display: flex;
-    gap: 24px;
-    align-items: center;
-    flex-wrap: wrap;
-  }
-  .qr-box {
-    background: #fff;
-    padding: 12px;
-    border-radius: 18px;
-    width: 200px;
-    height: 200px;
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-  .qr-box svg { width: 100%; height: 100%; }
-  .modal-body { flex: 1; min-width: 260px; }
-  .modal-body h2 { font-size: 19px; font-weight: 800; margin-bottom: 8px; }
-  .modal-body p { font-size: 13px; color: #cbd5e1; line-height: 1.45; margin-bottom: 10px; }
-  .url-chip {
-    display: inline-block;
-    background: rgba(59,130,246,0.18);
-    border: 1px solid rgba(96,165,250,0.45);
-    color: #93c5fd;
-    font-family: monospace;
-    font-size: 13.5px;
-    font-weight: 700;
-    padding: 6px 12px;
-    border-radius: 10px;
-    margin-bottom: 12px;
-    word-break: break-all;
-  }
-  .toast {
-    position: fixed;
-    bottom: 24px;
-    right: 28px;
-    z-index: 100;
-    background: rgba(15, 23, 42, 0.96);
-    border: 1px solid rgba(96, 165, 250, 0.5);
-    color: #fff;
-    padding: 12px 20px;
-    border-radius: 14px;
-    font-size: 14px;
-    font-weight: 700;
-    transform: translateY(90px);
+  /* ---------- FONDO: arte del juego desenfocado + aurora de color ---------- */
+  .bg { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+  .bg-art {
+    position: absolute;
+    left: 50%; top: 50%;
+    width: 25vw; height: 25vh;              /* se dibuja pequeño y se escala: desenfoque barato */
+    transform: translate(-50%, -50%) scale(4.4);
+    background-size: cover;
+    background-position: center;
+    filter: blur(6px) saturate(1.25) brightness(0.62);
     opacity: 0;
-    transition: all 0.25s ease;
+    transition: opacity 0.7s ease;
   }
-  .toast.show { transform: translateY(0); opacity: 1; }
+  .bg-art.show { opacity: 1; }
+  .aurora {
+    position: absolute;
+    width: 75vw; height: 75vw;
+    border-radius: 50%;
+    opacity: 0.55;
+    /* A pasos (4 por segundo; cada paso mueve menos de 1 px, no se nota): a 60 cuadros por segundo
+       esta deriva lenta tenía ocupado medio núcleo del Mac con el menú quieto (GPU 21 %, Xorg 13 %) */
+    animation: drift 38s steps(152) infinite alternate;
+  }
+  .aurora.a1 { left: -22vw; top: -38vw; background: radial-gradient(circle, var(--g1) 0%, transparent 62%); }
+  .aurora.a2 { right: -26vw; bottom: -46vw; background: radial-gradient(circle, var(--g2) 0%, transparent 62%); animation-duration: 46s; animation-direction: alternate-reverse; }
+  @keyframes drift {
+    from { transform: translate(0, 0) scale(1); }
+    to   { transform: translate(6vw, 4vw) scale(1.12); }
+  }
+  .shade {
+    position: absolute; inset: 0;
+    background:
+      linear-gradient(90deg, rgba(4,6,12,0.92) 0%, rgba(4,6,12,0.55) 45%, rgba(4,6,12,0.15) 100%),
+      linear-gradient(180deg, rgba(4,6,12,0.1) 0%, rgba(4,6,12,0.35) 45%, rgba(4,6,12,0.94) 72%);
+  }
+
+  /* ---------- CABECERA ---------- */
+  header {
+    position: relative; z-index: 5;
+    height: 4.4rem;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 var(--pad);
+  }
+  .tabs { display: flex; gap: 0.2rem; align-items: center; min-width: 0; }
+  /* Cabecera llena (muchos celulares conectados): primero se esconde el nombre y luego se achican los
+     jugadores, para que los botones de la derecha (Wi-Fi y cerrar) nunca se salgan: ver fitHeader() */
+  header.tight .brand-name { display: none; }
+  header.tight .brand { margin-right: 0.3rem; }
+  header.tighter .pl:not(.on) { display: none; }
+  header.tighter .players { gap: 0.2rem; }
+  header.tighter .pl { width: 1.5rem; height: 1.5rem; font-size: 0.78rem; border-width: 1px; }
+  .brand { font-weight: 800; font-size: 1.05rem; letter-spacing: 0.02em; margin-right: 0.6rem; display: flex; align-items: center; gap: 0.5rem; white-space: nowrap; }
+  .brand .dot { width: 0.7rem; height: 0.7rem; border-radius: 50%; background: linear-gradient(135deg, var(--g1), var(--g2)); box-shadow: 0 0 12px var(--g1); }
+  .tab {
+    font-family: "Outfit", sans-serif;
+    font-size: 1.02rem; font-weight: 600;
+    color: var(--muted);
+    padding: 0.45rem 0.55rem;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: color 0.2s, background 0.2s;
+    white-space: nowrap;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: #06080f; background: var(--text); }
+  .status { display: flex; align-items: center; gap: 0.45rem; flex-shrink: 0; font-size: 0.92rem; color: var(--muted); white-space: nowrap; }
+  .players { display: flex; gap: 0.35rem; }
+  .pl {
+    width: 2.05rem; height: 2.05rem; border-radius: 50%;
+    display: grid; place-items: center;
+    font-size: 1.05rem;
+    border: 2px solid var(--c);
+    opacity: 0.28; filter: grayscale(1);
+    transition: opacity 0.3s, filter 0.3s, transform 0.3s;
+  }
+  .pl.on { opacity: 1; filter: none; background: color-mix(in srgb, var(--c) 30%, transparent); box-shadow: 0 0 12px color-mix(in srgb, var(--c) 70%, transparent); }
+  .pl.pop { transform: scale(1.25); }
+  .clock { font-family: "Outfit", sans-serif; font-weight: 600; font-size: 1.35rem; color: var(--text); }
+
+  /* ---------- PORTADA DEL JUEGO ENFOCADO ---------- */
+  .hero {
+    position: relative; z-index: 4;
+    height: 18.6rem;
+    padding: 0.6rem var(--pad) 0;
+    display: flex; align-items: center; justify-content: space-between; gap: 2.4rem;
+  }
+  .hero-info { max-width: 34rem; }
+  .hero-group { font-size: 0.82rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.5rem; }
+  .hero-title { font-size: 2.85rem; font-weight: 800; line-height: 1.02; margin-bottom: 0.75rem; text-shadow: 0 4px 24px rgba(0,0,0,0.5); }
+  .chips { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.8rem; }
+  .chip {
+    font-size: 0.8rem; font-weight: 700; letter-spacing: 0.03em;
+    padding: 0.28rem 0.7rem;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.18);
+  }
+  .chip.accent { background: color-mix(in srgb, var(--g1) 45%, transparent); border-color: color-mix(in srgb, var(--g1) 80%, white 10%); }
+  .hero-desc { font-size: 1.05rem; line-height: 1.4; color: #d6dcef; margin-bottom: 1.05rem; max-width: 30rem; }
+  .cta { display: inline-flex; align-items: center; gap: 0.6rem; font-family: "Outfit", sans-serif; font-weight: 700; font-size: 1.05rem; padding: 0.55rem 1.3rem 0.55rem 0.6rem; border-radius: 999px; background: var(--text); color: #06080f; }
+  .cta .k { width: 1.9rem; height: 1.9rem; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(135deg, #fb7185, #e11d48); color: #fff; font-size: 1rem; }
+  .hero-cover {
+    flex-shrink: 0;
+    width: 27rem; height: 15.2rem;
+    border-radius: 1.2rem;
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.65), 0 0 0 1px rgba(255,255,255,0.12);
+    position: relative;
+  }
+  .hero-cover > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .hero-cover img { object-fit: cover; }
+  .fade-in { animation: fadeIn 0.35s ease both; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  /* ---------- FILAS DE CARÁTULAS ---------- */
+  .rows-viewport {
+    position: relative; z-index: 4;
+    height: calc(100vh - 4.4rem - 18.6rem);
+    overflow: hidden;
+    padding-top: 1.1rem;
+    margin-right: 9.6rem;  /* espacio para el QR de la esquina */
+    -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent 100%);
+            mask-image: linear-gradient(90deg, #000 88%, transparent 100%);
+  }
+  .cta-hint { display: block; margin-top: 0.7rem; font-size: 0.82rem; color: var(--dim); }
+  .cta-hint b { color: var(--muted); font-weight: 700; }
+  .rows { transition: transform 0.38s cubic-bezier(.2,.8,.2,1); }
+  .row { padding: 0 0 1.25rem var(--pad); opacity: 0.45; transition: opacity 0.3s; }
+  .row.current { opacity: 1; }
+  .row-title { font-family: "Outfit", sans-serif; font-size: 1.12rem; font-weight: 700; margin-bottom: 0.7rem; color: #e8ecf8; }
+  .row-title small { font-family: "Inter", sans-serif; font-size: 0.8rem; font-weight: 600; color: var(--dim); margin-left: 0.6rem; }
+  .strip { display: flex; gap: var(--gap); transition: transform 0.32s cubic-bezier(.2,.8,.2,1); padding: 0.55rem 0 0.4rem 0.4rem; }
+  .tile {
+    position: relative;
+    flex: 0 0 var(--tile-w);
+    height: var(--tile-h);
+    border-radius: 0.85rem;
+    overflow: hidden;
+    background: #111827;
+    transition: transform 0.22s cubic-bezier(.2,.8,.2,1), box-shadow 0.22s ease;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.45);
+    cursor: pointer;
+  }
+  .tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .tile .name {
+    position: absolute; left: 0; right: 0; bottom: 0;
+    padding: 1.4rem 0.7rem 0.45rem;
+    font-family: "Outfit", sans-serif; font-weight: 700; font-size: 0.92rem;
+    background: linear-gradient(transparent, rgba(0,0,0,0.85));
+    opacity: 0; transition: opacity 0.2s;
+  }
+  .row.current .tile.focus {
+    transform: scale(1.12);
+    z-index: 2;
+    box-shadow: 0 0 0 0.2rem #fff, 0 0 0 0.45rem color-mix(in srgb, var(--g1) 75%, transparent), 0 18px 40px rgba(0,0,0,0.6);
+  }
+  .row.current .tile.focus .name, .tile:hover .name { opacity: 1; }
+  .tile:has(.art) .name { display: none; }  /* la carátula de diseño ya lleva el título */
+
+  /* Carátula diseñada (apps sin imagen) */
+  .art {
+    width: 100%; height: 100%;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.3rem;
+    background: var(--grad);
+    position: relative;
+  }
+  .art::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 30% 20%, rgba(255,255,255,0.28), transparent 55%); }
+  .art .emo { font-size: 2.6rem; filter: drop-shadow(0 4px 10px rgba(0,0,0,0.35)); }
+  .art .lbl { font-family: "Outfit", sans-serif; font-weight: 800; font-size: 1.05rem; text-align: center; padding: 0 0.6rem; text-shadow: 0 2px 8px rgba(0,0,0,0.4); }
+  .hero-cover .art .emo { font-size: 5rem; }
+  .hero-cover .art .lbl { font-size: 2rem; }
+
+  /* ---------- QR SIEMPRE A LA VISTA ---------- */
+  .qr-corner {
+    position: fixed; right: 1.3rem; bottom: 1.2rem; z-index: 6;
+    width: 7.6rem;
+    display: flex; flex-direction: column; align-items: center; gap: 0.45rem;
+    padding: 0.6rem 0.5rem 0.55rem;
+    border-radius: 1rem;
+    background: rgba(10, 14, 26, 0.9);
+    border: 1px solid rgba(255,255,255,0.14);
+    box-shadow: 0 12px 30px rgba(0,0,0,0.5);
+    text-align: center;
+  }
+  .qr-mini { width: 6.3rem; height: 6.3rem; background: #fff; border-radius: 0.55rem; padding: 0.25rem; display: grid; place-items: center; }
+  .qr-mini svg, .qr-big svg { width: 100%; height: 100%; display: block; }
+  .qr-txt { font-size: 0.74rem; color: var(--muted); line-height: 1.3; }
+  .qr-txt b { display: block; color: var(--text); font-family: "Outfit", sans-serif; font-size: 0.86rem; }
+  .pin { font-family: "Outfit", sans-serif; font-weight: 800; color: #fde047; letter-spacing: 0.22em; font-size: 1.15rem; }
+  .qr-ssid { display: block; color: #93c5fd; font-weight: 700; font-size: 0.7rem; max-width: 7rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* Conectar celulares: QR del Wi-Fi y QR del mando */
+  .jn { width: min(56rem, 92vw); text-align: center; }
+  .jn h2 { font-size: 2.3rem; font-weight: 800; margin-bottom: 1.2rem; }
+  .jn-pasos { display: flex; justify-content: center; gap: 2.4rem; }
+  .jn-paso { width: 17rem; padding: 1.1rem; border-radius: 1.2rem; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14); display: flex; flex-direction: column; align-items: center; gap: 0.4rem; }
+  .jn-paso b { font-family: "Outfit", sans-serif; font-size: 1.35rem; }
+  .jn-paso span { color: #d6dcef; font-size: 1rem; }
+  .jn-num { width: 2.4rem; height: 2.4rem; border-radius: 50%; background: #2563eb; display: grid; place-items: center; font-family: "Outfit", sans-serif; font-weight: 800; font-size: 1.3rem; }
+  .jn-tips { color: #d6dcef; font-size: 1.02rem; line-height: 1.5; margin: 1.2rem auto 0.4rem; max-width: 46rem; }
+
+  /* ---------- AVISOS ---------- */
+  .toast {
+    position: fixed; left: 50%; bottom: 2.2rem; z-index: 40;
+    transform: translate(-50%, 1.5rem); opacity: 0;
+    display: flex; align-items: center; gap: 0.8rem;
+    padding: 0.8rem 1.4rem;
+    border-radius: 1rem;
+    background: rgba(12, 16, 30, 0.96);
+    border: 1px solid rgba(255,255,255,0.18);
+    font-family: "Outfit", sans-serif; font-size: 1.15rem; font-weight: 700;
+    box-shadow: 0 16px 40px rgba(0,0,0,0.6);
+    transition: all 0.3s ease;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .bat-banner {
+    position: fixed; left: 50%; top: 4.6rem; z-index: 35;
+    transform: translateX(-50%);
+    display: none;
+    padding: 0.55rem 1.3rem;
+    border-radius: 999px;
+    background: #b45309; color: #fff;
+    font-family: "Outfit", sans-serif; font-weight: 700; font-size: 1.05rem;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+  }
+  .bat-banner.show { display: block; }
+  .bat-banner.crit { background: #b91c1c; animation: pulse 1.4s ease-in-out infinite; }
+  @keyframes pulse { 50% { transform: translateX(-50%) scale(1.05); } }
+  .spinner { width: 1.3rem; height: 1.3rem; border-radius: 50%; border: 3px solid rgba(255,255,255,0.25); border-top-color: #fff; animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ---------- SALA DE JUGADORES / QR GRANDE ---------- */
+  .overlay {
+    position: fixed; inset: 0; z-index: 30;
+    display: none; align-items: center; justify-content: center;
+    background: rgba(4, 6, 12, 0.95);
+  }
+  .overlay.open { display: flex; animation: fadeIn 0.3s ease both; }
+  .lobby { width: min(74rem, 92vw); }
+  .lobby-head { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 1.6rem; gap: 2rem; }
+  .lobby-head h2 { font-size: 2.3rem; font-weight: 800; }
+  .lobby-head p { color: var(--muted); font-size: 1.05rem; margin-top: 0.35rem; }
+  .lobby-body { display: flex; gap: 1.6rem; align-items: stretch; }
+  .seats { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
+  .seats.many { grid-template-columns: repeat(6, 1fr); gap: 0.6rem; align-content: start; }
+  .seats.many .seat { padding: 0.7rem 0.3rem 0.6rem; }
+  .seats.many .seat .av { width: 3.4rem; height: 3.4rem; font-size: 1.8rem; margin-bottom: 0.4rem; }
+  .seats.many .seat .who { font-size: 1rem; }
+  .seats.many .seat .st { font-size: 0.75rem; }
+  .seat {
+    border-radius: 1.2rem;
+    padding: 1.4rem 0.8rem 1.1rem;
+    text-align: center;
+    background: rgba(255,255,255,0.05);
+    border: 2px dashed rgba(255,255,255,0.18);
+    transition: transform 0.3s, background 0.3s, border-color 0.3s;
+  }
+  .seat .av { width: 5.4rem; height: 5.4rem; margin: 0 auto 0.8rem; border-radius: 50%; display: grid; place-items: center; font-size: 2.8rem; background: rgba(255,255,255,0.06); filter: grayscale(1); opacity: 0.45; transition: all 0.3s; }
+  .seat .who { font-family: "Outfit", sans-serif; font-weight: 800; font-size: 1.3rem; }
+  .seat .st { font-size: 0.92rem; color: var(--dim); margin-top: 0.3rem; min-height: 1.3rem; }
+  .seat.on { border-style: solid; border-color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); }
+  .seat.on .av { filter: none; opacity: 1; background: color-mix(in srgb, var(--c) 35%, transparent); box-shadow: 0 0 24px color-mix(in srgb, var(--c) 60%, transparent); }
+  .seat.on .st { color: var(--text); }
+  .seat.ready { transform: translateY(-0.4rem); }
+  .seat.ready .st { color: #4ade80; font-weight: 700; }
+  .seat.off { opacity: 0.25; }
+  .lobby-qr { width: 15rem; flex-shrink: 0; text-align: center; padding: 1.1rem; border-radius: 1.2rem; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14); }
+  .qr-big { width: 12.5rem; height: 12.5rem; margin: 0 auto 0.8rem; background: #fff; border-radius: 0.8rem; padding: 0.4rem; }
+  .lobby-qr .url { font-family: monospace; font-size: 0.85rem; color: #93c5fd; margin-bottom: 0.5rem; }
+  .lobby-foot { margin-top: 1.6rem; display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: 1rem; }
+  .countdown { font-family: "Outfit", sans-serif; font-size: 1.5rem; font-weight: 800; color: #fde047; }
+  .k-chip { display: inline-block; padding: 0.15rem 0.55rem; border-radius: 0.45rem; background: rgba(255,255,255,0.14); color: #fff; font-weight: 700; font-size: 0.9rem; margin: 0 0.15rem; }
+
+  /* ---------- INDICADORES Y MARCAS EN LAS TARJETAS ---------- */
+  .pill { transition: color 0.3s; }
+  .pill.warn { color: #fbbf24; }
+  .pill.bad { color: #f87171; }
+  .tile.broken img, .tile.broken .art { filter: grayscale(0.8) brightness(0.6); }
+  .tile .badge {
+    position: absolute; top: 0.4rem; left: 0.4rem; z-index: 1;
+    font-size: 0.72rem; font-weight: 700;
+    padding: 0.12rem 0.5rem; border-radius: 999px;
+    background: rgba(180, 83, 9, 0.95); color: #fff;
+  }
+  .tile .badge.new { background: rgba(22, 163, 74, 0.95); }
+  .chip.warn { background: #b45309; border-color: #f59e0b; }
+
+  /* ---------- CÓMO SE JUEGA (dentro de la sala) ---------- */
+  .howto {
+    margin-top: 1.3rem;
+    display: flex; align-items: center; gap: 1.6rem;
+    padding: 1rem 1.3rem;
+    border-radius: 1.2rem;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+  }
+  .howto:empty { display: none; }
+  .phone {
+    position: relative; flex-shrink: 0;
+    width: 17rem; height: 8rem;
+    border-radius: 1.3rem;
+    border: 0.25rem solid #334155;
+    background: #0b1020;
+    display: flex; align-items: center; justify-content: space-around;
+    padding: 0 1.1rem;
+  }
+  .phone::before { content: ""; position: absolute; left: 0.3rem; top: 50%; width: 0.28rem; height: 1.6rem; border-radius: 0.2rem; background: #334155; transform: translateY(-50%); }
+  .ph-move { display: flex; flex-direction: column; align-items: center; gap: 0.15rem; font-size: 2.1rem; }
+  .ph-move.tilt { animation: tilt 2.4s ease-in-out infinite; }
+  @keyframes tilt { 0%, 100% { transform: rotate(-14deg); } 50% { transform: rotate(14deg); } }
+  .ph-move small, .ph-btn small { font-size: 0.66rem; font-weight: 700; color: var(--muted); letter-spacing: 0.04em; text-transform: uppercase; }
+  .ph-btns { display: grid; grid-template-columns: repeat(2, auto); gap: 0.3rem 0.6rem; }
+  .ph-btns.one { grid-template-columns: auto; }
+  .ph-btn { display: flex; flex-direction: column; align-items: center; gap: 0.1rem; }
+  .ph-btn i { font-style: normal; width: 2.4rem; height: 2.4rem; border-radius: 50%; display: grid; place-items: center; font-size: 1.15rem; background: color-mix(in srgb, var(--b) 40%, #111827); border: 2px solid var(--b); }
+  .ph-btns.one .ph-btn i { width: 4.4rem; height: 4.4rem; font-size: 2rem; }
+  .how-tip { font-size: 1.12rem; line-height: 1.45; color: #dbe2f3; }
+  .how-tip b { color: #fff; }
+  .how-h { display: block; font-family: "Outfit", sans-serif; font-weight: 800; font-size: 1.25rem; color: #fff; margin-bottom: 0.25rem; }
+
+  /* ---------- DIAGNÓSTICO ---------- */
+  .diag { width: min(78rem, 94vw); }
+  .diag-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.75rem; }
+  .dg { padding: 0.75rem 1rem; border-radius: 1rem; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-left: 0.32rem solid #22c55e; min-width: 0; }
+  .dg.warn { border-left-color: #f59e0b; }
+  .dg.bad { border-left-color: #ef4444; background: rgba(239,68,68,0.08); }
+  .dg.info { border-left-color: #64748b; }
+  .dg .l { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+  .dg .v { font-family: "Outfit", sans-serif; font-size: 1.35rem; font-weight: 800; margin-top: 0.1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dg .s { font-size: 0.76rem; color: var(--dim); margin-top: 0.1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .diag-events { margin-top: 1rem; height: 8.6rem; overflow: hidden; font-size: 0.84rem; color: var(--muted); line-height: 1.6; font-family: ui-monospace, "DejaVu Sans Mono", monospace; }
+  .diag-events b { color: var(--dim); font-weight: 400; margin-right: 0.6rem; }
+  .diag-sum { font-family: "Outfit", sans-serif; font-size: 1.4rem; font-weight: 800; }
+
+  /* ---------- ARRANQUE ---------- */
+  .boot {
+    position: fixed; inset: 0; z-index: 100;
+    background: var(--bg);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem;
+    transition: opacity 0.7s ease;
+  }
+  .boot.hide { opacity: 0; pointer-events: none; }
+  .boot-logo { position: relative; width: 8rem; height: 8rem; display: grid; place-items: center; margin-bottom: 0.6rem; }
+  .boot-dot { width: 3.2rem; height: 3.2rem; border-radius: 50%; background: linear-gradient(135deg, #3b82f6, #a855f7); box-shadow: 0 0 50px #3b82f6; animation: bootDot 0.9s cubic-bezier(.2,1.5,.4,1) both; }
+  .ring { position: absolute; inset: 0; border-radius: 50%; border: 0.18rem solid #60a5fa; opacity: 0; animation: ring 1.7s ease-out 0.3s both; }
+  .ring.r2 { border-color: #c084fc; animation-delay: 0.65s; }
+  .boot-name { font-size: 2.8rem; font-weight: 800; animation: bootIn 0.9s ease 0.45s both; }
+  .boot-sub { color: var(--muted); font-size: 1rem; letter-spacing: 0.32em; text-transform: uppercase; animation: bootIn 0.9s ease 0.7s both; }
+  .boot-players { display: flex; gap: 1rem; font-size: 2rem; margin-top: 0.6rem; }
+  .boot-players span { animation: bootPop 0.5s cubic-bezier(.2,1.6,.4,1) both; }
+  @keyframes bootDot { from { transform: scale(0); } to { transform: scale(1); } }
+  @keyframes ring { 0% { transform: scale(0.4); opacity: 0.9; } 100% { transform: scale(2.3); opacity: 0; } }
+  @keyframes bootIn { from { opacity: 0; transform: translateY(0.8rem); } to { opacity: 1; transform: none; } }
+  @keyframes bootPop { from { opacity: 0; transform: scale(0.2); } to { opacity: 1; transform: none; } }
+
+  /* ---------- MODO ATRACCIÓN (nadie usa el hub) ---------- */
+  .attract { position: fixed; inset: 0; z-index: 50; background: #000; opacity: 0; pointer-events: none; transition: opacity 0.9s ease; overflow: hidden; }
+  .attract.on { opacity: 1; pointer-events: auto; }
+  .att-art { position: absolute; inset: 0; background-size: cover; background-position: center; opacity: 0; transition: opacity 1.4s ease; }
+  .att-art.show { opacity: 1; animation: kenburns 11s linear both; }
+  @keyframes kenburns { from { transform: scale(1.04); } to { transform: scale(1.16) translate(-1.5%, -1%); } }
+  .att-emo { position: absolute; right: 11%; top: 50%; transform: translateY(-50%); font-size: 13rem; filter: drop-shadow(0 20px 40px rgba(0,0,0,0.45)); }
+  .att-shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0,0,0,0.86) 0%, rgba(0,0,0,0.4) 55%, rgba(0,0,0,0.08) 100%), linear-gradient(180deg, rgba(0,0,0,0.55) 0%, transparent 32%, transparent 58%, rgba(0,0,0,0.85) 100%); }
+  .att-top { position: absolute; left: var(--pad); top: 2rem; }
+  .att-clock { font-size: 6.2rem; font-weight: 800; line-height: 1; }
+  .att-date { font-size: 1.5rem; color: #dbe2f3; margin-top: 0.4rem; }
+  .att-game { position: absolute; left: var(--pad); bottom: 6.6rem; max-width: 40rem; }
+  .att-group { font-size: 0.9rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #cbd5e1; }
+  .att-title { font-size: 3.5rem; font-weight: 800; line-height: 1.05; margin: 0.35rem 0 0.6rem; text-shadow: 0 4px 30px rgba(0,0,0,0.6); }
+  .att-desc { font-size: 1.2rem; color: #e2e8f0; line-height: 1.4; }
+  .att-hint { position: absolute; left: var(--pad); bottom: 2.3rem; font-size: 1.15rem; color: #fde68a; font-weight: 700; animation: breathe 2.6s ease-in-out infinite; }
+  @keyframes breathe { 50% { opacity: 0.4; } }
+  .att-qr { position: absolute; right: 1.6rem; bottom: 1.6rem; width: 8.6rem; padding: 0.6rem; border-radius: 1rem; background: rgba(10,14,26,0.85); text-align: center; }
+  .att-qr .qr-mini { width: 7.4rem; height: 7.4rem; margin: 0 auto 0.4rem; }
+
+  /* ---------- TEMAS DE TEMPORADA ---------- */
+  .season { position: fixed; inset: 0; z-index: 3; pointer-events: none; overflow: hidden; }
+  .season span { position: absolute; top: -3rem; opacity: 0.5; animation: fall linear infinite; will-change: transform; }
+  @keyframes fall { to { transform: translate(var(--dx), 112vh) rotate(var(--rot)); } }
+  .brand .season-emo { margin-left: 0.2rem; }
+
+  /* ---------- VIDEOS DESCARGADOS (galería) ---------- */
+  .gal { width: min(80rem, 94vw); }
+  .gal-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.1rem; height: 25.5rem; align-content: start; padding: 0.4rem; }
+  .vid { border-radius: 0.9rem; overflow: hidden; background: #111827; transition: transform 0.2s, box-shadow 0.2s; cursor: pointer; }
+  .vid .th { position: relative; aspect-ratio: 16 / 9; display: grid; place-items: center; font-size: 2.4rem; background: linear-gradient(135deg, #0d9488, #2563eb); }
+  .vid .th img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .vid .dur { position: absolute; right: 0.4rem; bottom: 0.4rem; padding: 0.1rem 0.45rem; border-radius: 0.35rem; background: rgba(0,0,0,0.78); font-size: 0.8rem; font-weight: 700; }
+  .vid .t { height: 3.2rem; padding: 0.45rem 0.7rem 0; font-family: "Outfit", sans-serif; font-weight: 700; font-size: 0.98rem; line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .vid.focus { transform: scale(1.05); box-shadow: 0 0 0 0.2rem #fff, 0 0 0 0.45rem rgba(45, 212, 191, 0.7); }
+  .gal-empty { grid-column: 1 / -1; padding: 3.5rem 1rem; text-align: center; font-size: 1.25rem; line-height: 1.7; color: var(--muted); }
+  .gal-empty b { color: #fff; }
+  .gal-dl { font-family: "Outfit", sans-serif; font-weight: 700; font-size: 1.1rem; color: #5eead4; }
+
+  /* ---------- BOTONES DE LA CABECERA, WI-FI Y CERRAR ---------- */
+  .pill.btn { cursor: pointer; padding: 0.2rem 0.5rem; border-radius: 999px; background: rgba(255,255,255,0.09); border: 1px solid rgba(255,255,255,0.18); color: var(--text); transition: background 0.2s, color 0.3s; }
+  .pill.btn:hover { background: rgba(255,255,255,0.24); }
+  .pill.btn.warn { color: #fbbf24; }
+  .pill.btn.bad { color: #fca5a5; border-color: #f87171; }
+  .qr-off { color: #0f172a; font-family: "Outfit", sans-serif; font-weight: 800; font-size: 0.82rem; line-height: 1.25; text-align: center; }
+  .qr-off span { display: block; font-size: 1.7rem; }
+  .wf { width: min(58rem, 92vw); }
+  .wf-list { height: 19.65rem; overflow: hidden; display: flex; flex-direction: column; gap: 0.45rem; }
+  .wf-net { flex-shrink: 0; display: flex; align-items: center; gap: 0.9rem; height: 2.9rem; padding: 0 1.1rem; border-radius: 0.9rem; background: rgba(255,255,255,0.05); border: 2px solid transparent; font-size: 1.15rem; cursor: pointer; }
+  .wf-net.focus { border-color: #fff; background: rgba(255,255,255,0.15); }
+  .wf-net .nm { flex: 1; min-width: 0; font-family: "Outfit", sans-serif; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .wf-net .tag { font-size: 0.8rem; font-weight: 700; padding: 0.12rem 0.6rem; border-radius: 999px; background: rgba(255,255,255,0.12); color: var(--muted); }
+  .wf-net.on .tag { background: #16a34a; color: #fff; }
+  .wf-net .sig { width: 5.4rem; text-align: right; color: var(--muted); font-size: 0.95rem; white-space: nowrap; }
+  .wf-bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 1.05rem; margin-right: 0.35rem; vertical-align: -0.1rem; }
+  .wf-bars i { width: 0.26rem; background: rgba(255,255,255,0.22); border-radius: 1px; }
+  .wf-bars i.on { background: #4ade80; }
+  .wf-empty { padding: 4rem 1rem; text-align: center; color: var(--muted); font-size: 1.2rem; line-height: 1.7; }
+  .wf-empty b { color: #fff; }
+  .wf-ask { display: none; margin-top: 0.9rem; padding: 0.75rem 1.1rem; border-radius: 1rem; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.16); align-items: center; gap: 0.9rem; font-size: 1.1rem; }
+  .wf-ask.show { display: flex; }
+  .wf-ask input { flex: 1; min-width: 0; font: inherit; font-size: 1.25rem; padding: 0.45rem 0.8rem; border-radius: 0.6rem; border: 2px solid #60a5fa; background: #0b1020; color: #fff; outline: none; user-select: text; }
+  .wf-msg { min-height: 1.7rem; margin-top: 0.8rem; font-family: "Outfit", sans-serif; font-weight: 700; font-size: 1.1rem; }
+  .wf-msg.ok { color: #4ade80; }
+  .wf-msg.bad { color: #f87171; }
+  .qt { width: min(48rem, 90vw); text-align: center; }
+  .qt h2 { font-size: 2.3rem; font-weight: 800; margin-bottom: 1rem; }
+  .qt p { color: #d6dcef; font-size: 1.15rem; line-height: 1.5; margin-bottom: 0.6rem; }
+  .qt p b { color: #fff; }
+  .qt-btns { display: flex; justify-content: center; gap: 1.2rem; margin: 1.7rem 0 1rem; }
+  .qt-btn { font-family: "Outfit", sans-serif; font-weight: 800; font-size: 1.25rem; padding: 0.8rem 2.2rem; border-radius: 999px; background: rgba(255,255,255,0.1); border: 3px solid transparent; cursor: pointer; }
+  .qt-btn.focus { border-color: #fff; background: rgba(255,255,255,0.24); }
+  .qt-btn.danger.focus { background: #b91c1c; }
+  .qt-msg { min-height: 1.7rem; font-family: "Outfit", sans-serif; font-weight: 700; font-size: 1.15rem; color: #fde047; }
+  .qt .lobby-foot { justify-content: center; }
+
+  /* Hub detrás de un juego: se pausan las animaciones (la HD 6000 queda libre para el juego) */
+  body.asleep .aurora, body.asleep .season span, body.asleep .att-art, body.asleep .att-hint,
+  body.asleep .bat-banner, body.asleep .ph-move { animation-play-state: paused; }
 </style>
 </head>
 <body>
-<div class="ambient" id="ambient"></div>
+<div class="bg">
+  <div class="aurora a1"></div>
+  <div class="aurora a2"></div>
+  <div class="bg-art" id="bg-a"></div>
+  <div class="bg-art" id="bg-b"></div>
+  <div class="shade"></div>
+</div>
+<div class="season" id="season"></div>
 
 <header>
   <nav class="tabs" id="tabs">
-    <button class="tab active" data-cat="all">🏠 Inicio</button>
-    <button class="tab" data-cat="family">🔫 4J y Familia</button>
-    <button class="tab" data-cat="panas">🕹️ Shooters y Online (Panas)</button>
-    <button class="tab" data-cat="tv">🎬 Cine y TV</button>
-    <button class="tab" data-cat="music">🎵 Música</button>
-    <button class="tab" data-cat="tools">✈️ Viajes y Código</button>
+    <div class="brand display"><span class="dot"></span><span class="brand-name">Centro Multimedia</span></div>
   </nav>
-  <div class="status-bar">
-    <button class="btn-main green" id="open-invite">🌐 Invitar Panas (<span id="panas-count">1</span>)</button>
-    <button class="btn-main" id="open-qr">
-      📱 Mandos QR (<span id="pad-count">0</span>/4)
-      <span class="slot-dots">
-        <span class="sdot" id="sd-1" style="background:#60a5fa;color:#60a5fa"></span>
-        <span class="sdot" id="sd-2" style="background:#f87171;color:#f87171"></span>
-        <span class="sdot" id="sd-3" style="background:#4ade80;color:#4ade80"></span>
-        <span class="sdot" id="sd-4" style="background:#facc15;color:#facc15"></span>
-      </span>
-    </button>
-    <div class="clock" id="clock">--:--</div>
+  <div class="status">
+    <div class="players" id="players"></div>
+    <span class="pill btn" id="wifi-pill" title="Conectar Wi-Fi (tecla W)">📶 --</span>
+    <span class="pill" id="temp-pill" title="Temperatura del Mac" hidden>🌡️ --</span>
+    <span class="pill" id="vol-pill">🔊 --</span>
+    <span class="pill" id="bat-pill">🔋 --</span>
+    <span class="clock" id="clock">--:--</span>
+    <span class="pill btn" id="quit-pill" title="Cerrar el Centro Multimedia (tecla Q)"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" style="vertical-align:-0.12em"><path d="M12 3v9"/><path d="M6.6 6.6a8 8 0 1 0 10.8 0"/></svg></span>
   </div>
 </header>
 
-<main>
-  <!-- SELECTOR HÍBRIDO: CELULAR DIRECTO vs HOSTEAR PANTALLA EN CASA vs MANDO QR -->
-  <section class="lobby-box" style="margin-bottom:14px;border-color:rgba(96,165,250,0.35)">
-    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
+<section class="hero">
+  <div class="hero-info" id="hero-info"></div>
+  <div class="hero-cover" id="hero-cover"></div>
+</section>
+
+<section class="rows-viewport"><div class="rows" id="rows"></div></section>
+
+<div class="qr-corner" id="qr-corner" title="Conectar celulares">
+  <div class="qr-mini" id="qr-mini"></div>
+  <div class="qr-txt"><b>Únete con tu celular</b><span class="qr-ssid" id="ssid-mini"></span>código <span class="pin" id="pin-mini">····</span></div>
+</div>
+
+<div class="toast" id="toast"><span class="spinner"></span><span id="toast-txt">Abriendo…</span></div>
+<div class="bat-banner" id="bat-banner"></div>
+<div class="bat-banner crit" id="mem-banner" style="top: 7.5rem">🧠 El Mac está sin memoria: cierra el juego o las apps que no uses</div>
+
+<!-- Wi-Fi: ver las redes y conectarse sin salir del menú (📶 de la cabecera, tecla W o tarjeta de Viajes) -->
+<div class="overlay" id="wifi">
+  <div class="wf">
+    <div class="lobby-head">
       <div>
-        <div style="font-size:15px;font-weight:900;color:#fff">🎮 ¿Cómo vas a entrar hoy a la Sala <span style="color:#60a5fa">PANAS</span>?</div>
-        <div style="font-size:12.2px;color:#b6c2d9">Pueden mezclarse en la misma partida: ej. <b>2 en casa</b> mirando una pantalla con mandos QR + <b>1 o más panas lejanos</b> jugando directo desde su celular o PC.</div>
+        <h2 class="display">📶 Conectar Wi-Fi</h2>
+        <p id="wf-sub">Buscando redes…</p>
       </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button class="btn-main green" onclick="location.href='online.html?game=fps&room=PANAS'">📱💻 Jugar Directo Aquí (Mi Celular / PC)</button>
-        <button class="btn-main" onclick="location.href='shooter4p.html?local=2&room=PANAS'">📺 Hostear 2 en Casa + Panas Lejanos</button>
-        <button class="btn-main" onclick="location.href='shooter4p.html?local=4&room=PANAS'">📺 Hostear 4 en Casa + Lejanos</button>
-        <button class="btn-main" style="background:linear-gradient(135deg,#ea580c,#d97706)" onclick="location.href='mando.html?room=PANAS'">🕹️ Usar mi Celular como Mando QR</button>
-      </div>
+      <div class="diag-sum" id="wf-now"></div>
     </div>
-  </section>
-
-  <!-- LIVE PANAS BAR -->
-  <section class="panas-bar">
-    <div class="lobby-box">
-      <div class="lobby-top">
-        <div class="nick-wrap">
-          <span style="font-size:13px;font-weight:800">😎 Tu Apodo:</span>
-          <input class="inp" id="my-nick" placeholder="Ej: Sebas" maxlength="16" style="width:130px">
-        </div>
-        <div class="peers-row" id="peers-row">
-          <span class="peer-chip">🟢 Conectando al Lobby...</span>
-        </div>
-      </div>
-
-      <!-- Active Shared Room Banner -->
-      <div class="active-room-banner" id="room-banner">
-        <div>
-          <div style="font-size:11px;color:#86efac;font-weight:800">🔥 SALA ACTIVA DE LOS PANAS</div>
-          <div style="font-size:14px;font-weight:800" id="room-banner-txt">Sebas abrió sala en Krunker.io</div>
-        </div>
-        <div style="display:flex;gap:6px">
-          <button class="btn-main green" id="join-room-btn">🚀 ENTRAR YA</button>
-          <button class="btn-main" style="background:rgba(255,255,255,0.1)" id="clear-room-btn">✖</button>
-        </div>
-      </div>
-
-      <!-- Share a room link from any game -->
-      <div class="share-row">
-        <input class="inp" id="share-game" placeholder="Juego (Ej: Krunker / HaxBall)" style="width:175px">
-        <input class="inp" id="share-url" placeholder="Pega aquí el link de la sala para que entren todos..." style="flex:1;min-width:190px">
-        <button class="btn-main" id="publish-room-btn">📡 Publicar Sala</button>
-      </div>
+    <div class="wf-list" id="wf-list"></div>
+    <div class="wf-ask" id="wf-ask">
+      <span id="wf-ask-lbl">Clave:</span>
+      <input id="wf-pass" type="password" maxlength="64" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <span class="k-chip" id="wf-eye" style="cursor:pointer">F2 ver la clave</span>
     </div>
-
-    <!-- Quick Chat -->
-    <div class="lobby-box">
-      <div style="font-size:12px;font-weight:800;color:#93c5fd">💬 Chat Rápido entre Panas</div>
-      <div class="chat-feed" id="chat-feed"></div>
-      <div class="share-row">
-        <input class="inp" id="chat-inp" placeholder="Escribe un mensaje a los panas y presiona Enter..." style="flex:1">
-        <button class="btn-main" id="chat-send">Enviar</button>
-      </div>
-    </div>
-  </section>
-
-  <div id="content"></div>
-</main>
-
-<!-- Modal QR / Invite Link -->
-<div class="modal-backdrop" id="qr-modal">
-  <div class="modal">
-    <div class="qr-box" id="qr-svg">Cargando QR...</div>
-    <div class="modal-body">
-      <h2 id="modal-title">🌐 Invita a tus Panas desde Cualquier Lugar</h2>
-      <p id="modal-desc">Pásales este link por WhatsApp o Discord. Pueden entrar desde su celular o PC sin instalar nada:</p>
-      <div class="url-chip" id="qr-url">http://...</div>
-      <div style="display:flex;gap:10px;flex-wrap:wrap">
-        <button class="btn-main green" id="copy-url-btn">📋 Copiar Link</button>
-        <button class="btn-main" style="background:rgba(255,255,255,0.12)" id="close-qr">Cerrar</button>
-      </div>
+    <div class="wf-msg" id="wf-msg"></div>
+    <div class="lobby-foot">
+      <span><span class="k-chip">▲ ▼</span> elegir · <span class="k-chip">Enter</span> conectar · <span class="k-chip">R</span> buscar redes otra vez · <span class="k-chip">Esc</span> volver</span>
+      <span id="wf-count"></span>
     </div>
   </div>
 </div>
 
-<div class="toast" id="toast">Abriendo...</div>
+<!-- Cerrar el Centro Multimedia (⏻ de la cabecera, tecla Q o tarjeta de Viajes) -->
+<div class="overlay" id="quit">
+  <div class="qt">
+    <h2 class="display">¿Cerrar el Centro Multimedia?</h2>
+    <p>Se cierran el menú y los juegos, y el Mac queda como un computador normal.<br>Los celulares dejan de servir de mando hasta que lo abras otra vez.</p>
+    <p>Para volver: doble clic en el ícono <b>«Centro Multimedia»</b> del escritorio, o reinicia el Mac.</p>
+    <div class="qt-btns">
+      <div class="qt-btn" id="qt-no">Seguir aquí</div>
+      <div class="qt-btn danger" id="qt-yes">Cerrar</div>
+    </div>
+    <div class="qt-msg" id="qt-msg"></div>
+    <div class="lobby-foot">
+      <span><span class="k-chip">◀ ▶</span> elegir · <span class="k-chip">Enter</span> aceptar · <span class="k-chip">Esc</span> volver</span>
+    </div>
+  </div>
+</div>
 
-<script src="panas_net.js"></script>
+<!-- Conectar celulares: QR del Wi-Fi + QR del mando (clic en el QR de la esquina o tecla C) -->
+<div class="overlay" id="join">
+  <div class="jn">
+    <h2 class="display">📱 Conectar celulares</h2>
+    <div class="jn-pasos">
+      <div class="jn-paso"><div class="jn-num">1</div><div class="qr-big" id="jn-wifi"></div><b>Entra al Wi-Fi</b><span id="jn-ssid">el mismo del Mac</span></div>
+      <div class="jn-paso"><div class="jn-num">2</div><div class="qr-big" id="jn-mando"></div><b>Abre el mando</b><span>código <span class="pin" id="jn-pin">····</span></span></div>
+    </div>
+    <p class="jn-tips">Escanea con la cámara del celular, primero el 1 y después el 2.<br>💡 Si el celular usa datos móviles, apágalos un momento. Si se le apaga la pantalla y se desconecta: en el mando, ⚙️ → «Pantalla siempre encendida».</p>
+    <div class="lobby-foot"><span><span class="k-chip">Esc</span> o <span class="k-chip">Enter</span> volver</span></div>
+  </div>
+</div>
+
+<!-- Sala de jugadores (y QR grande) -->
+<div class="overlay" id="lobby">
+  <div class="lobby">
+    <div class="lobby-head">
+      <div>
+        <h2 class="display" id="lobby-title">Sala de jugadores</h2>
+        <p id="lobby-sub">Conecten sus celulares y toquen cualquier botón para decir «¡Listo!»</p>
+      </div>
+      <div class="countdown" id="countdown"></div>
+    </div>
+    <div class="lobby-body">
+      <div class="seats" id="seats"></div>
+      <div class="lobby-qr">
+        <div class="qr-big" id="qr-big"></div>
+        <div class="url" id="qr-url">http://…/mando</div>
+        <div>Código: <span class="pin" id="pin-big">····</span></div>
+        <div class="qr-ssid" id="ssid-big" style="max-width:none;font-size:0.85rem;margin-top:0.4rem"></div>
+      </div>
+    </div>
+    <div class="howto" id="howto"></div>
+    <div class="lobby-foot">
+      <span id="lobby-keys"><span class="k-chip">START</span> o <span class="k-chip">Enter</span> para empezar ya · <span class="k-chip">PAUSA</span> o <span class="k-chip">Esc</span> para volver</span>
+      <span id="lobby-count"></span>
+    </div>
+  </div>
+</div>
+
+<!-- Diagnóstico del Mac (Viajes → Estado del Mac) -->
+<div class="overlay" id="diag">
+  <div class="diag">
+    <div class="lobby-head">
+      <div>
+        <h2 class="display">🩺 Estado del Mac</h2>
+        <p>Se actualiza solo cada 3 segundos</p>
+      </div>
+      <div class="diag-sum" id="diag-sum"></div>
+    </div>
+    <div class="diag-grid" id="diag-grid"></div>
+    <div class="diag-events" id="diag-events"></div>
+    <div class="lobby-foot">
+      <span><span class="k-chip">OK</span> o <span class="k-chip">Enter</span> revisar los enlaces ahora · <span class="k-chip">ATRÁS</span> o <span class="k-chip">Esc</span> para volver</span>
+      <span id="diag-note"></span>
+    </div>
+  </div>
+</div>
+
+<!-- Videos descargados: miniaturas y reproducción en mpv -->
+<div class="overlay" id="gallery">
+  <div class="gal">
+    <div class="lobby-head">
+      <div>
+        <h2 class="display">✈️ Videos descargados</h2>
+        <p id="gal-sub">Para ver sin internet</p>
+      </div>
+      <div class="gal-dl" id="gal-dl"></div>
+    </div>
+    <div class="gal-grid" id="gal-grid"></div>
+    <div class="lobby-foot">
+      <span><span class="k-chip">OK</span> ver · <span class="k-chip">◀ ▶ ▲ ▼</span> elegir · <span class="k-chip">ATRÁS</span> volver · en el video, <span class="k-chip">ATRÁS</span> lo cierra</span>
+      <span id="gal-count"></span>
+    </div>
+  </div>
+</div>
+
+<!-- Modo atracción: carrusel y reloj cuando nadie usa el hub -->
+<div class="attract" id="attract">
+  <div class="att-art" id="att-a"></div>
+  <div class="att-art" id="att-b"></div>
+  <div class="att-shade"></div>
+  <div class="att-top">
+    <div class="att-clock display" id="att-clock">--:--</div>
+    <div class="att-date" id="att-date"></div>
+  </div>
+  <div class="att-game">
+    <div class="att-group" id="att-group"></div>
+    <div class="att-title display" id="att-title"></div>
+    <div class="att-desc" id="att-desc"></div>
+  </div>
+  <div class="att-hint">Toca cualquier botón del celular o una tecla para empezar</div>
+  <div class="att-qr">
+    <div class="qr-mini" id="att-qr"></div>
+    <div class="qr-txt"><b>Únete</b>código <span class="pin" id="att-pin">····</span></div>
+  </div>
+</div>
+
+<!-- Arranque -->
+<div class="boot" id="boot">
+  <div class="boot-logo"><span class="ring"></span><span class="ring r2"></span><span class="boot-dot"></span></div>
+  <div class="boot-name display">Centro Multimedia</div>
+  <div class="boot-sub">MacBook Air</div>
+  <div class="boot-players" id="boot-players"></div>
+</div>
+
 <script>
-const MY_ID = localStorage.getItem("pana_cid") || ("p_" + Math.random().toString(36).slice(2, 9));
-localStorage.setItem("pana_cid", MY_ID);
-let myName = localStorage.getItem("pana_nick") || ("Pana_" + MY_ID.slice(-3));
-document.getElementById("my-nick").value = myName;
-
-let isLinuxHost = false;
-let currentSharedUrl = "";
-
-const ITEMS = [
-  // 🌐 JUEGOS MULTIJUGADOR PROPIOS EN TIEMPO REAL (CADA PANA EN SU PC O CELULAR)
-  { id: "online_fps", cat: "panas", group: "🔥 Salas Multijugador Propias (Cada Pana desde su Casa, PC o Celular)", icon: "🎯", badge: "ONLINE 3D · PC/CEL", title: "Cyber Arena 3D Online", desc: "Shooter 3D en primera persona: cada pana ve su propia pantalla (y se conecta con los que estén en Pantalla Dividida en casa)", url: "online.html?game=fps&room=PANAS", internal: true, grad: "linear-gradient(135deg,#2563eb,#ef4444)" },
-  { id: "online_tanks", cat: "panas", group: "🔥 Salas Multijugador Propias (Cada Pana desde su Casa, PC o Celular)", icon: "🛡️", badge: "ONLINE · HASTA 8", title: "Tank Trouble Online", desc: "Batalla de tanques online con balas que rebotan entre todos los panas conectados", url: "online.html?game=tanks&room=PANAS", internal: true, grad: "linear-gradient(135deg,#16a34a,#0f766e)" },
-  { id: "online_bomber", cat: "panas", group: "🔥 Salas Multijugador Propias (Cada Pana desde su Casa, PC o Celular)", icon: "💣", badge: "ONLINE · ARENA 2D", title: "Bomba-Panas Online", desc: "Bomberman multijugador en vivo: pon bombas, rompe cajas y encierra a tus panas", url: "online.html?game=bomber&room=PANAS", internal: true, grad: "linear-gradient(135deg,#f59e0b,#dc2626)" },
-  { id: "online_impostor", cat: "panas", group: "🔥 Salas Multijugador Propias (Cada Pana desde su Casa, PC o Celular)", icon: "🕵️", badge: "PARTY 3-10 PANAS", title: "El Impostor entre Panas", desc: "Todos reciben la palabra secreta en su pantalla menos el Impostor + votación en vivo", url: "online.html?game=impostor&room=PANAS", internal: true, grad: "linear-gradient(135deg,#8b5cf6,#ec4899)" },
-
-  // 🌐 SHOOTERS Y JUEGOS .IO CON SALAS PRIVADAS PARA PANAS
-  { id: "krunker", cat: "panas", group: "🔫 Shooters, Karts y Fútbol con Salas Privadas (Comparte el Link Arriba)", icon: "🎯", badge: "SALAS PRIVADAS", title: "Krunker.io", desc: "Shooter 3D a 60 FPS: dale a Host Game, copia el link y pégalo arriba para tus panas", url: "https://krunker.io", grad: "linear-gradient(135deg,#3b82f6,#1d4ed8)" },
-  { id: "deadshot", cat: "panas", group: "🔫 Shooters, Karts y Fútbol con Salas Privadas (Comparte el Link Arriba)", icon: "🔫", badge: "PARTY LINK", title: "Deadshot.io", desc: "Shooter táctico moderno: crea Party y pega el código/link en el cartel de arriba", url: "https://deadshot.io", grad: "linear-gradient(135deg,#ef4444,#7c3aed)" },
-  { id: "shellshockers", cat: "panas", group: "🔫 Shooters, Karts y Fútbol con Salas Privadas (Comparte el Link Arriba)", icon: "🥚", badge: "SALAS AMIGOS", title: "Shell Shockers", desc: "Batallas de huevos armados con rifles y francotiradores en salas privadas", url: "https://shellshock.io", grad: "linear-gradient(135deg,#f97316,#eab308)" },
-  { id: "smashkarts", cat: "panas", group: "🔫 Shooters, Karts y Fútbol con Salas Privadas (Comparte el Link Arriba)", icon: "🏎️", badge: "KARTS + MISILES", title: "Smash Karts", desc: "Mario Kart con ametralladoras y cohetes en salas privadas hasta 8 panas", url: "https://smashkarts.io", grad: "linear-gradient(135deg,#f59e0b,#ef4444)" },
-  { id: "haxball", cat: "panas", group: "🔫 Shooters, Karts y Fútbol con Salas Privadas (Comparte el Link Arriba)", icon: "⚽", badge: "FÚTBOL ENTRE PANAS", title: "HaxBall", desc: "El clásico fútbol 2D online: crea sala, pega el link arriba y armen 3 vs 3", url: "https://www.haxball.com/play", grad: "linear-gradient(135deg,#10b981,#047857)" },
-  { id: "tetrio", cat: "panas", group: "🔫 Shooters, Karts y Fútbol con Salas Privadas (Comparte el Link Arriba)", icon: "🧱", badge: "VERSUS ONLINE", title: "TETR.IO", desc: "Tetris competitivo todos contra todos en salas privadas", url: "https://tetr.io", grad: "linear-gradient(135deg,#8b5cf6,#ec4899)" },
-
-  // 🎲 JUEGOS DE SALÓN, AJEDREZ, POKER, CATAN Y DIBUJO ENTRE PANAS (DEL MACBOOK + SALAS)
-  { id: "garticphone", cat: "panas", group: "🎲 Fiesta, Estrategia y Catálogos Multijugador con los Panas", icon: "🎨", badge: "4+ CELULARES/PC", title: "Gartic Phone", desc: "Teléfono roto con dibujos entre amigos desde el celular o PC", url: "https://garticphone.com/es", grad: "linear-gradient(135deg,#ec4899,#8b5cf6)" },
-  { id: "skribbl", cat: "panas", group: "🎲 Fiesta, Estrategia y Catálogos Multijugador con los Panas", icon: "✏️", badge: "DIBUJAR Y ADIVINAR", title: "Skribbl.io", desc: "Salas privadas en español para dibujar y adivinar con tus panas", url: "https://skribbl.io", grad: "linear-gradient(135deg,#06b6d4,#3b82f6)" },
-  { id: "rocketcrab", cat: "panas", group: "🎲 Fiesta, Estrategia y Catálogos Multijugador con los Panas", icon: "🦀", badge: "SALÓN 4+ JUG.", title: "Rocketcrab", desc: "Juegos de fiesta y deducción desde cada celular o navegador", url: "https://rocketcrab.com", grad: "linear-gradient(135deg,#f43f5e,#fb923c)" },
-  { id: "colonist", cat: "panas", group: "🎲 Fiesta, Estrategia y Catálogos Multijugador con los Panas", icon: "🏝️", badge: "4 JUGADORES", title: "Colonist.io (Catan)", desc: "El juego de mesa Catan online gratis hasta 4 panas", url: "https://colonist.io", grad: "linear-gradient(135deg,#d97706,#b45309)" },
-  { id: "lichess", cat: "panas", group: "🎲 Fiesta, Estrategia y Catálogos Multijugador con los Panas", icon: "♟️", badge: "AJEDREZ ONLINE", title: "Lichess", desc: "Partidas rápidas y retar a un pana con link directo sin anuncios", url: "https://lichess.org", grad: "linear-gradient(135deg,#475569,#1e293b)" },
-  { id: "poki", cat: "panas", group: "🎲 Fiesta, Estrategia y Catálogos Multijugador con los Panas", icon: "👾", badge: "CATÁLOGO POKI", title: "Poki Multijugador", desc: "Todos los juegos multijugador y de 2 jugadores de Poki en navegador", url: "https://poki.com/es/dos-jugadores", grad: "linear-gradient(135deg,#14b8a6,#3b82f6)" },
-  { id: "crazygames", cat: "panas", group: "🎲 Fiesta, Estrategia y Catálogos Multijugador con los Panas", icon: "🕹️", badge: "CATÁLOGO CRAZYGAMES", title: "CrazyGames Multi", desc: "+500 juegos multijugador en navegador (disparos, carreras y co-op)", url: "https://www.crazygames.com/t/multiplayer", grad: "linear-gradient(135deg,#6366f1,#a855f7)" },
-  { id: "jklm", cat: "panas", group: "🎲 Fiesta, Estrategia y Catálogos Multijugador con los Panas", icon: "💣", badge: "BOMBPARTY", title: "JKLM.fun (BombParty)", desc: "Di una palabra con las letras antes de que te explote la bomba", url: "https://jklm.fun", grad: "linear-gradient(135deg,#eab308,#ef4444)" },
-  { id: "pokernow", cat: "panas", group: "🎲 Fiesta, Estrategia y Catálogos Multijugador con los Panas", icon: "🃏", badge: "POKER GRATIS", title: "PokerNow Club", desc: "Mesa privada de Texas Hold'em gratis con tus panas sin registro", url: "https://www.pokernow.club", grad: "linear-gradient(135deg,#059669,#0f172a)" },
-
-  // 🛋️ MODO 4 JUGADORES EN LA MISMA PANTALLA (TODOS LOS DEL MACBOOK AIR)
-  { id: "cyberarena4p", cat: "family", group: "🔫 Shooters 4 Jugadores (Los 4 al Mismo Tiempo en Pantalla)", icon: "🎯", badge: "2-4 LOCALES + ONLINE", title: "Cyber Arena 4J (Split-Screen)", desc: "1 a 4 en la misma pantalla con mandos QR + panas lejanos conectados desde su celular/PC", url: "shooter4p.html?local=2&room=PANAS", internal: true, grad: "linear-gradient(135deg,#2563eb,#ef4444)" },
-  { id: "openarena4p", cat: "family", group: "🔫 Shooters 4 Jugadores (Los 4 al Mismo Tiempo en Pantalla)", icon: "⚡", badge: "4 CELULARES · QUAKE 4J", title: "OpenArena 4J (Quake 3D)", desc: "Clásico Quake III en pantalla dividida para 4 jugadores", url: "shooter4p.html?local=4&room=PANAS", nativeOnly: true, grad: "linear-gradient(135deg,#ea580c,#dc2626)" },
-  { id: "gunmayhem2", cat: "family", group: "🔫 Shooters 4 Jugadores (Los 4 al Mismo Tiempo en Pantalla)", icon: "💥", badge: "4 CELULARES · ARCADE", title: "Gun Mayhem 2 (4 Jugadores)", desc: "Disparos explosivos estilo Smash Bros para 4 en 1 pantalla", url: "https://www.crazygames.com/game/gun-mayhem-2", grad: "linear-gradient(135deg,#f59e0b,#b91c1c)" },
-  { id: "tanktrouble", cat: "family", group: "🔫 Shooters 4 Jugadores (Los 4 al Mismo Tiempo en Pantalla)", icon: "🛡️", badge: "BATALLA TANQUES", title: "Tank Trouble", desc: "Duelo de tanques en laberinto con balas que rebotan en las paredes", url: "https://tanktrouble.com", grad: "linear-gradient(135deg,#16a34a,#0f766e)" },
-  { id: "bombsquad", cat: "family", group: "👨‍👩‍👧‍👦 Consola Familiar y Pantalla Compartida", icon: "💣", badge: "HASTA 8 CELULARES", title: "BombSquad", desc: "Batallas, capturas y deportes 3D con BombSquad Remote", url: "https://www.froemling.net/apps/bombsquad", nativeOnly: true, grad: "linear-gradient(135deg,#ef4444,#f59e0b)" },
-  { id: "gamingcouch", cat: "family", group: "👨‍👩‍👧‍👦 Consola Familiar y Pantalla Compartida", icon: "🛋️", badge: "QR 8 JUG. GRATIS", title: "Gaming Couch", desc: "Consola estilo AirConsole 100% gratis para hasta 8 celulares", url: "https://gamingcouch.com", grad: "linear-gradient(135deg,#8b5cf6,#ec4899)" },
-  { id: "padconsole", cat: "family", group: "👨‍👩‍👧‍👦 Consola Familiar y Pantalla Compartida", icon: "📱", badge: "QR 12 JUGADORES", title: "PadConsole", desc: "+20 juegos familiares: Impostor, tanques, trivias y cooperativos", url: "https://padconsole.com", grad: "linear-gradient(135deg,#2563eb,#06b6d4)" },
-  { id: "airconsole", cat: "family", group: "👨‍👩‍👧‍👦 Consola Familiar y Pantalla Compartida", icon: "🎮", badge: "QR OFICIAL", title: "AirConsole", desc: "La consola clásica de navegador usando teléfonos como mandos", url: "https://www.airconsole.com", grad: "linear-gradient(135deg,#10b981,#059669)" },
-  { id: "fireboy", cat: "family", group: "👨‍👩‍👧‍👦 Consola Familiar y Pantalla Compartida", icon: "🔥", badge: "MANDO QR J1+J2", title: "Fuego y Agua", desc: "Clásico cooperativo de 2 jugadores en la misma pantalla", url: "https://poki.com/es/g/fireboy-and-water-girl-the-forest-temple", grad: "linear-gradient(135deg,#ea580c,#2563eb)" },
-  { id: "minibattles", cat: "family", group: "👨‍👩‍👧‍👦 Consola Familiar y Pantalla Compartida", icon: "⚔️", badge: "DUELOS RÁPIDOS", title: "12 MiniBattles", desc: "12 minijuegos de disparos, fútbol y duelos rápidos en 1 pantalla", url: "https://poki.com/es/g/12-minibattles", grad: "linear-gradient(135deg,#eab308,#ef4444)" },
-  { id: "basketrandom", cat: "family", group: "👨‍👩‍👧‍👦 Consola Familiar y Pantalla Compartida", icon: "🏀", badge: "2 JUGADORES", title: "Basket Random", desc: "Básquet loco en pantalla compartida", url: "https://www.crazygames.com/game/basket-random", grad: "linear-gradient(135deg,#f97316,#7c3aed)" },
-
-  // 🎬 Cine y TV
-  { id: "stremio", cat: "tv", group: "🎬 Películas, Series y TV", icon: "🍿", badge: "SERIES Y CINE", title: "Stremio", desc: "Tu catálogo de series, películas y addons", url: "https://web.stremio.com", grad: "linear-gradient(135deg,#7c3aed,#ec4899)" },
-  { id: "iptvnator", cat: "tv", group: "🎬 Películas, Series y TV", icon: "📺", badge: "TV EN VIVO", title: "IPTVnator", desc: "Canales de TV abiertos en vivo con motor MPV", url: "https://pluto.tv", nativeOnly: true, grad: "linear-gradient(135deg,#2563eb,#06b6d4)" },
-  { id: "ytcinema", cat: "tv", group: "🎬 Películas, Series y TV", icon: "▶️", badge: "SIN ANUNCIOS", title: "YouTube Modo Cine", desc: "Videos a pantalla limpia sin publicidad", url: "https://www.youtube.com", grad: "linear-gradient(135deg,#dc2626,#f97316)" },
-  { id: "plutotv", cat: "tv", group: "🎬 Películas, Series y TV", icon: "📡", badge: "TV GRATIS 24/7", title: "Pluto TV", desc: "+100 canales en vivo y películas gratis sin cuenta", url: "https://pluto.tv", grad: "linear-gradient(135deg,#eab308,#f97316)" },
-  { id: "vix", cat: "tv", group: "🎬 Películas, Series y TV", icon: "🎞️", badge: "EN ESPAÑOL", title: "ViX Gratis", desc: "Películas, series y deportes gratis", url: "https://vix.com", grad: "linear-gradient(135deg,#ea580c,#db2777)" },
-  { id: "offline_videos", cat: "tv", group: "🎬 Películas, Series y TV", icon: "✈️", badge: "MODO AVIÓN", title: "Videos Descargados", desc: "Tus videos MP4 listos para ver sin internet", url: "", nativeOnly: true, grad: "linear-gradient(135deg,#0d9488,#2563eb)" },
-
-  // 🎵 Música
-  { id: "spotify", cat: "music", group: "🎵 Música y Audio", icon: "🎧", badge: "TECLAS F7-F9", title: "Spotify", desc: "Tus playlists y podcasts", url: "https://open.spotify.com", grad: "linear-gradient(135deg,#16a34a,#059669)" },
-  { id: "ytmusic", cat: "music", group: "🎵 Música y Audio", icon: "🎵", badge: "SIN ANUNCIOS", title: "YouTube Music", desc: "Toda la música continua sin cortes publicitarios", url: "https://music.youtube.com", grad: "linear-gradient(135deg,#e11d48,#9333ea)" },
-
-  // ✈️ Viajes y Código
-  { id: "localsend", cat: "tools", group: "✈️ Viajes y Programación", icon: "📲", badge: "AIRDROP IPAD", title: "LocalSend", desc: "Envía archivos directo con tu iPad o celular", url: "https://web.localsend.org", grad: "linear-gradient(135deg,#0ea5e9,#2563eb)" },
-  { id: "vscode", cat: "tools", group: "✈️ Viajes y Programación", icon: "💻", badge: "PYTHON", title: "VS Code Ligero", desc: "Tu editor de código optimizado", url: "https://vscode.dev", grad: "linear-gradient(135deg,#2563eb,#1d4ed8)" },
-  { id: "terminal", cat: "tools", group: "✈️ Viajes y Programación", icon: "🤖", badge: "CLAUDE & AGY", title: "Terminal IA", desc: "Usa agy, claude, uv o bajar-video", url: "", nativeOnly: true, grad: "linear-gradient(135deg,#334155,#0f172a)" },
-  { id: "files", cat: "tools", group: "✈️ Viajes y Programación", icon: "📁", badge: "ARCHIVOS", title: "Mis Carpetas", desc: "Explora tus descargas, música y proyectos", url: "", nativeOnly: true, grad: "linear-gradient(135deg,#4f46e5,#0ea5e9)" }
+// ====================================================================================
+// Catálogo
+// ====================================================================================
+const PLAYERS = [
+  { slot: 1, name: "Oso", emo: "🐻", c: "#3b82f6" },
+  { slot: 2, name: "Ardilla", emo: "🐿️", c: "#ef4444" },
+  { slot: 3, name: "Ratón", emo: "🐭", c: "#22c55e" },
+  { slot: 4, name: "Burro", emo: "🫏", c: "#eab308" },
+  // J5-J12: solo en los juegos de familia sin pantalla dividida (lobby: 12)
+  { slot: 5, name: "Gato", emo: "🐱", c: "#a855f7" },
+  { slot: 6, name: "Perro", emo: "🐶", c: "#f97316" },
+  { slot: 7, name: "Conejo", emo: "🐰", c: "#ec4899" },
+  { slot: 8, name: "Rana", emo: "🐸", c: "#84cc16" },
+  { slot: 9, name: "Pingüino", emo: "🐧", c: "#06b6d4" },
+  { slot: 10, name: "Vaca", emo: "🐮", c: "#94a3b8" },
+  { slot: 11, name: "León", emo: "🦁", c: "#b45309" },
+  { slot: 12, name: "Pulpo", emo: "🐙", c: "#6366f1" },
 ];
 
-const GLOWS = {
-  all: "rgba(59, 130, 246, 0.38)",
-  panas: "rgba(16, 185, 129, 0.40)",
-  family: "rgba(239, 68, 68, 0.38)",
-  tv: "rgba(236, 72, 153, 0.36)",
-  music: "rgba(139, 92, 246, 0.36)"
+const COVERS = new Set(["impostor","trio","armagetron","frozenbubble","hedgewars","bombas","fiesta","carreras","bingo","esquiva","preguntas","lanza","karaoke","sopa","tertulia","gunmayhem1","supertuxkart","basketrandom","bombsquad","colonist","cyberarena4p","fireboy",
+  "gamingcouch","garticphone","gunmayhem2","minibattles","openarena4p","padconsole","plutotv","poki",
+  "skribbl","stremio","tanktrouble","vix","ytcinema","ytmusic"]);
+
+const G = {
+  recent: "⏯️ Seguir jugando",
+  calm: "🌻 Para jugar sin prisa",
+  local4: "🎮 Los 4 en la misma pantalla",
+  local2: "👫 2 o 3 jugadores en la misma pantalla",
+  phones: "📱 Cada uno juega en su celular",
+  catalog: "🗂️ Más juegos para 2",
+  tv: "🎬 Películas, series y TV",
+  music: "🎵 Música",
+  tools: "✈️ Viajes y programación",
 };
 
-// ==================== LOBBY WEBSOCKET + 24/7 CLOUD RELAY ====================
-let lobbyWS = null;
-let cloudLobby = null;
-const cloudPeers = new Map();
-let myCurrentGame = "En el Lobby";
+// Botones del dibujo del celular en «Cómo se juega»: [emoji, texto, color]
+const B = {
+  fire: ["🔥", "Disparar", "#ef4444"], jump: ["⤒", "Saltar", "#22c55e"], weapon: ["🔀", "Arma", "#3b82f6"], aim: ["🔭", "Mira", "#a855f7"],
+  tap: ["👆", "¡Toca!", "#e11d48"],
+};
+const SHOOTER = [B.fire, B.jump, B.weapon, B.aim];
 
-function refreshCloudPeersUI() {
-  const now = Date.now();
-  cloudPeers.forEach((v, k) => { if (now - v.ts > 35000) cloudPeers.delete(k); });
-  cloudPeers.set(MY_ID, { id: MY_ID, name: myName, game: myCurrentGame, ts: now });
-  const list = Array.from(cloudPeers.values());
-  document.getElementById("panas-count").textContent = list.length;
-  document.getElementById("peers-row").innerHTML = list.map(p =>
-    `<span class="peer-chip">🟢 ${p.name} <small style="opacity:0.75">(${p.game})</small></span>`
-  ).join("");
+// lobby: número máximo de jugadores en la sala antes de abrir el juego (juegos locales con el mando del hub)
+// how: guía «Cómo se juega» de la sala (pad = stick | dpad | one | tilt | swipe | touch)
+// isNew: fecha en que se agregó (lleva la marca «Nuevo» 30 días)
+// action: no abre una app (diag = Estado del Mac, music = música del menú)
+const ITEMS = [
+  { id: "bingo", cat: "family", group: G.calm, icon: "🎱", title: "Bingo familiar", isNew: "2026-11-08", chips: ["2-12 jugadores", "Voz de binguero", "Música de fondo"], desc: "El bingo de siempre con un binguero que canta las balotas y música para ambientar. Cada uno marca su cartón en el celular: ¡pilas, que nadie le marca!", grad: "linear-gradient(135deg,#f59e0b,#db2777)", lobby: 12,
+    how: { pad: "touch", tip: "<b>Tu cartón sale en el celular.</b> Toca tú mismo los números que vayan saliendo (el juego no los marca); cuando completes una línea toca <b>¡BINGO!</b> La música se elige antes de empezar." } },
+  { id: "preguntas", cat: "family", group: G.calm, icon: "❓", title: "Concurso de preguntas", isNew: "2026-11-08", chips: ["1-12 jugadores", "3 niveles", "423 preguntas"], desc: "Colombia de antes (costumbres, objetos, radio y TV de otros tiempos: ¡los abuelos llevan ventaja!), música, refranes, cocina, naturaleza y más. Fácil, medio, difícil o subiendo de nivel, con voz y música de fondo.", grad: "linear-gradient(135deg,#7c3aed,#2563eb)", lobby: 12,
+    how: { pad: "touch", tip: "<b>La pregunta sale en la pantalla.</b> Toca la respuesta en tu celular (25 segundos, sin afán). Gana quien acierte más." } },
+  { id: "esquiva", cat: "family", group: G.calm, icon: "🎈", title: "¡Esquiva!", isNew: "2026-11-08", chips: ["1-4 jugadores", "Sin internet", "Inclina el celular"], desc: "Paseo en globo al atardecer: inclina el celular para recoger estrellas y esquivar nubes gruñonas. Nadie queda eliminado.", grad: "linear-gradient(135deg,#06b6d4,#22c55e)", lobby: 4,
+    how: { pad: "tilt", tip: "<b>Inclina el celular</b> para mover tu globo (también sirve la cruceta). La primera vez toca «Activar movimiento» en el celular." } },
+  { id: "lanza", cat: "family", group: G.calm, icon: "🎳", title: "Lanza y gana", isNew: "2026-11-08", chips: ["1-12 jugadores", "Viento y efecto", "Por turnos"], desc: "Tejo con mechas que explotan, bolos y dardos: desliza el dedo en el celular como si lanzaras de verdad. Con cada ronda llegan las polas y la puntería se pone difícil, la cancha se mueve y el animador no perdona: ¡mechaaa!", grad: "linear-gradient(135deg,#ef4444,#f59e0b)", lobby: 12,
+    how: { pad: "swipe", tip: "<b>Desliza el dedo hacia arriba</b> cuando sea tu turno: más rápido, más lejos; inclina el trazo para apuntar." } },
+  { id: "karaoke", cat: "family", group: G.calm, icon: "🎤", title: "Karaoke familiar", isNew: "2026-11-09", chips: ["1-12 jugadores", "Con puntaje", "Letra grande"], desc: "Boleros, vallenatos, salsa, baladas y cualquier canción que busquen. El celular es el micrófono y da puntos; la letra sale grande en la pantalla y en el celular. Solo o en dúo, con ranking de la noche.", grad: "linear-gradient(135deg,#db2777,#7c3aed)", lobby: 12,
+    how: { pad: "touch", tip: "Quien elige la canción la canta (solo o en dúo). Toca <b>🎤 Activar micrófono</b> en tu celular y canta mirando la letra: las palabras se pintan de amarillo. La primera vez cada canción tarda unos segundos en prepararse." } },
+  { id: "tertulia", cat: "family", group: G.calm, icon: "☕", title: "Tertulia en familia", isNew: "2026-11-09", chips: ["Para conversar", "Hasta 12 celulares", "5 juegos"], desc: "Juegos para hablar con los papás y los abuelos: el Baúl de los recuerdos, La canción de mi vida, ¿Qué le hace sentir?, ¿Quién de nosotros…? y Descríbalo sin decirlo. La pantalla pone la pregunta y la voz la lee; lo bonito pasa en la sala. Los abuelos pueden jugar sin celular: se agregan en «Quiénes juegan».", grad: "linear-gradient(135deg,#b45309,#db2777)",
+    how: { pad: "touch", tip: "<b>Elijan un juego en el celular o con las flechas.</b> El celular sirve para votar, reaccionar o escribir (se puede dictar con el micrófono del teclado). Con «Mi nombre» la pantalla los llama por su nombre." } },
+  { id: "sopa", cat: "family", group: G.calm, icon: "🔤", title: "Batalla de sopa de letras", isNew: "2026-11-09", chips: ["1-12 jugadores", "Sin internet", "12 temas"], desc: "La sopa sale en el celular de cada uno: desliza el dedo sobre la palabra y, si llegas primero, es tuya. En la pantalla se ve a todos buscando. Frutas, comida, pueblos, la casa de los abuelos, juegos de antes y más; fácil, medio o difícil, en batalla o todos juntos.", grad: "linear-gradient(135deg,#0d9488,#f59e0b)", lobby: 12,
+    how: { pad: "touch", tip: "<b>La sopa sale en tu celular.</b> Pon el dedo en la primera letra de una palabra y deslízalo hasta la última (derecho o en diagonal). ¡Quien la marque primero se la lleva! Si nadie encuentra nada en un rato, brilla una letra de ayuda." } },
+  { id: "lichess", cat: "family", group: G.calm, icon: "♟️", title: "Ajedrez", isNew: "2026-11-08", chips: ["1-2 jugadores", "Internet", "Sin anuncios"], desc: "Ajedrez contra la computadora o entre dos en la misma pantalla (Lichess, gratis). Mueve las fichas con el touchpad del celular.", grad: "linear-gradient(135deg,#64748b,#0f172a)" },
+  { id: "frozenbubble", cat: "family", group: G.calm, icon: "🫧", title: "Frozen Bubble", isNew: "2026-11-09", chips: ["1-2 jugadores", "Sin internet", "Sin límite de tiempo"], desc: "Lanza burbujas y junta 3 del mismo color para reventarlas. Entre dos, lo que revientas le cae al otro. Sin reloj: cada uno dispara cuando quiera.", grad: "linear-gradient(135deg,#38bdf8,#a855f7)", lobby: 2,
+    how: { pad: "dpad", btns: [["🔵", "Lanzar", "#3b82f6"], ["◎", "Centrar", "#a855f7"]], tip: "<b>◀ ▶</b> apuntan y <b>LANZAR</b> dispara. Junta 3 burbujas del mismo color. Con un solo celular sale el menú: elige «1 jugador»." } },
+
+  { id: "fiesta", cat: "family", group: G.local4, icon: "🎉", title: "Fiesta 4J", isNew: "2026-11-08", chips: ["1-4 jugadores", "Sin internet", "Todas las edades"], desc: "5 minijuegos al azar entre 50: tambor, globos, arepas, penaltis, topos, salta la cuerda, tiro al blanco, refranes, adivinanzas, dados, laberintos y muchos más.", grad: "linear-gradient(135deg,#ec4899,#f59e0b)", lobby: 4,
+    how: { pad: "touch", tip: "Antes de cada minijuego sale una frase con dibujo y tu celular cambia solo: <b>toca, desliza o inclina</b> según el juego. Nadie queda eliminado." } },
+  { id: "carreras", cat: "family", group: G.local4, icon: "🏎️", title: "Carreras 4J", isNew: "2026-11-08", chips: ["1-4 jugadores", "Sin internet", "Bots opcionales"], desc: "Carreras vistas desde arriba en 4 pistas: parque, playa, nieve y ciudad de noche. El carrito va hacia donde apunta la cruceta.", grad: "linear-gradient(135deg,#22c55e,#0ea5e9)", lobby: 4,
+    how: { pad: "stick", btns: [["🚀", "Turbo", "#f59e0b"]], tip: "<b>Apunta la cruceta</b> hacia donde quieres ir y el carrito acelera solo. 3 vueltas; nadie queda eliminado. En el menú se elige la pista con ◀ ▶." } },
+  { id: "bombas", cat: "family", group: G.local4, icon: "💣", title: "Arena de Bombas", isNew: "2026-11-08", chips: ["1-4 jugadores", "Sin internet", "Bots opcionales"], desc: "Laberinto con bombas que explotan en cruz, cajas con poderes y 3 corazones por ronda. Sin sangre: el que recibe un golpe se marea.", grad: "linear-gradient(135deg,#a855f7,#f97316)", lobby: 4,
+    how: { pad: "dpad", btns: [["💣", "Bomba", "#ef4444"]], tip: "Muévete con la cruceta y pon <b>💣 BOMBA</b> para romper cajas; aléjate antes de que explote. Gana el último con corazones (al mejor de 3)." } },
+  { id: "cyberarena4p", cat: "family", group: G.local4, icon: "🎯", title: "Cyber Arena 4J", chips: ["4 jugadores", "Sin internet", "Bots"], desc: "Shooter 3D a pantalla dividida: todos contra todos, 2 contra 2, captura la bandera o la familia contra bots.", grad: "linear-gradient(135deg,#2563eb,#ef4444)", lobby: 4,
+    how: { pad: "stick", btns: SHOOTER, tip: "Desliza el dedo en la mitad derecha para apuntar. En la pantalla de título elijan el modo con la cruceta y toquen <b>START</b>." } },
+  { id: "openarena4p", cat: "family", group: G.local4, icon: "⚡", title: "OpenArena 4J", chips: ["4 jugadores", "Sin internet"], desc: "El clásico estilo Quake III en pantalla dividida para 4.", grad: "linear-gradient(135deg,#ea580c,#dc2626)", lobby: 4,
+    how: { pad: "stick", btns: SHOOTER, tip: "El joystick camina y se mueve de lado; gira con <b>↺ ↻</b> o deslizando el dedo en la mitad derecha." } },
+  { id: "gunmayhem2", cat: "family", group: G.local4, icon: "💥", title: "Gun Mayhem 2", chips: ["4 jugadores", "Internet"], desc: "Disparos estilo Smash Bros: tumba a los demás de la plataforma.", grad: "linear-gradient(135deg,#f59e0b,#b91c1c)", lobby: 4,
+    how: { pad: "dpad", btns: [B.fire, B.jump, ["🔀", "Especial", "#3b82f6"]], tip: "Tumba a los demás de la plataforma. Toca <b>SALTAR</b> dos veces para el doble salto." } },
+  { id: "gunmayhem1", cat: "family", group: G.local4, icon: "🔫", title: "Gun Mayhem", isNew: "2026-11-08", chips: ["4 jugadores", "Internet"], desc: "El primer Gun Mayhem: más sencillo que el 2, con los mismos controles en el celular.", grad: "linear-gradient(135deg,#64748b,#b91c1c)", lobby: 4,
+    how: { pad: "dpad", btns: [B.fire, B.jump, ["💣", "Bomba", "#3b82f6"]], tip: "Tumba a los demás de la plataforma. <b>ARMA</b> lanza una bomba." } },
+  { id: "minibattles", cat: "family", group: G.local4, icon: "⚔️", title: "MiniBattles", chips: ["2-4 jugadores", "1 botón", "Internet"], desc: "Minijuegos rápidos de un solo botón: perfecto para los más pequeños.", grad: "linear-gradient(135deg,#eab308,#ef4444)", lobby: 4,
+    how: { pad: "one", btns: [B.tap], tip: "Cada minijuego se juega con <b>un solo botón</b>: el juego explica qué hace en cada ronda." } },
+  { id: "supertuxkart", cat: "family", group: G.local4, icon: "🏎️", title: "SuperTuxKart", chips: ["2-4 jugadores", "Sin internet", "Pantalla dividida"], desc: "Carreras de karts con objetos y nitro. Cada celular es un mando: en el menú del juego, cada jugador pulsa ACELERAR para unirse.", grad: "linear-gradient(135deg,#0ea5e9,#f59e0b)", lobby: 4,
+    how: { pad: "stick", btns: [["⏫", "Acelerar", "#22c55e"], ["⏬", "Frenar", "#ef4444"], ["🎁", "Objeto", "#3b82f6"], ["🔥", "Nitro", "#f59e0b"]], tip: "Elijan «Multijugador en pantalla dividida» y cada jugador toca <b>ACELERAR</b> para unirse." } },
+  { id: "bombsquad", cat: "family", group: G.local4, icon: "💣", title: "BombSquad", chips: ["2-4 jugadores", "Sin internet", "Hasta 8 con su app"], desc: "Batallas, capturas y deportes 3D. Cada celular es un mando: pulsa cualquier botón dentro del juego para unirte.", grad: "linear-gradient(135deg,#ef4444,#f59e0b)", lobby: 4,
+    how: { pad: "stick", btns: [["👊", "Golpe", "#ef4444"], B.jump, ["💣", "Bomba", "#3b82f6"], ["✊", "Agarrar", "#a855f7"]], tip: "Dentro del juego toca <b>cualquier botón</b> para unirte a la partida." } },
+  { id: "armagetron", cat: "family", group: G.local4, icon: "🏍️", title: "Motos de luz", isNew: "2026-11-09", chips: ["1-4 jugadores", "Sin internet", "Pantalla dividida"], desc: "Armagetron Advanced: cada moto deja una pared de luz. Encierra a los demás y no choques con ninguna pared. La pantalla se divide según cuántos celulares haya.", grad: "linear-gradient(135deg,#06b6d4,#7c3aed)", lobby: 4,
+    how: { pad: "dpad", btns: [["↺", "Izquierda", "#3b82f6"], ["↻", "Derecha", "#22c55e"], ["⏬", "Frenar", "#ef4444"]], tip: "Cada toque en <b>↺</b> o <b>↻</b> gira la moto 90°. En el menú del juego el Oso usa la cruceta y <b>START</b>: «Juego» → «Juego local»." } },
+  { id: "hedgewars", cat: "family", group: G.local4, icon: "🦔", title: "Hedgewars", isNew: "2026-11-09", chips: ["2-4 equipos", "Sin internet", "Por turnos"], desc: "Erizos con armas disparatadas, por turnos y sin afán. Ya están los equipos Osos, Ardillas, Ratones y Burros: en «Juego local» → «Multijugador» elijan sus equipos y a jugar.", grad: "linear-gradient(135deg,#a855f7,#f59e0b)",
+    how: { pad: "dpad", btns: [["💥", "Disparar", "#ef4444"], B.jump, ["🎒", "Armas", "#3b82f6"]], tip: "Cada equipo juega en su turno. Mantén <b>DISPARAR</b> para lanzar más lejos; el touchpad del celular mueve el ratón para elegir armas y blancos." } },
+
+  { id: "trio", cat: "family", group: G.local2, icon: "💧", title: "Trío Elemental", isNew: "2026-11-16", chips: ["1-3 jugadores", "Cooperativo", "Sin internet"], desc: "Plataformas para 3: el Oso 🐻 es de agua, la Ardilla 🐿️ de fuego y el Ratón 🐭 de hoja. 50 niveles en 5 mundos (templo, cristal, bosque, volcán y nubes) con resortes, portales, viento y poderes: 🫧 burbuja, 🪶 pluma y ⚡ rayo.", grad: "linear-gradient(135deg,#2563eb,#ef4444 55%,#16a34a)", lobby: 3,
+    how: { pad: "dpad", btns: [B.jump, ["🔁", "Cambiar", "#7c3aed"]], tip: "◀ ▶ caminan y <b>SALTAR</b> (o ▲) salta. Cada uno pisa <b>solo su charco</b>. Con 1 o 2 celulares, <b>🔁 CAMBIAR</b> pasa al personaje libre." } },
+  { id: "tanktrouble", cat: "family", group: G.local2, icon: "🛡️", title: "Tank Trouble", chips: ["Hasta 3 jugadores", "Internet"], desc: "Tanques en un laberinto con balas que rebotan. Ratón 🐭 apunta deslizando el dedo.", grad: "linear-gradient(135deg,#16a34a,#0f766e)", lobby: 3,
+    how: { pad: "dpad", btns: [["💥", "Disparar", "#ef4444"]], tip: "Las balas rebotan en las paredes. <b>Ratón 🐭</b> mueve su tanque deslizando el dedo." } },
+  { id: "fireboy", cat: "family", group: G.local2, icon: "🔥", title: "Fuego y Agua", chips: ["2 jugadores", "Cooperativo", "Internet"], desc: "Cooperativo clásico: Oso 🐻 es Agua y Ardilla 🐿️ es Fuego.", grad: "linear-gradient(135deg,#ea580c,#2563eb)", lobby: 2,
+    how: { pad: "dpad", btns: [B.jump], tip: "Ayúdense para llegar juntos a las puertas: el Agua no puede tocar el fuego, ni el Fuego el agua." } },
+  { id: "basketrandom", cat: "family", group: G.local2, icon: "🏀", title: "Basket Random", chips: ["2 jugadores", "1 botón", "Internet"], desc: "Básquet loco de un solo botón: Oso 🐻 contra Ardilla 🐿️.", grad: "linear-gradient(135deg,#f97316,#7c3aed)", lobby: 2,
+    how: { pad: "one", btns: [B.tap], tip: "Un solo botón: salta y lanza. ¡Gana el punto quien enceste primero!" } },
+
+  { id: "impostor", cat: "family", group: G.phones, icon: "🕵️", title: "¿Quién es el impostor?", isNew: "2026-11-21", chips: ["3-12 personas", "Sin internet", "Con o sin celular"], desc: "Todos tienen la misma palabra secreta en el celular… menos el impostor. Por turnos cada uno dice una pista, se vota en secreto y, si lo atrapan, todavía puede salvarse adivinando la palabra. 11 temas colombianos, modo «palabra parecida» y hasta 2 impostores.", grad: "linear-gradient(135deg,#7c3aed,#e11d48)",
+    how: { pad: "touch", tip: "<b>Mira tu palabra en el celular sin que nadie más la vea.</b> Cuando sea tu turno di UNA palabra que tenga que ver (o escríbela). Después vota en secreto quién crees que es el impostor." } },
+  { id: "gamingcouch", cat: "family", group: G.phones, icon: "🛋️", title: "Gaming Couch", chips: ["Hasta 8", "Gratis (beta)"], desc: "Juegos de fiesta: cada quien escanea el QR que muestra el juego.", grad: "linear-gradient(135deg,#8b5cf6,#ec4899)" },
+  { id: "padconsole", cat: "family", group: G.phones, icon: "📱", title: "PadConsole", chips: ["4 gratis", "12 con Premium"], desc: "Impostor, trivias y cooperativos. Gratis: 4 jugadores y 5 juegos por semana.", grad: "linear-gradient(135deg,#2563eb,#06b6d4)" },
+  { id: "garticphone", cat: "family", group: G.phones, icon: "🎨", title: "Gartic Phone", chips: ["4+ jugadores", "Cada celular"], desc: "Teléfono roto con dibujos: cada uno dibuja y escribe en su celular.", grad: "linear-gradient(135deg,#ec4899,#8b5cf6)" },
+  { id: "skribbl", cat: "family", group: G.phones, icon: "✏️", title: "Skribbl.io", chips: ["4+ jugadores", "Cada celular"], desc: "Salas privadas en español: uno dibuja y los demás adivinan.", grad: "linear-gradient(135deg,#06b6d4,#3b82f6)" },
+  { id: "colonist", cat: "family", group: G.phones, icon: "🏝️", title: "Colonist.io", chips: ["4 jugadores", "Cada celular"], desc: "Juego de mesa estilo Catan, cada quien desde su celular.", grad: "linear-gradient(135deg,#d97706,#b45309)" },
+
+  { id: "poki", cat: "games", group: G.catalog, icon: "👾", title: "Poki: 2 jugadores", chips: ["Catálogo", "2 jugadores"], desc: "Juegos para 2 en la misma pantalla (Oso usa WASD, Ardilla las flechas).", grad: "linear-gradient(135deg,#14b8a6,#3b82f6)" },
+  { id: "crazygames", cat: "games", group: G.catalog, icon: "🕹️", title: "CrazyGames: 2 jugadores", chips: ["Catálogo", "2 jugadores"], desc: "Más juegos para 2 en la misma pantalla.", grad: "linear-gradient(135deg,#6366f1,#a855f7)" },
+
+  { id: "stremio", cat: "tv", group: G.tv, icon: "🍿", title: "Stremio", chips: ["Series y cine"], desc: "Tu catálogo de series, películas y addons. El celular sirve de control remoto.", grad: "linear-gradient(135deg,#7c3aed,#ec4899)" },
+  { id: "ytcinema", cat: "tv", group: G.tv, icon: "▶️", title: "YouTube", chips: ["Menos anuncios"], desc: "Videos con el bloqueador de Brave (a veces se cuela algún anuncio). Busca escribiendo en el celular.", grad: "linear-gradient(135deg,#dc2626,#f97316)" },
+  { id: "plutotv", cat: "tv", group: G.tv, icon: "📡", title: "Pluto TV", chips: ["Gratis", "Sin cuenta"], desc: "Canales en vivo y cine gratis, incluidos canales de Colombia.", grad: "linear-gradient(135deg,#eab308,#f97316)" },
+  { id: "vix", cat: "tv", group: G.tv, icon: "🎞️", title: "ViX", chips: ["Parte gratis"], desc: "Películas, series y novelas en español: parte gratis, parte Premium.", grad: "linear-gradient(135deg,#ea580c,#db2777)" },
+  { id: "iptvnator", cat: "tv", group: G.tv, icon: "📺", title: "IPTVnator", chips: ["TV en vivo"], desc: "Canales de TV en vivo (lista abierta: algunos pueden no funcionar).", grad: "linear-gradient(135deg,#2563eb,#06b6d4)" },
+  { id: "offline_videos", cat: "tv", group: G.tv, icon: "✈️", title: "Videos descargados", chips: ["Sin internet"], desc: "Tus videos guardados para ver sin internet. Para bajar uno, toca ⬇️ Bajar video en el celular y pega el enlace.", grad: "linear-gradient(135deg,#0d9488,#2563eb)" },
+
+  { id: "spotify", cat: "music", group: G.music, icon: "🎧", title: "Spotify", chips: ["Gratis con anuncios"], desc: "Tus playlists y podcasts. Pausa y volumen desde el celular.", grad: "linear-gradient(135deg,#16a34a,#065f46)" },
+  { id: "ytmusic", cat: "music", group: G.music, icon: "🎵", title: "YouTube Music", chips: ["Menos anuncios"], desc: "Música continua con el bloqueador de Brave.", grad: "linear-gradient(135deg,#e11d48,#9333ea)" },
+
+  { id: "conectar", cat: "tools", group: G.tools, icon: "📱", title: "Conectar celulares", isNew: "2026-11-15", action: "join", verb: "Ver los QR", chips: ["QR del Wi-Fi", "Tecla C"], desc: "Los dos códigos para unirse: el del Wi-Fi de la casa (para que el celular entre a la misma red del Mac) y el del mando. También se abre tocando el QR de la esquina.", grad: "linear-gradient(135deg,#2563eb,#14b8a6)" },
+  { id: "wifi", cat: "tools", group: G.tools, icon: "📶", title: "Conectar Wi-Fi", isNew: "2026-11-14", action: "wifi", verb: "Ver las redes", chips: ["Redes cercanas", "Tecla W"], desc: "Mira las redes Wi-Fi que hay cerca y conéctate sin salir del menú: ideal al llegar a otra casa. La clave se escribe con el teclado del Mac. También se abre con 📶 arriba a la derecha.", grad: "linear-gradient(135deg,#0284c7,#22c55e)" },
+  { id: "quit", cat: "tools", group: G.tools, icon: "🚪", title: "Cerrar Centro Multimedia", isNew: "2026-11-14", action: "quit", verb: "Cerrar", chips: ["Usar el Mac normal", "Tecla Q"], desc: "Cierra el menú y los juegos y deja el Mac como un computador normal, con toda la memoria libre. Se vuelve a abrir con el ícono «Centro Multimedia» del escritorio o al reiniciar.", grad: "linear-gradient(135deg,#475569,#b91c1c)" },
+  { id: "localsend", cat: "tools", group: G.tools, icon: "📲", title: "LocalSend", chips: ["Sin internet"], desc: "Envía archivos directo a tu iPad o celular.", grad: "linear-gradient(135deg,#0ea5e9,#2563eb)" },
+  { id: "vscode", cat: "tools", group: G.tools, icon: "💻", title: "VS Code", chips: ["Programación"], desc: "Tu editor de código optimizado para 4 GB.", grad: "linear-gradient(135deg,#2563eb,#1d4ed8)" },
+  { id: "terminal", cat: "tools", group: G.tools, icon: "🤖", title: "Terminal IA", chips: ["claude · agy · uv"], desc: "Usa claude, agy, uv o bajar-video.", grad: "linear-gradient(135deg,#334155,#0f172a)" },
+  { id: "files", cat: "tools", group: G.tools, icon: "📁", title: "Mis carpetas", chips: ["Archivos"], desc: "Explora tus descargas, música y proyectos.", grad: "linear-gradient(135deg,#4f46e5,#0ea5e9)" },
+  { id: "diag", cat: "tools", group: G.tools, icon: "🩺", title: "Estado del Mac", action: "diag", chips: ["Diagnóstico"], desc: "Temperatura, Wi-Fi, batería, memoria, enlaces caídos y lo último que pasó en el Mac.", grad: "linear-gradient(135deg,#0f766e,#334155)" },
+  { id: "music", cat: "tools", group: G.tools, icon: "🎶", title: "Música del menú", action: "music", chips: ["Encendida"], desc: "Enciende o apaga la música suave del menú. Se calla sola al abrir un juego y cuando nadie usa el hub.", grad: "linear-gradient(135deg,#9333ea,#0ea5e9)" },
+];
+
+const TABS = [
+  { cat: "all", label: "Inicio" },
+  { cat: "family", label: "En casa" },
+  { cat: "games", label: "Online" },
+  { cat: "tv", label: "Cine y TV" },
+  { cat: "music", label: "Música" },
+  { cat: "tools", label: "Viajes" },
+];
+// Orden de filas en Inicio
+const HOME_ORDER = [G.recent, G.calm, G.local4, G.local2, G.tv, G.music, G.phones, G.catalog, G.tools];
+
+// ====================================================================================
+// Sonidos (WebAudio, sin archivos)
+// ====================================================================================
+let muted = false;
+try { muted = localStorage.getItem("hub_muted") === "1"; } catch (e) {}
+let actx = null;
+function tone(freq, start, dur, vol, type = "sine") {
+  if (muted) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === "suspended") actx.resume();
+    const t0 = actx.currentTime + start;
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t0);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol, t0 + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g).connect(actx.destination);
+    o.start(t0); o.stop(t0 + dur + 0.02);
+  } catch (e) {}
 }
+const SFX = {
+  move: () => tone(1180, 0, 0.05, 0.03, "triangle"),
+  tab: () => { tone(700, 0, 0.06, 0.035, "triangle"); tone(1050, 0.05, 0.07, 0.03, "triangle"); },
+  open: () => { tone(523, 0, 0.09, 0.05); tone(784, 0.07, 0.09, 0.05); tone(1047, 0.14, 0.16, 0.05); },
+  back: () => { tone(620, 0, 0.07, 0.04, "triangle"); tone(420, 0.06, 0.1, 0.035, "triangle"); },
+  join: () => { tone(660, 0, 0.08, 0.05); tone(990, 0.08, 0.14, 0.05); },
+  ready: () => { tone(880, 0, 0.07, 0.05); tone(1320, 0.07, 0.18, 0.05); },
+  tick: () => tone(1500, 0, 0.06, 0.05, "square"),
+  boot: () => { [392, 523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, i * 0.13, 0.7 + i * 0.2, 0.045)); },
+};
 
-if (window.PanasChannel) {
-  cloudLobby = new PanasChannel("LOBBY_MAIN", (m) => {
-    if (m.t === "presence") {
-      cloudPeers.set(m.id, { id: m.id, name: m.name, game: m.game || "En el Lobby", ts: Date.now() });
-      refreshCloudPeersUI();
-    } else if (m.t === "share_room") {
-      currentSharedUrl = m.url;
-      const banner = document.getElementById("room-banner");
-      if (m.url) {
-        document.getElementById("room-banner-txt").textContent = `${m.host || m.name} abrió sala en ${m.game}`;
-        banner.classList.add("show");
-      } else {
-        banner.classList.remove("show");
-      }
-    } else if (m.t === "clear_room") {
-      document.getElementById("room-banner").classList.remove("show");
-    } else if (m.t === "chat") {
-      const cf = document.getElementById("chat-feed");
-      const div = document.createElement("div");
-      div.innerHTML = `<b style="color:#60a5fa">${m.name}:</b> ${m.text}`;
-      cf.appendChild(div);
-      cf.scrollTop = cf.scrollHeight;
-    }
-  }, (ok) => {
-    if (ok) {
-      cloudLobby.send({ t: "presence", id: MY_ID, name: myName, game: myCurrentGame });
-      refreshCloudPeersUI();
-    }
-  });
-  setInterval(() => {
-    if (cloudLobby && cloudLobby.mqttReady) {
-      cloudLobby.send({ t: "presence", id: MY_ID, name: myName, game: myCurrentGame });
-      refreshCloudPeersUI();
-    }
-  }, 10000);
+// Música ambiente del menú (E9): acordes suaves y campanitas generados en vivo, sin archivos.
+// Suena solo con el hub al frente y si alguien lo usó en los últimos 10 minutos.
+const music = { on: true, timer: null, bus: null, step: 0 };
+try { music.on = localStorage.getItem("hub_music") !== "0"; } catch (e) {}
+const CHORDS = [[220, 261.63, 329.63], [174.61, 220, 261.63], [196, 246.94, 293.66], [164.81, 207.65, 246.94]];  // Am F G E
+const BELLS = [440, 523.25, 587.33, 659.25, 783.99, 880];
+function musicVoice(freq, t0, dur, vol, type) {
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.linearRampToValueAtTime(vol, t0 + (type === "sine" ? 0.02 : 1.3));
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g).connect(music.bus);
+  o.start(t0); o.stop(t0 + dur + 0.05);
 }
-
-function connectLobbyWS() {
-  if (location.hostname.endsWith("github.io")) return;
-  const proto = location.protocol === "https:" ? "wss:" : "ws:";
-  lobbyWS = new WebSocket(`${proto}//${location.host}/ws?role=lobby&cid=${encodeURIComponent(MY_ID)}&name=${encodeURIComponent(myName)}`);
-  lobbyWS.onmessage = (ev) => {
+function musicStep() {
+  if (!actx || !music.bus) return;
+  const t0 = actx.currentTime + 0.05;
+  CHORDS[music.step % CHORDS.length].forEach(f => musicVoice(f, t0, 5.2, 0.016, "triangle"));
+  if (Math.random() < 0.75) musicVoice(BELLS[Math.floor(Math.random() * BELLS.length)], t0 + 0.6 + Math.random() * 2.6, 2.2, 0.012, "sine");
+  music.step++;
+}
+function musicShouldPlay() {
+  return music.on && !muted && document.hasFocus() && !attractOn && Date.now() - lastInput < 10 * 60e3;
+}
+function musicTick() {
+  const want = musicShouldPlay();
+  if (want && !music.timer) {
     try {
-      const m = JSON.parse(ev.data);
-      if (m.t === "lobby_state") {
-        const peers = m.peers || [];
-        document.getElementById("panas-count").textContent = peers.length;
-        document.getElementById("peers-row").innerHTML = peers.map(p =>
-          `<span class="peer-chip">🟢 ${p.name} <small style="opacity:0.75">(${p.game})</small></span>`
-        ).join("");
-
-        const sr = m.shared_room || {};
-        const banner = document.getElementById("room-banner");
-        if (sr.url) {
-          currentSharedUrl = sr.url;
-          document.getElementById("room-banner-txt").textContent = `${sr.host} abrió sala en ${sr.game}`;
-          banner.classList.add("show");
-        } else {
-          banner.classList.remove("show");
-        }
-
-        const cf = document.getElementById("chat-feed");
-        cf.innerHTML = (m.chat || []).map(c =>
-          `<div><b style="color:#60a5fa">${c.name}:</b> ${c.text}</div>`
-        ).join("");
-        cf.scrollTop = cf.scrollHeight;
-      }
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      if (actx.state === "suspended") actx.resume();
+      const lp = actx.createBiquadFilter();
+      lp.type = "lowpass"; lp.frequency.value = 1400;
+      music.bus = actx.createGain();
+      music.bus.gain.setValueAtTime(0.0001, actx.currentTime);
+      music.bus.gain.linearRampToValueAtTime(1, actx.currentTime + 2);
+      music.bus.connect(lp).connect(actx.destination);
+      musicStep();
+      music.timer = setInterval(musicStep, 4000);
     } catch (e) {}
-  };
-  lobbyWS.onclose = () => setTimeout(connectLobbyWS, 1500);
-}
-connectLobbyWS();
-
-function sendLobby(obj) {
-  if (obj.t === "playing") myCurrentGame = obj.game;
-  if (cloudLobby && cloudLobby.mqttReady) {
-    cloudLobby.send({ ...obj, id: MY_ID, name: myName, host: myName });
-    if (obj.t === "chat") {
-      const cf = document.getElementById("chat-feed");
-      const div = document.createElement("div");
-      div.innerHTML = `<b style="color:#60a5fa">${myName}:</b> ${obj.text}`;
-      cf.appendChild(div);
-      cf.scrollTop = cf.scrollHeight;
-    } else if (obj.t === "share_room") {
-      currentSharedUrl = obj.url;
-      document.getElementById("room-banner-txt").textContent = `${myName} abrió sala en ${obj.game}`;
-      document.getElementById("room-banner").classList.add("show");
-    } else if (obj.t === "clear_room") {
-      document.getElementById("room-banner").classList.remove("show");
-    }
+  } else if (!want && music.timer) {
+    clearInterval(music.timer); music.timer = null;
+    const bus = music.bus; music.bus = null;
+    try { bus.gain.cancelScheduledValues(actx.currentTime); bus.gain.setValueAtTime(bus.gain.value, actx.currentTime); bus.gain.linearRampToValueAtTime(0.0001, actx.currentTime + 0.8); setTimeout(() => bus.disconnect(), 1500); } catch (e) {}
   }
-  if (lobbyWS && lobbyWS.readyState === 1) lobbyWS.send(JSON.stringify(obj));
+}
+function toggleMusic() {
+  music.on = !music.on;
+  try { localStorage.setItem("hub_music", music.on ? "1" : "0"); } catch (e) {}
+  SFX.tab();
+  toast(music.on ? "🎶 Música del menú encendida" : "🔕 Música del menú apagada", false);
+  lastHeroId = null;
+  const it = focused();
+  if (it) renderHero(it);
+  musicTick();
 }
 
-document.getElementById("my-nick").addEventListener("change", (e) => {
-  myName = e.target.value.trim() || myName;
-  localStorage.setItem("pana_nick", myName);
-  sendLobby({ t: "nick", name: myName });
-});
+// ====================================================================================
+// Estado y dibujo
+// ====================================================================================
+const state = { cat: "all", row: 0, col: [], rows: [] };
+const $ = id => document.getElementById(id);
 
-document.getElementById("publish-room-btn").addEventListener("click", () => {
-  const game = document.getElementById("share-game").value.trim() || "Sala Multijugador";
-  const url = document.getElementById("share-url").value.trim();
-  if (!url) return;
-  sendLobby({ t: "share_room", game, url });
-  document.getElementById("share-url").value = "";
-});
-
-document.getElementById("join-room-btn").addEventListener("click", () => {
-  if (!currentSharedUrl) return;
-  if (currentSharedUrl.startsWith("/")) location.href = currentSharedUrl;
-  else window.open(currentSharedUrl, "_blank");
-});
-
-document.getElementById("clear-room-btn").addEventListener("click", () => {
-  sendLobby({ t: "clear_room" });
-});
-
-function submitChat() {
-  const inp = document.getElementById("chat-inp");
-  const txt = inp.value.trim();
-  if (!txt) return;
-  sendLobby({ t: "chat", text: txt });
-  inp.value = "";
+function accentOf(item) {
+  const m = item.grad.match(/#[0-9a-f]{6}/gi) || ["#2563eb", "#7c3aed"];
+  return [m[0], m[1] || m[0]];
 }
-document.getElementById("chat-send").addEventListener("click", submitChat);
-document.getElementById("chat-inp").addEventListener("keydown", e => { if (e.key === "Enter") submitChat(); });
 
-// ==================== CATALOG RENDERING & UNIVERSAL LAUNCH ====================
-function render(cat) {
-  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.cat === cat));
-  document.getElementById("ambient").style.background =
-    `radial-gradient(circle at 18% 15%, ${GLOWS[cat] || GLOWS.all}, transparent 50%), radial-gradient(circle at 85% 80%, rgba(99,102,241,0.2), transparent 50%)`;
+function artHTML(item) {
+  if (COVERS.has(item.id)) return `<img src="assets/covers/${item.id}.jpg" alt="" decoding="async">`;
+  return `<div class="art" style="--grad:${item.grad}"><div class="emo">${item.icon}</div><div class="lbl">${item.title}</div></div>`;
+}
 
-  const filtered = cat === "all" ? ITEMS : ITEMS.filter(i => i.cat === cat);
-  const groups = {};
-  filtered.forEach(item => {
-    if (!groups[item.group]) groups[item.group] = [];
-    groups[item.group].push(item);
+// «Seguir jugando» (E11): lo último que se abrió desde el hub, guardado en este navegador
+function recentIds() {
+  try { return JSON.parse(localStorage.getItem("hub_recent") || "[]"); } catch (e) { return []; }
+}
+let recentDirty = false;
+function pushRecent(id) {
+  const r = [id, ...recentIds().filter(x => x !== id)].slice(0, 6);
+  try { localStorage.setItem("hub_recent", JSON.stringify(r)); } catch (e) {}
+  recentDirty = true;
+}
+
+function isNew(item) {
+  return item.isNew && Date.now() - Date.parse(item.isNew) < 30 * 86400e3;
+}
+
+function buildRows() {
+  const items = state.cat === "all" ? ITEMS : ITEMS.filter(i => i.cat === state.cat);
+  const groups = new Map();
+  if (state.cat === "all") {
+    const rec = recentIds().map(id => ITEMS.find(i => i.id === id)).filter(i => i && !i.action);
+    if (rec.length) groups.set(G.recent, rec);
+  }
+  for (const it of items) {
+    if (!groups.has(it.group)) groups.set(it.group, []);
+    groups.get(it.group).push(it);
+  }
+  const order = state.cat === "all" ? HOME_ORDER : [...groups.keys()];
+  state.rows = order.filter(g => groups.has(g)).map(g => ({ title: g, items: groups.get(g) }));
+  state.col = state.rows.map(() => 0);
+  state.row = 0;
+}
+
+function renderTabs() {
+  const nav = $("tabs");
+  nav.querySelectorAll(".tab").forEach(t => t.remove());
+  TABS.forEach((t, i) => {
+    const b = document.createElement("div");
+    b.className = "tab" + (t.cat === state.cat ? " active" : "");
+    b.textContent = t.label;
+    b.title = `Tecla ${i + 1}`;
+    b.onclick = () => setCat(t.cat);
+    nav.appendChild(b);
   });
+}
 
-  const container = document.getElementById("content");
-  container.innerHTML = "";
-  Object.entries(groups).forEach(([gName, list]) => {
-    const h = document.createElement("div");
-    h.className = "section-title";
-    h.textContent = gName;
-    container.appendChild(h);
+// Enlaces caídos (B16): el servidor revisa cada semana y avisa en /api/status
+let broken = new Set();
+function badgeHTML(it) {
+  if (broken.has(it.id)) return `<span class="badge">⚠️ No disponible</span>`;
+  if (isNew(it)) return `<span class="badge new">Nuevo</span>`;
+  return "";
+}
+function markBroken() {
+  document.querySelectorAll(".tile[data-id]").forEach(t => {
+    const it = ITEMS.find(i => i.id === t.dataset.id);
+    if (!it) return;
+    t.classList.toggle("broken", broken.has(it.id));
+    const old = t.querySelector(".badge");
+    if (old) old.remove();
+    const b = badgeHTML(it);
+    if (b) t.querySelector(".name").insertAdjacentHTML("beforebegin", b);
+  });
+  lastHeroId = null;
+  const it = focused();
+  if (it) renderHero(it);
+}
 
-    const grid = document.createElement("div");
-    grid.className = "grid";
-    list.forEach(item => {
-      const card = document.createElement("div");
-      card.className = "card";
-      card.tabIndex = 0;
-      card.style.setProperty("--card-grad", item.grad);
-      card.innerHTML = `
-        <div class="card-top">
-          <div class="icon-box">${item.icon}</div>
-          <span class="badge">${item.badge}</span>
-        </div>
-        <div class="card-info">
-          <div class="card-title">${item.title}</div>
-          <div class="card-desc">${item.desc}</div>
-        </div>
-      `;
-      card.addEventListener("click", () => launchItem(item));
-      grid.appendChild(card);
+function renderRows() {
+  const wrap = $("rows");
+  wrap.innerHTML = "";
+  state.rows.forEach((row, r) => {
+    const el = document.createElement("div");
+    el.className = "row";
+    el.innerHTML = `<div class="row-title">${row.title}<small>${row.items.length}</small></div><div class="strip"></div>`;
+    const strip = el.querySelector(".strip");
+    row.items.forEach((it, c) => {
+      const t = document.createElement("div");
+      t.className = "tile" + (broken.has(it.id) ? " broken" : "");
+      t.dataset.id = it.id;
+      t.innerHTML = artHTML(it) + badgeHTML(it) + `<div class="name">${it.title}</div>`;
+      t.onmouseenter = () => { if (state.row !== r || state.col[r] !== c) { state.row = r; state.col[r] = c; update(true); } };
+      t.onclick = () => { state.row = r; state.col[r] = c; update(); activate(); };
+      strip.appendChild(t);
     });
-    container.appendChild(grid);
+    wrap.appendChild(el);
   });
 }
 
-async function launchItem(item) {
-  const toast = document.getElementById("toast");
-  toast.textContent = `${item.icon} Abriendo ${item.title}...`;
-  toast.classList.add("show");
-  setTimeout(() => toast.classList.remove("show"), 2400);
-
-  sendLobby({ t: "playing", game: item.title });
-  document.getElementById("share-game").value = item.title;
-
-  if (item.internal) {
-    // Also share internal multiplayer room automatically so friends can join in 1 click!
-    if (item.url.startsWith("/online.html")) {
-      sendLobby({ t: "share_room", game: item.title, url: item.url });
-    }
-    location.href = item.url;
-    return;
-  }
-
-  // If on localhost Linux MacBook, launch via native /api/launch
-  const isLocal = location.hostname === "127.0.0.1" || location.hostname === "localhost";
-  if (isLinuxHost && isLocal) {
-    try {
-      const r = await fetch("/api/launch", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: item.id })
-      });
-      const d = await r.json();
-      if (d.ok) return;
-    } catch (e) {}
-  }
-
-  // Universal browser open for Windows, Cloud, and Remote Friends
-  if (item.url) {
-    window.open(item.url, "_blank");
-  }
+let bgFlip = false, bgTimer = null, lastHeroId = null;
+function update(silent) {
+  const rowsEls = $("rows").children;
+  state.rows.forEach((row, r) => {
+    const el = rowsEls[r];
+    el.classList.toggle("current", r === state.row);
+    const tiles = el.querySelectorAll(".tile");
+    tiles.forEach((t, c) => t.classList.toggle("focus", c === state.col[r]));
+    // La tarjeta enfocada queda en 2ª posición (se ve la anterior) mientras avanzas por la fila
+    const strip = el.querySelector(".strip");
+    const gap = parseFloat(getComputedStyle(strip).columnGap) || 16;
+    const shift = tiles[0] ? Math.max(0, state.col[r] - 1) * (tiles[0].offsetWidth + gap) : 0;
+    strip.style.transform = `translateX(${-shift}px)`;
+  });
+  const cur = rowsEls[state.row];
+  if (cur) $("rows").style.transform = `translateY(${-(cur.offsetTop - rowsEls[0].offsetTop)}px)`;
+  const item = focused();
+  if (item) renderHero(item);
+  if (!silent) SFX.move();
 }
 
-async function showModal(mode) {
-  document.getElementById("qr-modal").classList.add("open");
-  const titleEl = document.getElementById("modal-title");
-  const descEl = document.getElementById("modal-desc");
-  if (mode === "invite") {
-    titleEl.textContent = "🌐 Invita a tus Panas desde Cualquier Lugar";
-    descEl.textContent = "Copia este link y pásalo por WhatsApp o Discord. Tus panas entran desde su celular o PC sin instalar nada:";
+function focused() {
+  const row = state.rows[state.row];
+  return row ? row.items[state.col[state.row]] : null;
+}
+
+function renderHero(item) {
+  if (lastHeroId === item.id) return;
+  lastHeroId = item.id;
+  const [c1, c2] = accentOf(item);
+  document.documentElement.style.setProperty("--g1", c1);
+  document.documentElement.style.setProperty("--g2", c2);
+  const chipList = item.id === "music" ? [music.on ? "Encendida" : "Apagada"] : item.chips;
+  let chips = chipList.map((c, i) => `<span class="chip${i === 0 ? " accent" : ""}">${c}</span>`).join("");
+  if (broken.has(item.id)) chips = `<span class="chip warn">⚠️ Puede no funcionar ahora</span>` + chips;
+  const verb = item.id === "music" ? (music.on ? "Apagar" : "Encender")
+    : item.verb ? item.verb
+    : item.lobby ? "Jugar" : (item.cat === "tv" || item.cat === "music") ? "Ver / escuchar" : item.cat === "tools" ? "Abrir" : "Jugar";
+  $("hero-info").innerHTML = `
+    <div class="fade-in">
+      <div class="hero-group">${item.group}</div>
+      <h1 class="hero-title display">${item.title}</h1>
+      <div class="chips">${chips}</div>
+      <p class="hero-desc">${item.desc}</p>
+      <span class="cta"><span class="k">🔥</span>${verb}</span>
+      <span class="cta-hint"><b>◀ ▶ ▲ ▼</b> elegir · <b>ARMA</b> cambia de sección · <b>🏠</b> en el celular vuelve aquí</span>
+    </div>`;
+  $("hero-cover").innerHTML = `<div class="fade-in">${artHTML(item)}</div>`;
+  // Fondo: arte desenfocado con fundido (se espera un poco por si el usuario sigue moviéndose)
+  clearTimeout(bgTimer);
+  bgTimer = setTimeout(() => {
+    const show = bgFlip ? $("bg-a") : $("bg-b");
+    const hide = bgFlip ? $("bg-b") : $("bg-a");
+    bgFlip = !bgFlip;
+    if (COVERS.has(item.id)) {
+      show.style.backgroundImage = `url("assets/covers/${item.id}.jpg")`;
+    } else {
+      show.style.backgroundImage = item.grad;
+    }
+    show.classList.add("show");
+    hide.classList.remove("show");
+  }, 140);
+}
+
+function setCat(cat, silent) {
+  state.cat = cat;
+  buildRows();
+  renderTabs();
+  renderRows();
+  lastHeroId = null;
+  update(true);
+  if (!silent) SFX.tab();
+}
+
+function move(dr, dc) {
+  if (dr) {
+    const nr = Math.min(state.rows.length - 1, Math.max(0, state.row + dr));
+    if (nr === state.row) return;
+    state.col[nr] = Math.min(state.col[nr] ?? 0, state.rows[nr].items.length - 1);
+    state.row = nr;
   } else {
-    titleEl.textContent = "📱 Conecta 4 Celulares como Mandos (Misma Casa)";
-    descEl.textContent = "Escanea este QR con hasta 4 celulares en casa para usarlos como controles inalámbricos J1, J2, J3 y J4:";
+    const n = state.rows[state.row].items.length;
+    const nc = Math.min(n - 1, Math.max(0, state.col[state.row] + dc));
+    if (nc === state.col[state.row]) return;
+    state.col[state.row] = nc;
   }
-  const basePath = location.href.split("?")[0].replace(/\/index\.html$/, "").replace(/\/$/, "");
-  const fallbackUrl = mode === "mando" ? `${basePath}/mando.html?room=PANAS` : `${basePath}/`;
-  try {
-    if (!location.hostname.endsWith("github.io")) {
-      const r = await fetch(`/api/qr?mode=${mode}`);
-      const d = await r.json();
-      document.getElementById("qr-url").textContent = d.url;
-      if (d.svg) { document.getElementById("qr-svg").innerHTML = d.svg; return; }
-    }
-  } catch (e) {}
-  document.getElementById("qr-url").textContent = fallbackUrl;
-  document.getElementById("qr-svg").innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=190x190&data=${encodeURIComponent(fallbackUrl)}" style="width:100%;height:100%">`;
+  update();
 }
 
-document.getElementById("open-invite").addEventListener("click", () => showModal("invite"));
-document.getElementById("open-qr").addEventListener("click", () => showModal("mando"));
-document.getElementById("close-qr").addEventListener("click", () => document.getElementById("qr-modal").classList.remove("open"));
-document.getElementById("copy-url-btn").addEventListener("click", async () => {
-  const u = document.getElementById("qr-url").textContent;
-  try {
-    await navigator.clipboard.writeText(u);
-    document.getElementById("copy-url-btn").textContent = "✅ ¡Copiado!";
-    setTimeout(() => { document.getElementById("copy-url-btn").textContent = "📋 Copiar Link"; }, 2000);
-  } catch (e) {}
-});
+// ====================================================================================
+// Abrir apps y sala de jugadores
+// ====================================================================================
+let toastTimer = null;
+function toast(text, spin = true) {
+  $("toast-txt").textContent = text;
+  $("toast").querySelector(".spinner").style.display = spin ? "" : "none";
+  $("toast").classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $("toast").classList.remove("show"), 3200);
+}
 
-document.querySelectorAll(".tab").forEach(btn => {
-  btn.addEventListener("click", () => render(btn.dataset.cat));
-});
+async function post(url, body) {
+  try {
+    const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    return await r.json();
+  } catch (e) { return null; }
+}
+
+async function launch(item) {
+  SFX.open();
+  toast(broken.has(item.id) ? `⚠️ ${item.title} puede no funcionar ahora. Abriendo…` : `Abriendo ${item.title}…`);
+  pushRecent(item.id);
+  const r = await post("/api/launch", { id: item.id });
+  if (r && r.focused) toast(`${item.title} ya estaba abierto`, false);
+}
+
+function activate() {
+  const item = focused();
+  if (!item) return;
+  if (item.id === "offline_videos") openGallery();
+  else if (item.action === "diag") openDiag();
+  else if (item.action === "music") toggleMusic();
+  else if (item.action === "wifi") openWifi();
+  else if (item.action === "join") openJoin();
+  else if (item.action === "quit") openQuit();
+  else if (item.lobby) openLobby(item);
+  else launch(item);
+}
+
+// «Cómo se juega» (E17): dibujo del celular con los botones de ese juego + una frase
+const PAD_MOVE = { stick: ["🕹️", "Mover"], dpad: ["✚", "Mover"], tilt: ["📱", "Inclina"], swipe: ["👆", "Desliza"], touch: ["👆", "Toca"] };
+function howHTML(item) {
+  const h = item.how;
+  if (!h) return "";
+  const mv = PAD_MOVE[h.pad];
+  const btns = (h.btns || []).map(([e, l, c]) => `<div class="ph-btn" style="--b:${c}"><i>${e}</i><small>${l}</small></div>`).join("");
+  return `<div class="phone">${mv ? `<div class="ph-move${h.pad === "tilt" ? " tilt" : ""}">${mv[0]}<small>${mv[1]}</small></div>` : ""}`
+    + (btns ? `<div class="ph-btns${h.pad === "one" ? " one" : ""}">${btns}</div>` : "") + `</div>`
+    + `<div class="how-tip"><span class="how-h">Cómo se juega</span>${h.tip}</div>`;
+}
+
+const lobby = { open: false, item: null, countdown: null, seen: new Set(), ready: new Set(), openedAt: 0 };
+
+function renderSeats(online, ready) {
+  const max = lobby.item ? lobby.item.lobby : 4;
+  $("seats").classList.toggle("many", max > 4);
+  $("seats").innerHTML = PLAYERS.filter(p => p.slot <= Math.max(4, max)).map(p => {
+    const on = online.includes(p.slot), rd = ready.includes(p.slot), off = p.slot > max;
+    const st = off ? "No juega aquí" : rd ? "¡Listo! ✅" : on ? "Conectado · toca un botón" : "Esperando celular…";
+    return `<div class="seat${on ? " on" : ""}${rd ? " ready" : ""}${off ? " off" : ""}" style="--c:${p.c}">
+      <div class="av">${p.emo}</div><div class="who">${p.name} <small style="font-size:0.75rem;opacity:0.6">J${p.slot}</small></div><div class="st">${st}</div></div>`;
+  }).join("");
+}
+
+async function openLobby(item) {
+  SFX.open();
+  lobby.open = true; lobby.item = item; lobby.seen = new Set(); lobby.ready = new Set(); lobby.openedAt = Date.now();
+  $("lobby-title").textContent = `Sala de jugadores · ${item.title}`;
+  $("lobby-sub").textContent = item.lobby < 4
+    ? `Este juego es para ${item.lobby === 2 ? "2" : "hasta " + item.lobby} jugadores. Toquen cualquier botón en su celular para decir «¡Listo!»`
+    : item.lobby > 4 ? "¡Hasta 12 jugadores! Escaneen el QR con cada celular y toquen cualquier botón para decir «¡Listo!»"
+    : "Conecten sus celulares y toquen cualquier botón para decir «¡Listo!»";
+  $("countdown").textContent = "";
+  $("howto").innerHTML = howHTML(item);
+  renderSeats([], []);
+  $("lobby").classList.add("open");
+  $("qr-corner").style.display = "none";
+  await post("/api/lobby", { action: "open", app: item.id });
+  updateStatus();
+}
+
+async function closeLobby(launchIt) {
+  if (!lobby.open) return;
+  const item = lobby.item;
+  lobby.open = false;
+  clearInterval(lobby.countdown); lobby.countdown = null;
+  $("lobby").classList.remove("open");
+  $("qr-corner").style.display = "";
+  if (launchIt) launch(item);
+  else { SFX.back(); await post("/api/lobby", { action: "close" }); }
+}
+
+function startCountdown() {
+  if (lobby.countdown) return;
+  let n = 3;
+  $("countdown").textContent = `Empieza en ${n}…`;
+  SFX.tick();
+  lobby.countdown = setInterval(() => {
+    n -= 1;
+    if (n <= 0) { closeLobby(true); return; }
+    $("countdown").textContent = `Empieza en ${n}…`;
+    SFX.tick();
+  }, 1000);
+}
+
+function lobbyTick(st) {
+  const lb = st.lobby || {};
+  const max = lobby.item.lobby;
+  const online = (st.online || []).filter(s => s <= max);
+  const ready = (lb.ready || []).filter(s => online.includes(s));
+  online.forEach(s => { if (!lobby.seen.has(s)) { lobby.seen.add(s); SFX.join(); } });
+  ready.forEach(s => { if (!lobby.ready.has(s)) { lobby.ready.add(s); SFX.ready(); } });
+  renderSeats(online, ready);
+  $("lobby-count").textContent = online.length ? `${ready.length} de ${online.length} listos` : "";
+  if (lb.cancel) return closeLobby(false);
+  if (lb.start) return closeLobby(true);
+  if (online.length && ready.length === online.length) startCountdown();
+  else if (lobby.countdown) { clearInterval(lobby.countdown); lobby.countdown = null; $("countdown").textContent = ""; }
+}
+
+// ====================================================================================
+// Estado del Mac y mandos
+// ====================================================================================
+let playersSig = null;
+function renderPlayers(slots, online) {
+  const sig = online.join(",");
+  if (sig === playersSig) return;  // sin cambios: no se rehace la cabecera en cada consulta
+  playersSig = sig;
+  $("players").innerHTML = PLAYERS.filter(p => p.slot <= 4 || online.includes(p.slot)).map(p =>
+    `<div class="pl${online.includes(p.slot) ? " on" : ""}" id="pl-${p.slot}" style="--c:${p.c}" title="${p.name}">${p.emo}</div>`).join("");
+}
+// Los botones de la derecha (Wi-Fi, cerrar) siempre caben: si la cabecera se llena, se aprieta por pasos
+let headerSig = null;
+function fitHeader() {
+  const h = document.querySelector("header");
+  const sig = h.querySelector(".status").textContent + "|" + innerWidth + "|" + document.fonts.status;  // la letra Outfit cambia los anchos al cargar
+  if (sig === headerSig) return;
+  headerSig = sig;
+  const tabs = $("tabs");
+  const over = () => tabs.scrollWidth > tabs.clientWidth + 1 || h.scrollWidth > h.clientWidth;
+  h.classList.remove("tight", "tighter");
+  if (over()) h.classList.add("tight");
+  if (over()) h.classList.add("tighter");
+}
+
+let prevOnline = [], hubRev = null, hubIp = null, statusTimer = null, statusBusy = false, closing = false;
+async function updateStatus() {
+  clearTimeout(statusTimer);
+  if (closing || statusBusy) return;
+  statusBusy = true;
+  try {
+    // hub=1: latido para el guardián; idle: segundos sin teclas ni ratón (no reinicia Brave si alguien usa el menú)
+    const idle = Math.round((Date.now() - lastInput) / 1000);
+    const st = await (await fetch(`/api/status?hub=1&idle=${idle}`)).json();
+    const online = st.online || [];
+    renderPlayers(st.slots || [], online);
+    online.filter(s => !prevOnline.includes(s)).forEach(s => {
+      const el = $(`pl-${s}`);
+      if (el) { el.classList.add("pop"); setTimeout(() => el.classList.remove("pop"), 400); }
+      if (!lobby.open) SFX.join();
+      noteInput();  // alguien se conectó: fuera el modo atracción
+    });
+    prevOnline = online;
+    if (st.battery !== null && st.battery !== undefined) {
+      $("bat-pill").textContent = `${st.charging ? "⚡" : st.battery < 20 ? "🪫" : "🔋"} ${st.battery}%`;
+      const low = !st.charging && st.battery <= 20;
+      const banner = $("bat-banner");
+      banner.classList.toggle("show", low);
+      banner.classList.toggle("crit", low && st.battery <= 10);
+      if (low) banner.textContent = st.battery <= 10
+        ? `🪫 Batería muy baja (${st.battery} %): conecta el cargador ya`
+        : `🔋 Batería baja (${st.battery} %): conecta el cargador`;
+    }
+    if (st.volume && st.volume.level !== null) $("vol-pill").textContent = `${st.volume.muted ? "🔇" : "🔊"} ${st.volume.level}%`;
+    // Wi-Fi y temperatura (E18)
+    const wp = $("wifi-pill"), tp = $("temp-pill");
+    // El Wi-Fi siempre está a la vista y se puede tocar: abre «Conectar Wi-Fi»
+    const noWifi = st.wifi === null || st.wifi === undefined;
+    wp.textContent = noWifi ? "📶 Sin Wi-Fi" : `📶 ${st.wifi}%`;
+    wp.className = "pill btn" + (noWifi || st.wifi < 35 ? " bad" : st.wifi < 55 ? " warn" : "");
+    // El Mac cambió de red (o el Wi-Fi conectó después de abrir el menú): el QR lleva la dirección nueva
+    if (st.ip && st.ip !== hubIp) { if (hubIp !== null) loadQr(); hubIp = st.ip; }
+    $("mem-banner").classList.toggle("show", !!st.mem_low);
+    tp.hidden = st.temp === null || st.temp === undefined;
+    if (!tp.hidden) {
+      tp.textContent = `🌡️ ${st.temp}°`;
+      tp.className = "pill" + (st.temp >= 95 ? " bad" : st.temp >= 85 ? " warn" : "");
+    }
+    const nb = (st.broken || []).slice().sort().join(",");
+    if (nb !== [...broken].sort().join(",")) { broken = new Set(st.broken || []); markBroken(); }
+    if (lobby.open) lobbyTick(st);
+    // Versión nueva desplegada: recargar cuando no haya nada abierto encima
+    if (st.rev) {
+      if (hubRev === null) hubRev = st.rev;
+      else if (st.rev !== hubRev && !lobby.open && !diagOpen && !gal.open && !wifi.open && !quit.open && !join.open) { location.reload(); return; }
+    }
+  } catch (e) {}
+  fitHeader();
+  statusBusy = false;
+  if (closing) return;
+  // Detrás de un juego el menú no necesita estar al segundo: pregunta cada 8 s (al volver se pone al día al instante)
+  statusTimer = setTimeout(updateStatus, lobby.open ? 600 : document.hasFocus() ? 2500 : 8000);
+}
+
+let netOff = false;  // el Mac no tiene red: el QR no serviría
+async function loadQr() {
+  try {
+    const d = await (await fetch("/api/qr")).json();
+    netOff = String(d.ip || "").startsWith("127.");
+    if (netOff) {
+      // Sin red el QR llevaría a 127.0.0.1 (no sirve en ningún celular): mejor decirlo
+      const off = `<div class="qr-off"><span>📶</span>Sin Wi-Fi<br>pulsa W</div>`;
+      $("qr-mini").innerHTML = off; $("qr-big").innerHTML = off; $("att-qr").innerHTML = off;
+    } else if (d.svg) { $("qr-mini").innerHTML = d.svg; $("qr-big").innerHTML = d.svg; $("att-qr").innerHTML = d.svg; }
+    $("pin-mini").textContent = d.pin || "····";
+    $("pin-big").textContent = d.pin || "····";
+    $("att-pin").textContent = d.pin || "····";
+    $("qr-url").textContent = d.url.replace("http://", "");
+    const red = !netOff && d.ssid ? `📶 ${d.ssid}` : "";
+    $("ssid-mini").textContent = red;
+    $("ssid-big").textContent = red ? `Wi-Fi: ${d.ssid}` : "";
+  } catch (e) {}
+}
 
 function updateClock() {
   const now = new Date();
-  document.getElementById("clock").textContent = now.toLocaleTimeString("es-CO", { hour: "2-digit", minute: "2-digit" });
-}
-async function updateStatus() {
-  try {
-    const r = await fetch("/api/status");
-    const d = await r.json();
-    isLinuxHost = !!d.is_linux_host;
-    if (d.controllers !== undefined) document.getElementById("pad-count").textContent = d.controllers;
-    const slots = d.slots || [];
-    for (let s = 1; s <= 4; s++) {
-      document.getElementById(`sd-${s}`)?.classList.toggle("on", slots.includes(s));
-    }
-  } catch (e) {}
+  const full = now.toLocaleTimeString("es-CO", { hour: "numeric", minute: "2-digit", hour12: true });
+  $("clock").textContent = full.replace(/\s*[ap]\.?\s*m\.?\s*$/i, "");  // la cabecera va justa de espacio
+  if (attractOn) {
+    $("att-clock").textContent = full;
+    const d = now.toLocaleDateString("es-CO", { weekday: "long", day: "numeric", month: "long" });
+    const s = currentSeason();
+    $("att-date").textContent = d.charAt(0).toUpperCase() + d.slice(1) + (s && s.greet ? ` · ${s.badge} ${s.greet}` : "");
+  }
 }
 
-render("all");
+// ====================================================================================
+// Diagnóstico del Mac (J4)
+// ====================================================================================
+let diagOpen = false, diagTimer = null;
+function openDiag() {
+  diagOpen = true;
+  SFX.open();
+  $("diag").classList.add("open");
+  $("qr-corner").style.display = "none";
+  $("diag-note").textContent = "";
+  $("diag-sum").textContent = "Cargando…";
+  loadDiag();
+  diagTimer = setInterval(loadDiag, 3000);
+}
+function closeDiag() {
+  diagOpen = false;
+  clearInterval(diagTimer);
+  $("diag").classList.remove("open");
+  $("qr-corner").style.display = "";
+  SFX.back();
+}
+function ago(ts) {
+  const s = Date.now() / 1000 - ts;
+  if (s < 3600) return `hace ${Math.max(1, Math.round(s / 60))} min`;
+  if (s < 86400) return `hace ${Math.round(s / 3600)} h`;
+  return `hace ${Math.round(s / 86400)} días`;
+}
+function titleOf(id) {
+  const it = ITEMS.find(i => i.id === id);
+  return it ? it.title : ({ hub: "Menú principal", media: "Cine o música", blocked: "App del Mac", browser: "Navegador", lobby: "Sala de jugadores" }[id] || id);
+}
+const escHTML = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+async function loadDiag() {
+  let h;
+  try { h = await (await fetch("/api/health")).json(); } catch (e) { $("diag-sum").textContent = "❌ El servidor no responde"; return; }
+  if (!diagOpen) return;
+  const lvl = (bad, warn) => bad ? "bad" : warn ? "warn" : "ok";
+  const cards = [
+    ["🌡️ Temperatura", h.temp_c != null ? `${h.temp_c} °C` : "—", h.fan_rpm ? `Ventilador a ${h.fan_rpm} rpm` : "", h.temp_c == null ? "info" : lvl(h.temp_c >= 95, h.temp_c >= 85)],
+    ["📶 Wi-Fi", h.wifi != null ? `${h.wifi} %` : "Sin Wi-Fi", `IP ${h.ip || "—"}`, lvl(h.wifi == null || h.wifi < 35, h.wifi < 55)],
+    ["🦁 Memoria de Brave", `${h.brave_mb} MB`, "En reposo se reinicia solo si pasa de 800 MB", lvl(false, h.brave_mb > 800)],
+    ["🔋 Salud de la batería", h.battery_health != null ? `${h.battery_health} %` : "—", "Capacidad frente a la original", h.battery_health == null ? "info" : lvl(h.battery_health < 50, h.battery_health < 70)],
+    ["💾 Disco libre", `${h.disk_free_gb} GB`, "Del SSD de 128 GB", lvl(h.disk_free_gb < 5, h.disk_free_gb < 12)],
+    ["🎮 Mandos virtuales", `${h.vpads} de 4`, "SuperTuxKart y BombSquad", lvl(h.vpads === 0, h.vpads < 4)],
+    ["🖥️ Pantalla", h.x11 ? "Conectada" : "Sin conexión", "Para que los celulares manden teclas", lvl(!h.x11, false)],
+    ["🔒 Modo seguro", h.https ? "Activo" : "No", "Para inclinar el celular (HTTPS)", lvl(false, !h.https)],
+    ["⚙️ Servicios con fallas", h.failed_units.length ? h.failed_units.length : "Ninguno", h.failed_units.slice(0, 3).join(", "), lvl(h.failed_units.length > 0, false)],
+    ["🔗 Juegos web caídos", h.links_broken.length || "Ninguno", h.links_broken.length ? h.links_broken.map(titleOf).join(", ") : h.links_checked ? `Revisados ${ago(h.links_checked)}` : "Aún no se han revisado", lvl(false, h.links_broken.length > 0)],
+    ["⏱️ Encendido", `${h.system_uptime_h} h`, `Servidor del hub: ${h.server_uptime_min} min`, "info"],
+    ["📺 En pantalla", titleOf(h.app), "Lo que ven los celulares", "info"],
+  ];
+  $("diag-grid").innerHTML = cards.map(([l, v, s, c]) =>
+    `<div class="dg ${c}"><div class="l">${l}</div><div class="v">${escHTML(v)}</div><div class="s">${escHTML(s || " ")}</div></div>`).join("");
+  const bad = cards.filter(c => c[3] === "bad").length, warn = cards.filter(c => c[3] === "warn").length;
+  $("diag-sum").textContent = bad ? `❌ ${bad} problema${bad > 1 ? "s" : ""}` : warn ? `⚠️ ${warn} aviso${warn > 1 ? "s" : ""}` : "✅ Todo en orden";
+  $("diag-events").innerHTML = (h.events || []).slice(-5).reverse().map(([t, m]) => `<div><b>${escHTML(t)}</b>${escHTML(m)}</div>`).join("")
+    || "<div>Sin novedades desde que arrancó el servidor.</div>";
+}
+async function diagCheckLinks() {
+  SFX.ready();
+  $("diag-note").textContent = "Revisando los juegos web… (tarda 1-2 minutos)";
+  await post("/api/check_links", {});
+}
+
+// ====================================================================================
+// Videos descargados (H2): galería con miniaturas; se ven en mpv a pantalla completa
+// ====================================================================================
+const gal = { open: false, list: [], idx: 0, timer: null, sig: "" };
+async function openGallery() {
+  gal.open = true; gal.idx = 0; gal.sig = "";
+  SFX.open();
+  $("gallery").classList.add("open");
+  $("qr-corner").style.display = "none";
+  $("gal-grid").innerHTML = `<div class="gal-empty">Cargando…</div>`;
+  await loadGallery();
+  gal.timer = setInterval(loadGallery, 4000);
+}
+function closeGallery(silent) {
+  gal.open = false;
+  clearInterval(gal.timer);
+  $("gallery").classList.remove("open");
+  $("qr-corner").style.display = "";
+  if (!silent) SFX.back();
+}
+function fmtDur(s) {
+  if (!s) return "";
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
+  return h ? `${h}:${String(m).padStart(2, "0")}:${String(x).padStart(2, "0")}` : `${m}:${String(x).padStart(2, "0")}`;
+}
+async function loadGallery() {
+  let d;
+  try { d = await (await fetch("/api/videos")).json(); } catch (e) { return; }
+  if (!gal.open || !d.videos) return;
+  const sig = d.videos.map(v => v.id + ":" + (v.dur || "")).join(",");
+  if (sig !== gal.sig) {
+    gal.sig = sig;
+    gal.list = d.videos;
+    gal.idx = Math.min(gal.idx, Math.max(0, gal.list.length - 1));
+    renderGallery();
+  }
+  const dl = d.download || {};
+  $("gal-dl").textContent = dl.active
+    ? `⬇️ Bajando${dl.title ? ": " + dl.title.slice(0, 38) : "…"}${dl.pct != null ? " · " + Math.round(dl.pct) + " %" : ""}` : "";
+  const n = gal.list.length;
+  $("gal-sub").textContent = n ? `${n} video${n > 1 ? "s" : ""} para ver sin internet` : "Para ver sin internet";
+  $("gal-count").textContent = n ? `${gal.idx + 1} de ${n}` : "";
+}
+function renderGallery() {
+  const g = $("gal-grid");
+  if (!gal.list.length) {
+    g.innerHTML = `<div class="gal-empty">Aún no hay videos guardados.<br>Para bajar uno toca <b>⬇️ Bajar video</b> en el celular y pega el enlace:<br>se guarda en 720p y el celular avisa cuando esté listo.</div>`;
+    return;
+  }
+  const COLS = 4, start = Math.max(0, Math.floor(gal.idx / COLS) - 1) * COLS;
+  g.innerHTML = gal.list.slice(start, start + 8).map((v, i) =>
+    `<div class="vid${start + i === gal.idx ? " focus" : ""}" data-i="${start + i}"><div class="th">🎬`
+    + `<img src="/api/video_thumb?id=${v.id}" alt="" decoding="async" onerror="this.remove()">`
+    + `${v.dur ? `<span class="dur">${fmtDur(v.dur)}</span>` : ""}</div><div class="t">${escHTML(v.title)}</div></div>`).join("");
+  g.querySelectorAll(".vid").forEach(el => el.onclick = () => { gal.idx = +el.dataset.i; playVideo(); });
+  $("gal-count").textContent = `${gal.idx + 1} de ${gal.list.length}`;
+}
+function galMove(d) {
+  const n = gal.list.length;
+  const ni = Math.min(n - 1, Math.max(0, gal.idx + d));
+  if (!n || ni === gal.idx) return;
+  gal.idx = ni;
+  SFX.move();
+  renderGallery();
+}
+async function playVideo() {
+  const v = gal.list[gal.idx];
+  if (!v) return;
+  SFX.open();
+  toast(`▶️ ${v.title.slice(0, 50)}`);
+  closeGallery(true);
+  pushRecent("offline_videos");
+  const r = await post("/api/play_video", { id: v.id });
+  if (!r || r.error) toast("😕 No se pudo abrir ese video", false);
+}
+
+// ====================================================================================
+// Wi-Fi: 📶 de la cabecera, tecla W o tarjeta «Conectar Wi-Fi» (el servidor usa nmcli)
+// ====================================================================================
+const wifi = { open: false, list: [], idx: 0, busy: false, loading: false, ask: null, radio: true };
+const WF_ROWS = 6;
+function wfMsg(text, cls) {
+  const m = $("wf-msg");
+  m.textContent = text;
+  m.className = "wf-msg" + (cls ? " " + cls : "");
+}
+function barsHTML(sig) {
+  const n = sig >= 75 ? 4 : sig >= 50 ? 3 : sig >= 25 ? 2 : 1;
+  return `<span class="wf-bars">${[1, 2, 3, 4].map(i => `<i class="${i <= n ? "on" : ""}" style="height:${i * 25}%"></i>`).join("")}</span>`;
+}
+function renderWifi() {
+  const box = $("wf-list"), n = wifi.list.length;
+  if (!wifi.radio) box.innerHTML = `<div class="wf-empty">El Wi-Fi del Mac está apagado.<br>Pulsa <b>Enter</b> para encenderlo.</div>`;
+  else if (!n) box.innerHTML = `<div class="wf-empty">${wifi.loading ? "Buscando redes…" : "No se ve ninguna red.<br>Pulsa <b>R</b> para buscar otra vez."}</div>`;
+  else {
+    const start = Math.max(0, Math.min(wifi.idx - 2, n - WF_ROWS));
+    box.innerHTML = wifi.list.slice(start, start + WF_ROWS).map((net, i) => {
+      const k = start + i;
+      const tag = net.active ? "Conectada" : net.saved ? "Guardada" : net.secure ? "Con clave" : "Abierta";
+      return `<div class="wf-net${k === wifi.idx ? " focus" : ""}${net.active ? " on" : ""}" data-i="${k}">`
+        + `<span>${net.active ? "✅" : net.secure ? "🔒" : "🌐"}</span><span class="nm">${escHTML(net.ssid)}</span>`
+        + `<span class="tag">${tag}</span><span class="sig">${barsHTML(net.signal)}${net.signal}%</span></div>`;
+    }).join("");
+    box.querySelectorAll(".wf-net").forEach(el => el.onclick = () => {
+      if (wifi.busy || wifi.ask) return;
+      wifi.idx = +el.dataset.i;
+      renderWifi();
+      wifiChoose();
+    });
+  }
+  $("wf-count").textContent = n ? `${wifi.idx + 1} de ${n}` : "";
+}
+async function loadWifi(rescan) {
+  if (wifi.loading) return;
+  wifi.loading = true;
+  if (rescan) wfMsg("🔎 Buscando redes…");
+  renderWifi();
+  let d = null;
+  try { d = await (await fetch("/api/wifi" + (rescan ? "?rescan=1" : ""))).json(); } catch (e) {}
+  wifi.loading = false;
+  if (!wifi.open) return;
+  if (!d || d.error) {
+    wifi.list = [];
+    renderWifi();
+    wfMsg("😕 " + (d && d.msg ? d.msg : "No se pudo leer el Wi-Fi"), "bad");
+    return;
+  }
+  const cur = wifi.list[wifi.idx] && wifi.list[wifi.idx].ssid;
+  wifi.radio = !!d.radio;
+  wifi.list = d.networks || [];
+  wifi.idx = Math.max(0, wifi.list.findIndex(net => net.ssid === cur));
+  $("wf-now").textContent = d.current ? "✅ Conectado" : "❌ Sin conexión";
+  $("wf-sub").textContent = d.current
+    ? `Este Mac está en «${d.current}»${d.ip ? " · " + d.ip : ""}. Elige otra red para cambiar.`
+    : "Elige tu red y pulsa Enter.";
+  if (rescan) wfMsg("");
+  renderWifi();
+}
+function openWifi() {
+  if (join.open) closeJoin();
+  if (wifi.open || lobby.open || quit.open) return;
+  if (diagOpen) closeDiag();
+  if (gal.open) closeGallery(true);
+  Object.assign(wifi, { open: true, busy: false, ask: null, list: [], idx: 0, radio: true });
+  SFX.open();
+  $("wifi").classList.add("open");
+  $("qr-corner").style.display = "none";
+  $("wf-ask").classList.remove("show");
+  $("wf-now").textContent = "";
+  $("wf-sub").textContent = "Buscando redes…";
+  wfMsg("");
+  loadWifi(false);
+}
+function closeWifi() {
+  wifi.open = false;
+  wifi.ask = null;
+  $("wf-pass").value = "";
+  $("wf-pass").blur();
+  $("wifi").classList.remove("open");
+  $("qr-corner").style.display = "";
+  SFX.back();
+}
+function wifiAsk(net, why, bad) {
+  wifi.ask = net.ssid;
+  $("wf-ask-lbl").textContent = `Clave de «${net.ssid}»:`;
+  const inp = $("wf-pass");
+  inp.value = "";
+  inp.type = "password";
+  $("wf-ask").classList.add("show");
+  wfMsg(why || "Escribe la clave con el teclado del Mac y pulsa Enter (Esc para elegir otra red)", bad ? "bad" : "");
+  inp.focus();
+}
+function wifiCancelAsk() {
+  wifi.ask = null;
+  $("wf-pass").value = "";
+  $("wf-pass").blur();
+  $("wf-ask").classList.remove("show");
+  wfMsg("");
+}
+async function wifiConnect(ssid, password) {
+  wifi.busy = true;
+  $("wf-ask").classList.remove("show");
+  $("wf-pass").blur();
+  wfMsg(`⏳ Conectando a «${ssid}»… puede tardar hasta 30 segundos`);
+  const r = await post("/api/wifi", { action: "connect", ssid, password: password || "" });
+  wifi.busy = false;
+  if (!wifi.open) return;
+  const net = wifi.list.find(x => x.ssid === ssid);
+  if (r && r.ok) {
+    wifi.ask = null;
+    $("wf-pass").value = "";
+    SFX.ready();
+    wfMsg(`✅ Conectado a «${ssid}». Ya puedes volver con Esc.`, "ok");
+    loadQr();
+    loadWifi(false);
+  } else if (r && (r.error === "clave" || r.error === "clave_corta") && net) {
+    SFX.back();
+    if (password) wifiAsk(net, `❌ ${r.msg}. Escríbela otra vez (F2 para verla)`, true);
+    else wifiAsk(net, "Esta red pide clave: escríbela con el teclado del Mac y pulsa Enter");
+  } else {
+    wifi.ask = null;
+    SFX.back();
+    wfMsg("😕 " + (r && r.msg ? r.msg : "No se pudo conectar"), "bad");
+    loadWifi(false);
+  }
+}
+async function wifiChoose() {
+  if (wifi.busy) return;
+  if (!wifi.radio) {
+    wfMsg("Encendiendo el Wi-Fi…");
+    await post("/api/wifi", { action: "radio", on: true });
+    setTimeout(() => { if (wifi.open) loadWifi(true); }, 2500);
+    return;
+  }
+  const net = wifi.list[wifi.idx];
+  if (!net) return;
+  if (net.active) { wfMsg(`✅ Ya estás conectado a «${net.ssid}»`, "ok"); return; }
+  if (net.secure && !net.saved) wifiAsk(net);
+  else wifiConnect(net.ssid, "");
+}
+function wifiMove(d) {
+  const n = wifi.list.length, ni = Math.min(n - 1, Math.max(0, wifi.idx + d));
+  if (!n || ni === wifi.idx) return;
+  wifi.idx = ni;
+  SFX.move();
+  renderWifi();
+}
+function wifiKey(e) {
+  if (wifi.ask) {
+    // Escribiendo la clave: las letras van a la casilla; solo se atienden Enter, Esc y F2
+    const inp = $("wf-pass");
+    if (document.activeElement !== inp) inp.focus();
+    if (e.key === "Enter") {
+      e.preventDefault();
+      if (inp.value.length < 8) wfMsg("La clave debe tener al menos 8 letras o números", "bad");
+      else wifiConnect(wifi.ask, inp.value);
+    } else if (e.key === "Escape") { e.preventDefault(); wifiCancelAsk(); }
+    else if (e.key === "F2") { e.preventDefault(); inp.type = inp.type === "password" ? "text" : "password"; }
+    return;
+  }
+  e.preventDefault();
+  if (wifi.busy) return;
+  if (e.key === "Escape" || e.key === "Backspace") closeWifi();
+  else if (e.key === "Enter" || e.key === " ") wifiChoose();
+  else if (e.key === "ArrowDown") wifiMove(1);
+  else if (e.key === "ArrowUp") wifiMove(-1);
+  else if (e.key === "r" || e.key === "R") loadWifi(true);
+}
+
+// ====================================================================================
+// Conectar celulares: los dos QR (Wi-Fi y mando). El del Wi-Fi lleva la clave: solo se ve en esta pantalla
+// ====================================================================================
+const join = { open: false };
+async function openJoin() {
+  if (join.open || lobby.open || quit.open) return;
+  if (diagOpen) closeDiag();
+  if (gal.open) closeGallery(true);
+  if (wifi.open) closeWifi();
+  join.open = true;
+  SFX.open();
+  $("join").classList.add("open");
+  $("qr-corner").style.display = "none";
+  $("jn-mando").innerHTML = $("qr-mini").innerHTML;
+  $("jn-pin").textContent = $("pin-mini").textContent;
+  $("jn-wifi").innerHTML = `<div class="qr-off"><span>📶</span>Un momento…</div>`;
+  try {
+    const d = await (await fetch("/api/wifi_qr")).json();
+    const ssid = d.ssid ? String(d.ssid) : "";
+    $("jn-ssid").textContent = ssid ? `«${ssid}»` : "el mismo del Mac";
+    if (d.svg) $("jn-wifi").innerHTML = d.svg;
+    else { const t = document.createElement("div"); t.className = "qr-off"; t.innerHTML = "<span>📶</span>"; t.append(ssid || "Wi-Fi del Mac"); $("jn-wifi").replaceChildren(t); }
+  } catch (e) {
+    $("jn-wifi").innerHTML = `<div class="qr-off"><span>📶</span>Wi-Fi del Mac</div>`;
+  }
+}
+function closeJoin() {
+  join.open = false;
+  $("join").classList.remove("open");
+  $("qr-corner").style.display = "";
+  SFX.back();
+}
+
+// ====================================================================================
+// Cerrar el Centro Multimedia: ⏻ de la cabecera, tecla Q o tarjeta de Viajes (siempre pregunta antes)
+// ====================================================================================
+const quit = { open: false, sel: 0, busy: false };
+function renderQuit() {
+  $("qt-no").classList.toggle("focus", quit.sel === 0);
+  $("qt-yes").classList.toggle("focus", quit.sel === 1);
+}
+function openQuit() {
+  if (quit.open || lobby.open) return;
+  if (diagOpen) closeDiag();
+  if (gal.open) closeGallery(true);
+  if (wifi.open) closeWifi();
+  Object.assign(quit, { open: true, sel: 0, busy: false });  // «Seguir aquí» va elegido: un toque de más no cierra nada
+  SFX.open();
+  $("quit").classList.add("open");
+  $("qr-corner").style.display = "none";
+  $("qt-msg").textContent = "";
+  renderQuit();
+}
+function closeQuit() {
+  quit.open = false;
+  $("quit").classList.remove("open");
+  $("qr-corner").style.display = "";
+  SFX.back();
+}
+async function doQuit() {
+  if (quit.busy) return;
+  quit.busy = true;
+  closing = true;  // ni un latido más: el guardián no debe creer que el menú sigue abierto
+  $("qt-msg").textContent = "Cerrando… ¡hasta luego! 👋";
+  const r = await post("/api/quit", { confirm: true });
+  if (r && r.ok) {  // el servidor cierra esta ventana y se detiene
+    setTimeout(() => { $("qt-msg").textContent = "El Centro Multimedia ya se cerró. Si esta ventana sigue aquí, ciérrala con Alt + F4."; }, 7000);
+    return;
+  }
+  quit.busy = false;
+  closing = false;
+  $("qt-msg").textContent = "😕 No se pudo cerrar: intenta de nuevo";
+  updateStatus();
+}
+function quitKey(e) {
+  e.preventDefault();
+  if (quit.busy) return;
+  if (e.key === "Escape" || e.key === "Backspace") closeQuit();
+  else if (e.key === "ArrowLeft" || e.key === "ArrowRight" || e.key === "Tab") { quit.sel = 1 - quit.sel; SFX.move(); renderQuit(); }
+  else if (e.key === "Enter" || e.key === " ") { if (quit.sel === 1) doQuit(); else closeQuit(); }
+}
+$("qt-no").onclick = closeQuit;
+$("qt-yes").onclick = () => { quit.sel = 1; renderQuit(); doQuit(); };
+$("wifi-pill").onclick = openWifi;
+$("quit-pill").onclick = openQuit;
+$("wf-eye").onclick = () => { const i = $("wf-pass"); i.type = i.type === "password" ? "text" : "password"; i.focus(); };
+
+// ====================================================================================
+// Modo atracción (E10): tras 4 min sin nadie, carrusel de juegos con reloj grande
+// ====================================================================================
+const ATTRACT_AFTER = 4 * 60e3;
+let lastInput = Date.now(), attractOn = false, attractTimer = null, attractIdx = 0, attractFlip = false;
+function noteInput() {
+  lastInput = Date.now();
+  if (attractOn) hideAttract();
+}
+function attractList() { return ITEMS.filter(i => !i.action && i.cat !== "tools"); }
+function attractNext() {
+  const list = attractList();
+  const it = list[attractIdx++ % list.length];
+  const show = attractFlip ? $("att-a") : $("att-b"), hide = attractFlip ? $("att-b") : $("att-a");
+  attractFlip = !attractFlip;
+  if (COVERS.has(it.id)) { show.style.backgroundImage = `url("assets/covers/${it.id}.jpg")`; show.innerHTML = ""; }
+  else { show.style.backgroundImage = it.grad; show.innerHTML = `<div class="att-emo">${it.icon}</div>`; }
+  show.classList.remove("show"); void show.offsetWidth; show.classList.add("show");
+  hide.classList.remove("show");
+  $("att-group").textContent = it.group.replace(/^\S+\s/, "");
+  $("att-title").textContent = it.title;
+  $("att-desc").textContent = it.desc;
+}
+function showAttract() {
+  attractOn = true;
+  attractIdx = Math.floor(Math.random() * attractList().length);
+  attractNext();
+  updateClock();
+  $("attract").classList.add("on");
+  attractTimer = setInterval(attractNext, 9000);
+  musicTick();
+}
+function hideAttract() {
+  attractOn = false;
+  clearInterval(attractTimer);
+  $("attract").classList.remove("on");
+}
+setInterval(() => {
+  if (!attractOn && !lobby.open && !diagOpen && !gal.open && !wifi.open && !quit.open && !join.open && document.hasFocus() && Date.now() - lastInput > ATTRACT_AFTER) showAttract();
+  musicTick();
+}, 2000);
+document.addEventListener("mousemove", () => { if (Date.now() - lastInput > 1000) noteInput(); });
+
+// Hub detrás de un juego: animaciones en pausa y música callada; al volver, «Seguir jugando» al día
+function onFocusChange() {
+  const focusedNow = document.hasFocus();
+  document.body.classList.toggle("asleep", !focusedNow);
+  if (focusedNow && recentDirty && state.cat === "all" && !lobby.open && !diagOpen && !gal.open) { recentDirty = false; setCat("all", true); }
+  musicTick();
+  if (focusedNow) updateStatus();  // de vuelta al frente: mandos, batería y Wi-Fi al día ya mismo
+}
+window.addEventListener("focus", onFocusChange);
+window.addEventListener("blur", onFocusChange);
+
+// ====================================================================================
+// Temas de temporada (E15) — prueba: index.html?tema=navidad | halloween | amor | patria | cumple
+// ====================================================================================
+const BIRTHDAYS = [
+  // { name: "la abuela", month: 3, day: 14 },   ← agrega aquí los cumpleaños de la familia
+];
+function secondSunday(year, month) {
+  const d = new Date(year, month - 1, 1);
+  return 1 + ((7 - d.getDay()) % 7) + 7;
+}
+function currentSeason() {
+  const now = new Date(), m = now.getMonth() + 1, d = now.getDate();
+  const md = m * 100 + d;
+  const forced = new URLSearchParams(location.search).get("tema");
+  const bday = BIRTHDAYS.find(b => b.month === m && b.day === d);
+  const themes = {
+    cumple: { emo: ["🎈", "🎉", "🎂", "✨"], badge: "🎂", greet: `¡Feliz cumpleaños${bday ? ", " + bday.name : ""}!` },
+    navidad: { emo: ["❄️", "✨", "⭐", "❄️"], badge: "🎄", greet: "¡Felices fiestas!" },
+    halloween: { emo: ["🍂", "🎃", "🦇", "🍬"], badge: "🎃", greet: "" },
+    amor: { emo: ["💛", "💕", "✨"], badge: "💕", greet: "Amor y amistad" },
+    madres: { emo: ["🌸", "🌷", "💐"], badge: "💐", greet: "¡Feliz día, mamá!" },
+    patria: { emo: ["💛", "💙", "❤️"], badge: "🇨🇴", greet: "" },
+  };
+  if (forced && themes[forced]) return themes[forced];
+  if (bday) return themes.cumple;
+  const mom = secondSunday(now.getFullYear(), 5);
+  if (md >= 1201 || md <= 106) return themes.navidad;
+  if (md >= 1020 && md <= 1031) return themes.halloween;
+  if (md >= 912 && md <= 921) return themes.amor;
+  if (m === 5 && d >= mom - 6 && d <= mom) return themes.madres;
+  if ((md >= 718 && md <= 720) || md === 807) return themes.patria;
+  return null;
+}
+function applySeason() {
+  const s = currentSeason();
+  const box = $("season");
+  box.innerHTML = "";
+  document.querySelectorAll(".season-emo").forEach(e => e.remove());
+  if (!s) return;
+  let html = "";
+  for (let i = 0; i < 22; i++) {
+    const size = 0.9 + Math.random() * 1.3, dur = 11 + Math.random() * 12;
+    html += `<span style="left:${(Math.random() * 100).toFixed(1)}%;font-size:${size.toFixed(2)}rem;animation-duration:${dur.toFixed(1)}s;`
+      + `animation-delay:${(-Math.random() * dur).toFixed(1)}s;--dx:${(Math.random() * 16 - 8).toFixed(1)}vw;--rot:${Math.round(Math.random() * 360 - 180)}deg">`
+      + `${s.emo[i % s.emo.length]}</span>`;
+  }
+  box.innerHTML = html;
+  document.querySelector(".brand").insertAdjacentHTML("beforeend", `<span class="season-emo">${s.badge}</span>`);
+}
+
+// ====================================================================================
+// Arranque (E8): solo al abrir Brave, no en cada recarga del guardián
+// ====================================================================================
+function bootScreen() {
+  const b = $("boot");
+  let seen = false;
+  try { seen = sessionStorage.getItem("hub_booted") === "1"; sessionStorage.setItem("hub_booted", "1"); } catch (e) {}
+  if (seen) { b.remove(); return; }
+  $("boot-players").innerHTML = PLAYERS.slice(0, 4).map((p, i) => `<span style="animation-delay:${(1.0 + i * 0.15).toFixed(2)}s">${p.emo}</span>`).join("");
+  setTimeout(() => SFX.boot(), 250);
+  setTimeout(() => b.classList.add("hide"), 2700);
+  setTimeout(() => b.remove(), 3500);
+}
+
+// ====================================================================================
+// Teclado (y celulares en modo hub: flechas, Enter, Esc, Tab)
+// ====================================================================================
+document.addEventListener("keydown", e => {
+  // Un botón del celular apretado más de medio segundo repite el Enter del Mac: solo cuenta el primero
+  if (e.repeat && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); return; }
+  if (attractOn) { e.preventDefault(); noteInput(); SFX.tab(); return; }  // la primera tecla solo despierta el hub
+  noteInput();
+  if (quit.open) return quitKey(e);
+  if (join.open) { e.preventDefault(); if (["Escape", "Backspace", "Enter", " "].includes(e.key)) closeJoin(); return; }
+  if (wifi.open) return wifiKey(e);
+  if (gal.open) {
+    e.preventDefault();
+    if (e.key === "Escape" || e.key === "Backspace") closeGallery();
+    else if (e.key === "Enter" || e.key === " ") playVideo();
+    else if (e.key === "ArrowRight") galMove(1);
+    else if (e.key === "ArrowLeft") galMove(-1);
+    else if (e.key === "ArrowDown") galMove(4);
+    else if (e.key === "ArrowUp") galMove(-4);
+    return;
+  }
+  if (diagOpen) {
+    e.preventDefault();
+    if (e.key === "Escape" || e.key === "Backspace") closeDiag();
+    else if (e.key === "Enter" || e.key === " ") diagCheckLinks();
+    return;
+  }
+  if (lobby.open) {
+    if (e.key === "Escape") { e.preventDefault(); closeLobby(false); }
+    // «Empezar ya» con Enter, pero no en el primer segundo (el mismo toque que abrió la sala)
+    else if (e.key === "Enter") { e.preventDefault(); if (Date.now() - lobby.openedAt > 1000) closeLobby(true); }
+    return;
+  }
+  switch (e.key) {
+    case "ArrowRight": e.preventDefault(); move(0, 1); break;
+    case "ArrowLeft": e.preventDefault(); move(0, -1); break;
+    case "ArrowDown": e.preventDefault(); move(1, 0); break;
+    case "ArrowUp": e.preventDefault(); move(-1, 0); break;
+    case "Enter": case " ": e.preventDefault(); activate(); break;
+    case "Tab": {
+      e.preventDefault();
+      const i = TABS.findIndex(t => t.cat === state.cat);
+      setCat(TABS[(i + (e.shiftKey ? TABS.length - 1 : 1)) % TABS.length].cat);
+      break;
+    }
+    case "Escape": if (state.cat !== "all") { setCat("all", true); SFX.back(); } break;
+    case "m": case "M":
+      muted = !muted;
+      try { localStorage.setItem("hub_muted", muted ? "1" : "0"); } catch (err) {}
+      toast(muted ? "🔇 Sonidos del menú apagados" : "🔊 Sonidos del menú encendidos", false);
+      break;
+    case "w": case "W": openWifi(); break;
+    case "c": case "C": if (!e.ctrlKey && !e.altKey && !e.metaKey) openJoin(); break;
+    case "q": case "Q": if (!e.ctrlKey && !e.altKey && !e.metaKey) openQuit(); break;
+    default:
+      if (/^[1-6]$/.test(e.key)) setCat(TABS[parseInt(e.key, 10) - 1].cat);
+  }
+});
+$("qr-corner").onclick = () => { if (netOff) openWifi(); else openJoin(); };
+$("join").onclick = e => { if (e.target.id === "join") closeJoin(); };
+window.addEventListener("resize", () => { update(true); fitHeader(); });
+document.fonts.ready.then(() => { headerSig = null; fitHeader(); });
+
+bootScreen();
+setCat("all", true);
+applySeason();
+loadQr();
 updateClock();
 updateStatus();
-setInterval(updateClock, 15000);
-setInterval(updateStatus, 4000);
-setInterval(() => sendLobby({ t: "ping" }), 15000);
+onFocusChange();
+setInterval(updateClock, 10000);
+setInterval(applySeason, 3600e3);
 </script>
 </body>
 </html>

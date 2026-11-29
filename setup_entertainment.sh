@@ -216,12 +216,6 @@ GEOF
   chmod +x "$DIR_GAM/$fname.desktop"
 }
 
-make_game "01-Smash-Karts" "Smash Karts 3D (Carreras)" "https://smashkarts.io"
-make_game "02-Krunker" "Krunker.io (FPS 60fps)" "https://krunker.io"
-make_game "03-Deadshot" "Deadshot.io (Shooter)" "https://deadshot.io"
-make_game "04-Shell-Shockers" "Shell Shockers (FPS Equipos)" "https://shellshock.io"
-make_game "05-HaxBall" "HaxBall (Futbol con Amigos)" "https://www.haxball.com/play"
-make_game "06-TETRIO" "TETR.IO (Tetris Versus)" "https://tetr.io"
 make_game "07-Colonist" "Colonist.io (Catan Online)" "https://colonist.io"
 make_game "08-Lichess" "Lichess (Ajedrez Online)" "https://lichess.org"
 make_game "09-Gartic-Phone" "Gartic Phone (Fiesta Dibujos)" "https://garticphone.com/es"

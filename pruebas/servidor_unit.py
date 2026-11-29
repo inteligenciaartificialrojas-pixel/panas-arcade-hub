@@ -111,14 +111,6 @@ check("BR J1 = w", press("c1", 1, "fire") == [("key", "w", True)])
 check("BR J2 = Up", press("c2", 2, "fire") == [("key", "Up", True)])
 check("BR J3 no controla", press("c3", 3, "fire") == [])
 
-# --- Shooters online: solo J1, recargar R, agacharse Shift, arma = rueda
-set_active("krunker")
-check("FPS J1 recargar = r", press("c1", 1, "reload") == [("key", "r", True)])
-check("FPS J1 agacharse = Shift_L", press("c1", 1, "crouch") == [("key", "Shift_L", True)])
-check("FPS J1 disparar = clic izq", press("c1", 1, "fire") == [("btn", 1, True)])
-check("FPS J1 arma = rueda (botón 5)", press("c1", 1, "weapon") == [("btn", 5, True)])
-check("FPS J2 no controla", press("c2", 2, "fire") == [] and stick("c2", 2, lx=1) == [])
-
 # --- OpenArena: J2 desliza la mira -> pulso de giro (sin hilos)
 set_active("openarena4p")
 EVENTS.clear(); srv.handle_pad_packet("c2", 2, {"t": "aim", "dx": -4, "dy": 0})
