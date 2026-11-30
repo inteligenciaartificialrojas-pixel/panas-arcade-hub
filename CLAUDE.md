@@ -653,7 +653,7 @@ Pedido del usuario: «A la Batalla de Sopas de letras súmale batalla de Sudoku,
 - Ahora `esperar_mac_fresco()`: antes de cada canción de fondo, si la CPU pasa de 78 °C espera (máx. 15 min). Pruebas en `servidor_unit.py`.
 
 ### Conexión sin internet (parque)
-- La tarjeta del Mac (BCM4360, driver `wl`) **no puede crear su propia red** (`iw list`: solo IBSS y managed; NetworkManager: AP = no). Hoy los celulares se unen al punto de acceso de un celular. Pendiente que el usuario elija entre las opciones que se le dieron.
+- La tarjeta del Mac (BCM4360, driver `wl`) **no puede crear su propia red** (`iw list`: solo IBSS y managed; NetworkManager: AP = no). Hoy los celulares se unen al punto de acceso de un celular. Opciones dadas: A) adaptador Wi-Fi USB con modo AP (MT7612U / MT7921AU) + respuestas locales a las pruebas de conexión de Android/iPhone; B) guía para apagar los datos móviles; C) router de viaje. **El usuario decidió dejarlo como está por ahora.**
 
 ### Despliegue
-- **Pendiente:** no se desplegó porque había dos celulares conectados (J1 y J2) a las 17:53. Cuando el usuario avise: `.\deploy.ps1` (incluye `pasatiempos.html`, `mando.html`, `index.html` y `server.py`).
+- **Desplegado el 2026-11-29 a las 19:07** con `.\deploy.ps1` (el servicio respondió; `pasatiempos.html` da 200). Falta jugarlo con celulares de verdad.
